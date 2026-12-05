@@ -148,3 +148,23 @@
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-006 — Correctif : clignotement des collines (z-fighting)
+
+- Date : 2026-12-05
+- Description : Suppression du clignotement des collines signalé par le propriétaire.
+  - Un segment sur deux est surélevé de 0,1 stud (collines et rebord de la falaise de l'île).
+  - Le rebord d'herbe est séparé en une bande avant (dents) cut à la jointure et une dalle en retrait.
+  - Correction du sens du repère local : le débord d'herbe partait vers l'arrière.
+- Fichiers créés : AUDITS/IMP-006.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Map/HillsBuilder.luau, src/server/Map/IslandBuilder.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (checker Luau)
+- Tests réalisés :
+  - Mesure des hauteurs et du débord.
+  - Captures avant / après.
+  - Play (collisions) et console.
+  - Détail dans AUDITS/IMP-006.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (confirmation visuelle en mouvement par le propriétaire)
+- Commit : « fix: remove hill z-fighting (seam offset, split grass lip) »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

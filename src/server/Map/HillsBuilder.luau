@@ -77,20 +77,38 @@ local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Ins
 				}, folder)
 			end
 			-- Rebord d'herbe en dents : chaque dent descend plus ou moins bas sur la face.
-			local subW = width / cfg.CapSubBlocks
+			-- Un segment sur deux est surélevé de SeamOffset : les dessus des segments voisins se recouvrent
+			-- (corde extérieure) et, à la même hauteur, ils « clignotaient » (z-fighting).
+			local seam = (i % 2) * cfg.SeamOffset
+			-- (1) Bande avant : les dents, en débord de CapLip devant la terre. Largeur = corde exacte à leur
+			-- rayon : elles ne dépassent pas la jointure, donc ne passent jamais devant la terre du voisin.
+			local lipFront = tier.Inner - cfg.CapLip
+			local lipW = 2 * lipFront * math.tan(math.pi / n)
+			-- Repère du segment : +Z local pointe vers le centre de l'île, donc z local = r − rayon voulu.
+			local lipZ = r - (lipFront + cfg.LipDepth / 2)
+			local subW = lipW / cfg.CapSubBlocks
 			for k = 0, cfg.CapSubBlocks - 1 do
 				local drop = cfg.CapDrops[rng:NextInteger(1, #cfg.CapDrops)]
 				local h = cfg.CapMin + drop
-				local localX = -width / 2 + (k + 0.5) * subW
-				-- Débord côté île (-Z local = vers le centre) pour passer devant la terre.
 				makePart({
-					Name = "HillGrass",
-					Size = Vector3.new(subW, h, tier.Depth + cfg.CapLip),
-					CFrame = base * CFrame.new(localX, tier.Top - h / 2, -cfg.CapLip / 2),
+					Name = "HillGrassLip",
+					Size = Vector3.new(subW, h, cfg.LipDepth),
+					CFrame = base * CFrame.new(-lipW / 2 + (k + 0.5) * subW, tier.Top + seam - h / 2, lipZ),
 					Color = if (i * cfg.CapSubBlocks + k) % 2 == 0 then cfg.GrassA else cfg.GrassB,
 					Studs = true,
 				}, folder)
 			end
+			-- (2) Dalle d'herbe du dessus, en retrait derrière la bande avant. Corde extérieure (pas de jour) :
+			-- sa face avant prolongée passe derrière celle du voisin (polygone convexe), donc reste cachée.
+			local slabFront = lipFront + cfg.LipDepth
+			local slabDepth = tier.Inner + tier.Depth - slabFront
+			makePart({
+				Name = "HillGrass",
+				Size = Vector3.new(width, cfg.CapMin, slabDepth),
+				CFrame = base * CFrame.new(0, tier.Top + seam - cfg.CapMin / 2, r - (slabFront + slabDepth / 2)),
+				Color = if i % 2 == 0 then cfg.GrassA else cfg.GrassB,
+				Studs = true,
+			}, folder)
 			-- Arbre cubique sur le dessus, au milieu de la terrasse.
 			if i % tier.TreeEvery == 0 then
 				local tr = tier.Inner + tier.Depth * rng:NextNumber(0.35, 0.65)

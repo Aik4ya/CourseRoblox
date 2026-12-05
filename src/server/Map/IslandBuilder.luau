@@ -54,7 +54,8 @@ local function buildCliff(parent: Instance)
 			makePart({
 				Name = "CliffCap",
 				Size = Vector3.new(width, cfg.CapHeight, cfg.Depth),
-				CFrame = base * CFrame.new(0, capBottom + cfg.CapHeight / 2, 0),
+				-- Un segment sur deux surélevé : les dessus voisins se recouvrent, à la même hauteur ils clignotaient.
+				CFrame = base * CFrame.new(0, capBottom + cfg.CapHeight / 2 + (i % 2) * MapConfig.Hills.SeamOffset, 0),
 				Color = cfg.CapColor,
 				Studs = true,
 			}, folder)
