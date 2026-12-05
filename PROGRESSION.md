@@ -13,7 +13,8 @@
 - [x] Végétation cubique légère.
 - [x] Style artistique Roblox enfantin.
 - [x] Première entrée vers la forêt enchantée.
-- [ ] Audit de fin d'étape (AUDITS/ETAPE-01.md) et validation du propriétaire.
+- [x] Audit de fin d'étape (AUDITS/ETAPE-01.md) : VALIDÉ AVEC RÉSERVES.
+- [ ] Validation du propriétaire avant l'étape 2.
 
 ### Étapes suivantes
 
@@ -188,4 +189,23 @@
 - Commit : « feat: add Best Distance and Top Earners leaderboard boards (visual only) »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### ETAPE-01 — Audit de fin d'étape 1
+
+- Date : 2026-12-05
+- Description : Audit général de l'étape 1 (IMP-001 à IMP-007).
+  - Toutes les fonctionnalités prévues sont présentes.
+  - Test d'intégration en Play : génération, spawn, attribution, circulation, barrière.
+  - Simulation de 9 joueurs : le 9ᵉ n'a pas de terrain, la libération et la réattribution fonctionnent.
+  - Synthèse des réserves.
+- Fichiers créés : AUDITS/ETAPE-01.md
+- Fichiers modifiés : PROGRESSION.md
+- Tests réalisés : voir AUDITS/ETAPE-01.md §2 (Play, simulation, checker LihFolk 12 fichiers / 0 erreur, console).
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES.
+  - Mobile non testé.
+  - Max Players à régler à 8.
+  - Session multi-clients réelle non testée.
+- Commit : « docs: add end of stage 1 audit »
+- Push GitHub : voir historique Git
+- Statut : En attente de la validation du propriétaire
 
