@@ -1,14 +1,14 @@
 --!strict
 -- Couloir vers la forêt enchantée (IMP-003), dans Map.ForestGate.
 -- Prolonge l'allée au-delà du portail, hors de l'île : sol à studs entre deux murs en damier terracotta
--- coiffés d'herbe, une arche « FORÊT ENCHANTÉE », puis une lisière d'arbres qui ferme le couloir
--- en attendant le parcours (étape 3). L'île elle-même reste ouverte.
+-- coiffés d'herbe et une arche « FORÊT ENCHANTÉE ». Le couloir débouche sur la ligne de départ
+-- (StartLineBuilder) ; la lisière qui le fermait a été retirée en IMP-008 : le parcours commence là.
+-- Les murs font partie de la barrière de la map (HillsBuilder s'y raccorde).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
-local PartUtil = require(script.Parent.PartUtil)
-local VegetationBuilder = require(script.Parent.VegetationBuilder)
+local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 
 local makePart = PartUtil.makePart
 
@@ -102,20 +102,6 @@ function ForestGateBuilder.build(map: Instance): Folder
 	buildWall(-1, cfg, folder)
 	buildWall(1, cfg, folder)
 	buildSign(cfg, endZ + 30, folder)
-
-	-- Lisière : mur de feuillage qui ferme le couloir, arbres cubiques devant pour la profondeur.
-	local edgeWidth = halfFloor * 2 + cfg.WallThickness * 2
-	makePart({
-		Name = "ForestEdge",
-		Size = Vector3.new(edgeWidth, cfg.WallHeight + 12 - cfg.BaseY, 10),
-		CFrame = CFrame.new(0, (cfg.WallHeight + 12 + cfg.BaseY) / 2, endZ - 5),
-		Color = cfg.ForestColor,
-		Studs = true,
-	}, folder)
-	local rng = Random.new(MapConfig.Vegetation.Seed)
-	for _, x in { -22, -8, 8, 22 } do
-		VegetationBuilder.makeTree(Vector3.new(x, floorTop, endZ + 6), rng, folder)
-	end
 
 	folder.Parent = map
 	return folder

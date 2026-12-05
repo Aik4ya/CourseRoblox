@@ -103,7 +103,25 @@ local MapConfig = {
 		SignText = "FORÊT ENCHANTÉE",
 		SignColor = Color3.fromRGB(90, 60, 40),
 		SignTextColor = Color3.fromRGB(255, 225, 90),
-		ForestColor = Color3.fromRGB(45, 140, 50), -- lisière qui ferme le couloir
+	},
+
+	-- Ligne de départ des courses, au bout du couloir (IMP-008). Son plan z est
+	-- RunConfig.StartLineZ (= ForestGate.StartZ - ForestGate.Length).
+	StartLine = {
+		CheckerRows = 2,
+		CheckerCell = 2.5, -- damier de 24 × 2 cases sur toute la largeur du couloir
+		ArchPillarX = 26, -- piliers dans le couloir (murs intérieurs à ±30)
+		ArchHeight = 22,
+		PillarSize = 4,
+		TrunkColor = Color3.fromRGB(125, 85, 55),
+		LeafColor = Color3.fromRGB(90, 200, 60),
+		BannerColor = Color3.fromRGB(255, 120, 60),
+		BannerTextColor = Color3.fromRGB(255, 255, 255),
+		BannerText = "DÉPART",
+		CapColors = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(70, 140, 240) },
+		LaneGuideLength = 40, -- marquage des 3 voies sur le sol avant la ligne
+		GuideColor = Color3.fromRGB(255, 246, 222),
+		LanternColor = Color3.fromRGB(255, 220, 120),
 	},
 
 	-- Végétation cubique légère (IMP-003). Placement calculé, graine fixe.

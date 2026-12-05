@@ -11,7 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
-local PartUtil = require(script.Parent.PartUtil)
+local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 
 local makePart = PartUtil.makePart
 local makeDecor = PartUtil.makeDecor

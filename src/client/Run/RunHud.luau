@@ -1,0 +1,133 @@
+--!strict
+-- Interface de course (IMP-008) : distance, biome, messages, collisions, retour au hub.
+-- Prototype fonctionnel : la mise en forme définitive est prévue à l'étape 9 (polissage).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Signal = require(ReplicatedStorage.LihFolk.Signal)
+
+local RunHud = {}
+RunHud.__index = RunHud
+
+export type RunHud = typeof(setmetatable(
+	{} :: {
+		Gui: ScreenGui,
+		ReturnRequested: Signal.Signal,
+		_distance: TextLabel,
+		_biome: TextLabel,
+		_toast: TextLabel,
+		_hits: TextLabel,
+		_toastId: number,
+	},
+	RunHud
+))
+
+local function text(name: string, parent: Instance, props: { [string]: any }): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.3
+	for key, value in props do
+		(label :: any)[key] = value
+	end
+	label.Parent = parent
+	return label
+end
+
+function RunHud.new(): RunHud
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "RunHud"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.DisplayOrder = 5
+
+	local distance = text("Distance", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0.4, 0, 0, 56), Text = "0 m" })
+	local biome = text("Biome", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.new(0.4, 0, 0, 26), Text = "", TextColor3 = Color3.fromRGB(190, 255, 150) })
+	local toast = text("Toast", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.22, 0), Size = UDim2.new(0.8, 0, 0, 40), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, TextColor3 = Color3.fromRGB(255, 230, 90) })
+	local hits = text("Hits", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 220, 0, 26), Text = "Collisions : 0", TextXAlignment = Enum.TextXAlignment.Left })
+
+	local button = Instance.new("TextButton")
+	button.Name = "Return"
+	button.AnchorPoint = Vector2.new(1, 0)
+	button.Position = UDim2.new(1, -12, 0, 12)
+	button.Size = UDim2.new(0, 170, 0, 44)
+	button.BackgroundColor3 = Color3.fromRGB(255, 120, 60)
+	button.Font = Enum.Font.FredokaOne
+	button.TextScaled = true
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.Text = "Retour au hub"
+	button.AutoButtonColor = true
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = button
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = button
+	button.Parent = gui
+
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local hint = text("Hint", gui, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
+		Size = UDim2.new(0.9, 0, 0, 30),
+		Text = if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser",
+	})
+	task.delay(5, function()
+		if hint.Parent then
+			TweenService:Create(hint, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+
+	local self = setmetatable({
+		Gui = gui,
+		ReturnRequested = Signal.new(),
+		_distance = distance,
+		_biome = biome,
+		_toast = toast,
+		_hits = hits,
+		_toastId = 0,
+	}, RunHud)
+	button.Activated:Connect(function()
+		self.ReturnRequested:Fire()
+	end)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return self
+end
+
+function RunHud.setDistance(self: RunHud, meters: number)
+	self._distance.Text = `{math.floor(meters)} m`
+end
+
+function RunHud.setBiome(self: RunHud, name: string)
+	self._biome.Text = name
+end
+
+function RunHud.setHits(self: RunHud, count: number)
+	self._hits.Text = `Collisions : {count}`
+end
+
+function RunHud.toast(self: RunHud, message: string, duration: number?)
+	self._toastId += 1
+	local id = self._toastId
+	self._toast.Text = message
+	self._toast.TextTransparency = 0
+	self._toast.TextStrokeTransparency = 0.3
+	task.delay(duration or 2, function()
+		if id == self._toastId and self._toast.Parent then
+			TweenService:Create(self._toast, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+function RunHud.Destroy(self: RunHud)
+	self.ReturnRequested:DisconnectAll()
+	self.Gui:Destroy()
+end
+
+return RunHud

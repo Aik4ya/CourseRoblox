@@ -1,0 +1,410 @@
+--!strict
+-- Biome 1 : forêt enchantée (IMP-008). Modèle de définition d'un biome : tout ce qui est propre
+-- au biome (couleurs, décor, obstacles, configurations, difficulté) est ici. Un futur biome
+-- (désert, volcan…) est un autre fichier de ce dossier avec les mêmes champs, enregistré dans
+-- BiomeManager.
+--
+-- Repère local des constructions : y = 0 au niveau du sol du parcours, le parcours file vers -Z.
+--   * Décor et socle : de z = 0 (début du segment) à z = -longueur ; pivot au centre du segment.
+--   * Obstacle : face avant en z = 0, profondeur vers -Z, centré en x sur les voies couvertes.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local RunConfig = require(script.Parent.Parent.RunConfig)
+
+local makePart = PartUtil.makePart
+local makeDecor = PartUtil.makeDecor
+
+local rgb = Color3.fromRGB
+
+local Forest = {}
+
+Forest.Id = "Forest"
+Forest.DisplayName = "Forêt enchantée"
+Forest.LengthMeters = 1000
+
+Forest.Colors = {
+	Lane = rgb(232, 205, 150),
+	LaneCenter = rgb(240, 216, 165),
+	Divider = rgb(255, 246, 222),
+	Curb = rgb(130, 90, 55),
+	GroundNear = rgb(120, 210, 70),
+	GroundFar = rgb(95, 190, 60),
+	Cliff = rgb(125, 85, 55),
+	Trunk = rgb(125, 85, 55),
+	TrunkDark = rgb(95, 65, 45),
+	Leaves = { rgb(90, 200, 60), rgb(60, 170, 70), rgb(130, 220, 80) },
+	Magic = { rgb(255, 150, 200), rgb(170, 110, 230), rgb(80, 210, 190) },
+	MushroomCaps = { rgb(230, 60, 60), rgb(70, 140, 240), rgb(160, 90, 220) },
+	MushroomStem = rgb(245, 235, 210),
+	Flowers = { rgb(255, 230, 80), rgb(255, 120, 170), rgb(150, 120, 255), rgb(255, 255, 255) },
+	Rock = rgb(150, 150, 160),
+	RockDark = rgb(115, 115, 128),
+	Thorn = rgb(40, 120, 55),
+	ThornSpike = rgb(200, 40, 60),
+	Glow = rgb(120, 255, 240),
+	Firefly = rgb(255, 240, 120),
+}
+
+---------------------------------------------------------------------------
+-- Obstacles
+---------------------------------------------------------------------------
+-- Kind : « Low » = à sauter (hauteur Height), « High » = à glisser dessous (bas à Bottom),
+-- « Wall » = à éviter en changeant de voie. Les collisions sont logiques (données), pas physiques.
+
+export type ObstacleType = {
+	Kind: string,
+	Height: number?,
+	Bottom: number?,
+	Depth: number,
+}
+
+Forest.ObstacleTypes = {
+	Log = { Kind = "Low", Height = 3, Depth = 3 } :: ObstacleType, -- tronc couché
+	Root = { Kind = "Low", Height = 2.5, Depth = 4 } :: ObstacleType, -- racines
+	Branch = { Kind = "High", Bottom = 3.6, Depth = 2 } :: ObstacleType, -- branche basse
+	Rock = { Kind = "Wall", Height = 8, Depth = 5 } :: ObstacleType, -- rocher
+	Thorn = { Kind = "Wall", Height = 6, Depth = 5 } :: ObstacleType, -- buisson épineux
+}
+
+-- Code d'une case de configuration → types possibles. « . » = voie libre.
+Forest.CodeTypes = {
+	J = { "Log", "Root" },
+	S = { "Branch" },
+	W = { "Rock", "Thorn" },
+}
+
+-- Rochers et buissons épineux se placent voie par voie ; troncs, racines et branches couvrent
+-- d'un seul tenant les voies voisines de même code.
+Forest.SingleLaneTypes = { Rock = true, Thorn = true }
+
+---------------------------------------------------------------------------
+-- Configurations préconstruites (voie gauche, centre, droite). Z = début de rangée (studs).
+-- Toutes sont validées au chargement par ObstacleGenerator (solution garantie, écarts suffisants).
+---------------------------------------------------------------------------
+
+Forest.Patterns = {
+	-- Difficulté 1 : une action simple
+	{ Name = "RocherGauche", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", ".", "." } } } },
+	{ Name = "RocherDroite", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", ".", "W" } } } },
+	{ Name = "TroncCentral", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", "J", "." } } } },
+	{ Name = "DeuxRochers", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", ".", "W" } } } },
+	{ Name = "TroncLarge", Difficulty = 1, Rows = { { Z = 0, Lanes = { "J", "J", "J" } } } },
+	{ Name = "BrancheBasse", Difficulty = 1, Rows = { { Z = 0, Lanes = { "S", "S", "S" } } } },
+	{
+		Name = "Slalom",
+		Difficulty = 1,
+		Rows = { { Z = 0, Lanes = { "W", ".", "." } }, { Z = 70, Lanes = { ".", ".", "W" } } },
+	},
+	-- Difficulté 2 : deux actions ou un choix
+	{ Name = "MurEtSaut", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "J", "W" } } } },
+	{ Name = "BrancheEtRocher", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "S", "." } } } },
+	{
+		Name = "Couloir",
+		Difficulty = 2,
+		Rows = { { Z = 0, Lanes = { "W", ".", "W" } }, { Z = 50, Lanes = { "W", "J", "W" } } },
+	},
+	{
+		Name = "SautPuisGlisse",
+		Difficulty = 2,
+		Rows = { { Z = 0, Lanes = { "J", "J", "J" } }, { Z = 50, Lanes = { "S", "S", "S" } } },
+	},
+	{
+		Name = "Zigzag",
+		Difficulty = 2,
+		Rows = { { Z = 0, Lanes = { ".", "W", "W" } }, { Z = 55, Lanes = { "W", "W", "." } } },
+	},
+	-- Difficulté 3 : enchaînements (rares, réservés à la fin de la forêt)
+	{
+		Name = "Gauntlet",
+		Difficulty = 3,
+		Rows = {
+			{ Z = 0, Lanes = { "W", "J", "W" } },
+			{ Z = 50, Lanes = { "S", "W", "W" } },
+			{ Z = 100, Lanes = { "W", ".", "J" } },
+		},
+	},
+	{
+		Name = "TripleAction",
+		Difficulty = 3,
+		Rows = {
+			{ Z = 0, Lanes = { "J", "J", "J" } },
+			{ Z = 45, Lanes = { "W", "S", "W" } },
+			{ Z = 90, Lanes = { ".", "W", "." } },
+		},
+	},
+}
+
+-- Poids des difficultés et écarts entre configurations selon la distance (m) : la difficulté
+-- monte par la densité et la variété, jamais par la vitesse.
+function Forest.difficultyAt(meters: number): ({ number }, number, number)
+	if meters < 300 then
+		return { 1, 0, 0 }, 85, 110
+	elseif meters < 700 then
+		return { 0.6, 0.4, 0 }, 65, 90
+	end
+	return { 0.4, 0.45, 0.15 }, 50, 75
+end
+
+Forest.CalmEvery = 4 -- un segment sur 4 est « tranquille » (configurations faciles et espacées)
+Forest.DecorVariants = 6
+
+---------------------------------------------------------------------------
+-- Constructions
+---------------------------------------------------------------------------
+
+local function pick<T>(list: { T }, rng: Random): T
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function obstaclePart(props: PartUtil.PartProps, parent: Instance): Part
+	local p = makeDecor(props, parent) -- sans collision physique : collisions logiques
+	p.CastShadow = true -- ombre au sol : aide à lire la position de l'obstacle
+	return p
+end
+
+local function finish(model: Model, pivot: CFrame): Model
+	model.WorldPivot = pivot
+	return model
+end
+
+-- Obstacle de type `typeName` couvrant `span` voies voisines.
+function Forest.buildObstacle(typeName: string, span: number, rng: Random): Model
+	local model = Instance.new("Model")
+	model.Name = typeName
+	local c = Forest.Colors
+	local width = span * RunConfig.LaneWidth - 1
+	local t = Forest.ObstacleTypes[typeName]
+
+	if typeName == "Log" then
+		local d = t.Height :: number
+		obstaclePart({
+			Name = "Log",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(width, d, d),
+			CFrame = CFrame.new(0, d / 2, -t.Depth / 2),
+			Color = c.Trunk,
+		}, model)
+		for _, side in { -1, 1 } do
+			obstaclePart({
+				Name = "LogEnd",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.3, d - 0.6, d - 0.6),
+				CFrame = CFrame.new(side * (width / 2 + 0.1), d / 2, -t.Depth / 2),
+				Color = rgb(225, 190, 130),
+			}, model)
+		end
+		obstaclePart({ Name = "Moss", Size = Vector3.new(width * 0.6, 0.4, 1.6), CFrame = CFrame.new(rng:NextNumber(-1, 1), d + 0.1, -t.Depth / 2), Color = rgb(90, 190, 60) }, model)
+	elseif typeName == "Root" then
+		-- Racines en arches qui sortent du sol.
+		local count = span * 2
+		for i = 0, count - 1 do
+			local x = -width / 2 + (i + 0.5) * width / count
+			local h = rng:NextNumber(1.8, t.Height :: number)
+			obstaclePart({ Name = "RootArch", Size = Vector3.new(width / count - 0.6, h, 1.2), CFrame = CFrame.new(x, h / 2, -1), Color = c.TrunkDark }, model)
+			obstaclePart({ Name = "RootArch", Size = Vector3.new(width / count - 1.2, h * 0.7, 1.2), CFrame = CFrame.new(x + 0.4, h * 0.35, -t.Depth + 1), Color = c.Trunk }, model)
+		end
+		obstaclePart({ Name = "RootBase", Size = Vector3.new(width, 0.6, t.Depth), CFrame = CFrame.new(0, 0.3, -t.Depth / 2), Color = c.TrunkDark }, model)
+	elseif typeName == "Branch" then
+		-- Grosse branche horizontale posée sur deux poteaux, feuilles pendantes.
+		local bottom = t.Bottom :: number
+		local beamH = 2
+		obstaclePart({ Name = "Beam", Size = Vector3.new(width + 1, beamH, t.Depth), CFrame = CFrame.new(0, bottom + beamH / 2, -t.Depth / 2), Color = c.Trunk }, model)
+		for _, side in { -1, 1 } do
+			obstaclePart({ Name = "Post", Size = Vector3.new(0.8, bottom, 0.8), CFrame = CFrame.new(side * (width / 2 + 0.1), bottom / 2, -t.Depth / 2), Color = c.TrunkDark }, model)
+		end
+		for i = 1, span * 3 do
+			local x = -width / 2 + (i - 0.5) * width / (span * 3)
+			obstaclePart({ Name = "Leaf", Size = Vector3.new(1.6, 1, 1.6), CFrame = CFrame.new(x, bottom + beamH + 0.4, -t.Depth / 2 + rng:NextNumber(-0.3, 0.3)), Color = pick(c.Leaves, rng) }, model)
+		end
+	elseif typeName == "Rock" then
+		local h = t.Height :: number
+		obstaclePart({ Name = "RockBlock", Size = Vector3.new(width - 1, h * 0.75, t.Depth), CFrame = CFrame.new(0, h * 0.375, -t.Depth / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-6, 6)), 0), Color = c.Rock }, model)
+		obstaclePart({ Name = "RockTop", Size = Vector3.new(width * 0.6, h * 0.3, t.Depth * 0.7), CFrame = CFrame.new(rng:NextNumber(-1, 1), h * 0.85, -t.Depth / 2), Color = c.RockDark }, model)
+		obstaclePart({ Name = "RockMoss", Size = Vector3.new(width * 0.4, 0.5, t.Depth * 0.5), CFrame = CFrame.new(rng:NextNumber(-1.5, 1.5), h * 1.0 + 0.1, -t.Depth / 2), Color = rgb(90, 190, 60) }, model)
+	elseif typeName == "Thorn" then
+		local h = t.Height :: number
+		obstaclePart({ Name = "ThornBush", Size = Vector3.new(width - 1, h * 0.8, t.Depth), CFrame = CFrame.new(0, h * 0.4, -t.Depth / 2), Color = c.Thorn }, model)
+		obstaclePart({ Name = "ThornTop", Size = Vector3.new(width * 0.6, h * 0.3, t.Depth * 0.7), CFrame = CFrame.new(0, h * 0.9, -t.Depth / 2), Color = c.Thorn }, model)
+		for i = 1, 6 do
+			local x = rng:NextNumber(-width / 2 + 1, width / 2 - 1)
+			local y = rng:NextNumber(1, h * 0.9)
+			obstaclePart({ Name = "Spike", Size = Vector3.new(0.6, 0.6, 1.4), CFrame = CFrame.new(x, y, 0.4) * CFrame.Angles(math.rad(45), 0, math.rad(45)), Color = c.ThornSpike }, model)
+		end
+	else
+		error(`Forest.buildObstacle : type inconnu {typeName}`)
+	end
+	return finish(model, CFrame.new())
+end
+
+-- Socle du segment : 3 voies, séparations, bordures en rondins, sol de forêt de chaque côté.
+function Forest.buildShell(): Model
+	local L = RunConfig.segmentLength()
+	local c = Forest.Colors
+	local model = Instance.new("Model")
+	model.Name = "Shell"
+	local half = RunConfig.trackHalfWidth()
+	for lane = 1, RunConfig.LaneCount do
+		makePart({
+			Name = "Lane",
+			Size = Vector3.new(RunConfig.LaneWidth, 4, L),
+			CFrame = CFrame.new(RunConfig.laneX(lane), -2, -L / 2),
+			Color = if lane == 2 then c.LaneCenter else c.Lane,
+			Studs = true,
+		}, model)
+	end
+	for lane = 1, RunConfig.LaneCount - 1 do
+		makeDecor({
+			Name = "Divider",
+			Size = Vector3.new(0.4, 0.1, L),
+			CFrame = CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, -L / 2),
+			Color = c.Divider,
+		}, model)
+	end
+	for _, side in { -1, 1 } do
+		makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, L), CFrame = CFrame.new(side * (half + 0.5), 0.6 - 0.6, -L / 2), Color = c.Curb }, model)
+		-- Sol : bande proche (plus claire) puis forêt, jusque sous l'eau.
+		makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, L), CFrame = CFrame.new(side * (half + 1 + 12), -10, -L / 2), Color = c.GroundNear, Studs = true }, model)
+		makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, L), CFrame = CFrame.new(side * (half + 25 + 30), -10, -L / 2), Color = c.GroundFar, Studs = true }, model)
+	end
+	-- Fond sous les voies (masque l'eau entre le sol et les voies).
+	makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, L), CFrame = CFrame.new(0, -12, -L / 2), Color = c.Cliff }, model)
+	return finish(model, CFrame.new(0, 0, -L / 2))
+end
+
+-- Arbre stylisé. style : « round », « tall », « magic ».
+local function tree(pos: Vector3, style: string, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	local s = rng:NextNumber(0.9, 1.35)
+	local trunkH = (if style == "tall" then 10 else 7) * s
+	local base = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi / 2), 0)
+	makeDecor({ Name = "Trunk", Size = Vector3.new(2.4 * s, trunkH, 2.4 * s), CFrame = base * CFrame.new(0, trunkH / 2, 0), Color = if style == "magic" then c.TrunkDark else c.Trunk }, parent)
+	local leaf = if style == "magic" then pick(c.Magic, rng) else pick(c.Leaves, rng)
+	if style == "tall" then
+		for i, w in { 9, 6.5, 4 } do
+			makeDecor({ Name = "Leaves", Size = Vector3.new(w, 3.4, w) * s, CFrame = base * CFrame.new(0, trunkH + (i - 1) * 3.2 * s, 0), Color = leaf, Studs = true, CastShadow = i == 1 }, parent)
+		end
+	else
+		makeDecor({ Name = "Leaves", Size = Vector3.new(10, 7, 10) * s, CFrame = base * CFrame.new(0, trunkH + 3 * s, 0), Color = leaf, Studs = true, CastShadow = true }, parent)
+		makeDecor({ Name = "LeavesTop", Size = Vector3.new(6, 4, 6) * s, CFrame = base * CFrame.new(1 * s, trunkH + 8 * s, -1 * s), Color = leaf, Studs = true }, parent)
+	end
+	if style == "magic" then
+		for _ = 1, 2 do
+			makeDecor({
+				Name = "Firefly",
+				Size = Vector3.new(0.5, 0.5, 0.5),
+				CFrame = base * CFrame.new(rng:NextNumber(-6, 6), trunkH + rng:NextNumber(-2, 6), rng:NextNumber(-6, 6)),
+				Color = c.Firefly,
+				Material = Enum.Material.Neon,
+			}, parent)
+		end
+	end
+end
+
+local function mushroom(pos: Vector3, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	local s = rng:NextNumber(0.8, 1.6)
+	local stemH = 4 * s
+	makeDecor({ Name = "Stem", Size = Vector3.new(1.6, stemH, 1.6) * Vector3.new(s, 1, s), CFrame = CFrame.new(pos + Vector3.new(0, stemH / 2, 0)), Color = c.MushroomStem }, parent)
+	local cap = pick(c.MushroomCaps, rng)
+	makeDecor({ Name = "Cap", Size = Vector3.new(6, 2.2, 6) * s, CFrame = CFrame.new(pos + Vector3.new(0, stemH + 1.1 * s, 0)), Color = cap, CastShadow = true }, parent)
+	for _ = 1, 3 do
+		makeDecor({
+			Name = "Dot",
+			Size = Vector3.new(1, 0.3, 1) * s,
+			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-2, 2) * s, stemH + 2.3 * s, rng:NextNumber(-2, 2) * s)),
+			Color = Color3.new(1, 1, 1),
+		}, parent)
+	end
+end
+
+local function bush(pos: Vector3, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	local s = rng:NextNumber(0.8, 1.3)
+	local col = pick(c.Leaves, rng)
+	makeDecor({ Name = "BushBlock", Size = Vector3.new(4, 3, 4) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.5 * s, 0)), Color = col, Studs = true }, parent)
+	makeDecor({ Name = "BushBlock", Size = Vector3.new(3, 2.4, 3) * s, CFrame = CFrame.new(pos + Vector3.new(1.6 * s, 1.2 * s, 1.2 * s)), Color = col, Studs = true }, parent)
+end
+
+local function rock(pos: Vector3, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	local s = rng:NextNumber(0.8, 1.6)
+	makeDecor({ Name = "RockBlock", Size = Vector3.new(4, 2.6, 3.4) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.3 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0), Color = c.Rock }, parent)
+	makeDecor({ Name = "RockBlock", Size = Vector3.new(2.2, 1.6, 2) * s, CFrame = CFrame.new(pos + Vector3.new(2.2 * s, 0.8 * s, 0.8 * s)), Color = c.RockDark }, parent)
+end
+
+local function flowers(pos: Vector3, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	for _ = 1, 2 do
+		local p = pos + Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5))
+		makeDecor({ Name = "FlowerStem", Size = Vector3.new(0.3, 1.4, 0.3), CFrame = CFrame.new(p + Vector3.new(0, 0.7, 0)), Color = rgb(70, 160, 60) }, parent)
+		makeDecor({ Name = "Bloom", Size = Vector3.new(1, 0.6, 1), CFrame = CFrame.new(p + Vector3.new(0, 1.5, 0)), Color = pick(c.Flowers, rng) }, parent)
+	end
+end
+
+local function roots(pos: Vector3, side: number, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	-- Racine décorative qui serpente le long de la bordure, hors des voies.
+	for i = 0, 2 do
+		makeDecor({
+			Name = "Root",
+			Size = Vector3.new(1.2, rng:NextNumber(0.8, 1.6), 3.5),
+			CFrame = CFrame.new(pos + Vector3.new(side * i * 0.9, 0.5, -i * 3)) * CFrame.Angles(0, side * 0.35, 0),
+			Color = c.TrunkDark,
+		}, parent)
+	end
+end
+
+local function crystal(pos: Vector3, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	makeDecor({ Name = "CrystalBase", Size = Vector3.new(2.4, 0.8, 2.4), CFrame = CFrame.new(pos + Vector3.new(0, 0.4, 0)), Color = c.RockDark }, parent)
+	makeDecor({ Name = "Crystal", Size = Vector3.new(1, rng:NextNumber(2.5, 4), 1), CFrame = CFrame.new(pos + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, 0.6, 0.2), Color = c.Glow, Material = Enum.Material.Neon }, parent)
+end
+
+-- Décor d'une variante (graine fixe par variante). Rien ne dépasse dans les voies :
+-- les troncs proches sont à |x| ≥ 22, leur feuillage (≤ 13,5 de large) reste à |x| > 15.
+function Forest.buildDecor(variant: number): Model
+	local L = RunConfig.segmentLength()
+	local rng = Random.new(7000 + variant)
+	local model = Instance.new("Model")
+	model.Name = "Decor" .. variant
+	-- Les variantes paires sont plus « magiques » (clairières), les impaires plus denses en arbres.
+	local magicChance = if variant % 2 == 0 then 0.35 else 0.12
+	local mushroomCount = if variant % 3 == 0 then 4 else 2
+	local edge = RunConfig.trackHalfWidth()
+	for _, side in { -1, 1 } do
+		-- Rangée proche.
+		local z = -rng:NextNumber(4, 18)
+		while z > -L + 6 do
+			local style = if rng:NextNumber() < magicChance then "magic" elseif rng:NextNumber() < 0.35 then "tall" else "round"
+			tree(Vector3.new(side * rng:NextNumber(22, 30), 0, z), style, rng, model)
+			z -= rng:NextNumber(24, 34)
+		end
+		-- Rangée lointaine (silhouette de forêt).
+		z = -rng:NextNumber(10, 30)
+		while z > -L + 10 do
+			tree(Vector3.new(side * rng:NextNumber(46, 78), 0, z), if rng:NextNumber() < 0.5 then "tall" else "round", rng, model)
+			z -= rng:NextNumber(36, 50)
+		end
+		for _ = 1, mushroomCount do
+			mushroom(Vector3.new(side * rng:NextNumber(34, 44), 0, -rng:NextNumber(10, L - 10)), rng, model)
+		end
+		for _ = 1, 4 do
+			bush(Vector3.new(side * rng:NextNumber(19, 40), 0, -rng:NextNumber(5, L - 5)), rng, model)
+		end
+		for _ = 1, 2 do
+			rock(Vector3.new(side * rng:NextNumber(20, 42), 0, -rng:NextNumber(5, L - 5)), rng, model)
+		end
+		for _ = 1, 3 do
+			flowers(Vector3.new(side * rng:NextNumber(18, 36), 0, -rng:NextNumber(5, L - 5)), rng, model)
+		end
+		for _ = 1, 2 do
+			roots(Vector3.new(side * (edge + 2.5), 0, -rng:NextNumber(10, L - 20)), side, rng, model)
+		end
+		crystal(Vector3.new(side * rng:NextNumber(30, 44), 0, -rng:NextNumber(10, L - 10)), rng, model)
+	end
+	return finish(model, CFrame.new(0, 0, -L / 2))
+end
+
+return Forest

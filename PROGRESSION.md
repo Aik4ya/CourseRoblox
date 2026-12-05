@@ -14,12 +14,23 @@
 - [x] Style artistique Roblox enfantin.
 - [x] Première entrée vers la forêt enchantée.
 - [x] Audit de fin d'étape (AUDITS/ETAPE-01.md) : VALIDÉ AVEC RÉSERVES.
-- [ ] Validation du propriétaire avant l'étape 2.
+- [x] Validation du propriétaire (étape 2 lancée le 2026-12-06).
+
+### Étape 2 — Système de course
+
+- [x] Déplacement automatique (vitesse constante, 1 m = 3 studs, 10 m/s).
+- [x] Trois voies.
+- [x] Changement de voie.
+- [x] Saut.
+- [x] Glissade.
+- [x] Caméra.
+- [x] Contrôles PC (testés) et mobile (glissements, non testés sur appareil).
+- [x] Ligne de départ fonctionnelle (IMP-008).
+- [ ] Audit de fin d'étape (AUDITS/ETAPE-02.md).
 
 ### Étapes suivantes
 
-- [ ] Étape 2 — Système de course.
-- [ ] Étape 3 — Parcours et obstacles.
+- [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
 - [ ] Étape 4 — Créatures.
 - [ ] Étape 5 — Checkpoints et gardiens.
 - [ ] Étape 6 — Sanctuaires et économie.
@@ -210,5 +221,56 @@
   - Session multi-clients réelle non testée.
 - Commit : « docs: add end of stage 1 audit »
 - Push GitHub : voir historique Git
-- Statut : En attente de la validation du propriétaire
+- Statut : Terminé (validé par le propriétaire le 2026-12-06)
+
+#### IMP-008 — Prototype du système de course (forêt enchantée) et ligne de départ
+
+- Date : 2026-12-06
+- Description : Base d'endless runner, avec les décisions validées : un parcours par joueur construit côté client à partir d'une graine serveur, 1 m = 3 studs, vitesse constante de 10 m/s, style du hub.
+  - Parcours et décor :
+    - Parcours en 3 voies, segments de 100 m générés devant le joueur (1 derrière, 4 devant) et réutilisés (réserves d'objets).
+    - Forêt enchantée de 0 à 1 000 m : 6 variantes de décor (arbres magiques, champignons géants, racines, cristaux…).
+  - Obstacles :
+    - 5 obstacles : tronc, racines, branche basse, rocher, buisson épineux.
+    - 14 configurations sur 3 niveaux, validées au chargement (toujours une solution, temps de réaction, écarts).
+    - Un segment tranquille sur 4, difficulté progressive sans accélération.
+  - Systèmes :
+    - BiomeManager : 5 biomes prévus, transitions progressives prêtes, biome suivant signalé à 1 000 m.
+    - DistanceManager : 100 m, biomes, seuils libres pour les futurs checkpoints.
+  - Ligne de départ :
+    - Damier, arche en troncs, bannière « DÉPART », lanternes, marquage des voies.
+    - Elle déclenche la course (détection serveur, unique, avec délai entre deux courses).
+  - Course :
+    - Retour au hub par bouton.
+    - Distance serveur plafonnée selon le temps écoulé (anti-triche de base).
+- Fichiers créés :
+  - Partagé : src/shared/Run/RunConfig.luau, BiomeManager.luau, ObstacleGenerator.luau, DistanceManager.luau, Biomes/Forest.luau
+  - Client : src/client/Main.client.luau, src/client/Run/RunController.luau, RunnerController.luau, TrackGenerator.luau, SegmentManager.luau, RunHud.luau
+  - Serveur : src/server/Run/RunSession.luau, src/server/Map/StartLineBuilder.luau
+  - Lihfolk : src/lihfolk/Signal.luau, Janitor.luau, Net.luau, RateLimit.luau (modules LihFolk installés tels quels)
+  - Audit : AUDITS/IMP-008.md
+- Fichiers modifiés :
+  - default.project.json (mapping ReplicatedStorage.LihFolk)
+  - src/shared/MapConfig.luau (StartLine, retrait de ForestColor)
+  - src/server/Map/ForestGateBuilder.luau (lisière retirée)
+  - src/server/Main.server.luau
+  - PartUtil déplacé de src/server/Map vers src/shared, et requires des 8 builders mis à jour
+  - PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Signal, Janitor, Net, RateLimit ; checker 29 fichiers, 0 erreur)
+- Tests réalisés :
+  - Logique pure : 5 graines × 401 segments.
+  - Play :
+    - Départ à la ligne, actions mesurées.
+    - Robot joueur : 0 collision sur 1 600 m.
+    - Passage des 1 000 m détecté client et serveur.
+    - Course de 1 848 m stable, 60 images/s sans saccade.
+    - Réutilisation (2ᵉ course : 0 objet créé).
+    - Fin de course, mort, triche simulée.
+  - Détail dans AUDITS/IMP-008.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+  - Commandes tactiles, multi-clients et performances mobiles non testés sur appareil.
+  - Tolérance anti-triche à resserrer avant les récompenses.
+- Commit : « feat: add endless runner prototype (forest biome) and start line »
+- Push GitHub : voir historique Git
+- Statut : Terminé
 

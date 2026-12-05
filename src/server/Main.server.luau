@@ -1,18 +1,22 @@
--- Point d'entrée serveur : génère le hub au démarrage, puis attribue les terrains.
+-- Point d'entrée serveur : génère le hub au démarrage, attribue les terrains, gère les courses.
 local IslandBuilder = require(script.Parent.Map.IslandBuilder)
 local PlotBuilder = require(script.Parent.Map.PlotBuilder)
 local PlotService = require(script.Parent.Map.PlotService)
 local VegetationBuilder = require(script.Parent.Map.VegetationBuilder)
 local ForestGateBuilder = require(script.Parent.Map.ForestGateBuilder)
+local StartLineBuilder = require(script.Parent.Map.StartLineBuilder)
 local ShopBuilder = require(script.Parent.Map.ShopBuilder)
 local HillsBuilder = require(script.Parent.Map.HillsBuilder)
 local LeaderboardBuilder = require(script.Parent.Map.LeaderboardBuilder)
+local RunSession = require(script.Parent.Run.RunSession)
 
 local map = IslandBuilder.build()
 local plots = PlotBuilder.build(map)
 VegetationBuilder.build(map, PlotBuilder.getAngles())
 ForestGateBuilder.build(map)
+StartLineBuilder.build(map)
 ShopBuilder.build(map)
 HillsBuilder.build(map)
 LeaderboardBuilder.build(map)
 PlotService.start(plots)
+RunSession.start()
