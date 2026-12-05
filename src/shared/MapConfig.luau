@@ -34,10 +34,38 @@ local MapConfig = {
 		GateTrimColor = Color3.fromRGB(255, 220, 80),
 	},
 
-	-- Réservé pour IMP-002 : anneau des 8 terrains (l'axe nord reste libre).
+	-- Anneau des 8 terrains (IMP-002). Ouverture de 80° réservée au nord pour l'allée des courses :
+	-- les terrains sont à ±40°, ±80°, ±120°, ±160° du nord (espacement de 40°).
 	PlotRing = {
-		Radius = 170,
+		Radius = 185, -- distance centre de l'île → centre d'un terrain
 		Count = 8,
+		AngleStep = 40, -- degrés entre deux terrains
+		FirstAngle = 40, -- degrés depuis le nord pour le premier terrain de chaque côté
+	},
+
+	Plot = {
+		Size = 80, -- terrain carré 80 x 80
+		BorderWidth = 2,
+		FloorColor = Color3.fromRGB(130, 215, 95),
+		EntranceWidth = 16, -- ouverture de la clôture côté centre
+		FenceHeight = 3.5, -- clôture basse, non imposante
+		FencePostSpacing = 8,
+		FenceWoodColor = Color3.fromRGB(245, 240, 225),
+		PathWidth = 12,
+		PathColor = Color3.fromRGB(235, 210, 150),
+		SignColor = Color3.fromRGB(120, 80, 50),
+		FreeText = "Libre",
+		-- Une couleur franche par terrain (bordure, chapeaux de poteaux, panneau).
+		Colors = {
+			Color3.fromRGB(255, 90, 90),
+			Color3.fromRGB(255, 160, 50),
+			Color3.fromRGB(255, 215, 50),
+			Color3.fromRGB(90, 200, 90),
+			Color3.fromRGB(60, 190, 230),
+			Color3.fromRGB(90, 120, 255),
+			Color3.fromRGB(170, 100, 240),
+			Color3.fromRGB(255, 110, 200),
+		},
 	},
 
 	Water = {

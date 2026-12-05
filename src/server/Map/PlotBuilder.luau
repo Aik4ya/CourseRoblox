@@ -1,0 +1,173 @@
+--!strict
+-- Construit les 8 terrains personnels (IMP-002) dans Map.Plots.
+-- Chaque terrain : sol, bordure colorée, clôture basse ouverte côté centre,
+-- chemin vers la place, panneau propriétaire. Aucun terrain sur l'axe nord.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
+
+local PlotBuilder = {}
+
+local function makePart(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+-- Angles (radians, depuis le nord, sens horaire vu du dessus) des 8 terrains.
+function PlotBuilder.getAngles(): { number }
+	local ring = MapConfig.PlotRing
+	local angles = {}
+	local perSide = ring.Count // 2
+	for i = 0, perSide - 1 do
+		local deg = ring.FirstAngle + i * ring.AngleStep
+		table.insert(angles, math.rad(deg))
+		table.insert(angles, math.rad(-deg))
+	end
+	table.sort(angles)
+	return angles
+end
+
+-- Une ligne de clôture locale au terrain, de a vers b (coordonnées locales X/Z), poteaux compris.
+local function buildFenceLine(origin: CFrame, a: Vector2, b: Vector2, color: Color3, parent: Instance)
+	local cfg = MapConfig.Plot
+	local delta = b - a
+	local length = delta.Magnitude
+	if length < 1 then
+		return
+	end
+	local dir = delta.Unit
+	local mid = (a + b) / 2
+	local yaw = math.atan2(-dir.Y, dir.X) -- aligne l'axe X local du rail sur la ligne
+
+	for _, h in { cfg.FenceHeight * 0.4, cfg.FenceHeight * 0.8 } do
+		makePart(
+			"Rail",
+			Vector3.new(length, 0.5, 0.4),
+			origin * CFrame.new(mid.X, h, mid.Y) * CFrame.Angles(0, yaw, 0),
+			cfg.FenceWoodColor,
+			parent
+		)
+	end
+
+	local count = math.max(1, math.floor(length / cfg.FencePostSpacing + 0.5))
+	for i = 0, count do
+		local pt = a + dir * (length * i / count)
+		makePart("Post", Vector3.new(1, cfg.FenceHeight, 1), origin * CFrame.new(pt.X, cfg.FenceHeight / 2, pt.Y), cfg.FenceWoodColor, parent)
+		makePart("PostCap", Vector3.new(1.4, 0.6, 1.4), origin * CFrame.new(pt.X, cfg.FenceHeight + 0.3, pt.Y), color, parent)
+	end
+end
+
+local function buildSign(origin: CFrame, half: number, color: Color3, parent: Instance)
+	local cfg = MapConfig.Plot
+	local sign = Instance.new("Model")
+	sign.Name = "Sign"
+	sign.Parent = parent
+
+	-- Panneau à droite de l'entrée, face au centre (axe -Z local = vers le centre).
+	local x = cfg.EntranceWidth / 2 + 6
+	local z = -half - 3
+	for _, dx in { -4.5, 4.5 } do
+		makePart("SignPost", Vector3.new(1, 7, 1), origin * CFrame.new(x + dx, 3.5, z), cfg.SignColor, sign)
+	end
+	local board = makePart("Board", Vector3.new(12, 4, 0.6), origin * CFrame.new(x, 6, z), color, sign)
+	sign.PrimaryPart = board
+
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "SignGui"
+	gui.Face = Enum.NormalId.Front -- Front = -Z local du panneau = vers le centre de l'île
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = board
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Owner"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Text = cfg.FreeText
+	label.Parent = gui
+end
+
+local function buildPlot(index: number, angle: number, parent: Instance): Model
+	local cfg = MapConfig.Plot
+	local ring = MapConfig.PlotRing
+	local color = cfg.Colors[index]
+	local half = cfg.Size / 2
+
+	local center = Vector3.new(math.sin(angle) * ring.Radius, 0, -math.cos(angle) * ring.Radius)
+	-- Origine du terrain au niveau du sol, -Z local tourné vers le centre de l'île.
+	local origin = CFrame.lookAt(center, Vector3.zero)
+
+	local plot = Instance.new("Model")
+	plot.Name = "Plot" .. index
+	plot:SetAttribute("PlotIndex", index)
+	plot:SetAttribute("OwnerUserId", 0)
+
+	makePart("Border", Vector3.new(cfg.Size, 0.3, cfg.Size), origin * CFrame.new(0, 0.15, 0), color, plot)
+	local inner = cfg.Size - cfg.BorderWidth * 2
+	plot.PrimaryPart = makePart("Floor", Vector3.new(inner, 0.4, inner), origin * CFrame.new(0, 0.2, 0), cfg.FloorColor, plot)
+
+	-- Clôture : 3 côtés pleins + côté centre ouvert sur EntranceWidth.
+	local fence = Instance.new("Folder")
+	fence.Name = "Fence"
+	fence.Parent = plot
+	local f = half - cfg.BorderWidth / 2 -- clôture posée sur la bordure
+	local gap = cfg.EntranceWidth / 2
+	buildFenceLine(origin, Vector2.new(-f, f), Vector2.new(f, f), color, fence) -- fond
+	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-f, f), color, fence) -- gauche
+	buildFenceLine(origin, Vector2.new(f, -f), Vector2.new(f, f), color, fence) -- droite
+	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-gap, -f), color, fence) -- avant gauche
+	buildFenceLine(origin, Vector2.new(gap, -f), Vector2.new(f, -f), color, fence) -- avant droite
+
+	buildSign(origin, half, color, plot)
+
+	-- Chemin du bord de la place jusqu'à l'entrée du terrain (dessus à 0.15 : sous l'allée et la place).
+	local pathStart = MapConfig.Plaza.Radius
+	local pathEnd = ring.Radius - half
+	local pathLen = pathEnd - pathStart
+	local dirOut = center.Unit
+	local pathMid = dirOut * (pathStart + pathLen / 2)
+	makePart(
+		"Path",
+		Vector3.new(cfg.PathWidth, 0.3, pathLen),
+		CFrame.lookAt(pathMid, pathMid + dirOut),
+		cfg.PathColor,
+		plot
+	)
+
+	-- Point d'apparition futur / point de retour du joueur sur son terrain (non utilisé pour l'instant).
+	local anchor = makePart("Anchor", Vector3.new(1, 1, 1), origin * CFrame.new(0, 3, 0), color, plot)
+	anchor.Transparency = 1
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+
+	plot.Parent = parent
+	return plot
+end
+
+function PlotBuilder.build(map: Instance): Folder
+	local folder = Instance.new("Folder")
+	folder.Name = "Plots"
+	for index, angle in PlotBuilder.getAngles() do
+		buildPlot(index, angle, folder)
+	end
+	folder.Parent = map
+	return folder
+end
+
+return PlotBuilder

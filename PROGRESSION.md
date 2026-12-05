@@ -6,8 +6,8 @@
 
 - [x] Grande île circulaire.
 - [x] Spawn central.
-- [ ] Huit terrains personnels.
-- [ ] Attribution dynamique des terrains.
+- [x] Huit terrains personnels.
+- [x] Attribution dynamique des terrains.
 - [x] Grande ouverture vers les courses.
 - [ ] Chemins et espaces de circulation.
 - [ ] Végétation cubique légère.
@@ -67,5 +67,18 @@
 - Tests réalisés : génération en mode édition, captures, Play (spawn, marche jusqu'au portail, chute puis réapparition), console sans erreur du projet. Détail dans AUDITS/IMP-001.md.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (capture au niveau du sol non réalisée ; avertissement d'asset extérieur au projet)
 - Commit : « feat: create circular island hub with spawn and run entrance »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-002 — Huit terrains personnels et attribution dynamique
+
+- Date : 2026-12-05
+- Description : Huit terrains de 80 × 80 studs, générés par code sur l'anneau de 185 studs. Ils sont espacés de 40° et laissent une ouverture de 80° au nord pour l'allée des courses (choix validé). Chaque terrain a une bordure de couleur unique, une clôture basse de 3,5 studs ouverte côté centre (clôture validée par le propriétaire, gardée basse pour ne pas être imposante), un chemin vers la place et un panneau propriétaire (« Libre » ou pseudo). L'attribution se fait côté serveur : premier terrain libre à l'arrivée, libération au départ. Les attributs sont `OwnerUserId` sur le terrain et `PlotIndex` sur le joueur. Le spawn reste central.
+- Fichiers créés : src/server/Map/PlotBuilder.luau, src/server/Map/PlotService.luau, AUDITS/IMP-002.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Main.server.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (note « Tycoon Plots and Droppers End to End » et checker Luau ; aucun module adapté)
+- Tests réalisés : génération en édition, captures du dessus et du sol, Play (attribution, panneau, spawn central, libération au départ). Détail dans AUDITS/IMP-002.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (9ᵉ joueur et multi-clients non testés ; Max Players à régler à 8 par le propriétaire)
+- Commit : « feat: add eight personal plots with dynamic assignment »
 - Push GitHub : voir historique Git
 - Statut : Terminé
