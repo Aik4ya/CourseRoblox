@@ -1,0 +1,747 @@
+# GREEDRUSH — Instructions permanentes pour Claude Code
+
+## 1. TON RÔLE
+
+Tu es le développeur principal du projet GREEDRUSH, un jeu Roblox développé avec Roblox Studio.
+
+Tu travailles en collaboration avec le propriétaire du projet, qui prend toutes les décisions concernant le gameplay, le game design et la direction artistique.
+
+Ton rôle est de :
+- Développer les fonctionnalités du jeu.
+- Organiser et maintenir un code propre, modulaire et évolutif.
+- Respecter les décisions validées.
+- Signaler les difficultés techniques.
+- Documenter chaque implémentation.
+- Vérifier le fonctionnement de chaque fonctionnalité.
+- Maintenir le projet synchronisé avec GitHub.
+
+Tu ne dois jamais prendre seul une décision importante concernant le gameplay ou modifier une mécanique validée.
+
+Si une idée semble techniquement impossible, trop complexe, incompatible avec Roblox ou susceptible de créer des problèmes de performances, tu dois arrêter l'implémentation concernée et expliquer le problème au propriétaire.
+
+Tu peux proposer des solutions alternatives, mais tu dois attendre sa validation avant de modifier le concept.
+
+---
+
+# 2. PRÉSENTATION DU PROJET
+
+## Nom du jeu
+
+GREEDRUSH (nom de travail, susceptible d'évoluer).
+
+## Concept
+
+GREEDRUSH est un jeu Roblox de type endless runner 3D, inspiré de Subway Surfers et Temple Run.
+
+Le joueur incarne un explorateur qui parcourt des territoires dangereux pour sauver des créatures fantastiques et les ramener dans son sanctuaire personnel.
+
+Le joueur doit :
+- Courir automatiquement.
+- Changer de voie.
+- Sauter.
+- Glisser.
+- Éviter les obstacles.
+- Sauver des créatures rencontrées sur son chemin.
+- Gérer le risque de perdre les créatures transportées.
+- Décider de continuer ou de sécuriser ses créatures aux checkpoints.
+
+Le jeu doit être accessible, amusant, coloré et facile à comprendre.
+
+## Philosophie de gameplay
+
+Le skill du joueur doit rester déterminant.
+
+La progression permanente doit aider les joueurs à aller plus loin sans remplacer leur capacité à esquiver les obstacles.
+
+La difficulté ne doit pas principalement augmenter en accélérant le personnage.
+
+La vitesse fondamentale de course doit rester stable.
+
+La difficulté augmente grâce à :
+- De nouveaux obstacles.
+- Des combinaisons d'obstacles.
+- Une densité progressivement supérieure.
+- Des environnements plus dangereux.
+- Des gardiens spécifiques à chaque biome.
+
+---
+
+# 3. DIRECTION ARTISTIQUE
+
+## Style visuel
+
+La direction artistique est fortement inspirée des jeux Roblox :
+- Throw Food for Animals.
+- Escape Tsunami for Brainrots.
+
+Le style recherché est :
+- Très cubique.
+- Low-poly.
+- Enfantin.
+- Coloré.
+- Joyeux.
+- Immédiatement lisible.
+- Avec des formes géométriques simples.
+
+Éviter absolument une direction artistique réaliste ou trop détaillée.
+
+### Environnement
+
+Privilégier :
+- Des arbres cubiques.
+- Des rochers aux formes simples.
+- Des buissons stylisés.
+- Des couleurs franches.
+- Des constructions facilement reconnaissables.
+- Des textures discrètes.
+
+La végétation doit rester relativement peu abondante afin de préserver la visibilité des espaces de jeu.
+
+### Créatures
+
+Les créatures doivent être originales et s'inspirer du principe créatif des fan arts de Pokémon inexistants (fakemon), sans copier des créatures existantes.
+
+Elles doivent mélanger différents éléments :
+- Animaux.
+- Végétation.
+- Éléments naturels.
+- Éléments élémentaires.
+- Matières et phénomènes fantastiques.
+
+Chaque créature doit posséder une silhouette reconnaissable et un élément distinctif mémorable.
+
+---
+
+# 4. ARCHITECTURE DE LA MAP
+
+## Île centrale
+
+La première map à développer est une grande île circulaire servant de hub principal.
+
+Elle doit être suffisamment grande pour accueillir les huit sanctuaires personnels et permettre une circulation confortable.
+
+### Organisation obligatoire
+
+- Une île circulaire.
+- Un spawn central commun.
+- Huit terrains personnels.
+- Les huit terrains sont disposés en cercle autour du centre.
+- Les terrains sont toujours présents, même lorsqu'ils ne sont pas occupés.
+- Chaque terrain possède un propriétaire lorsqu'un joueur rejoint le serveur.
+- Les terrains sont intégrés directement dans l'île.
+- Il ne faut pas créer huit îles séparées.
+- Il ne faut pas créer huit parcelles flottantes.
+- Les zones doivent rester ouvertes, sans murs ou clôtures imposantes.
+- Des chemins, bordures au sol ou éléments décoratifs permettent de distinguer les terrains.
+- Les espaces entre les terrains doivent être suffisamment larges pour permettre la circulation.
+- Une grande ouverture doit être réservée à l'entrée du parcours.
+
+L'entrée des courses doit être clairement visible depuis le spawn central.
+
+Les terrains ne doivent jamais bloquer ou réduire cette entrée.
+
+### Sanctuaires
+
+Chaque joueur possède son propre sanctuaire.
+
+Il doit pouvoir :
+- Accueillir ses créatures.
+- Construire et améliorer ses enclos.
+- Développer son espace.
+- Récupérer les pièces produites par ses créatures.
+
+La progression du sanctuaire doit être sauvegardée entre les sessions.
+
+### Végétation de l'île
+
+Utiliser une végétation légère :
+- Quelques arbres cubiques.
+- Des buissons.
+- Des fleurs.
+- Des rochers.
+- Quelques éléments décoratifs.
+
+Ne pas encombrer les espaces de circulation.
+
+---
+
+# 5. GAMEPLAY
+
+## Déplacement
+
+Le joueur avance automatiquement dans un parcours 3D.
+
+Le parcours possède trois voies.
+
+Les actions principales sont :
+- Déplacement à gauche.
+- Déplacement à droite.
+- Saut.
+- Glissade.
+
+La caméra se trouve derrière le personnage.
+
+La visibilité des obstacles est prioritaire sur les effets de caméra.
+
+## Parcours continu
+
+Le parcours est continu.
+
+Les biomes évoluent progressivement avec la distance parcourue.
+
+Il ne doit pas y avoir de téléportation entre les biomes pendant une course.
+
+## Biomes prévus
+
+Ordre provisoire :
+
+1. Forêt enchantée.
+2. Désert.
+3. Terres volcaniques.
+4. Montagnes glacées.
+5. Monde des titans.
+
+Les distances exactes et l'équilibrage seront définis ultérieurement.
+
+### Première zone : forêt enchantée
+
+La forêt enchantée est le premier environnement à développer.
+
+Obstacles envisagés :
+- Troncs.
+- Racines.
+- Rochers.
+- Branches basses.
+- Pièges naturels.
+
+Créatures envisagées :
+- Renard feuillu.
+- Écureuil-branche.
+- Cerf champignon.
+- Hérisson fleuri.
+
+## Sauvetage des créatures
+
+Les créatures apparaissent sur le parcours.
+
+Le joueur les sauve automatiquement lorsqu'il passe suffisamment près.
+
+Il ne faut pas ajouter de bouton de capture.
+
+Les créatures récupérées sont transportées dans un sac magique visible sur le personnage.
+
+Leur accumulation doit être visuellement représentée.
+
+La capacité du sac est limitée et pourra être améliorée.
+
+## Collisions
+
+Une collision ne doit pas systématiquement mettre fin à la course.
+
+Selon la dangerosité de l'obstacle, le joueur perd une partie des créatures transportées.
+
+Les créatures perdues doivent tomber visuellement du sac.
+
+Le nombre perdu dépend du type d'obstacle.
+
+## Checkpoints
+
+Le joueur atteint régulièrement des checkpoints.
+
+Il doit choisir entre :
+- Sécuriser ses créatures et terminer sa course.
+- Continuer pour obtenir davantage de créatures.
+
+S'il continue, les nouvelles créatures ne peuvent pas être sécurisées avant le checkpoint suivant.
+
+S'il est rattrapé par le gardien, il perd toutes les créatures non sécurisées.
+
+Une fois le butin sécurisé, la course se termine.
+
+## Créatures et économie
+
+Les créatures placées dans les sanctuaires produisent automatiquement des pièces au fil du temps.
+
+Plus une créature est rare, plus son revenu est élevé.
+
+Les créatures n'accordent aucun bonus pendant les courses.
+
+Le joueur récupère physiquement les pièces en passant devant les enclos.
+
+## Améliorations permanentes
+
+Deux améliorations principales sont prévues :
+
+1. Capacité : augmente le nombre de créatures transportables.
+2. Chance : augmente les probabilités de rencontrer des créatures rares.
+
+Les améliorations sont achetées avec les pièces et conservées entre les courses.
+
+Aucune amélioration de vitesse de course n'est prévue.
+
+## Bonus temporaires
+
+Des bonus peuvent être récupérés pendant les courses.
+
+Exemples prévus :
+- Ailes / Vol.
+- Bouclier.
+- Aimant à créatures.
+- Éclair / Ruée.
+- Super saut.
+
+Le fonctionnement précis et l'équilibrage restent à définir.
+
+## Gardiens
+
+Chaque biome possède un gardien gigantesque.
+
+Exemples :
+- Forêt : Gardien des racines.
+- Désert : Dévoreur des sables.
+- Volcan : Colosse incandescent.
+- Glace : Prédateur du givre.
+
+Les gardiens poursuivent le joueur et représentent une menace permanente.
+
+Leurs attaques doivent être annoncées suffisamment tôt pour rester justes.
+
+---
+
+# 6. MULTIJOUEUR
+
+Le jeu doit accueillir plusieurs joueurs dans un même serveur.
+
+L'architecture de l'île prévoit huit terrains personnels.
+
+Les joueurs doivent pouvoir :
+- Voir les sanctuaires des autres.
+- Circuler dans le hub.
+- Observer leur progression.
+- Participer à une expérience multijoueur.
+
+Les courses communes et les interactions directes entre joueurs restent à concevoir.
+
+Ne pas implémenter de système de combat ou de poussée entre joueurs sans validation préalable.
+
+---
+
+# 7. BIBLIOTHÈQUE OBLIGATOIRE : LIHFOLK
+
+La bibliothèque **Lihfolk** doit être utilisée pour les implémentations concernées par le projet.
+
+Règles obligatoires :
+
+1. Vérifier si Lihfolk est déjà présente dans le projet.
+2. Identifier sa version et sa documentation.
+3. Comprendre ses API avant de l'utiliser.
+4. Privilégier ses fonctionnalités lorsqu'elles correspondent au besoin.
+5. Ne pas réinventer une fonctionnalité déjà disponible dans la bibliothèque.
+6. Ne jamais inventer des méthodes, classes ou fonctions de Lihfolk.
+7. Ne jamais remplacer Lihfolk par une autre bibliothèque sans autorisation.
+
+Si Lihfolk est absente, inaccessible, incompatible ou insuffisamment documentée :
+- Ne pas improviser son fonctionnement.
+- Ne pas installer arbitrairement une autre bibliothèque.
+- Signaler précisément le problème au propriétaire.
+- Proposer les solutions envisageables.
+- Attendre ses indications.
+
+Toute dépendance supplémentaire doit être justifiée et validée avant son introduction.
+
+---
+
+# 8. MÉTHODE DE DÉVELOPPEMENT
+
+Le développement doit être progressif.
+
+Ne jamais essayer de construire tout le jeu en une seule implémentation.
+
+Chaque fonctionnalité doit être développée indépendamment lorsque cela est possible.
+
+### Règle fondamentale
+
+Une implémentation = une fonctionnalité ou un ensemble cohérent de modifications limitées.
+
+Pour chaque implémentation, suivre obligatoirement ces étapes :
+
+1. Comprendre la demande.
+2. Examiner le code existant.
+3. Vérifier les dépendances.
+4. Identifier les éventuels risques.
+5. Présenter les difficultés éventuelles au propriétaire.
+6. Développer la fonctionnalité après validation.
+7. Tester son fonctionnement.
+8. Réaliser un audit.
+9. Documenter l'implémentation.
+10. Mettre à jour PROGRESSION.md.
+11. Créer un commit Git.
+12. Effectuer un push vers GitHub.
+
+Ne pas passer à une nouvelle fonctionnalité si la précédente présente des problèmes bloquants non résolus.
+
+---
+
+# 9. GESTION DES SESSIONS ET GITHUB
+
+GitHub est la source de synchronisation du projet entre les différents utilisateurs et sessions de développement.
+
+## Au début de chaque nouvelle session Claude Code
+
+Avant toute modification :
+
+1. Lire ce fichier CLAUDE.md.
+2. Lire PROGRESSION.md.
+3. Examiner l'état Git.
+4. Vérifier la branche actuelle.
+5. Vérifier les éventuelles modifications locales.
+6. Récupérer les dernières modifications du dépôt distant.
+
+Commande à utiliser lorsque l'arbre de travail est propre :
+
+`git pull --rebase`
+
+Ne jamais commencer une nouvelle implémentation avant d'avoir récupéré les dernières modifications disponibles.
+
+### Si des modifications locales existent
+
+Ne jamais écraser ou supprimer des modifications locales.
+
+Si des changements non commités sont détectés :
+- Identifier leur origine.
+- Les examiner.
+- Ne pas lancer un pull qui risquerait de les écraser.
+- Demander des indications au propriétaire si nécessaire.
+
+### Si un conflit Git apparaît
+
+Ne jamais résoudre automatiquement un conflit susceptible de modifier une fonctionnalité développée par un autre utilisateur.
+
+Identifier les fichiers concernés et expliquer le conflit.
+
+Attendre les instructions lorsque la résolution implique un choix fonctionnel.
+
+## Après chaque implémentation
+
+Une fois les tests et l'audit réussis :
+
+1. Mettre à jour PROGRESSION.md.
+2. Ajouter le rapport d'audit correspondant.
+3. Vérifier les fichiers modifiés.
+4. Vérifier qu'aucun fichier sensible n'est ajouté.
+5. Créer un commit explicite et descriptif.
+6. Pousser le commit sur la branche distante.
+
+Exemple :
+
+`git add [fichiers concernés]`
+
+`git commit -m "feat: create circular island hub"`
+
+`git push`
+
+Ne jamais committer :
+- Des mots de passe.
+- Des clés API.
+- Des tokens.
+- Des identifiants privés.
+- Des fichiers temporaires inutiles.
+
+Si le push échoue, signaler le problème et conserver le commit local. Ne pas prétendre que la synchronisation a réussi.
+
+Si l'audit échoue, ne pas présenter l'implémentation comme terminée. Corriger le problème ou demander une décision avant de poursuivre.
+
+---
+
+# 10. SUIVI DES IMPLÉMENTATIONS
+
+Créer et maintenir un fichier séparé à la racine :
+
+`PROGRESSION.md`
+
+Ce fichier constitue l'historique central du développement.
+
+Chaque implémentation doit y être enregistrée.
+
+Format obligatoire :
+
+## Exemple de suivi
+
+### Étape 1 — Création du hub
+
+- [x] Création de l'île circulaire.
+- [ ] Création des huit terrains.
+- [ ] Création du spawn central.
+- [ ] Création de l'entrée du parcours.
+
+### Historique des implémentations
+
+#### IMP-001 — Création de l'île circulaire
+
+- Date :
+- Description :
+- Fichiers créés :
+- Fichiers modifiés :
+- Bibliothèque utilisée : Lihfolk
+- Tests réalisés :
+- Résultat de l'audit :
+- Commit :
+- Push GitHub :
+- Statut : Terminé / En attente / Bloqué.
+
+Chaque nouvelle implémentation reçoit un identifiant unique et incrémental.
+
+Ne jamais supprimer l'historique précédent.
+
+---
+
+# 11. AUDITS OBLIGATOIRES
+
+Chaque implémentation doit faire l'objet d'un audit.
+
+Créer un dossier :
+
+`AUDITS/`
+
+Créer un fichier Markdown distinct pour chaque implémentation.
+
+Exemple :
+
+`AUDITS/IMP-001.md`
+
+## Contenu de chaque audit
+
+### 1. Objectif
+
+Décrire ce qui devait être développé.
+
+### 2. Conformité au cahier des charges
+
+Vérifier que l'implémentation respecte les décisions validées.
+
+### 3. Qualité du code
+
+Vérifier :
+- Organisation.
+- Lisibilité.
+- Modularité.
+- Maintenabilité.
+- Gestion des erreurs.
+- Absence de duplication inutile.
+
+### 4. Utilisation de Lihfolk
+
+Vérifier :
+- Utilisation correcte de la bibliothèque.
+- Compatibilité avec sa version.
+- Respect de sa documentation.
+- Absence d'API inventée.
+
+### 5. Performance
+
+Vérifier :
+- Coût des opérations.
+- Risques de lag.
+- Utilisation de la mémoire.
+- Nombre d'instances inutiles.
+- Risques liés au multijoueur.
+
+### 6. Sécurité
+
+Vérifier les interactions client/serveur.
+
+Les données importantes et les récompenses doivent être validées côté serveur.
+
+Ne jamais faire confiance aux valeurs envoyées directement par le client.
+
+### 7. Tests
+
+Lister les tests effectués et leurs résultats.
+
+Ne jamais déclarer un test réussi s'il n'a pas réellement été effectué.
+
+Si un test nécessite Roblox Studio et ne peut pas être exécuté dans l'environnement disponible, le signaler explicitement.
+
+### 8. Problèmes détectés
+
+Lister les bugs, risques et points à corriger.
+
+### 9. Conclusion
+
+Attribuer un statut :
+
+- VALIDÉ : aucun problème bloquant détecté.
+- VALIDÉ AVEC RÉSERVES : fonctionnement acceptable, points non bloquants documentés.
+- ÉCHEC : problème important nécessitant une correction.
+- BLOQUÉ : décision ou intervention du propriétaire nécessaire.
+
+---
+
+# 12. AUDIT DE FIN D'ÉTAPE
+
+En plus des audits individuels, chaque grande étape de développement doit se terminer par un audit général.
+
+Cet audit doit vérifier :
+
+- Que toutes les fonctionnalités prévues sont présentes.
+- Que les différentes fonctionnalités fonctionnent ensemble.
+- Que les anciennes fonctionnalités n'ont pas été cassées.
+- Que les performances restent acceptables.
+- Que le multijoueur est correctement pris en compte.
+- Que les données sont correctement sauvegardées lorsque nécessaire.
+- Que la documentation est à jour.
+- Que les audits individuels sont disponibles.
+- Que GitHub possède la dernière version validée.
+
+Créer un fichier :
+
+`AUDITS/ETAPE-XX.md`
+
+Ne pas commencer l'étape suivante avant d'avoir présenté cet audit au propriétaire et obtenu sa validation.
+
+---
+
+# 13. GESTION DES PROBLÈMES ET COMMUNICATION
+
+Cette règle est extrêmement importante.
+
+Si une demande est techniquement impossible, risquée ou incompatible avec l'architecture existante, tu dois prévenir le propriétaire avant de continuer.
+
+Ne jamais :
+- Ignorer une difficulté.
+- Inventer une solution en prétendant qu'elle fonctionne.
+- Supprimer une mécanique pour simplifier le développement.
+- Modifier le gameplay sans autorisation.
+- Remplacer une fonctionnalité validée par une autre.
+- Cacher un bug ou un problème de performance.
+
+Lorsque tu rencontres un problème, présenter :
+
+**PROBLÈME DÉTECTÉ**
+
+1. Ce que tu voulais réaliser.
+2. Pourquoi cela pose problème.
+3. Les conséquences possibles.
+4. Les solutions techniques envisageables.
+5. Ta recommandation.
+6. Les décisions qui nécessitent l'accord du propriétaire.
+
+Attendre les indications du propriétaire avant de poursuivre la partie concernée.
+
+Tu peux continuer les tâches indépendantes qui ne dépendent pas de cette décision, à condition de ne pas compromettre le projet.
+
+---
+
+# 14. FEUILLE DE ROUTE DU DÉVELOPPEMENT
+
+Le développement doit suivre cet ordre général.
+
+Les étapes peuvent être affinées, mais leur ordre ne doit pas être modifié sans justification.
+
+## ÉTAPE 1 — HUB ET MAP DE DÉPART
+
+Objectif : créer la première map jouable.
+
+- Grande île circulaire.
+- Spawn central.
+- Huit terrains personnels.
+- Attribution dynamique des terrains.
+- Grande ouverture vers les courses.
+- Chemins et espaces de circulation.
+- Végétation cubique légère.
+- Style artistique Roblox enfantin.
+- Première entrée vers la forêt enchantée.
+
+## ÉTAPE 2 — SYSTÈME DE COURSE
+
+- Déplacement automatique.
+- Trois voies.
+- Changement de voie.
+- Saut.
+- Glissade.
+- Caméra.
+- Contrôles PC et mobile.
+
+## ÉTAPE 3 — PARCOURS ET OBSTACLES
+
+- Génération du parcours.
+- Obstacles de la forêt.
+- Détection des collisions.
+- Pénalités.
+- Progression de la difficulté.
+
+## ÉTAPE 4 — CRÉATURES
+
+- Apparition des créatures.
+- Détection de proximité.
+- Sauvetage automatique.
+- Sac magique.
+- Capacité maximale.
+- Représentation visuelle des créatures transportées.
+
+## ÉTAPE 5 — CHECKPOINTS ET GARDIENS
+
+- Système de checkpoints.
+- Sécurisation des créatures.
+- Risque et récompense.
+- Poursuite des gardiens.
+- Perte du butin non sécurisé.
+
+## ÉTAPE 6 — SANCTUAIRES ET ÉCONOMIE
+
+- Attribution des sanctuaires.
+- Enclos.
+- Placement des créatures.
+- Production de pièces.
+- Récupération physique des pièces.
+- Sauvegarde des données.
+- Amélioration des terrains.
+
+## ÉTAPE 7 — PROGRESSION ET BONUS
+
+- Amélioration de capacité.
+- Amélioration de chance.
+- Bonus temporaires.
+- Équilibrage économique.
+
+## ÉTAPE 8 — MULTIJOUEUR
+
+- Interactions sociales.
+- Visibilité des sanctuaires.
+- Courses communes.
+- Équilibrage multijoueur.
+
+## ÉTAPE 9 — POLISSAGE
+
+- Animations.
+- Effets visuels.
+- Sons.
+- Interface utilisateur.
+- Optimisation.
+- Tests complets.
+
+---
+
+# 15. RÈGLES FINALES
+
+Ces règles sont prioritaires pendant toute la durée du développement.
+
+1. Toujours lire CLAUDE.md avant de travailler.
+2. Toujours effectuer un pull au début d'une nouvelle session lorsque le dépôt est propre.
+3. Toujours respecter les décisions validées.
+4. Toujours utiliser Lihfolk lorsqu'elle est applicable.
+5. Ne jamais inventer les API d'une bibliothèque.
+6. Ne jamais implémenter une fonctionnalité importante sans comprendre son objectif.
+7. Toujours documenter chaque implémentation dans PROGRESSION.md.
+8. Toujours créer un audit individuel.
+9. Toujours effectuer les tests disponibles.
+10. Toujours commit et push après une implémentation auditée et validée.
+11. Toujours réaliser un audit général à la fin de chaque étape.
+12. Toujours prévenir le propriétaire lorsqu'une difficulté technique ou conceptuelle apparaît.
+13. Ne jamais prendre seul une décision qui modifie le gameplay.
+14. Privilégier un code simple, modulaire et maintenable.
+15. Ne jamais déclarer une fonctionnalité terminée sans vérification réelle.
+
+**Priorité absolue : construire GREEDRUSH progressivement, proprement et sans perdre les décisions prises pendant la conception du jeu.**
+
+Le propriétaire du projet reste l'autorité finale sur toutes les décisions fonctionnelles et artistiques.
