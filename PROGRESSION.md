@@ -25,7 +25,10 @@
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
-- [ ] Étape 9 — Polissage.
+- [ ] Étape 9 — ATH.
+- [ ] Étape 10 — Animations.
+- [ ] Étape 11 — Polissages.
+
 
 ## Historique des implémentations
 
