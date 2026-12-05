@@ -74,6 +74,8 @@ local MapConfig = {
 		PathWidth = 12,
 		PathColor = Color3.fromRGB(235, 210, 150),
 		SignColor = Color3.fromRGB(120, 80, 50),
+		SignArchDistance = 14, -- arche du panneau propriétaire, en avant de l'enclos (IMP-005)
+		SignArchHeight = 13,
 		FreeText = "Libre",
 		-- Une couleur franche par terrain (bordure, chapeaux de poteaux, panneau).
 		Colors = {
@@ -124,15 +126,14 @@ local MapConfig = {
 		StemColor = Color3.fromRGB(60, 150, 40),
 	},
 
-	-- Panneaux d'amélioration, un jeu par terrain, le long du côté extérieur -X local (IMP-004).
+	-- Panneaux d'amélioration, un jeu par terrain, devant l'enclos de part et d'autre de l'entrée (IMP-004, déplacés en IMP-005).
 	-- Purement visuels : aucun clic, aucune logique. LevelText / CostText sont des emplacements réservés.
 	UpgradePanels = {
 		Width = 14,
 		Height = 11,
 		BottomY = 2.5, -- bas du panneau au-dessus du sol
-		Offset = 4, -- distance au bord du terrain
-		FrontStart = 8, -- premier panneau à 8 studs du coin avant
-		Gap = 4, -- espace entre les deux panneaux
+		FrontOffset = 3, -- devant la clôture avant, côté centre (IMP-005)
+		EntranceMargin = 2, -- espace entre l'entrée de l'enclos et chaque panneau
 		PostColor = Color3.fromRGB(120, 80, 50),
 		FrameColor = Color3.fromRGB(255, 255, 255),
 		LevelText = "Niveau —",
@@ -177,28 +178,34 @@ local MapConfig = {
 		},
 	},
 
-	-- Collines arrondies autour de l'île + barrière invisible sur leur crête (IMP-004).
+	-- Collines en terrasses (référence Illustrations/egg3) autour de l'île (IMP-004, refaites en IMP-005).
+	-- Terre en damier, rebord d'herbe en dents irrégulières, arbres cubiques sur le dessus.
+	-- Elles s'arrêtent au niveau du portail (StopZ) : rien ne longe le couloir de la forêt.
 	Hills = {
 		Seed = 11,
-		InnerCount = 40,
-		InnerFootRadius = 252, -- pied intérieur des collines (juste derrière les rochers du bord)
-		InnerCenterY = -30,
-		InnerRadiusMin = 65,
-		InnerRadiusMax = 85,
-		OuterCount = 28,
-		OuterFootRadius = 330,
-		OuterCenterY = -60,
-		OuterRadiusMin = 110,
-		OuterRadiusMax = 150,
-		TreeEvery = 3, -- un arbre toutes les 3 collines intérieures
-		InnerColors = { Color3.fromRGB(95, 195, 55), Color3.fromRGB(80, 180, 50) },
-		OuterColor = Color3.fromRGB(120, 195, 105), -- plus clair : effet de distance
-		CorridorMargin = 2, -- jeu laissé autour du couloir de la forêt
-		BoundaryRadius = 312, -- au niveau de la crête des collines intérieures
-		BoundarySegments = 64,
-		BoundaryBottom = -30,
+		Segments = 64,
+		StopZ = -235, -- ligne du portail des courses
+		Bottom = -21,
+		DirtRows = 2,
+		CapMin = 2, -- épaisseur minimale du rebord d'herbe
+		CapDrops = { 0, 1.5, 3 }, -- longueurs des « coulures » d'herbe sous le rebord
+		CapSubBlocks = 3, -- dents par segment
+		CapLip = 0.4, -- débord de l'herbe côté île (évite le z-fighting avec la terre)
+		DirtA = Color3.fromRGB(150, 95, 55),
+		DirtB = Color3.fromRGB(125, 78, 45),
+		GrassA = Color3.fromRGB(90, 210, 40),
+		GrassB = Color3.fromRGB(115, 230, 55),
+		Tiers = {
+			{ Inner = 256, Depth = 40, Top = 16, TreeEvery = 5 },
+			{ Inner = 284, Depth = 50, Top = 34, TreeEvery = 3 },
+		},
+		-- Barrière invisible : en haut des collines, et au nord le long du bord de l'île jusqu'aux murs du couloir.
+		BoundaryTopRadius = 320,
+		BoundaryRimRadius = 263, -- face intérieure contre la falaise (r = 262) : aucun jour où tomber
+		BoundaryBottom = -10, -- au-dessus de l'eau : sous l'eau translucide, les murs invisibles créent des zones sombres
 		BoundaryTop = 300,
 		BoundaryThickness = 4,
+		BoundaryArcStep = 6, -- degrés par segment de barrière
 	},
 
 	Water = {

@@ -127,3 +127,24 @@
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-005 — Collines en terrasses et réorganisation de l'entrée des terrains
+
+- Date : 2026-12-05
+- Description :
+  - Les collines sphériques sont remplacées par 2 terrasses dans le style de `Illustrations/egg3.png` (terre en damier, rebord d'herbe en dents, arbres cubiques). Elles s'arrêtent au niveau du portail, sans longer le couloir.
+  - Barrière invisible fermée : en haut des collines, et au nord le long du bord de l'île jusqu'aux murs du couloir.
+  - Le panneau propriétaire devient une arche au-dessus du chemin, devant l'enclos. Les panneaux Capacité et Chance prennent sa place, de part et d'autre de l'entrée.
+  - Correction : la barrière ne descend plus sous l'eau, ce qui supprime les zones sombres sur l'eau.
+- Fichiers créés : AUDITS/IMP-005.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Map/HillsBuilder.luau, src/server/Map/PlotBuilder.luau, src/server/Map/UpgradePanelBuilder.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (notes sur les limites de map, checker Luau ; aucun module adapté)
+- Tests réalisés :
+  - Génération en édition et captures (vue d'ensemble, terrasses, entrée de terrain).
+  - Play : falaises infranchissables, bord nord bloqué, couloir praticable, pseudo sur l'arche.
+  - Console sans erreur du projet. Aperçu sauvegardé (version 18).
+  - Détail dans AUDITS/IMP-005.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (barrière au bord visuel au nord, perspective de l'arche, performances mobiles non testées)
+- Commit : « feat: terraced egg3-style hills and plot entrance reorganisation »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

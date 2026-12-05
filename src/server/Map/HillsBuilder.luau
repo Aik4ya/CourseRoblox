@@ -1,11 +1,12 @@
 --!strict
--- Collines arrondies autour de l'île + barrière invisible sur leur crête (IMP-004), dans Map.Hills.
---   * Anneau intérieur : sphères à demi enterrées, pied à InnerFootRadius, quelques arbres sur les pentes.
---   * Anneau extérieur : grandes sphères plus claires en arrière-plan (effet de vallée, masque l'horizon).
---   * Le couloir de la forêt reste dégagé : une colline qui le toucherait est réduite ou omise ;
---     une colline de fond ferme la vue derrière la lisière.
---   * Barrière : anneau de murs invisibles au niveau de la crête, raccordé aux murs du couloir,
---     plus un bloc invisible au-dessus de chaque mur du couloir (on ne peut pas y monter depuis une colline).
+-- Collines en terrasses autour de l'île (IMP-004, refaites en IMP-005 d'après Illustrations/egg3),
+-- dans Map.Hills.
+--   * Deux terrasses concentriques : face en terre à damier, rebord d'herbe 2 tons en dents irrégulières,
+--     arbres cubiques sur le dessus. Les falaises (16 studs) sont trop hautes pour être sautées.
+--   * Elles s'arrêtent au niveau du portail (StopZ) : le couloir de la forêt n'est pas longé.
+--   * Barrière invisible, fermée : en haut des collines (BoundaryTopRadius), puis au nord le long du bord
+--     de l'île (BoundaryRimRadius) jusqu'à la face extérieure des murs du couloir ; plus un bloc invisible
+--     au-dessus de chaque mur du couloir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,66 +18,88 @@ local makePart = PartUtil.makePart
 
 local HillsBuilder = {}
 
--- Boîte au sol du couloir de la forêt (murs compris), en X/Z.
-local function corridorBox(): (number, number, number)
-	local fg = MapConfig.ForestGate
-	local halfX = MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness
-	local zTop = fg.StartZ
-	local zBottom = fg.StartZ - fg.Length - 10 -- lisière comprise
-	return halfX, zTop, zBottom
+type Tier = typeof(MapConfig.Hills.Tiers[1])
+
+-- Angle (radians, depuis le nord) en dessous duquel une terrasse s'arrête : son bord intérieur atteint StopZ.
+local function stopAngle(tier: Tier): number
+	return math.acos(math.clamp(-MapConfig.Hills.StopZ / tier.Inner, -1, 1))
 end
 
-local function distToCorridor(x: number, z: number): number
-	local halfX, zTop, zBottom = corridorBox()
-	local dx = math.max(math.abs(x) - halfX, 0)
-	local dz = math.max(z - zTop, zBottom - z, 0)
-	return math.sqrt(dx * dx + dz * dz)
+local function segmentAngle(i: number): number
+	return (i + 0.5) / MapConfig.Hills.Segments * math.pi * 2
 end
 
-local function makeHill(name: string, x: number, z: number, centerY: number, footRadius: number, color: Color3, parent: Instance): number
-	-- footRadius = rayon de la colline au niveau du sol (y = 0) ; on en déduit le rayon de la sphère.
-	local radius = math.sqrt(footRadius * footRadius + centerY * centerY)
-	makePart({
-		Name = name,
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.one * radius * 2,
-		CFrame = CFrame.new(x, centerY, z),
-		Color = color,
-	}, parent)
-	return radius
-end
-
--- Un anneau de collines. Renvoie la liste des collines posées (pour y planter des arbres).
-type Hill = { x: number, z: number, cy: number, r: number, foot: number }
-
-local function buildRing(count: number, footInner: number, cy: number, rMin: number, rMax: number, colorAt: (number) -> Color3, rng: Random, parent: Instance): { Hill }
-	local cfg = MapConfig.Hills
-	local hills = {}
-	for i = 0, count - 1 do
-		local angle = (i + rng:NextNumber(-0.2, 0.2)) / count * math.pi * 2
-		local r = rng:NextNumber(rMin, rMax)
-		local foot = math.sqrt(r * r - cy * cy)
-		-- Centre placé pour que le pied intérieur soit à footInner. Près du couloir, on réduit la colline
-		-- (et on rapproche son centre pour garder le pied intérieur) jusqu'à ce qu'elle ne le touche plus.
-		local x, z = 0, 0
-		for _ = 1, 4 do
-			local dist = footInner + foot
-			x, z = math.sin(angle) * dist, -math.cos(angle) * dist
-			local maxFoot = distToCorridor(x, z) - cfg.CorridorMargin
-			if foot <= maxFoot then
-				break
-			end
-			foot = maxFoot
-		end
-		if distToCorridor(x, z) - cfg.CorridorMargin < foot then
-			foot = 0 -- toujours en conflit : omise
-		end
-		if foot >= 15 then
-			local radius = makeHill("Hill", x, z, cy, foot, colorAt(i), parent)
-			table.insert(hills, { x = x, z = z, cy = cy, r = radius, foot = foot })
+-- Angle du centre du premier segment conservé (côté est) pour une terrasse.
+local function firstKeptAngle(tier: Tier): number
+	local limit = stopAngle(tier)
+	for i = 0, MapConfig.Hills.Segments - 1 do
+		local a = segmentAngle(i)
+		if a >= limit then
+			return a
 		end
 	end
-	return hills
+	return limit
+end
+
+local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Instance)
+	local cfg = MapConfig.Hills
+	local folder = Instance.new("Folder")
+	folder.Name = "Tier" .. tierIndex
+	local n = cfg.Segments
+	local outer = tier.Inner + tier.Depth
+	local width = 2 * outer * math.tan(math.pi / n) + 0.2 -- corde extérieure : pas de jour entre segments
+	local r = tier.Inner + tier.Depth / 2
+	local limit = stopAngle(tier)
+	-- La face visible commence au sommet de la terrasse inférieure (ou au sol pour la première).
+	local faceBottom = if tierIndex == 1 then -3 else cfg.Tiers[tierIndex - 1].Top
+	local capBottom = tier.Top - cfg.CapMin
+	local rowH = (capBottom - faceBottom) / cfg.DirtRows
+
+	for i = 0, n - 1 do
+		local a = segmentAngle(i)
+		if a >= limit and a <= math.pi * 2 - limit then
+			local base = CFrame.new(math.sin(a) * r, 0, -math.cos(a) * r) * CFrame.Angles(0, -a, 0)
+			-- Pied caché sous la face visible.
+			makePart({
+				Name = "HillBase",
+				Size = Vector3.new(width, faceBottom - cfg.Bottom, tier.Depth),
+				CFrame = base * CFrame.new(0, (faceBottom + cfg.Bottom) / 2, 0),
+				Color = cfg.DirtB,
+			}, folder)
+			-- Terre en damier.
+			for row = 0, cfg.DirtRows - 1 do
+				makePart({
+					Name = "HillDirt",
+					Size = Vector3.new(width, rowH, tier.Depth),
+					CFrame = base * CFrame.new(0, faceBottom + (row + 0.5) * rowH, 0),
+					Color = if (i + row + tierIndex) % 2 == 0 then cfg.DirtA else cfg.DirtB,
+					Studs = true,
+				}, folder)
+			end
+			-- Rebord d'herbe en dents : chaque dent descend plus ou moins bas sur la face.
+			local subW = width / cfg.CapSubBlocks
+			for k = 0, cfg.CapSubBlocks - 1 do
+				local drop = cfg.CapDrops[rng:NextInteger(1, #cfg.CapDrops)]
+				local h = cfg.CapMin + drop
+				local localX = -width / 2 + (k + 0.5) * subW
+				-- Débord côté île (-Z local = vers le centre) pour passer devant la terre.
+				makePart({
+					Name = "HillGrass",
+					Size = Vector3.new(subW, h, tier.Depth + cfg.CapLip),
+					CFrame = base * CFrame.new(localX, tier.Top - h / 2, -cfg.CapLip / 2),
+					Color = if (i * cfg.CapSubBlocks + k) % 2 == 0 then cfg.GrassA else cfg.GrassB,
+					Studs = true,
+				}, folder)
+			end
+			-- Arbre cubique sur le dessus, au milieu de la terrasse.
+			if i % tier.TreeEvery == 0 then
+				local tr = tier.Inner + tier.Depth * rng:NextNumber(0.35, 0.65)
+				local ta = a + rng:NextNumber(-0.02, 0.02)
+				VegetationBuilder.makeTree(Vector3.new(math.sin(ta) * tr, tier.Top, -math.cos(ta) * tr), rng, folder)
+			end
+		end
+	end
+	folder.Parent = parent
 end
 
 local function buildBoundary(parent: Instance)
@@ -84,27 +107,43 @@ local function buildBoundary(parent: Instance)
 	local fg = MapConfig.ForestGate
 	local folder = Instance.new("Folder")
 	folder.Name = "Boundary"
-
-	local function invisible(name: string, size: Vector3, cf: CFrame)
-		local p = makePart({ Name = name, Size = size, CFrame = cf, Color = Color3.new(1, 1, 1), Transparency = 1, CastShadow = false }, folder)
-		p.CanQuery = false
-	end
-
-	-- Anneau de la crête, ouvert au nord exactement sur la largeur du couloir (raccord sur la face extérieure des murs).
-	local R = cfg.BoundaryRadius
-	local halfX = MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness
-	local a0 = math.asin(halfX / R)
-	local a1 = math.pi * 2 - a0
 	local height = cfg.BoundaryTop - cfg.BoundaryBottom
 	local midY = (cfg.BoundaryTop + cfg.BoundaryBottom) / 2
-	for i = 0, cfg.BoundarySegments - 1 do
-		local ta = a0 + (a1 - a0) * i / cfg.BoundarySegments
-		local tb = a0 + (a1 - a0) * (i + 1) / cfg.BoundarySegments
-		local pa = Vector3.new(math.sin(ta) * R, midY, -math.cos(ta) * R)
-		local pb = Vector3.new(math.sin(tb) * R, midY, -math.cos(tb) * R)
-		local len = (pb - pa).Magnitude + cfg.BoundaryThickness -- recouvrement aux jonctions
-		invisible("BoundaryWall", Vector3.new(cfg.BoundaryThickness, height, len), CFrame.lookAt((pa + pb) / 2, pb))
+
+	local function wall(pa: Vector3, pb: Vector3)
+		local a = Vector3.new(pa.X, midY, pa.Z)
+		local b = Vector3.new(pb.X, midY, pb.Z)
+		local len = (b - a).Magnitude + cfg.BoundaryThickness -- recouvrement aux jonctions
+		local p = makePart({
+			Name = "BoundaryWall",
+			Size = Vector3.new(cfg.BoundaryThickness, height, len),
+			CFrame = CFrame.lookAt((a + b) / 2, b),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 1,
+			CastShadow = false,
+		}, folder)
+		p.CanQuery = false
 	end
+	local function polar(angle: number, radius: number): Vector3
+		return Vector3.new(math.sin(angle) * radius, 0, -math.cos(angle) * radius)
+	end
+	local function arc(a0: number, a1: number, radius: number)
+		local steps = math.max(1, math.ceil(math.deg(math.abs(a1 - a0)) / cfg.BoundaryArcStep))
+		for s = 0, steps - 1 do
+			wall(polar(a0 + (a1 - a0) * s / steps, radius), polar(a0 + (a1 - a0) * (s + 1) / steps, radius))
+		end
+	end
+
+	-- Boucle fermée : mur du couloir (est) → bord de l'île → montée sur la colline → crête → redescente → mur ouest.
+	local halfX = MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness
+	local rimR, topR = cfg.BoundaryRimRadius, cfg.BoundaryTopRadius
+	local aWall = math.asin(halfX / rimR) -- point du bord de l'île sur la face extérieure du mur du couloir
+	local aHill = firstKeptAngle(cfg.Tiers[1]) -- milieu du premier segment de la terrasse basse
+	arc(aWall, aHill, rimR)
+	wall(polar(aHill, rimR), polar(aHill, topR))
+	arc(aHill, math.pi * 2 - aHill, topR)
+	wall(polar(-aHill, topR), polar(-aHill, rimR))
+	arc(-aHill, -aWall, rimR)
 
 	-- Au-dessus des murs du couloir : toute la largeur de la couronne, jusqu'en haut.
 	local wallTop = fg.WallHeight + 2
@@ -112,7 +151,15 @@ local function buildBoundary(parent: Instance)
 	local midZ = fg.StartZ - length / 2
 	for _, side in { -1, 1 } do
 		local x = side * (MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness / 2)
-		invisible("CorridorCap", Vector3.new(fg.WallThickness + 1, cfg.BoundaryTop - wallTop, length), CFrame.new(x, (cfg.BoundaryTop + wallTop) / 2, midZ))
+		local p = makePart({
+			Name = "CorridorCap",
+			Size = Vector3.new(fg.WallThickness + 1, cfg.BoundaryTop - wallTop, length),
+			CFrame = CFrame.new(x, (cfg.BoundaryTop + wallTop) / 2, midZ),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 1,
+			CastShadow = false,
+		}, folder)
+		p.CanQuery = false
 	end
 	folder.Parent = parent
 end
@@ -122,29 +169,9 @@ function HillsBuilder.build(map: Instance): Folder
 	local rng = Random.new(cfg.Seed)
 	local folder = Instance.new("Folder")
 	folder.Name = "Hills"
-
-	local inner = buildRing(cfg.InnerCount, cfg.InnerFootRadius, cfg.InnerCenterY, cfg.InnerRadiusMin, cfg.InnerRadiusMax, function(i)
-		return cfg.InnerColors[i % #cfg.InnerColors + 1]
-	end, rng, folder)
-	buildRing(cfg.OuterCount, cfg.OuterFootRadius, cfg.OuterCenterY, cfg.OuterRadiusMin, cfg.OuterRadiusMax, function()
-		return cfg.OuterColor
-	end, rng, folder)
-
-	-- Colline de fond derrière la lisière du couloir.
-	local _, _, zBottom = corridorBox()
-	local backFoot = 90
-	makeHill("BackHill", 0, zBottom - cfg.CorridorMargin - backFoot, cfg.OuterCenterY, backFoot, cfg.OuterColor, folder)
-
-	-- Arbres cubiques sur la pente intérieure d'une colline sur TreeEvery, posés sur la surface.
-	for i, h in inner do
-		if i % cfg.TreeEvery == 0 then
-			local toCenter = Vector3.new(-h.x, 0, -h.z).Unit
-			local d = h.foot * 0.45
-			local y = h.cy + math.sqrt(h.r * h.r - d * d) - 0.5
-			VegetationBuilder.makeTree(Vector3.new(h.x, y, h.z) + toCenter * d, rng, folder)
-		end
+	for i, tier in cfg.Tiers do
+		buildTier(i, tier, rng, folder)
 	end
-
 	buildBoundary(folder)
 	folder.Parent = map
 	return folder

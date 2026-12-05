@@ -66,13 +66,15 @@ local function buildSign(origin: CFrame, half: number, color: Color3, parent: In
 	sign.Name = "Sign"
 	sign.Parent = parent
 
-	-- Panneau à droite de l'entrée, face au centre (axe -Z local = vers le centre).
-	local x = cfg.EntranceWidth / 2 + 6
-	local z = -half - 3
-	for _, dx in { -4.5, 4.5 } do
-		makePart("SignPost", Vector3.new(1, 7, 1), origin * CFrame.new(x + dx, 3.5, z), cfg.SignColor, sign)
+	-- Arche au-dessus du chemin, en avant de l'enclos (IMP-005) : libère le devant de la clôture
+	-- pour les panneaux d'amélioration. Face au centre (axe -Z local = vers le centre).
+	local z = -half - cfg.SignArchDistance
+	local postX = cfg.PathWidth / 2 + 1.5
+	local h = cfg.SignArchHeight
+	for _, dx in { -postX, postX } do
+		makePart("SignPost", Vector3.new(1.2, h, 1.2), origin * CFrame.new(dx, h / 2, z), cfg.SignColor, sign)
 	end
-	local board = makePart("Board", Vector3.new(12, 4, 0.6), origin * CFrame.new(x, 6, z), color, sign)
+	local board = makePart("Board", Vector3.new(postX * 2 + 3, 4.5, 0.8), origin * CFrame.new(0, h - 2.25, z), color, sign)
 	sign.PrimaryPart = board
 
 	local gui = Instance.new("SurfaceGui")

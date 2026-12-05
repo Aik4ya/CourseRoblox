@@ -1,5 +1,5 @@
 --!strict
--- Panneaux d'amélioration Capacité / Chance (IMP-004), un jeu par terrain.
+-- Panneaux d'amélioration Capacité / Chance (IMP-004, déplacés devant l'enclos en IMP-005), un jeu par terrain.
 -- Purement visuels : aucun ClickDetector, aucun ProximityPrompt, aucune logique.
 -- Chaque panneau garde des TextLabels nommés « Level » et « Cost » pour afficher plus tard
 -- le niveau actuel et le coût de la prochaine amélioration (étape 7).
@@ -134,16 +134,18 @@ local function buildPanel(skill: Skill, cf: CFrame, parent: Instance)
 end
 
 -- origin : repère du terrain au sol (-Z local vers le centre de l'île). half : demi-côté du terrain.
--- Les panneaux longent le côté -X du terrain, face vers l'extérieur, en partant du coin avant.
+-- Les panneaux sont devant la clôture avant, de part et d'autre de l'entrée, face au centre :
+-- le joueur qui arrive par le chemin les a sous les yeux (IMP-005).
 function UpgradePanelBuilder.build(origin: CFrame, half: number, parent: Instance): Folder
 	local cfg = MapConfig.UpgradePanels
 	local folder = Instance.new("Folder")
 	folder.Name = "UpgradePanels"
-	local x = -(half + cfg.Offset)
+	local z = -half - cfg.FrontOffset
+	local x = MapConfig.Plot.EntranceWidth / 2 + cfg.EntranceMargin + cfg.Width / 2
 	for i, skill in cfg.Skills do
-		local z = -half + cfg.FrontStart + cfg.Width / 2 + (i - 1) * (cfg.Width + cfg.Gap)
-		-- Rotation de 90° : la face avant (-Z) du panneau pointe vers -X du terrain (l'extérieur).
-		buildPanel(skill, origin * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(90), 0), folder)
+		-- Vu du chemin (on regarde vers +Z local), +X est à gauche : Capacité à gauche, Chance à droite.
+		local side = if i == 1 then 1 else -1
+		buildPanel(skill, origin * CFrame.new(side * x, 0, z), folder)
 	end
 	folder.Parent = parent
 	return folder
