@@ -9,10 +9,11 @@
 - [x] Huit terrains personnels.
 - [x] Attribution dynamique des terrains.
 - [x] Grande ouverture vers les courses.
-- [ ] Chemins et espaces de circulation.
-- [ ] Végétation cubique légère.
-- [ ] Style artistique Roblox enfantin.
-- [ ] Première entrée vers la forêt enchantée.
+- [x] Chemins et espaces de circulation.
+- [x] Végétation cubique légère.
+- [x] Style artistique Roblox enfantin.
+- [x] Première entrée vers la forêt enchantée.
+- [ ] Audit de fin d'étape (AUDITS/ETAPE-01.md) et validation du propriétaire.
 
 ### Étapes suivantes
 
@@ -80,5 +81,27 @@
 - Tests réalisés : génération en édition, captures du dessus et du sol, Play (attribution, panneau, spawn central, libération au départ). Détail dans AUDITS/IMP-002.md.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (9ᵉ joueur et multi-clients non testés ; Max Players à régler à 8 par le propriétaire)
 - Commit : « feat: add eight personal plots with dynamic assignment »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-003 — Style visuel du hub, végétation cubique et entrée de la forêt
+
+- Date : 2026-12-05
+- Description : Le hub reprend le style des références du dossier `Illustrations/`, avec les choix validés par le propriétaire.
+  - Studs sur les sols, vert vif, damier 2 tons sur les 8 terrains.
+  - Falaise en damier terracotta avec rebord d'herbe au bord de l'île, à la place des rochers gris.
+  - Végétation cubique légère placée entre les terrains et en retrait de l'allée : arbres (dont quelques-uns en fleurs), buissons, rochers et fleurs.
+  - Couloir de 140 studs au-delà du portail, entre deux murs en damier, avec l'arche « FORÊT ENCHANTÉE » et une lisière qui ferme le couloir en attendant le parcours.
+  - Clôtures blanches conservées. Dossier `Illustrations/` ignoré par Git.
+- Fichiers créés : src/server/Map/PartUtil.luau, src/server/Map/VegetationBuilder.luau, src/server/Map/ForestGateBuilder.luau, AUDITS/IMP-003.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Map/IslandBuilder.luau, src/server/Map/PlotBuilder.luau, src/server/Main.server.luau, .gitignore, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (notes « Foliage Props and Scatter » et « Voxel Art - Studs Outlines and Style Kits », checker Luau ; aucun module adapté)
+- Tests réalisés :
+  - Génération en édition et captures (vue d'ensemble, vue au sol depuis le spawn, couloir, terrain, falaise).
+  - Play : 1 707 pièces, attribution, spawn, lisière et murs bloquants.
+  - Console sans erreur du projet.
+  - Détail dans AUDITS/IMP-003.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (performances mobiles non testées)
+- Commit : « feat: restyle hub with studs, checkered cliff, cubic vegetation and forest corridor »
 - Push GitHub : voir historique Git
 - Statut : Terminé

@@ -1,5 +1,5 @@
 --!strict
--- Construit les 8 terrains personnels (IMP-002) dans Map.Plots.
+-- Construit les 8 terrains personnels (IMP-002, damier et studs en IMP-003) dans Map.Plots.
 -- Chaque terrain : sol, bordure colorée, clôture basse ouverte côté centre,
 -- chemin vers la place, panneau propriétaire. Aucun terrain sur l'axe nord.
 
@@ -7,20 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
+local PartUtil = require(script.Parent.PartUtil)
+
 local PlotBuilder = {}
 
-local function makePart(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.Size = size
-	p.CFrame = cframe
-	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
+local function makePart(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance, studs: boolean?): Part
+	return PartUtil.makePart({ Name = name, Size = size, CFrame = cframe, Color = color, Studs = studs }, parent)
 end
 
 -- Angles (radians, depuis le nord, sens horaire vu du dessus) des 8 terrains.
@@ -117,9 +109,24 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 	plot:SetAttribute("PlotIndex", index)
 	plot:SetAttribute("OwnerUserId", 0)
 
-	makePart("Border", Vector3.new(cfg.Size, 0.3, cfg.Size), origin * CFrame.new(0, 0.15, 0), color, plot)
+	makePart("Border", Vector3.new(cfg.Size, 0.3, cfg.Size), origin * CFrame.new(0, 0.15, 0), color, plot, true)
 	local inner = cfg.Size - cfg.BorderWidth * 2
-	plot.PrimaryPart = makePart("Floor", Vector3.new(inner, 0.4, inner), origin * CFrame.new(0, 0.2, 0), cfg.FloorColor, plot)
+	plot.PrimaryPart = makePart("Floor", Vector3.new(inner, 0.4, inner), origin * CFrame.new(0, 0.2, 0), cfg.FloorColor, plot, true)
+
+	-- Damier 2 tons : une case sur deux, légèrement surélevée (dessus à 0.5) pour éviter le z-fighting.
+	local checker = Instance.new("Folder")
+	checker.Name = "Checker"
+	checker.Parent = plot
+	local cell = inner / cfg.CheckerCells
+	for cx = 0, cfg.CheckerCells - 1 do
+		for cz = 0, cfg.CheckerCells - 1 do
+			if (cx + cz) % 2 == 0 then
+				local lx = -inner / 2 + (cx + 0.5) * cell
+				local lz = -inner / 2 + (cz + 0.5) * cell
+				makePart("Cell", Vector3.new(cell, 0.2, cell), origin * CFrame.new(lx, 0.4, lz), cfg.CheckerColor, checker, true)
+			end
+		end
+	end
 
 	-- Clôture : 3 côtés pleins + côté centre ouvert sur EntranceWidth.
 	local fence = Instance.new("Folder")
@@ -146,7 +153,8 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 		Vector3.new(cfg.PathWidth, 0.3, pathLen),
 		CFrame.lookAt(pathMid, pathMid + dirOut),
 		cfg.PathColor,
-		plot
+		plot,
+		true
 	)
 
 	-- Point d'apparition futur / point de retour du joueur sur son terrain (non utilisé pour l'instant).

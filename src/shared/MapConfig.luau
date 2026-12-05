@@ -7,14 +7,28 @@ local MapConfig = {
 		Radius = 260, -- diamètre 520
 		GrassThickness = 4,
 		DirtDepth = 30,
-		CliffBlockCount = 56, -- blocs rocheux autour du bord
-		GrassColor = Color3.fromRGB(110, 200, 80),
+		GrassColor = Color3.fromRGB(100, 200, 45), -- vert vif (références Illustrations/)
 		DirtColor = Color3.fromRGB(150, 105, 65),
-		RockColor = Color3.fromRGB(140, 140, 150),
+		StudRowWidth = 4, -- largeur des bandes à studs de la pelouse
+		StudRadius = 256, -- pelouse à studs jusqu'à la face intérieure de la falaise
+	},
+
+	-- Falaise en damier terracotta avec rebord d'herbe autour de l'île (IMP-003, remplace les rochers gris).
+	Cliff = {
+		Segments = 64,
+		OuterRadius = 262,
+		Depth = 6,
+		RowHeight = 9,
+		Rows = 2, -- de -21 à -3 (l'eau est à -18)
+		CapHeight = 3.4, -- rebord d'herbe de -3 à +0.4
+		ColorA = Color3.fromRGB(215, 130, 75),
+		ColorB = Color3.fromRGB(185, 105, 60),
+		CapColor = Color3.fromRGB(85, 185, 40),
 	},
 
 	Plaza = {
 		Radius = 50,
+		StudRowWidth = 2,
 		Color = Color3.fromRGB(245, 225, 170),
 		BorderColor = Color3.fromRGB(230, 190, 120),
 	},
@@ -46,7 +60,9 @@ local MapConfig = {
 	Plot = {
 		Size = 80, -- terrain carré 80 x 80
 		BorderWidth = 2,
-		FloorColor = Color3.fromRGB(130, 215, 95),
+		FloorColor = Color3.fromRGB(150, 230, 70),
+		CheckerColor = Color3.fromRGB(125, 212, 55), -- damier 2 tons (IMP-003)
+		CheckerCells = 8, -- 8 x 8 cases
 		EntranceWidth = 16, -- ouverture de la clôture côté centre
 		FenceHeight = 3.5, -- clôture basse, non imposante
 		FencePostSpacing = 8,
@@ -66,6 +82,42 @@ local MapConfig = {
 			Color3.fromRGB(170, 100, 240),
 			Color3.fromRGB(255, 110, 200),
 		},
+	},
+
+	-- Couloir vers la forêt enchantée, au-delà du portail, hors de l'île (IMP-003).
+	ForestGate = {
+		StartZ = -239, -- dos des piliers du portail
+		Length = 140,
+		WallThickness = 8, -- murs alignés sur les piliers (x = ±34)
+		WallHeight = 20,
+		BaseY = -24, -- pied des murs et du sol, sous l'eau
+		CheckLength = 14,
+		CheckRowHeight = 12, -- 2 rangées visibles de -4 à 20
+		FloorColor = Color3.fromRGB(110, 215, 50),
+		SignText = "FORÊT ENCHANTÉE",
+		SignColor = Color3.fromRGB(90, 60, 40),
+		SignTextColor = Color3.fromRGB(255, 225, 90),
+		ForestColor = Color3.fromRGB(45, 140, 50), -- lisière qui ferme le couloir
+	},
+
+	-- Végétation cubique légère (IMP-003). Placement calculé, graine fixe.
+	Vegetation = {
+		Seed = 7,
+		TrunkColor = Color3.fromRGB(125, 85, 50),
+		LeafColors = {
+			Color3.fromRGB(80, 190, 50),
+			Color3.fromRGB(60, 160, 45),
+			Color3.fromRGB(255, 150, 200), -- arbre en fleurs : touche « enchantée »
+		},
+		BushColor = Color3.fromRGB(65, 170, 45),
+		RockColor = Color3.fromRGB(150, 150, 160),
+		FlowerColors = {
+			Color3.fromRGB(255, 90, 90),
+			Color3.fromRGB(255, 220, 60),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(180, 110, 255),
+		},
+		StemColor = Color3.fromRGB(60, 150, 40),
 	},
 
 	Water = {

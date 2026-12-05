@@ -1,5 +1,5 @@
 --!strict
--- Construit l'île centrale du hub (IMP-001) dans Workspace.Map.
+-- Construit l'île centrale du hub (IMP-001, style revu en IMP-003) dans Workspace.Map.
 -- Idempotent : un Workspace.Map existant est remplacé.
 -- Utilisable au démarrage du serveur et en mode édition (aperçu).
 
@@ -7,47 +7,12 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
+local PartUtil = require(script.Parent.PartUtil)
+
+local makePart = PartUtil.makePart
+local makeDisc = PartUtil.makeDisc
 
 local IslandBuilder = {}
-
-type PartProps = {
-	Name: string,
-	Size: Vector3,
-	CFrame: CFrame,
-	Color: Color3,
-	Shape: Enum.PartType?,
-	Material: Enum.Material?,
-	Transparency: number?,
-	CanCollide: boolean?,
-}
-
-local function makePart(props: PartProps, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Name = props.Name
-	p.Anchored = true
-	p.Shape = props.Shape or Enum.PartType.Block
-	p.Size = props.Size
-	p.CFrame = props.CFrame
-	p.Color = props.Color
-	p.Material = props.Material or Enum.Material.SmoothPlastic
-	p.Transparency = props.Transparency or 0
-	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
-end
-
--- Disque horizontal (les cylindres Roblox sont orientés selon X).
-local function makeDisc(name: string, radius: number, thickness: number, topY: number, color: Color3, parent: Instance): Part
-	return makePart({
-		Name = name,
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(thickness, radius * 2, radius * 2),
-		CFrame = CFrame.new(0, topY - thickness / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = color,
-	}, parent)
-end
 
 local function buildIsland(parent: Instance)
 	local cfg = MapConfig.Island
@@ -55,24 +20,47 @@ local function buildIsland(parent: Instance)
 	folder.Name = "Island"
 	folder.Parent = parent
 
-	makeDisc("Grass", cfg.Radius, cfg.GrassThickness, 0, cfg.GrassColor, folder)
+	-- Pelouse à studs (bandes de blocs) posée sur un disque lisse qui comble le bord crénelé.
+	PartUtil.makeStudDisc("Grass", cfg.StudRadius, cfg.StudRowWidth, 1, 0, cfg.GrassColor, folder)
+	makeDisc("GrassBase", cfg.Radius, cfg.GrassThickness, -0.3, cfg.GrassColor, folder)
 	makeDisc("Dirt", cfg.Radius - 2, cfg.DirtDepth, -cfg.GrassThickness, cfg.DirtColor, folder)
+end
 
-	-- Blocs rocheux irréguliers sur le pourtour (look cubique). Graine fixe = rendu stable.
-	local rng = Random.new(1)
-	for i = 1, cfg.CliffBlockCount do
-		local angle = (i / cfg.CliffBlockCount) * math.pi * 2
-		local w = rng:NextNumber(22, 34)
-		local h = rng:NextNumber(14, 26)
-		local r = cfg.Radius - rng:NextNumber(4, 8)
-		makePart({
-			Name = "CliffRock",
-			Size = Vector3.new(w, h, rng:NextNumber(14, 20)),
-			CFrame = CFrame.new(math.sin(angle) * r, -cfg.GrassThickness - h / 2 + 1, -math.cos(angle) * r)
-				* CFrame.Angles(0, -angle, 0),
-			Color = cfg.RockColor:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.15)),
-		}, folder)
+-- Falaise en damier terracotta + rebord d'herbe à studs, en segments autour de l'île.
+-- Les segments dont le centre est dans l'axe de l'allée sont omis : le couloir de la forêt part de là.
+local function buildCliff(parent: Instance)
+	local cfg = MapConfig.Cliff
+	local folder = Instance.new("Folder")
+	folder.Name = "Cliff"
+
+	local width = 2 * cfg.OuterRadius * math.tan(math.pi / cfg.Segments) + 0.2 -- léger recouvrement
+	local r = cfg.OuterRadius - cfg.Depth / 2
+	local gapHalf = MapConfig.RunEntrance.AvenueWidth / 2
+	local capBottom = 0.4 - cfg.CapHeight
+	for i = 0, cfg.Segments - 1 do
+		local angle = (i / cfg.Segments) * math.pi * 2
+		local x, z = math.sin(angle) * r, -math.cos(angle) * r
+		if not (z < 0 and math.abs(x) < gapHalf) then
+			local base = CFrame.new(x, 0, z) * CFrame.Angles(0, -angle, 0)
+			for row = 1, cfg.Rows do
+				local top = capBottom - (row - 1) * cfg.RowHeight
+				makePart({
+					Name = "CliffBlock",
+					Size = Vector3.new(width, cfg.RowHeight, cfg.Depth),
+					CFrame = base * CFrame.new(0, top - cfg.RowHeight / 2, 0),
+					Color = if (i + row) % 2 == 0 then cfg.ColorA else cfg.ColorB,
+				}, folder)
+			end
+			makePart({
+				Name = "CliffCap",
+				Size = Vector3.new(width, cfg.CapHeight, cfg.Depth),
+				CFrame = base * CFrame.new(0, capBottom + cfg.CapHeight / 2, 0),
+				Color = cfg.CapColor,
+				Studs = true,
+			}, folder)
+		end
 	end
+	folder.Parent = parent
 end
 
 local function buildPlaza(parent: Instance)
@@ -82,7 +70,7 @@ local function buildPlaza(parent: Instance)
 	folder.Parent = parent
 
 	makeDisc("PlazaBorder", cfg.Radius + 3, 0.3, 0.3, cfg.BorderColor, folder)
-	makeDisc("PlazaFloor", cfg.Radius, 0.4, 0.4, cfg.Color, folder)
+	PartUtil.makeStudDisc("PlazaFloor", cfg.Radius, cfg.StudRowWidth, 0.4, 0.4, cfg.Color, folder)
 
 	local s = MapConfig.Spawn
 	local spawn = Instance.new("SpawnLocation")
@@ -113,6 +101,7 @@ local function buildRunEntrance(parent: Instance)
 		Size = Vector3.new(cfg.AvenueWidth, 0.3, length),
 		CFrame = CFrame.new(0, 0.1, (startZ + endZ) / 2), -- dessus à 0.25 : sous la bordure de place (0.3), évite le z-fighting
 		Color = cfg.AvenueColor,
+		Studs = true,
 	}, folder)
 
 	-- Portail visible depuis le spawn.
@@ -183,6 +172,7 @@ function IslandBuilder.build(): Model
 	local map = Instance.new("Model")
 	map.Name = "Map"
 	buildIsland(map)
+	buildCliff(map)
 	buildPlaza(map)
 	buildRunEntrance(map)
 	buildWater(map)
