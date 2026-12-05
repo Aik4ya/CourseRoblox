@@ -168,3 +168,24 @@
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-007 — Panneaux de classement BEST DISTANCE et TOP EARNERS
+
+- Date : 2026-12-05
+- Description : Deux panneaux de classement uniquement visuels, au sud de la place centrale, face au spawn et à l'opposé de l'entrée de la course, entre les chemins des Plot1 et Plot8.
+  - Titre et sous-titre, podium 2 - 1 - 3 or / argent / bronze, places #4 à #10.
+  - Ornement 3D : drapeau à damier / pièces d'or.
+  - Données fictives signalées (« Aventurier01… », « Aperçu — données fictives »).
+  - Aucun système, DataStore ni interaction. Structure prête pour le module Leaderboard de Lihfolk (`LeaderboardBoard` + attribut `Board`, lignes `Row1` à `Row10`).
+- Fichiers créés : src/server/Map/LeaderboardBuilder.luau, AUDITS/IMP-007.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Main.server.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (convention du module Leaderboard pour la structure, checker Luau ; module non utilisé à ce stade)
+- Tests réalisés :
+  - Génération en édition et captures (de près et depuis le spawn).
+  - Play : structure, 0 script, 0 interaction, circulation autour des panneaux.
+  - Console sans erreur du projet. Place sauvegardée (version 21).
+  - Détail dans AUDITS/IMP-007.md.
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: add Best Distance and Top Earners leaderboard boards (visual only) »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

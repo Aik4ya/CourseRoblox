@@ -210,6 +210,54 @@ local MapConfig = {
 		BoundaryArcStep = 6, -- degrés par segment de barrière
 	},
 
+	-- Deux panneaux de classement au sud de la place, face au spawn (IMP-007). Visuel uniquement :
+	-- les lignes affichent des données FICTIVES de présentation (Sample). Les parts sont nommées
+	-- « LeaderboardBoard » avec l'attribut « Board » (convention du module Leaderboard de LihFolk),
+	-- et chaque ligne « Row1 » … « Row10 » contient « Rank », « Name », « Value » à remplir plus tard.
+	Leaderboards = {
+		Radius = 125, -- distance au centre, dans l'axe sud (entre les chemins des Plot1 et Plot8)
+		Spacing = 23, -- entre les centres des deux panneaux (socles de 19 : 4 studs entre eux)
+		Width = 14,
+		Height = 22,
+		BaseY = 2,
+		PillarColor = Color3.fromRGB(245, 240, 225),
+		PlinthColor = Color3.fromRGB(235, 205, 150),
+		Gold = Color3.fromRGB(255, 200, 40),
+		Silver = Color3.fromRGB(200, 205, 215),
+		Bronze = Color3.fromRGB(215, 135, 70),
+		SampleNote = "Aperçu — données fictives",
+		Boards = {
+			{
+				Id = "BestDistance",
+				Title = "BEST DISTANCE",
+				Subtitle = "Distance max en une course",
+				Unit = " m",
+				BoardColor = Color3.fromRGB(35, 60, 110),
+				Accent = Color3.fromRGB(60, 190, 230),
+				Sample = {
+					{ "Aventurier01", "5 240" }, { "Aventurier02", "4 810" }, { "Aventurier03", "4 475" },
+					{ "Aventurier04", "3 990" }, { "Aventurier05", "3 620" }, { "Aventurier06", "3 305" },
+					{ "Aventurier07", "2 980" }, { "Aventurier08", "2 710" }, { "Aventurier09", "2 455" },
+					{ "Aventurier10", "2 190" },
+				},
+			},
+			{
+				Id = "TopEarners",
+				Title = "TOP EARNERS",
+				Subtitle = "Revenus générés par les créatures",
+				Unit = " 💰",
+				BoardColor = Color3.fromRGB(80, 45, 110),
+				Accent = Color3.fromRGB(255, 200, 40),
+				Sample = {
+					{ "Aventurier03", "152 400" }, { "Aventurier07", "128 950" }, { "Aventurier01", "97 300" },
+					{ "Aventurier10", "84 120" }, { "Aventurier05", "71 800" }, { "Aventurier02", "63 450" },
+					{ "Aventurier09", "52 000" }, { "Aventurier04", "41 760" }, { "Aventurier08", "33 900" },
+					{ "Aventurier06", "25 310" },
+				},
+			},
+		},
+	},
+
 	Water = {
 		Radius = 900,
 		Level = -18,
