@@ -4,11 +4,11 @@
 
 ### Étape 1 — Hub et map de départ
 
-- [ ] Grande île circulaire.
-- [ ] Spawn central.
+- [x] Grande île circulaire.
+- [x] Spawn central.
 - [ ] Huit terrains personnels.
 - [ ] Attribution dynamique des terrains.
-- [ ] Grande ouverture vers les courses.
+- [x] Grande ouverture vers les courses.
 - [ ] Chemins et espaces de circulation.
 - [ ] Végétation cubique légère.
 - [ ] Style artistique Roblox enfantin.
@@ -53,5 +53,19 @@
 - Pour un nouveau poste : installer Rokit, puis `rokit install`, `rojo plugin install`, `rojo serve`.
 - Résultat de l'audit : non applicable (configuration uniquement, aucun code de jeu)
 - Commit : « chore: set up Rojo project sync »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-001 — Île centrale, spawn et ouverture des courses
+
+- Date : 2026-12-05
+- Description : Le hub est généré par code au démarrage du serveur (méthode validée). L'ensemble comprend une île circulaire de 520 studs avec une bordure rocheuse cubique, une place centrale avec le spawn commun, une allée nord de 60 studs, un portail des courses visible depuis le spawn, de l'eau autour et un éclairage aux couleurs franches. L'anneau des 8 terrains est réservé à 170 studs du centre.
+- Fichiers créés : src/shared/MapConfig.luau, src/server/Map/IslandBuilder.luau, src/server/Main.server.luau, AUDITS/IMP-001.md
+- Fichiers modifiés : default.project.json (FallenPartsDestroyHeight = -60), PROGRESSION.md
+- Modification manuelle dans Studio : suppression de la Baseplate et du SpawnLocation par défaut.
+- Bibliothèque utilisée : Lihfolk (méthodes de la base de connaissances et checker Luau ; aucun module utilisé, aucun n'étant adapté)
+- Tests réalisés : génération en mode édition, captures, Play (spawn, marche jusqu'au portail, chute puis réapparition), console sans erreur du projet. Détail dans AUDITS/IMP-001.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (capture au niveau du sol non réalisée ; avertissement d'asset extérieur au projet)
+- Commit : « feat: create circular island hub with spawn and run entrance »
 - Push GitHub : voir historique Git
 - Statut : Terminé

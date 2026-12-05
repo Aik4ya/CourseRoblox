@@ -3,6 +3,11 @@
   "globIgnorePaths": ["**/.gitkeep"],
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "FallenPartsDestroyHeight": -60
+      }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }
     },
