@@ -37,5 +37,21 @@
 - Tests réalisés : aucun (documentation uniquement)
 - Résultat de l'audit : non applicable (aucun code)
 - Commit : voir historique Git (« chore: initialize project docs »)
-- Push GitHub : voir ci-dessous
+- Push GitHub : réussi
+- Statut : Terminé
+
+#### IMP-000b — Mise en place de Rojo (synchronisation fichiers ↔ Studio)
+
+- Date : 2026-12-05
+- Description : Choix validé par le propriétaire (option B). Rojo synchronise le code du dépôt vers Studio, pour que GitHub reste la source de vérité. Installation via Rokit (gestionnaire d'outils officiel de rojo-rbx), version figée dans rokit.toml.
+- Fichiers créés : default.project.json, rokit.toml, .gitignore, src/server, src/client, src/shared
+- Fichiers modifiés : PROGRESSION.md
+- Dépendances ajoutées (validées) : Rokit 1.2.0, Rojo 7.7.1 + plugin Studio Rojo
+- Correspondance : src/server → ServerScriptService.Server, src/client → StarterPlayer.StarterPlayerScripts.Client, src/shared → ReplicatedStorage.Shared
+- Tests réalisés : `rojo build` OK ; `rojo serve` + Connect dans Studio ; vérification dans Studio que les 3 dossiers sont présents (OK).
+- Limite connue : Rojo synchronise le code, pas les pièces construites à la main dans Studio. La méthode pour versionner la map sera définie dans IMP-001.
+- Pour un nouveau poste : installer Rokit, puis `rokit install`, `rojo plugin install`, `rojo serve`.
+- Résultat de l'audit : non applicable (configuration uniquement, aucun code de jeu)
+- Commit : « chore: set up Rojo project sync »
+- Push GitHub : voir historique Git
 - Statut : Terminé
