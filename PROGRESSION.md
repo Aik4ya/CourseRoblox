@@ -105,3 +105,25 @@
 - Commit : « feat: restyle hub with studs, checkered cliff, cubic vegetation and forest corridor »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-004 — Panneaux d'amélioration, raccord de l'allée, boutiques et collines
+
+- Date : 2026-12-05
+- Description : Quatre modifications demandées par le propriétaire, d'après les captures `Illustrations/screen1-3.png`.
+  1. Panneaux Capacité et Chance sur chacun des 8 terrains (choix validé). Ils sont uniquement visuels, avec une icône emoji, une icône 3D, une description et une zone réservée « Niveau — / Coût : — ».
+  2. L'allée part désormais de sous la place, avec la même couleur et presque la même hauteur : raccord sans vide. La place utilise des bandes de 1 stud.
+  3. Deux boutiques de part et d'autre de l'allée : « BOUTIQUE » (auvent rayé) et « MARCHÉ » (toit à deux pans). Uniquement visuelles.
+  4. Collines arrondies sur deux anneaux autour de l'île (effet de vallée), avec une barrière invisible sur la crête et au-dessus des murs du couloir (choix validé). Le couloir de la forêt reste dégagé.
+- Fichiers créés : src/server/Map/UpgradePanelBuilder.luau, src/server/Map/ShopBuilder.luau, src/server/Map/HillsBuilder.luau, AUDITS/IMP-004.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Map/IslandBuilder.luau, src/server/Map/PlotBuilder.luau, src/server/Map/ForestGateBuilder.luau, src/server/Main.server.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (notes « Level Design for Roblox » et « Collision and Physics Geometry », checker Luau ; aucun module adapté)
+- Tests réalisés :
+  - Génération en édition et captures (vue d'ensemble, raccord, boutiques, panneaux, couloir).
+  - Play : sortie impossible dans 8 directions et le long du couloir, couloir praticable.
+  - Console sans erreur du projet. Aperçu sauvegardé (version 17).
+  - Détail dans AUDITS/IMP-004.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (creux esthétique près du couloir, performances mobiles non testées)
+- Commit : « feat: add upgrade panels, shops, valley hills and fix avenue junction »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

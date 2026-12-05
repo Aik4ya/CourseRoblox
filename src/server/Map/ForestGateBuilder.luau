@@ -90,7 +90,7 @@ function ForestGateBuilder.build(map: Instance): Folder
 	local halfFloor = MapConfig.RunEntrance.AvenueWidth / 2
 	local floorStart = -MapConfig.Island.Radius -- prolonge l'allée sans la chevaucher
 	local endZ = cfg.StartZ - cfg.Length
-	local floorTop = 0.25 -- même hauteur que l'allée
+	local floorTop = MapConfig.RunEntrance.AvenueTop -- même hauteur que l'allée
 	makePart({
 		Name = "Floor",
 		Size = Vector3.new(halfFloor * 2, floorTop - cfg.BaseY, floorStart - endZ),

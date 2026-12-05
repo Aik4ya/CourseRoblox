@@ -28,7 +28,7 @@ local MapConfig = {
 
 	Plaza = {
 		Radius = 50,
-		StudRowWidth = 2,
+		StudRowWidth = 1, -- bandes fines : bord du cercle plus régulier (IMP-004)
 		Color = Color3.fromRGB(245, 225, 170),
 		BorderColor = Color3.fromRGB(230, 190, 120),
 	},
@@ -40,7 +40,11 @@ local MapConfig = {
 
 	RunEntrance = {
 		AvenueWidth = 60,
-		AvenueColor = Color3.fromRGB(235, 210, 150),
+		-- Même couleur que la place, dessus à 0.35 (entre la bordure 0.3 et la place 0.4) et départ
+		-- sous la place : raccord sans vide ni décalage (IMP-004).
+		AvenueColor = Color3.fromRGB(245, 225, 170),
+		AvenueTop = 0.35,
+		AvenueStartZ = -38, -- les coins de l'allée (x = ±30) sont sous la place (r = 48,4 < 50)
 		GateDistance = 235, -- distance du centre au portail
 		GateHeight = 40,
 		PillarSize = 8,
@@ -118,6 +122,83 @@ local MapConfig = {
 			Color3.fromRGB(180, 110, 255),
 		},
 		StemColor = Color3.fromRGB(60, 150, 40),
+	},
+
+	-- Panneaux d'amélioration, un jeu par terrain, le long du côté extérieur -X local (IMP-004).
+	-- Purement visuels : aucun clic, aucune logique. LevelText / CostText sont des emplacements réservés.
+	UpgradePanels = {
+		Width = 14,
+		Height = 11,
+		BottomY = 2.5, -- bas du panneau au-dessus du sol
+		Offset = 4, -- distance au bord du terrain
+		FrontStart = 8, -- premier panneau à 8 studs du coin avant
+		Gap = 4, -- espace entre les deux panneaux
+		PostColor = Color3.fromRGB(120, 80, 50),
+		FrameColor = Color3.fromRGB(255, 255, 255),
+		LevelText = "Niveau —",
+		CostText = "Coût : —",
+		Skills = {
+			{
+				Id = "Capacity",
+				Title = "CAPACITÉ",
+				Description = "Transporte plus de créatures",
+				Icon = "🎒",
+				Color = Color3.fromRGB(255, 150, 40),
+			},
+			{
+				Id = "Luck",
+				Title = "CHANCE",
+				Description = "Plus de créatures rares",
+				Icon = "🍀",
+				Color = Color3.fromRGB(70, 190, 90),
+			},
+		},
+	},
+
+	-- Deux boutiques de part et d'autre de l'allée, comptoir tourné vers l'allée (IMP-004). Visuel uniquement.
+	Shops = {
+		Z = -190,
+		Width = 22, -- le long de l'allée
+		Depth = 14,
+		Clearance = 8, -- distance entre le bord de l'allée et la boutique
+		WoodColor = Color3.fromRGB(150, 100, 60),
+		PlatformColor = Color3.fromRGB(235, 205, 150),
+		Shop1 = { -- côté ouest
+			Sign = "BOUTIQUE",
+			StripeA = Color3.fromRGB(240, 70, 70),
+			StripeB = Color3.fromRGB(255, 255, 255),
+			Accent = Color3.fromRGB(255, 205, 60),
+		},
+		Shop2 = { -- côté est, identité distincte
+			Sign = "MARCHÉ",
+			RoofA = Color3.fromRGB(140, 80, 220),
+			RoofB = Color3.fromRGB(255, 200, 60),
+			Accent = Color3.fromRGB(60, 190, 230),
+		},
+	},
+
+	-- Collines arrondies autour de l'île + barrière invisible sur leur crête (IMP-004).
+	Hills = {
+		Seed = 11,
+		InnerCount = 40,
+		InnerFootRadius = 252, -- pied intérieur des collines (juste derrière les rochers du bord)
+		InnerCenterY = -30,
+		InnerRadiusMin = 65,
+		InnerRadiusMax = 85,
+		OuterCount = 28,
+		OuterFootRadius = 330,
+		OuterCenterY = -60,
+		OuterRadiusMin = 110,
+		OuterRadiusMax = 150,
+		TreeEvery = 3, -- un arbre toutes les 3 collines intérieures
+		InnerColors = { Color3.fromRGB(95, 195, 55), Color3.fromRGB(80, 180, 50) },
+		OuterColor = Color3.fromRGB(120, 195, 105), -- plus clair : effet de distance
+		CorridorMargin = 2, -- jeu laissé autour du couloir de la forêt
+		BoundaryRadius = 312, -- au niveau de la crête des collines intérieures
+		BoundarySegments = 64,
+		BoundaryBottom = -30,
+		BoundaryTop = 300,
+		BoundaryThickness = 4,
 	},
 
 	Water = {

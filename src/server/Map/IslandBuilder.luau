@@ -92,14 +92,17 @@ local function buildRunEntrance(parent: Instance)
 	folder.Name = "RunEntrance"
 	folder.Parent = parent
 
-	-- Allée nord, du bord de la place jusqu'au bord de l'île.
-	local startZ = -MapConfig.Plaza.Radius
+	-- Allée nord, de sous la place jusqu'au bord de l'île.
+	-- Dessus à 0.35 : recouvre la bordure de la place (0.3), passe sous la place (0.4). Même couleur que la
+	-- place : le bord crénelé de la place ne laisse voir que l'allée, sans vide ni rupture.
+	local startZ = cfg.AvenueStartZ
 	local endZ = -MapConfig.Island.Radius
 	local length = startZ - endZ
+	local thickness = 0.3
 	makePart({
 		Name = "Avenue",
-		Size = Vector3.new(cfg.AvenueWidth, 0.3, length),
-		CFrame = CFrame.new(0, 0.1, (startZ + endZ) / 2), -- dessus à 0.25 : sous la bordure de place (0.3), évite le z-fighting
+		Size = Vector3.new(cfg.AvenueWidth, thickness, length),
+		CFrame = CFrame.new(0, cfg.AvenueTop - thickness / 2, (startZ + endZ) / 2),
 		Color = cfg.AvenueColor,
 		Studs = true,
 	}, folder)

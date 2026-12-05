@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local PartUtil = require(script.Parent.PartUtil)
+local UpgradePanelBuilder = require(script.Parent.UpgradePanelBuilder)
 
 local PlotBuilder = {}
 
@@ -141,6 +142,7 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 	buildFenceLine(origin, Vector2.new(gap, -f), Vector2.new(f, -f), color, fence) -- avant droite
 
 	buildSign(origin, half, color, plot)
+	UpgradePanelBuilder.build(origin, half, plot) -- panneaux Capacité / Chance (IMP-004, visuels)
 
 	-- Chemin du bord de la place jusqu'à l'entrée du terrain (dessus à 0.15 : sous l'allée et la place).
 	local pathStart = MapConfig.Plaza.Radius
