@@ -173,6 +173,21 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 					local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius + h, box.FrontZ - depth / 2) * CFrame.Angles(h / 6, h / 9, 0)
 					rock:PivotTo(bendCFrame(flat, z))
 				end
+			elseif dyn.Kind == "Emerge" then
+				-- Rocher qui émerge (IMP-020) : la bosse reste au sol (courbée comme le parcours) ; le
+				-- rocher sort selon la position du joueur et est entièrement sorti à Emerge.Land studs.
+				local emerge = (BiomeManager.getDef(segment.Plan.BiomeId) :: any).Emerge
+				dyn.Model:PivotTo(bendCFrame(CFrame.new(dyn.X, RunConfig.FloorTop, box.FrontZ), z))
+				local rock = dyn.Rock :: Model
+				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
+				local sink = math.clamp((z - box.FrontZ - emerge.Land * k) * emerge.Rate / k, 0, emerge.Sink)
+				if sink >= emerge.Sink then
+					rock:PivotTo(RunConfig.ParkingCFrame) -- encore sous la bosse
+				else
+					local depth = box.FrontZ - box.BackZ
+					local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius - sink, box.FrontZ - depth / 2) * CFrame.Angles(0, sink * 0.06, 0)
+					rock:PivotTo(bendCFrame(flat, z))
+				end
 			else
 				local def = BiomeManager.getDef(segment.Plan.BiomeId) :: any
 				local ahead = z - box.FrontZ

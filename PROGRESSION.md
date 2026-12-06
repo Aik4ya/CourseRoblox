@@ -661,3 +661,35 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: rebuild the player plots in stud voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire)
+
+#### IMP-022 — Quatrième zone : le désert de cendres
+
+- Date : 2026-12-06
+- Description : Zone 4, de 3 000 à 4 000 m.
+  - Transition depuis le volcan de 2 900 à 3 100 m. Elle est prolongée jusqu'à 3 400 m par des segments où les braises s'éteignent.
+  - Teinte d'ambiance gris chaud ; tempêtes, fumées, volcans éteints et montagnes noires en décor.
+  - Décor : arbres morts, troncs brûlés, rochers ensevelis, dunes de cendres, cratères refroidis, ruines, braises.
+  - Obstacles :
+    - à éviter : rocher calciné, pilier effondré ;
+    - à sauter : tronc carbonisé, crevasse refroidie, dune de cendres ;
+    - à glisser : arche noire, côte de roche ;
+    - animés et annoncés : rocher qui émerge, dune qui s'effondre, chute de pierres, tourbillon de poussière.
+  - 22 configurations.
+  - Voile de poussière dans des segments calmes.
+  - Bifurcation de 3 650 à 3 900 m.
+  - Ordre des biomes mis à jour dans CLAUDE.md.
+- Fichiers créés : src/shared/Run/Biomes/AshDesert.luau, AUDITS/IMP-022.md
+- Fichiers modifiés : CLAUDE.md, src/shared/Run/BiomeManager.luau, src/shared/Run/ObstacleGenerator.luau, src/shared/Run/Biomes/Volcano.luau (export d'éléments de décor), src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Construction de tous les obstacles et décors.
+  - Équité : 2 929 rangées, 0 échec.
+  - Plans de la transition et de la bifurcation vérifiés.
+  - Course accélérée avec captures de 2 937 à 3 951 m.
+  - Rochers qui émergent vérifiés.
+  - Voile de poussière à 68 studs du premier obstacle.
+  - 60 FPS ; courbure à 3,8 ms par image.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (décor lointain peu visible à cause de la courbure, ciel seulement teinté, tourbillon statique, palette à valider)
+- Commit : « feat: add the ash desert biome to the run »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

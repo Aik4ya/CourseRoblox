@@ -14,6 +14,7 @@
 local Forest = require(script.Parent.Biomes.Forest)
 local Desert = require(script.Parent.Biomes.Desert)
 local Volcano = require(script.Parent.Biomes.Volcano)
+local AshDesert = require(script.Parent.Biomes.AshDesert)
 
 export type BiomeDef = typeof(Forest)
 
@@ -43,6 +44,7 @@ BiomeManager.Order = {
 	{ Id = "Forest", DisplayName = Forest.DisplayName, LengthMeters = Forest.LengthMeters, Def = Forest },
 	{ Id = "Desert", DisplayName = Desert.DisplayName, LengthMeters = Desert.LengthMeters, Def = Desert :: any },
 	{ Id = "Volcano", DisplayName = Volcano.DisplayName, LengthMeters = Volcano.LengthMeters, Def = Volcano :: any },
+	{ Id = "AshDesert", DisplayName = AshDesert.DisplayName, LengthMeters = AshDesert.LengthMeters, Def = AshDesert :: any },
 	{ Id = "Ice", DisplayName = "Montagnes glacées", LengthMeters = 1000 },
 	{ Id = "Titans", DisplayName = "Monde des titans", LengthMeters = 1000 },
 } :: { Entry }
@@ -108,7 +110,8 @@ function BiomeManager.pickDef(meters: number, _rng: Random): BiomeDef
 end
 
 -- Décor de transition pour un segment commençant à `meters` : (biome qui fournit le décor, étape)
--- avec l'étape 1 = dernier segment du biome qui se termine, 2 = premier segment du biome suivant.
+-- avec l'étape 1 = dernier segment du biome qui se termine, 2 = premier segment du biome suivant,
+-- puis 3, 4… pour les EntrySteps segments suivants si le biome qui arrive en déclare (IMP-020).
 -- nil hors des transitions, ou si le biome suivant n'est pas construit.
 function BiomeManager.transitionAt(meters: number): (BiomeDef?, number?)
 	local start = 0
@@ -120,6 +123,11 @@ function BiomeManager.transitionAt(meters: number): (BiomeDef?, number?)
 				return nextEntry.Def, 1
 			elseif meters >= finish and meters < finish + BiomeManager.TransitionMeters then
 				return nextEntry.Def, 2
+			end
+			local extra = (nextEntry.Def :: any).EntrySteps or 0
+			local k = math.floor((meters - finish) / BiomeManager.TransitionMeters)
+			if k >= 1 and k <= extra then
+				return nextEntry.Def, k + 2
 			end
 		end
 		start = finish

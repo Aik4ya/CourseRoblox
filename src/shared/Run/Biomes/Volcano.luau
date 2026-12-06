@@ -10,7 +10,6 @@
 --     (évent qui rougeoit puis jet), roche qui tombe (cercle rouge au sol), voie envahie par la lave ;
 --   * difficulté et vitesse : Difficulty.luau (IMP-019) ;
 --   * bifurcation de 2 650 à 2 900 m (Volcano.Fork).
--- La vitesse ne change jamais : la difficulté vient de la variété et de la densité.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -861,5 +860,19 @@ function Volcano.buildDecor(variant: number): Model
 	end
 	return finish(model, CFrame.new(0, 0, -L / 2))
 end
+
+-- Éléments réutilisés par la transition vers le désert de cendres (IMP-020).
+Volcano.Props = {
+	basaltRock = basaltRock,
+	spire = spire,
+	groundCrack = groundCrack,
+	smoke = smoke,
+	lavaPool = lavaPool,
+	charredTree = charredTree,
+	darkFormation = darkFormation,
+	bigVolcano = bigVolcano,
+	patch = patch,
+}
+Volcano.Palettes = PALETTES
 
 return Volcano

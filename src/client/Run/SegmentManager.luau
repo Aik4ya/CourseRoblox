@@ -34,7 +34,7 @@ export type ActiveObstacle = {
 
 -- Obstacle animé (IMP-014) : rocher roulant (déplacé chaque image) ou geyser (jet affiché à l'approche).
 export type Dynamic = {
-	Kind: string, -- "Roll" | "Geyser" | "Fall"
+	Kind: string, -- "Roll" | "Geyser" | "Fall" | "Emerge"
 	Model: Model,
 	X: number,
 	Box: ActiveObstacle,
@@ -43,7 +43,7 @@ export type Dynamic = {
 	Erupted: boolean?,
 	Preps: { BasePart }?, -- volcan (IMP-018) : pièces allumées à PrepDistance
 	Prepped: boolean?,
-	Rock: Model?, -- roche qui tombe
+	Rock: Model?, -- roche qui tombe / rocher qui émerge
 }
 
 export type Segment = {
@@ -176,12 +176,13 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 				model:SetAttribute("Dynamic", true) -- exclu du monde courbé : courbé par TrackGenerator.animate
 				model:PivotTo(CFrame.new(x, RunConfig.FloorTop + radius, rest - o.Depth / 2))
 				table.insert(segment.Dynamics, { Kind = "Roll", Model = model, X = x, Box = box, Radius = radius, Jets = {} })
-			elseif o.Fall then
-				-- Roche qui tombe (IMP-018) : modèle entier exclu du monde courbé, placé chaque image.
+			elseif o.Fall or o.Emerge then
+				-- Roche qui tombe (IMP-018) / rocher qui émerge (IMP-020) : modèle entier exclu du monde
+				-- courbé, placé chaque image.
 				local rock = model:FindFirstChild("Rock") :: Model
 				model:SetAttribute("Dynamic", true)
 				model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
-				table.insert(segment.Dynamics, { Kind = "Fall", Model = model, X = x, Box = box, Radius = (o.Height or o.Depth) / 2, Jets = {}, Rock = rock })
+				table.insert(segment.Dynamics, { Kind = if o.Emerge then "Emerge" else "Fall", Model = model, X = x, Box = box, Radius = (o.Height or o.Depth) / 2, Jets = {}, Rock = rock })
 			else
 				model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
 				if o.Erupt then
@@ -197,6 +198,34 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 			end
 			table.insert(segment.Obstacles, model)
 			table.insert(segment.Hitboxes, box)
+		end
+		-- Voile de poussière (désert de cendres, IMP-020) : segments calmes hors bifurcation, posé au
+		-- milieu du plus grand espace sans obstacle (jamais sur un obstacle).
+		local buildVeil = (def :: any).buildVeil
+		if buildVeil and plan.Calm and not zone then
+			local veilDepth = (def :: any).VeilDepth :: number
+			local spans = {}
+			for _, o in plan.Obstacles do
+				table.insert(spans, { o.Offset, o.Offset + o.Depth })
+			end
+			table.sort(spans, function(a, b)
+				return a[1] < b[1]
+			end)
+			local cursor, best, bestAt = RunConfig.EdgeBuffer, 0, 0
+			for _, s in spans do
+				if s[1] - cursor > best then
+					best, bestAt = s[1] - cursor, cursor
+				end
+				cursor = math.max(cursor, s[2])
+			end
+			if L - RunConfig.EdgeBuffer - cursor > best then
+				best, bestAt = L - RunConfig.EdgeBuffer - cursor, cursor
+			end
+			if best >= veilDepth + 40 then
+				local veil = self:_take(def.Id .. ":Veil", buildVeil)
+				veil:PivotTo(CFrame.new(0, RunConfig.FloorTop, startZ - (bestAt + best / 2)))
+				table.insert(segment.Obstacles, veil)
+			end
 		end
 		-- Nez du ravin à la séparation : un mur sur la voie centrale du tronc (le modèle fait partie du
 		-- socle). Seul un joueur resté au centre peut le heurter : les autres suivent déjà leur piste.

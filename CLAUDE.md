@@ -198,8 +198,9 @@ Ordre provisoire :
 1. Forêt enchantée.
 2. Désert.
 3. Terres volcaniques.
-4. Montagnes glacées.
-5. Monde des titans.
+4. Désert de cendres (ajouté par le propriétaire le 2026-12-06).
+5. Montagnes glacées.
+6. Monde des titans.
 
 Les distances exactes et l'équilibrage seront définis ultérieurement.
 
