@@ -65,7 +65,10 @@
 - [x] Étape 3 : validation du propriétaire (2026-12-06). Développement en pause, audit de fin de session : AUDITS/SESSION-2026-12-06.md. Étape suivante à choisir.
 - [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
 - [x] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul : corrigé (IMP-040).
-- [ ] Étape 4 — Checkpoints et gardiens.
+- [ ] Étape 4 — Checkpoints et gardiens : équilibrage avec le propriétaire et audit de fin d'étape à faire.
+  - [x] Butin en jeu et bilan de fin de course (IMP-041).
+  - [x] Checkpoints de fin de zone (IMP-042).
+  - [x] Poursuite du gardien (IMP-043).
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
@@ -1098,3 +1101,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add end of zone checkpoints with a timed choice »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-043 — Poursuite du gardien
+
+- Date : 2026-12-06
+- Description : Gardien provisoire présent dès le départ. Distance réelle : les erreurs le rapprochent, courir proprement l'éloigne jusqu'à un plafond qui baisse avec le temps. Capture = course perdue. Il suit les bifurcations et revient à 90 studs après un checkpoint. À l'approche, ses mains entrent par les côtés et la caméra recule. Surveillance serveur sans sanction.
+- Fichiers créés : src/shared/Run/GuardianPursuit.luau, src/client/Run/GuardianView.luau, AUDITS/IMP-043.md
+- Fichiers modifiés : RunSession, RunController, RunnerController, RunCamera, RunHud, RunConfig, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : capture, joueur parfait, checkpoint avec gardien proche, deux bifurcations, mort pendant la décision, triche simulée. Détail dans AUDITS/IMP-043.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (équilibrage, téléphone, multijoueur et latence)
+- Commit : « feat: add the guardian chase »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'essai du propriétaire

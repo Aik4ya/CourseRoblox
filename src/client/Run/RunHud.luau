@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
 local RunHud = {}
 RunHud.__index = RunHud
@@ -17,6 +18,7 @@ export type RunHud = typeof(setmetatable(
 		Gui: ScreenGui,
 		ReturnRequested: Signal.Signal,
 		_return: TextButton,
+		_guardian: TextLabel,
 		_distance: TextLabel,
 		_biome: TextLabel,
 		_toast: TextLabel,
@@ -60,6 +62,9 @@ function RunHud.new(): RunHud
 	coinScale.Parent = coins
 	local hits = text("Hits", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 220, 0, 26), Text = "Collisions : 0", TextXAlignment = Enum.TextXAlignment.Left })
 
+	-- Distance du gardien (IMP-043, provisoire).
+	local guardian = text("Guardian", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.new(0, 200, 0, 28), Text = "", TextXAlignment = Enum.TextXAlignment.Right })
+
 	local button = Instance.new("TextButton")
 	button.Name = "Return"
 	button.AnchorPoint = Vector2.new(1, 0)
@@ -96,6 +101,7 @@ function RunHud.new(): RunHud
 		Gui = gui,
 		ReturnRequested = Signal.new(),
 		_return = button,
+		_guardian = guardian,
 		_distance = distance,
 		_biome = biome,
 		_toast = toast,
@@ -123,6 +129,14 @@ function RunHud.new(): RunHud
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self
+end
+
+function RunHud.setGuardian(self: RunHud, gap: number, danger: boolean)
+	local label = `Gardien : {math.max(0, math.floor(gap / RunConfig.StudsPerMeter))} m`
+	if self._guardian.Text ~= label then
+		self._guardian.Text = label
+		self._guardian.TextColor3 = if danger then Color3.fromRGB(255, 90, 70) else Color3.new(1, 1, 1)
+	end
 end
 
 -- Bouton « Retour au hub » masqué pendant une décision de checkpoint (IMP-042).

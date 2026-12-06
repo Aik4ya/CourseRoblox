@@ -27,6 +27,9 @@ local CheckpointGate = require(script.Parent.CheckpointGate)
 local CheckpointMenu = require(script.Parent.CheckpointMenu)
 local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
+local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
+local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
+local GuardianView = require(script.Parent.GuardianView)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
 local RunResult = require(script.Parent.RunResult)
@@ -48,6 +51,8 @@ type Current = {
 	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
 	CrossedAt: number?,
 	Ambience: ColorCorrectionEffect?, -- teinte du biome (IMP-014), propre à ce joueur, retirée en fin de course
+	Guardian: GuardianView.GuardianView,
+	Pursuit: GuardianPursuit.GuardianPursuit?, -- dès la ligne franchie (IMP-043)
 	Gate: CheckpointGate.CheckpointGate?,
 	Menu: CheckpointMenu.CheckpointMenu?, -- décision en cours (IMP-042)
 	Vfx: RunVFX.RunVFX?, -- ambiance et effets du coureur (IMP-036)
@@ -95,7 +100,13 @@ local function startLocal(runId: number, seed: number)
 	janitor:Add(function()
 		runner:stop()
 	end)
-	local run: Current = { RunId = runId, Seed = seed, Janitor = janitor, Runner = runner, Distance = nil, CrossedAt = nil }
+	-- Gardien (IMP-043) : déjà là pendant la séquence de départ, immobile derrière le joueur.
+	local guardian = GuardianView.new(workspace)
+	guardian:update(0, RunConfig.StartLineZ + GuardianPursuit.StartGap, RunConfig.StartLineZ, 0, 0, 0)
+	janitor:Add(function()
+		guardian:Destroy()
+	end)
+	local run: Current = { Guardian = guardian, Pursuit = nil, RunId = runId, Seed = seed, Janitor = janitor, Runner = runner, Distance = nil, CrossedAt = nil }
 	current = run
 
 	runner.LineCrossed:Connect(function()
@@ -221,6 +232,34 @@ function RunController._beginRun(run: Current)
 		distance:Destroy()
 	end)
 
+	-- Poursuite (IMP-043) : calculée au même pas que le coureur (même horloge : une image lente ne change
+	-- pas la distance). La capture est annoncée au serveur, qui termine la course et perd les pièces.
+	local pursuit = GuardianPursuit.new(runner.Z)
+	run.Pursuit = pursuit
+	local caught = false
+	runner.Hit:Connect(function()
+		pursuit:hit()
+	end)
+	runner.OnStep = function(dt: number)
+		if caught then
+			return
+		end
+		local meters = RunConfig.metersAt(runner.Z)
+		local speed = Difficulty.speedAt(meters) * runner.Pace * RunConfig.TestSpeedMultiplier
+		caught = pursuit:step(dt, runner.Z, (Difficulty.zoneAt(meters)), speed, runner.Locked)
+		runner.GuardianGap = pursuit.Gap
+		run.Guardian:update(dt, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
+		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
+		if caught then
+			runner:halt()
+			coins:_send(true)
+			Net.Send("RunCaught")
+		end
+	end
+	janitor:Add(function()
+		runner.OnStep = nil
+	end)
+
 	-- Checkpoints (IMP-042) : ralentissement et menu tout de suite ; le serveur détecte le passage de son
 	-- côté, tient son propre délai et décide seul du versement.
 	local gate = CheckpointGate.new(workspace)
@@ -233,7 +272,7 @@ function RunController._beginRun(run: Current)
 		end
 	end)
 	CheckpointConfig.watch(distance, function(zone: number)
-		if run.Menu or current ~= run then
+		if run.Menu or caught or current ~= run then
 			return
 		end
 		runner:enterCheckpoint()
@@ -364,6 +403,14 @@ local function installStudioTestHooks()
 			end
 			return
 		end
+		if name == "GuardianGap" then
+			-- Banc de test : place le gardien à `value` studs (IMP-043).
+			local pursuit = current and current.Pursuit
+			if current and pursuit and type(value) == "number" then
+				pursuit.Z = current.Runner.Z + value
+			end
+			return
+		end
 		if name == "Checkpoint" then
 			-- Banc de test : choix au checkpoint (IMP-042).
 			if current and current.Menu then
@@ -396,6 +443,10 @@ local function installStudioTestHooks()
 			Locked = r.Locked,
 			Pace = r.Pace,
 			Menu = run.Menu ~= nil,
+			Gap = if run.Pursuit then run.Pursuit.Gap else -1,
+			Safe = run.Pursuit ~= nil and run.Pursuit.Safe,
+			GuardianX = run.Guardian.X,
+			GuardianZ = if run.Pursuit then run.Pursuit.Z else 0,
 			Transition = r.Transition,
 			Bend = bend.Strength,
 			Moved = bend.Moved,

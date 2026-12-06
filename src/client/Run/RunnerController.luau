@@ -85,6 +85,8 @@ export type RunnerController = typeof(setmetatable(
 		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
 		Locked: boolean, -- checkpoint : commandes coupées, bonus en pause (IMP-042)
+		GuardianGap: number?, -- distance du gardien (caméra, IMP-043)
+		OnStep: ((number) -> ())?, -- appelé à chaque pas de course, après le déplacement (gardien)
 		Pace: number, -- part de la vitesse laissée par le checkpoint (1 = normale)
 		_paceFrom: number,
 		_paceTo: number,
@@ -184,6 +186,8 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Transition = 0,
 		Hit = Signal.new(),
 		Locked = false,
+		GuardianGap = nil,
+		OnStep = nil,
 		Pace = 1,
 		_paceFrom = 1,
 		_paceTo = 1,
@@ -484,6 +488,12 @@ function RunnerController.enterCheckpoint(self: RunnerController)
 	self:_setPace(self:_speedFactor(), CheckpointConfig.SlowFactor, CheckpointConfig.SlowTime)
 end
 
+-- Capturé par le gardien : arrêt rapide, en attendant la fin de course du serveur.
+function RunnerController.halt(self: RunnerController)
+	self.Locked = true
+	self:_setPace(self:_speedFactor(), 0, 0.2)
+end
+
 function RunnerController.leaveCheckpoint(self: RunnerController)
 	self.Locked = false
 	self:_setPace(self.Pace, 1, CheckpointConfig.ResumeTime)
@@ -673,6 +683,10 @@ function RunnerController._step(self: RunnerController, dt: number)
 	if self._invulnerable > 0 then
 		self._invulnerable -= dt
 		self:_setFlash(if self._invulnerable > 0 and math.floor(self._invulnerable * 10) % 2 == 0 then 0.6 else 0)
+	end
+
+	if self.OnStep then
+		self.OnStep(dt)
 	end
 
 	-- Caméra basse derrière le coureur (RunCamera), fin de la transition depuis la préparation.

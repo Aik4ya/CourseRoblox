@@ -26,6 +26,10 @@
 -- DecisionTime + ServerGrace s. Un seul choix accepté (RunCheckpointChoice) ; sans choix : "Secured".
 -- Mort, chute, départ ou demande de fin pendant la décision : choix par défaut, donc "Secured" aussi.
 --
+-- Gardien (IMP-043) : la capture est calculée par le client (RunCaught). Le serveur refait la poursuite
+-- d'après les positions observées et signale (warn, une fois par course) un joueur qui aurait dû être
+-- rattrapé depuis longtemps. Aucune sanction : un joueur qui lague peut y ressembler.
+--
 -- Pièces (IMP-033) : le client envoie par lots les identifiants des pièces ramassées. Le serveur
 -- recalcule les pièces de la course (CoinGenerator, même graine) et n'en compte une que si elle
 -- existe, n'a pas déjà été comptée, se trouve près de la distance vue par le serveur (qui ne peut
@@ -56,12 +60,14 @@ local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
+local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
 local RunSession = {}
 
 local RUNNER_GROUP = "Runner"
 local CHECK_INTERVAL = 0.2
+local GUARDIAN_TOLERANCE = 60 -- studs au-delà de la capture avant de signaler
 
 type Session = {
 	State: string,
@@ -75,6 +81,9 @@ type Session = {
 	Flagged: boolean,
 	Best: number,
 	Secured: number, -- pièces mises à l'abri (session ; sauvegarde à l'étape 6)
+	Pursuit: GuardianPursuit.GuardianPursuit?, -- poursuite vue par le serveur (surveillance, IMP-043)
+	GuardianFlagged: boolean,
+	WatchZ: number,
 	Decision: Decision?, -- checkpoint ouvert (IMP-042)
 	EarlyChoice: { Zone: number, Choice: string }?, -- choix reçu avant que le serveur voie le passage
 	BonusCount: { [string]: number }, -- bonus utilisés pendant la course (bilan)
@@ -105,7 +114,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -262,6 +271,9 @@ local function startRun(player: Player)
 	session.State = "Running"
 	session.StartTime = os.clock()
 	session.Flagged = false
+	session.Pursuit = GuardianPursuit.new(RunConfig.StartLineZ)
+	session.GuardianFlagged = false
+	session.WatchZ = RunConfig.StartLineZ
 	session.Coins = 0
 	session.Decision, session.EarlyChoice = nil, nil
 	table.clear(session.BonusCount)
@@ -330,6 +342,24 @@ local function checkStart(player: Player, session: Session, root: BasePart)
 		elseif os.clock() > session.PrepUntil then
 			cancelPrepare(player, session)
 		end
+	end
+end
+
+local function watchGuardian(player: Player, session: Session, z: number, dt: number)
+	local pursuit = session.Pursuit
+	if not pursuit or session.GuardianFlagged then
+		return
+	end
+	local meters = RunConfig.metersAt(z)
+	local speed = Difficulty.speedAt(meters)
+	if session.WatchZ - z < speed * dt * 0.75 then
+		pursuit:hit() -- nettement plus lent que la course : collision
+	end
+	session.WatchZ = z
+	pursuit:step(dt, z, (Difficulty.zoneAt(meters)), speed, session.Decision ~= nil)
+	if pursuit.Gap < -GUARDIAN_TOLERANCE then
+		session.GuardianFlagged = true
+		warn(`[RunSession] {player.UserId} aurait dû être rattrapé par le gardien ({math.floor(meters)} m) : signalé, sans sanction`)
 	end
 end
 
@@ -579,6 +609,14 @@ function RunSession.start()
 			end
 		end,
 	})
+	-- Capture par le gardien (IMP-043), vue par le client : elle ne peut que faire perdre le joueur.
+	Net.Listen("RunCaught", {
+		rate = { burst = 2, perSecond = 0.5 },
+		args = {},
+		handler = function(player: Player)
+			RunSession.endRun(player, "Caught")
+		end,
+	})
 	Net.Listen("RunEndRequest", {
 		rate = { burst = 2, perSecond = 0.5 },
 		args = {},
@@ -649,10 +687,12 @@ function RunSession.start()
 		if accumulator < CHECK_INTERVAL then
 			return
 		end
+		local elapsed = accumulator
 		accumulator = 0
 		for player, session in sessions do
 			local root = rootOf(player)
 			if root and session.State == "Running" then
+				watchGuardian(player, session, root.Position.Z, elapsed)
 				checkRunning(player, session, root)
 			end
 		end

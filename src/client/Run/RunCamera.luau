@@ -16,13 +16,14 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunCamera = {}
 RunCamera.__index = RunCamera
 
-export type Subject = { X: number, Y: number, Z: number, Flying: boolean? }
+export type Subject = { X: number, Y: number, Z: number, Flying: boolean?, GuardianGap: number? }
 
 export type RunCamera = typeof(setmetatable(
 	{} :: {
 		Transition: number, -- 0 = cadrage de préparation, 1 = cadrage de course
 		_intro: number,
 		_camX: number,
+		_danger: number, -- recul de la caméra, 0 → 1 (gardien proche, IMP-043)
 		_startCFrame: CFrame,
 		_startFov: number,
 		_gui: ScreenGui,
@@ -79,6 +80,7 @@ function RunCamera.new(): RunCamera
 		Transition = 0,
 		_intro = 0,
 		_camX = 0,
+		_danger = 0,
 		_startCFrame = camera.CFrame,
 		_startFov = camera.FieldOfView,
 		_gui = gui,
@@ -97,7 +99,11 @@ function RunCamera.update(self: RunCamera, dt: number, subject: Subject, transit
 
 	-- Position : orbite autour du personnage, de trois quarts face (préparation) à derrière (course).
 	local yaw = math.rad(RunConfig.CameraPrepYaw) * (1 - w)
-	local distance = lerp(RunConfig.CameraPrepDistance, RunConfig.CameraRunDistance, w)
+	local from, to = RunConfig.CameraDangerGap[1], RunConfig.CameraDangerGap[2]
+	local danger = smooth((from - (subject.GuardianGap or math.huge)) / (from - to))
+	self._danger += (danger - self._danger) * math.min(1, dt * 4)
+	local runDistance = lerp(RunConfig.CameraRunDistance, RunConfig.CameraDangerDistance, self._danger)
+	local distance = lerp(RunConfig.CameraPrepDistance, runDistance, w)
 	-- Vol en Jetpack (IMP-035, validé par le propriétaire le 2026-12-06) : la caméra suit toute la
 	-- hauteur (même cadrage qu'au sol, décalé vers le haut). Au décollage et à l'atterrissage Y = 0 :
 	-- aucun à-coup. Le reste du temps (sauts), cadrage inchangé.
