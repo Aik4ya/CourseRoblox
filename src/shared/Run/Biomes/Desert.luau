@@ -726,6 +726,16 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	end
 end
 
+-- Éléments de décor réutilisés par la transition vers le volcan (IMP-018) : exports seulement, le
+-- désert lui-même n'en est pas modifié.
+Desert.Props = {
+	cactus = cactus,
+	dryBush = dryBush,
+	desertRock = desertRock,
+	dune = dune,
+	formation = formation,
+}
+
 function Desert.buildDecor(variant: number): Model
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(8000 + variant)

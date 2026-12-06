@@ -13,6 +13,7 @@
 
 local Forest = require(script.Parent.Biomes.Forest)
 local Desert = require(script.Parent.Biomes.Desert)
+local Volcano = require(script.Parent.Biomes.Volcano)
 
 export type BiomeDef = typeof(Forest)
 
@@ -41,7 +42,7 @@ BiomeManager.TransitionMeters = 100
 BiomeManager.Order = {
 	{ Id = "Forest", DisplayName = Forest.DisplayName, LengthMeters = Forest.LengthMeters, Def = Forest },
 	{ Id = "Desert", DisplayName = Desert.DisplayName, LengthMeters = Desert.LengthMeters, Def = Desert :: any },
-	{ Id = "Volcano", DisplayName = "Terres volcaniques", LengthMeters = 1000 },
+	{ Id = "Volcano", DisplayName = Volcano.DisplayName, LengthMeters = Volcano.LengthMeters, Def = Volcano :: any },
 	{ Id = "Ice", DisplayName = "Montagnes glacées", LengthMeters = 1000 },
 	{ Id = "Titans", DisplayName = "Monde des titans", LengthMeters = 1000 },
 } :: { Entry }

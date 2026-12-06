@@ -32,13 +32,16 @@ export type ActiveObstacle = {
 
 -- Obstacle animé (IMP-014) : rocher roulant (déplacé chaque image) ou geyser (jet affiché à l'approche).
 export type Dynamic = {
-	Kind: string, -- "Roll" | "Geyser"
+	Kind: string, -- "Roll" | "Geyser" | "Fall"
 	Model: Model,
 	X: number,
 	Box: ActiveObstacle,
 	Radius: number,
 	Jets: { BasePart },
 	Erupted: boolean?,
+	Preps: { BasePart }?, -- volcan (IMP-018) : pièces allumées à PrepDistance
+	Prepped: boolean?,
+	Rock: Model?, -- roche qui tombe
 }
 
 export type Segment = {
@@ -167,17 +170,23 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 				model:SetAttribute("Dynamic", true) -- exclu du monde courbé : courbé par TrackGenerator.animate
 				model:PivotTo(CFrame.new(x, RunConfig.FloorTop + radius, rest - o.Depth / 2))
 				table.insert(segment.Dynamics, { Kind = "Roll", Model = model, X = x, Box = box, Radius = radius, Jets = {} })
+			elseif o.Fall then
+				-- Roche qui tombe (IMP-018) : modèle entier exclu du monde courbé, placé chaque image.
+				local rock = model:FindFirstChild("Rock") :: Model
+				model:SetAttribute("Dynamic", true)
+				model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
+				table.insert(segment.Dynamics, { Kind = "Fall", Model = model, X = x, Box = box, Radius = (o.Height or o.Depth) / 2, Jets = {}, Rock = rock })
 			else
 				model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
 				if o.Erupt then
-					local jets = {}
+					local jets, preps = {}, {}
 					for _, d in model:GetDescendants() do
-						if d:IsA("BasePart") and d.Name == "Jet" then
-							d.Transparency = 1 -- modèle recyclé : jet éteint
-							table.insert(jets, d)
+						if d:IsA("BasePart") and (d.Name == "Jet" or d.Name == "Prep") then
+							d.Transparency = 1 -- modèle recyclé : éteint
+							table.insert(if d.Name == "Jet" then jets else preps, d)
 						end
 					end
-					table.insert(segment.Dynamics, { Kind = "Geyser", Model = model, X = x, Box = box, Radius = 0, Jets = jets, Erupted = false })
+					table.insert(segment.Dynamics, { Kind = "Geyser", Model = model, X = x, Box = box, Radius = 0, Jets = jets, Erupted = false, Preps = preps, Prepped = false })
 				end
 			end
 			table.insert(segment.Obstacles, model)

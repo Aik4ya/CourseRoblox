@@ -31,6 +31,7 @@ export type Placement = {
 	RollShift: number?, -- rocher roulant : position de départ, en studs au-delà du point de rencontre
 	RollSpeed: number?,
 	Erupt: boolean?, -- geyser
+	Fall: boolean?, -- roche qui tombe (volcan, IMP-018)
 	Side: number?, -- bifurcation (IMP-016) : -1 piste sûre, 1 piste risquée, nil tronc commun
 }
 
@@ -279,6 +280,7 @@ local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, ou
 				RollShift = (t :: any).RollShift,
 				RollSpeed = (t :: any).RollSpeed,
 				Erupt = (t :: any).Erupt,
+				Fall = (t :: any).Fall,
 				Side = side,
 			})
 		end

@@ -552,3 +552,27 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: replace the spine prototype with a two-track Y fork »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-018 — Biome volcanique (parcours)
+
+- Date : 2026-12-06
+- Description : Troisième biome, de 2 000 à 3 000 m ; il continue au-delà tant que les montagnes glacées n'existent pas.
+  - Transition depuis le désert de 1 900 à 2 100 m, même méthode que forêt → désert (deux décors dédiés, teinte en fondu).
+  - 10 obstacles, dont 4 animés et annoncés : geyser de lave avec préparation, rocher de feu roulant, roche qui tombe sur un cercle rouge, voie envahie par la lave.
+  - 22 configurations en trois phases : Découverte, Adaptation, Maîtrise.
+  - Bifurcation de 2 650 à 2 900 m.
+  - Pas de contours ni de cel shading (décision du propriétaire, pour toutes les zones).
+- Fichiers créés : src/shared/Run/Biomes/Volcano.luau, AUDITS/IMP-018.md
+- Fichiers modifiés : src/shared/Run/BiomeManager.luau, src/shared/Run/Biomes/Desert.luau (export seulement), src/shared/Run/ObstacleGenerator.luau, src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Équité : 2 079 rangées, 0 échec.
+  - Course réelle jusqu'à 2 790 m.
+  - Geysers et voies envahies à 179 / 99 studs ; roche qui tombe à 129 / ~90 studs.
+  - Bifurcation du volcan.
+  - 60 FPS ; courbure à 4,7 ms par image.
+  - Captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (coût de la courbure à surveiller sur mobile, détails visuels mineurs)
+- Commit : « feat: add the volcanic biome to the run »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

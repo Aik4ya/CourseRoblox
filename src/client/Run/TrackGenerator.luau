@@ -158,13 +158,39 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				local depth = box.FrontZ - box.BackZ
 				local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius, rest + shift - depth / 2) * CFrame.Angles(shift / dyn.Radius, 0, 0)
 				dyn.Model:PivotTo(bendCFrame(flat, z))
+			elseif dyn.Kind == "Fall" then
+				-- Roche qui tombe (IMP-018) : le cercle d'alerte reste au sol (courbé comme le parcours) ;
+				-- la roche descend selon la position du joueur et touche le sol à Fall.Land studs.
+				local fall = (BiomeManager.getDef(segment.Plan.BiomeId) :: any).Fall
+				dyn.Model:PivotTo(bendCFrame(CFrame.new(dyn.X, RunConfig.FloorTop, box.FrontZ), z))
+				local rock = dyn.Rock :: Model
+				local h = math.clamp((z - box.FrontZ - fall.Land) * fall.Rate, 0, fall.Height)
+				if h >= fall.Height then
+					rock:PivotTo(RunConfig.ParkingCFrame) -- encore hors de vue
+				else
+					local depth = box.FrontZ - box.BackZ
+					local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius + h, box.FrontZ - depth / 2) * CFrame.Angles(h / 6, h / 9, 0)
+					rock:PivotTo(bendCFrame(flat, z))
+				end
 			else
-				local def = BiomeManager.getDef(segment.Plan.BiomeId)
-				local erupt = z - box.FrontZ <= ((def :: any).EruptDistance or 0)
+				local def = BiomeManager.getDef(segment.Plan.BiomeId) :: any
+				local ahead = z - box.FrontZ
+				local erupt = ahead <= (def.EruptDistance or 0)
 				if erupt ~= dyn.Erupted then
 					dyn.Erupted = erupt
 					for _, jet in dyn.Jets do
 						jet.Transparency = if erupt then 0 else 1
+					end
+				end
+				-- Phase de préparation (volcan) : l'évent rougeoie / la lave affleure avant le jet.
+				local preps = dyn.Preps
+				if preps and #preps > 0 then
+					local prep = ahead <= (def.PrepDistance or 0)
+					if prep ~= dyn.Prepped then
+						dyn.Prepped = prep
+						for _, part in preps do
+							part.Transparency = if prep then 0 else 1
+						end
 					end
 				end
 			end
