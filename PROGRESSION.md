@@ -40,7 +40,7 @@
 - [x] Grand portail orange retiré (IMP-013).
 - [x] Place du spawn refaite en voxel « Portail-boussole » : rosace, totem lumineux, dalles au nord, lanternes, bancs, bacs (IMP-020).
 - [x] Terrains personnels en voxel : clôture, poteaux d'angle, arche du propriétaire, stands d'amélioration, icônes animées (IMP-021).
-- [ ] Chemins, allée et ligne de départ en voxel.
+- [x] Chemins, allée et ligne de départ en voxel : tapis rouge, chevrons, étendards, grande arche de départ (IMP-023).
 - [ ] Boutiques et panneaux de classement en voxel.
 - [ ] Nature et bord d'île en voxel.
 
@@ -693,3 +693,23 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the ash desert biome to the run »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-023 — Allée des courses, ligne de départ et chemins en voxel
+
+- Date : 2026-12-06
+- Description : Deuxième élément de la refonte du hub.
+  - Allée : tapis rouge et liseré or dans l'axe de l'aiguille de la rosace, bordures en pierre, chevrons or vers le départ, lanternes et étendards voxel aux couleurs des terrains.
+  - Ligne de départ : grande arche voxel (piliers à damier, drapeaux, lanternes au-dessus des 5 voies), champignons lanternes voxel. Bannière, damier, marquages et détection inchangés.
+  - Chemins des terrains : bordures en pierre.
+- Fichiers créés : art/blender/avenue_props.py, src/server/Map/AvenueBuilder.luau, src/server/Map/VoxelProps/{AvenueBanner,StartArch,MushroomLamp}.luau (générés), AUDITS/IMP-023.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Map/StartLineBuilder.luau, src/server/Map/PlotBuilder.luau, src/server/Main.server.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur, aucune pièce collidable dans les voies sous l'arche, course démarrée en passant la ligne.
+  - Captures.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (synchronisation Studio à clarifier)
+- Commit : « feat: dress the run avenue and start line in stud voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé

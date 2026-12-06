@@ -79,6 +79,26 @@ local MapConfig = {
 		AvenueColor = Color3.fromRGB(245, 225, 170),
 		AvenueTop = 0.35,
 		AvenueStartZ = -38, -- les coins de l'allée (x = ±30) sont sous la place (r = 48,4 < 50)
+		-- Décor de l'allée (IMP-023, AvenueBuilder) : tapis rouge dans le prolongement de l'aiguille de la rosace,
+		-- liseré or, bordures en pierre, chevrons dorés vers le départ, lanternes et étendards voxel sur les côtés.
+		-- Le tapis s'arrête avant les marquages des voies de la ligne de départ (StartLine.LaneGuideLength).
+		RunnerFromZ = -50,
+		RunnerWidth = 6,
+		RunnerTop = 0.5,
+		RunnerColor = Color3.fromRGB(232, 66, 58),
+		TrimWidth = 8,
+		TrimTop = 0.45,
+		TrimColor = Color3.fromRGB(245, 191, 46),
+		CurbWidth = 2,
+		CurbTop = 0.5,
+		CurbColor = Color3.fromRGB(220, 203, 164),
+		ChevronZ = { -80, -110, -140, -170, -200 },
+		ChevronColor = Color3.fromRGB(235, 160, 25), -- or foncé : lisible sur le crème de l'allée
+		ChevronTop = 0.55,
+		PropX = 33, -- sur la pelouse, juste au bord de l'allée (x = ±30)
+		PropZ = { -70, -95, -120, -145, -170, -195, -220 }, -- lanterne et étendard en alternance
+		LanternScale = 0.75,
+		BannerScale = 0.8,
 	},
 
 	-- Anneau des 8 terrains (IMP-002). Ouverture de 80° réservée au nord pour l'allée des courses :
@@ -106,6 +126,7 @@ local MapConfig = {
 		RailColor = Color3.fromRGB(210, 154, 92),
 		PathWidth = 12,
 		PathColor = Color3.fromRGB(235, 210, 150),
+		PathCurbColor = Color3.fromRGB(220, 203, 164), -- bordures en pierre des chemins (IMP-023)
 		SignArchDistance = 14, -- arche du panneau propriétaire, en avant de l'enclos (IMP-005)
 		GateScale = 1, -- arche voxel (VoxelProps/PlotGate) : passage libre de 14 studs, 19 de haut
 		SignBoardSize = Vector3.new(13.8, 3.6, 0.8), -- panneau du nom, entre les piliers, sous la poutre
@@ -131,18 +152,23 @@ local MapConfig = {
 		ApronColor = Color3.fromRGB(150, 105, 65), -- socle sous le prolongement de l'allée (terre de l'île)
 		CheckerRows = 2,
 		CheckerCell = 2.5, -- damier de 24 × 2 cases sur toute la largeur du passage
-		ArchPillarX = 28, -- piliers contre les flancs des collines (±30) : 5 voies libres jusqu'à ±25 (IMP-011)
-		ArchHeight = 22,
-		PillarSize = 4,
-		TrunkColor = Color3.fromRGB(125, 85, 55),
-		LeafColor = Color3.fromRGB(90, 200, 60),
+		-- Arche voxel (VoxelProps/StartArch, IMP-023) : passage libre |x| < 26 (5 voies jusqu'à ±25), piliers contre
+		-- les flancs des collines (x = ±30). Les blocs voxel n'ont pas de collision : un bloc invisible par pilier.
+		ArchZ = 2, -- centre de l'arche, côté île de la ligne
+		ArchScale = 1,
+		PillarX = 29,
+		PillarSize = Vector3.new(6, 22, 4),
+		BannerSize = Vector3.new(30, 5, 0.6),
+		BannerY = 16.5,
 		BannerColor = Color3.fromRGB(255, 120, 60),
 		BannerTextColor = Color3.fromRGB(255, 255, 255),
 		BannerText = "DÉPART",
-		CapColors = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(70, 140, 240) },
+		CapColors = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(70, 140, 240) }, -- champignons lanternes voxel
+		MushroomX = 29,
+		MushroomZ = 11, -- côté île, derrière le socle des piliers
+		MushroomScale = 0.6,
 		LaneGuideLength = 40, -- marquage des 3 voies sur le sol avant la ligne
 		GuideColor = Color3.fromRGB(255, 246, 222),
-		LanternColor = Color3.fromRGB(255, 220, 120),
 	},
 
 	-- Végétation cubique légère (IMP-003). Placement calculé, graine fixe.

@@ -153,14 +153,12 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 	local pathLen = pathEnd - pathStart
 	local dirOut = center.Unit
 	local pathMid = dirOut * (pathStart + pathLen / 2)
-	makePart(
-		"Path",
-		Vector3.new(cfg.PathWidth, 0.3, pathLen),
-		CFrame.lookAt(pathMid, pathMid + dirOut),
-		cfg.PathColor,
-		plot,
-		true
-	)
+	local pathCFrame = CFrame.lookAt(pathMid, pathMid + dirOut)
+	makePart("Path", Vector3.new(cfg.PathWidth, 0.3, pathLen), pathCFrame, cfg.PathColor, plot, true)
+	-- Bordures en pierre de part et d'autre du chemin (IMP-023), dessus à 0.28 : sous la bordure de la place (0.3).
+	for _, side in { -1, 1 } do
+		makePart("PathCurb", Vector3.new(1, 0.3, pathLen), pathCFrame * CFrame.new(side * (cfg.PathWidth / 2 - 0.5), 0.13, 0), cfg.PathCurbColor, plot, true)
+	end
 
 	-- Point d'apparition futur / point de retour du joueur sur son terrain (non utilisé pour l'instant).
 	local anchor = makePart("Anchor", Vector3.new(1, 1, 1), origin * CFrame.new(0, 3, 0), color, plot)
