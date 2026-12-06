@@ -447,3 +447,23 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: remove the orange run gate »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### MIG-001 — Migration de la place vers le compte Azerk0
+
+- Date : 2026-12-06
+- Description : Le projet était publié sous le mauvais compte Roblox (Yaokiz). Il est maintenant publié sous Azerk0, le compte du propriétaire, dans une nouvelle expérience.
+  - Nouvelle place : placeId 72391585166373, universeId 10781791754.
+  - Ancienne place sous Yaokiz : placeId 125632566555451, universeId 10781489480. À passer en privé par le propriétaire.
+  - Méthode : place Baseplate neuve publiée par Azerk0, code synchronisé par Rojo. L'éclairage du modèle Baseplate est identique aux réglages de l'ancienne place (vérifié).
+  - Aucun identifiant de place ou de compte dans le code, aucune donnée de joueur à migrer (pas encore de DataStore).
+- Fichiers modifiés : PROGRESSION.md
+- Tests réalisés (Play sur la nouvelle place) :
+  - Code complet présent : Shared, LihFolk, Server, Client.
+  - Map à jour : IMP-012 et IMP-013.
+  - Spawn central.
+  - Départ de course et course jusqu'à 103 m.
+  - Aucune nouvelle erreur dans la console.
+- Sauvegarde Roblox : version 3 de la nouvelle place
+- Commit : « docs: record migration to the Azerk0 place »
+- Push GitHub : voir historique Git
+- Statut : Terminé
