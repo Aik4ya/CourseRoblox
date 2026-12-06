@@ -1,0 +1,128 @@
+--!strict
+-- Caméra de la séquence de départ et de la course (IMP-009). Client uniquement.
+--
+-- Trois cadrages, toujours enchaînés en douceur (position, orientation et FOV) :
+--   1. hub → préparation : la caméra quitte sa position habituelle (CameraIntroTime) ;
+--   2. préparation : basse, de trois quarts face, en contre-plongée sur le personnage ;
+--   3. course : basse, derrière le joueur, regard légèrement vers le haut, grand-angle.
+-- Le passage 2 → 3 (CameraTransitionTime) tourne autour du personnage pendant l'élan, sans
+-- traverser le personnage. Un léger assombrissement des bords accompagne le grand-angle.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+
+local RunCamera = {}
+RunCamera.__index = RunCamera
+
+export type Subject = { X: number, Y: number, Z: number }
+
+export type RunCamera = typeof(setmetatable(
+	{} :: {
+		Transition: number, -- 0 = cadrage de préparation, 1 = cadrage de course
+		_intro: number,
+		_camX: number,
+		_startCFrame: CFrame,
+		_startFov: number,
+		_gui: ScreenGui,
+		_edges: { GuiObject },
+	},
+	RunCamera
+))
+
+local function smooth(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+-- Bords d'écran assombris (4 bandes en dégradé, aucune image nécessaire).
+local function buildVignette(): (ScreenGui, { GuiObject })
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "RunLens"
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = -10 -- sous l'interface de course
+	local edges = {}
+	local specs = {
+		{ Size = UDim2.fromScale(1, 0.22), Position = UDim2.fromScale(0, 0), Rotation = 90 },
+		{ Size = UDim2.fromScale(1, 0.22), Position = UDim2.fromScale(0, 0.78), Rotation = -90 },
+		{ Size = UDim2.fromScale(0.18, 1), Position = UDim2.fromScale(0, 0), Rotation = 0 },
+		{ Size = UDim2.fromScale(0.18, 1), Position = UDim2.fromScale(0.82, 0), Rotation = 180 },
+	}
+	for _, spec in specs do
+		local frame = Instance.new("Frame")
+		frame.BorderSizePixel = 0
+		frame.BackgroundColor3 = Color3.fromRGB(10, 20, 30)
+		frame.BackgroundTransparency = 1
+		frame.Size = spec.Size
+		frame.Position = spec.Position
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = spec.Rotation
+		gradient.Transparency = NumberSequence.new(0, 1) -- opaque au bord, transparent vers le centre
+		gradient.Parent = frame
+		frame.Parent = gui
+		table.insert(edges, frame)
+	end
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return gui, edges
+end
+
+function RunCamera.new(): RunCamera
+	local camera = workspace.CurrentCamera
+	local gui, edges = buildVignette()
+	return setmetatable({
+		Transition = 0,
+		_intro = 0,
+		_camX = 0,
+		_startCFrame = camera.CFrame,
+		_startFov = camera.FieldOfView,
+		_gui = gui,
+		_edges = edges,
+	}, RunCamera)
+end
+
+-- `transition` : avancement 0 → 1 du passage préparation → course (déjà lissé ou non, on lisse ici).
+function RunCamera.update(self: RunCamera, dt: number, subject: Subject, transition: number)
+	self._intro = math.min(1, self._intro + dt / RunConfig.CameraIntroTime)
+	self.Transition = transition
+	local w = smooth(transition)
+	local intro = smooth(self._intro)
+	self._camX += (subject.X - self._camX) * math.min(1, dt * 8)
+	local floor = RunConfig.FloorTop
+
+	-- Position : orbite autour du personnage, de trois quarts face (préparation) à derrière (course).
+	local yaw = math.rad(RunConfig.CameraPrepYaw) * (1 - w)
+	local distance = lerp(RunConfig.CameraPrepDistance, RunConfig.CameraRunDistance, w)
+	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + subject.Y * 0.4, w)
+	local anchorX = lerp(subject.X, self._camX * 0.7, w)
+	local eye = Vector3.new(anchorX + distance * math.sin(yaw), floor + height, subject.Z + distance * math.cos(yaw))
+	-- Point visé : le buste (préparation) puis loin devant, un peu au-dessus de la tête (course).
+	local chest = Vector3.new(subject.X, floor + 3.2 + subject.Y, subject.Z)
+	local ahead = Vector3.new(self._camX * 0.8, floor + RunConfig.CameraRunLookHeight + subject.Y * 0.3, subject.Z - 40)
+	local target = CFrame.lookAt(eye, chest:Lerp(ahead, w))
+
+	local camera = workspace.CurrentCamera
+	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Scriptable -- un autre script a repris la caméra
+	end
+	camera.CFrame = if intro < 1 then self._startCFrame:Lerp(target, intro) else target
+	local fov = lerp(RunConfig.CameraPrepFov, RunConfig.CameraRunFov, w)
+	camera.FieldOfView = lerp(self._startFov, fov, intro)
+
+	local edge = 1 - 0.45 * w -- bords plus sombres avec le grand-angle
+	for _, frame in self._edges do
+		frame.BackgroundTransparency = edge
+	end
+end
+
+function RunCamera.Destroy(self: RunCamera)
+	workspace.CurrentCamera.FieldOfView = self._startFov
+	self._gui:Destroy()
+end
+
+return RunCamera

@@ -1,9 +1,14 @@
 --!strict
 -- Orchestration côté client d'une course (IMP-008).
 --
--- Le serveur décide du départ (franchissement de la ligne) et de la fin ; il envoie la graine
--- du parcours. Le client construit SON parcours (un parcours par joueur, choix validé), fait
--- avancer le personnage, compte la distance et affiche l'interface.
+-- Le serveur décide du départ et de la fin ; il envoie la graine du parcours. Le client construit
+-- SON parcours (un parcours par joueur, choix validé), fait avancer le personnage, compte la
+-- distance et affiche l'interface.
+--
+-- Départ (IMP-009) : le serveur envoie RunPrepare quand le joueur entre dans la zone devant la
+-- ligne. Le client joue la séquence (arrêt, posture, élan). Quand le personnage franchit la
+-- ligne, la course commence : génération du parcours, distance à 0, interface, monde courbé.
+-- Le serveur confirme de son côté (RunStarted) et annule la séquence si elle n'aboutit pas.
 --
 -- Hors course : le segment 0 est affiché derrière la ligne de départ (aperçu de la forêt).
 -- Les autres coureurs sont affichés en transparence (ils courent sur leur propre parcours).
@@ -20,6 +25,8 @@ local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
 local SegmentManager = require(script.Parent.SegmentManager)
 local TrackGenerator = require(script.Parent.TrackGenerator)
+local WorldBend = require(script.Parent.WorldBend)
+local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
 local player = Players.LocalPlayer
 
@@ -30,12 +37,17 @@ type Current = {
 	Seed: number,
 	Janitor: Janitor.Janitor,
 	Runner: RunnerController.RunnerController,
-	Distance: DistanceManager.DistanceManager,
+	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
+	CrossedAt: number?,
 }
 
 local segments: SegmentManager.SegmentManager
 local track: TrackGenerator.TrackGenerator
+local bend: WorldBend.WorldBend
 local current: Current? = nil
+local ghostHidden: { [Player]: boolean } = {}
+local showAllGhosts: () -> () -- défini plus bas
+local testBendScale = 1 -- banc de test Studio : comparer avec / sans courbure
 
 local GHOST_TRANSPARENCY = 0.6
 
@@ -46,6 +58,8 @@ local function endLocal()
 	end
 	current = nil
 	run.Janitor:Cleanup()
+	showAllGhosts()
+	bend:clear() -- tout à plat avant le retour des segments en réserve
 	track:showPreview()
 end
 
@@ -58,16 +72,74 @@ local function startLocal(runId: number, seed: number)
 	end
 
 	local janitor = Janitor.new()
-	track:startRun(seed)
-	local distance = DistanceManager.new()
 	local runner = RunnerController.new(character, track)
-	local hud = RunHud.new()
 	janitor:Add(function()
 		runner:stop()
+	end)
+	local run: Current = { RunId = runId, Seed = seed, Janitor = janitor, Runner = runner, Distance = nil, CrossedAt = nil }
+	current = run
+
+	runner.LineCrossed:Connect(function()
+		if current ~= run then
+			return
+		end
+		run.CrossedAt = os.clock()
+		RunController._beginRun(run)
+	end)
+
+	janitor:Add(RunService.Heartbeat:Connect(function()
+		local distance = run.Distance
+		if not distance or not run.CrossedAt then
+			return -- séquence de départ : rien n'est compté ni généré
+		end
+		track:update(runner.Z)
+		distance:updateFromZ(runner.Z)
+		bend.Strength = math.min(1, (os.clock() - run.CrossedAt) / RunConfig.BendRampTime) * testBendScale
+		bend:update(runner.Z)
+		RunController._updateGhosts(runner.Z)
+	end))
+	janitor:Add(humanoid.Died:Connect(endLocal))
+	janitor:Add(character.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			endLocal()
+		end
+	end))
+
+	runner:start()
+end
+
+-- Lancement officiel, au franchissement de la ligne par le personnage.
+function RunController._beginRun(run: Current)
+	local runner = run.Runner
+	local janitor = run.Janitor
+	track.OnLoad = function(segment)
+		bend:add(segment)
+	end
+	track.OnUnload = function(segment)
+		bend:remove(segment)
+	end
+	janitor:Add(function()
+		track.OnLoad = nil
+		track.OnUnload = nil
+	end)
+	-- L'océan du hub est plat : il trahirait la courbure. Masqué pour ce joueur pendant la course.
+	local map = workspace:FindFirstChild("Map")
+	local water = map and map:FindFirstChild("Water")
+	if water and water:IsA("BasePart") then
+		water.LocalTransparencyModifier = 1
+		janitor:Add(function()
+			water.LocalTransparencyModifier = 0
+		end)
+	end
+	track:startRun(run.Seed)
+	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
+	local distance = DistanceManager.new()
+	run.Distance = distance
+	local hud = RunHud.new()
+	janitor:Add(function()
 		hud:Destroy()
 		distance:Destroy()
 	end)
-	current = { RunId = runId, Seed = seed, Janitor = janitor, Runner = runner, Distance = distance }
 
 	hud:setBiome(distance.Biome.Entry.DisplayName)
 	distance.Changed:Connect(function(meters: number)
@@ -88,31 +160,39 @@ local function startLocal(runId: number, seed: number)
 	hud.ReturnRequested:Connect(function()
 		Net.Send("RunEndRequest")
 	end)
-
-	janitor:Add(RunService.Heartbeat:Connect(function()
-		track:update(runner.Z)
-		distance:updateFromZ(runner.Z)
-	end))
-	janitor:Add(humanoid.Died:Connect(endLocal))
-	janitor:Add(character.AncestryChanged:Connect(function(_, parent)
-		if not parent then
-			endLocal()
-		end
-	end))
-
-	runner:start()
-	track:update(runner.Z) -- segment du départ installé tout de suite
 end
 
 local function setGhost(other: Player)
 	if other == player or not other.Character then
 		return
 	end
-	local value = if other:GetAttribute("RunState") == "Running" then GHOST_TRANSPARENCY else 0
+	local value = if ghostHidden[other] then 1 elseif other:GetAttribute("RunState") == "Running" then GHOST_TRANSPARENCY else 0
 	for _, part in other.Character:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.LocalTransparencyModifier = value
 		end
+	end
+end
+
+-- Monde courbé : un autre coureur loin devant flotterait au-dessus du parcours courbé (il n'est
+-- pas courbé, lui) ; il est masqué au-delà de la zone sans courbure.
+function RunController._updateGhosts(z: number)
+	for _, other in Players:GetPlayers() do
+		if other ~= player and other.Character then
+			local root = other.Character:FindFirstChild("HumanoidRootPart")
+			local hide = root ~= nil and root:IsA("BasePart") and z - root.Position.Z > RunConfig.BendStart
+			if (ghostHidden[other] == true) ~= hide then
+				ghostHidden[other] = hide
+				setGhost(other)
+			end
+		end
+	end
+end
+
+function showAllGhosts()
+	for other in ghostHidden do
+		ghostHidden[other] = nil
+		setGhost(other)
 	end
 end
 
@@ -135,7 +215,11 @@ local function installStudioTestHooks()
 	end
 	local input = Instance.new("BindableEvent")
 	input.Name = "RunTestInput"
-	input.Event:Connect(function(name: string)
+	input.Event:Connect(function(name: string, value: any)
+		if name == "BendScale" then
+			testBendScale = value
+			return
+		end
 		if current then
 			current.Runner:action(name)
 		end
@@ -157,6 +241,13 @@ local function installStudioTestHooks()
 		local r = run.Runner
 		return {
 			Running = true,
+			Phase = r.Phase,
+			Transition = r.Transition,
+			Bend = bend.Strength,
+			Moved = bend.Moved,
+			BendCost = bend.Cost,
+			BendMoveCost = bend.MoveCost,
+			Fov = workspace.CurrentCamera.FieldOfView,
 			RunId = run.RunId,
 			Seed = run.Seed,
 			Z = r.Z,
@@ -165,9 +256,9 @@ local function installStudioTestHooks()
 			Lane = r.Lane,
 			Sliding = r.Sliding,
 			Hits = r.Hits,
-			Meters = run.Distance.Meters,
-			Biome = run.Distance.Biome.Entry.Id,
-			NextExpected = run.Distance.Biome.NextExpected,
+			Meters = if run.Distance then run.Distance.Meters else -1,
+			Biome = if run.Distance then run.Distance.Biome.Entry.Id else "",
+			NextExpected = if run.Distance then run.Distance.Biome.NextExpected else false,
 			BuiltAhead = track:builtAhead(r.Z),
 			Active = active,
 			Created = created,
@@ -181,12 +272,19 @@ end
 function RunController.start()
 	segments = SegmentManager.new(workspace)
 	track = TrackGenerator.new(segments)
+	bend = WorldBend.new()
 	track:showPreview()
 
-	Net.On("RunStarted", startLocal)
-	Net.On("RunEnded", function(runId: number, meters: number)
+	Net.On("RunPrepare", startLocal)
+	Net.On("RunStarted", function(_runId: number)
+		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
+	end)
+	Net.On("RunEnded", function(runId: number, meters: number, reason: string?)
 		if current and current.RunId == runId then
 			endLocal()
+		end
+		if reason == "Cancelled" then
+			return -- séquence de départ interrompue : pas de course à annoncer
 		end
 		pcall(function()
 			StarterGui:SetCore("SendNotification", { Title = "Course terminée", Text = `Distance : {meters} m`, Duration = 4 })

@@ -26,6 +26,7 @@
 - [x] Caméra.
 - [x] Contrôles PC (testés) et mobile (glissements, non testés sur appareil).
 - [x] Ligne de départ fonctionnelle (IMP-008).
+- [x] Séquence de départ animée, caméra basse en contre-plongée et monde courbé (IMP-009).
 - [ ] Audit de fin d'étape (AUDITS/ETAPE-02.md).
 
 ### Étapes suivantes
@@ -271,6 +272,49 @@
   - Commandes tactiles, multi-clients et performances mobiles non testés sur appareil.
   - Tolérance anti-triche à resserrer avant les récompenses.
 - Commit : « feat: add endless runner prototype (forest biome) and start line »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-009 — Séquence de départ, caméra basse et monde courbé
+
+- Date : 2026-12-06
+- Description :
+  - Séquence de départ en 3 temps :
+    - le joueur entre dans la zone devant la ligne et s'arrête sur une marque ;
+    - la caméra passe en contre-plongée et le personnage prend une posture de sprinter ;
+    - il s'élance et franchit physiquement la ligne.
+  - La course commence à la ligne : distance à 0, génération du parcours, avance automatique.
+  - Caméra de course plus basse, regard légèrement vers le haut, FOV de 80.
+  - Le vrai fisheye est impossible sur Roblox (pas de shader ni d'effet de déformation). Alternative validée par le propriétaire : un « monde courbé ». Le parcours s'abaisse avec la distance, devant et plus fortement sur les côtés, et l'horizon s'arrondit. Un léger assombrissement des bords l'accompagne.
+  - Toutes les transitions sont lissées : position, orientation, FOV et courbure.
+  - Annulation propre de la séquence : délai de 5 s, mort, départ du joueur ou demande de fin.
+- Fichiers créés :
+  - src/client/Run/StartPose.luau
+  - src/client/Run/RunCamera.luau
+  - src/client/Run/WorldBend.luau
+  - AUDITS/IMP-009.md
+- Fichiers modifiés :
+  - src/server/Run/RunSession.luau (état Préparation, RunPrepare, annulation, mort)
+  - src/client/Run/RunnerController.luau (phases Prep / Run, élan)
+  - src/client/Run/RunController.luau (lancement à la ligne, courbure, océan masqué, coureurs lointains masqués)
+  - src/client/Run/TrackGenerator.luau (accroches OnLoad / OnUnload)
+  - src/shared/Run/Biomes/Forest.luau (socle en tronçons de 25 studs)
+  - src/shared/Run/RunConfig.luau (réglages)
+  - PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal, Janitor ; coffre consulté pour les effets d'image et BulkMoveTo ; checker 32 fichiers, 0 erreur)
+- Tests réalisés :
+  - Déroulé chronométré de la séquence.
+  - Captures : posture, contre-plongée, monde courbé, branche basse.
+  - Mesures de la transition de caméra.
+  - Actions après le départ.
+  - Annulations : demande de fin et mort, sans redéclenchement devant la ligne.
+  - Coût de la courbure : environ 3,1 ms par image sur PC.
+  - Détail dans AUDITS/IMP-009.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+  - Coût de la courbure à mesurer sur mobile.
+  - Délai de 5 s non déclenché en test.
+  - Multijoueur réel non testé.
+- Commit : « feat: add start sequence, low run camera and curved world »
 - Push GitHub : voir historique Git
 - Statut : Terminé
 

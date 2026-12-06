@@ -25,19 +25,38 @@ export type TrackGenerator = typeof(setmetatable(
 	{} :: {
 		Segments: SegmentManager.SegmentManager,
 		Active: { [number]: Segment },
+		-- Appelés après l'installation / avant le retrait d'un segment (monde courbé, IMP-009).
+		OnLoad: ((Segment) -> ())?,
+		OnUnload: ((Segment) -> ())?,
 		_seed: number?,
 	},
 	TrackGenerator
 ))
 
 function TrackGenerator.new(segments: SegmentManager.SegmentManager): TrackGenerator
-	return setmetatable({ Segments = segments, Active = {}, _seed = nil }, TrackGenerator)
+	return setmetatable({ Segments = segments, Active = {}, OnLoad = nil, OnUnload = nil, _seed = nil }, TrackGenerator)
+end
+
+function TrackGenerator._load(self: TrackGenerator, index: number, seed: number, withObstacles: boolean)
+	local segment = self.Segments:load(ObstacleGenerator.planSegment(seed, index), withObstacles)
+	self.Active[index] = segment
+	if self.OnLoad then
+		self.OnLoad(segment)
+	end
+end
+
+function TrackGenerator._unload(self: TrackGenerator, index: number)
+	local segment = self.Active[index]
+	if self.OnUnload then
+		self.OnUnload(segment)
+	end
+	self.Segments:unload(segment)
+	self.Active[index] = nil
 end
 
 function TrackGenerator._clear(self: TrackGenerator)
-	for index, segment in self.Active do
-		self.Segments:unload(segment)
-		self.Active[index] = nil
+	for index in self.Active do
+		self:_unload(index)
 	end
 end
 
@@ -45,7 +64,7 @@ end
 function TrackGenerator.showPreview(self: TrackGenerator)
 	self:_clear()
 	self._seed = nil
-	self.Active[0] = self.Segments:load(ObstacleGenerator.planSegment(0, 0), false)
+	self:_load(0, 0, false)
 end
 
 -- Nouvelle course : le parcours de cette graine remplace l'aperçu.
@@ -68,20 +87,19 @@ function TrackGenerator.update(self: TrackGenerator, z: number): boolean
 	local current = TrackGenerator.indexAt(z)
 	local first = math.max(0, current - RunConfig.SegmentsBehind)
 	local last = current + RunConfig.SegmentsAhead
-	for index, segment in self.Active do
+	for index in self.Active do
 		if index < first or index > last then
-			self.Segments:unload(segment)
-			self.Active[index] = nil
+			self:_unload(index)
 		end
 	end
 	for index = current, last do
 		if not self.Active[index] then
-			self.Active[index] = self.Segments:load(ObstacleGenerator.planSegment(seed, index), true)
+			self:_load(index, seed, true)
 			return true -- un seul par image
 		end
 	end
 	if current > 0 and first < current and not self.Active[first] then
-		self.Active[first] = self.Segments:load(ObstacleGenerator.planSegment(seed, first), true)
+		self:_load(first, seed, true)
 		return true
 	end
 	return false

@@ -6,6 +6,12 @@
 -- règles que la validation des configurations) et la position se réplique normalement.
 -- Les collisions avec les obstacles sont logiques : boîtes calculées depuis le plan du segment.
 --
+-- Phases (IMP-009) :
+--   Prep : séquence de départ. Placement doux sur la voie et la marque (PrepGlideTime), posture de
+--          sprinter (PrepPoseTime), puis élan : accélération de 0 à Speed sur StartMarkOffset
+--          studs, jusqu'à la ligne. Commandes bloquées, aucune collision.
+--   Run  : la ligne est franchie (signal LineCrossed) : course normale, commandes actives.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -19,8 +25,10 @@ local UserInputService = game:GetService("UserInputService")
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
-local TrackGenerator = require(script.Parent.TrackGenerator)
+local RunCamera = require(script.Parent.RunCamera)
 local SegmentManager = require(script.Parent.SegmentManager)
+local StartPose = require(script.Parent.StartPose)
+local TrackGenerator = require(script.Parent.TrackGenerator)
 
 type ActiveObstacle = SegmentManager.ActiveObstacle
 
@@ -42,14 +50,24 @@ export type RunnerController = typeof(setmetatable(
 		Lane: number,
 		Sliding: boolean,
 		Hits: number,
+		Phase: string, -- "Idle" | "Prep" | "Run"
+		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
+		LineCrossed: Signal.Signal,
+		_speed: number,
+		_phaseTime: number,
+		_sprintTime: number?,
+		_glideFrom: CFrame,
+		_markZ: number,
 		_vy: number,
 		_slideTime: number,
 		_slideQueued: boolean,
 		_fastFall: boolean,
 		_invulnerable: number,
-		_camX: number,
 		_rootOffset: number,
+		_camera: RunCamera.RunCamera?,
+		_pose: StartPose.StartPose?,
+		_idleTrack: AnimationTrack?,
 		_character: Model,
 		_humanoid: Humanoid,
 		_root: BasePart,
@@ -58,7 +76,6 @@ export type RunnerController = typeof(setmetatable(
 		_runTrack: AnimationTrack?,
 		_jumpTrack: AnimationTrack?,
 		_boxes: { ActiveObstacle },
-		_running: boolean,
 	},
 	RunnerController
 ))
@@ -102,14 +119,24 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Lane = 2,
 		Sliding = false,
 		Hits = 0,
+		Phase = "Idle",
+		Transition = 0,
 		Hit = Signal.new(),
+		LineCrossed = Signal.new(),
+		_speed = 0,
+		_phaseTime = 0,
+		_sprintTime = nil,
+		_glideFrom = root.CFrame,
+		_markZ = RunConfig.StartLineZ + RunConfig.StartMarkOffset,
 		_vy = 0,
 		_slideTime = 0,
 		_slideQueued = false,
 		_fastFall = false,
 		_invulnerable = 0,
-		_camX = 0,
 		_rootOffset = rootOffset,
+		_camera = nil,
+		_pose = nil,
+		_idleTrack = nil,
 		_character = character,
 		_humanoid = humanoid,
 		_root = root,
@@ -118,15 +145,14 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_runTrack = nil,
 		_jumpTrack = nil,
 		_boxes = {},
-		_running = false,
 	}, RunnerController)
 	return self
 end
 
 -- Actions (aussi appelées par les commandes tactiles et le banc de test Studio).
 function RunnerController.action(self: RunnerController, name: string)
-	if not self._running then
-		return
+	if self.Phase ~= "Run" then
+		return -- bloqué pendant la séquence de départ
 	end
 	if name == "RunLeft" then
 		self.Lane = math.max(1, self.Lane - 1)
@@ -204,9 +230,85 @@ function RunnerController._checkCollisions(self: RunnerController)
 	end
 end
 
+local function smooth(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Séquence de départ. Renvoie true tant que le personnage est piloté par la séquence.
+function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
+	self._phaseTime += dt
+	local t = self._phaseTime
+	local glide, pose = RunConfig.PrepGlideTime, RunConfig.PrepPoseTime
+	local pivot = self._pose
+	if t < glide + pose then
+		-- Placement sur la voie et la marque, orientation vers la forêt, puis posture.
+		local mark = CFrame.new(RunConfig.laneX(self.Lane), RunConfig.FloorTop + self._rootOffset, self._markZ)
+		local cf = self._glideFrom:Lerp(mark, smooth(t / glide))
+		self.X, self.Z = cf.X, cf.Z
+		self._root.CFrame = cf
+		self._root.AssemblyLinearVelocity = Vector3.zero
+		if pivot then
+			pivot:apply(smooth((t - glide * 0.5) / 0.4))
+		end
+		return true
+	end
+	-- Élan : accélération jusqu'à la vitesse de course, atteinte sur la ligne.
+	if not self._sprintTime then
+		self._sprintTime = t
+		if self._idleTrack then
+			self._idleTrack:Stop(0.15)
+		end
+		if self._runTrack then
+			self._runTrack:Play(0.15)
+		end
+	end
+	local sprint = t - (self._sprintTime :: number)
+	if pivot then
+		pivot:apply(1 - smooth(sprint / 0.3))
+	end
+	local accel = RunConfig.Speed ^ 2 / (2 * RunConfig.StartMarkOffset)
+	self._speed = math.min(RunConfig.Speed, self._speed + accel * dt)
+	if self._runTrack then
+		self._runTrack:AdjustSpeed(math.max(0.3, self._speed / RunConfig.Speed))
+	end
+	self.Z -= self._speed * dt
+	self.X = RunConfig.laneX(self.Lane)
+	if self.Z <= RunConfig.StartLineZ then
+		-- Ligne franchie : la course commence officiellement.
+		self.Phase = "Run"
+		self._speed = RunConfig.Speed
+		if pivot then
+			pivot:restore()
+		end
+		if self._runTrack then
+			self._runTrack:AdjustSpeed(1)
+		end
+		self.LineCrossed:Fire()
+		return false
+	end
+	self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + self._rootOffset, self.Z)
+	self._root.AssemblyLinearVelocity = Vector3.new(0, 0, -self._speed)
+	return true
+end
+
 function RunnerController._step(self: RunnerController, dt: number)
-	-- Avance constante.
-	self.Z -= RunConfig.Speed * dt
+	if self._sprintTime then
+		self.Transition = math.min(1, (self._phaseTime - self._sprintTime) / RunConfig.CameraTransitionTime)
+	end
+	if self.Phase == "Prep" then
+		if self:_stepPrep(dt) then
+			if self._camera then
+				self._camera:update(dt, self, self.Transition)
+			end
+			return
+		end
+		-- Ligne franchie à cette image : la suite du pas s'applique déjà (voie, caméra…).
+	else
+		self._phaseTime += dt
+		-- Avance constante.
+		self.Z -= RunConfig.Speed * dt
+	end
 	-- Voie : déplacement linéaire vers le centre de la voie visée.
 	local targetX = RunConfig.laneX(self.Lane)
 	local maxStep = RunConfig.LaneWidth / RunConfig.LaneChangeTime * dt
@@ -243,30 +345,39 @@ function RunnerController._step(self: RunnerController, dt: number)
 		self:_setFlash(if self._invulnerable > 0 and math.floor(self._invulnerable * 10) % 2 == 0 then 0.6 else 0)
 	end
 
-	-- Caméra derrière le coureur, légèrement au-dessus : priorité à la lisibilité des voies.
-	self._camX += (self.X - self._camX) * math.min(1, dt * 8)
-	local camera = workspace.CurrentCamera
-	local eye = Vector3.new(self._camX * 0.7, RunConfig.FloorTop + 11 + self.Y * 0.4, self.Z + 17)
-	local focus = Vector3.new(self._camX * 0.8, RunConfig.FloorTop + 3 + self.Y * 0.3, self.Z - 30)
-	camera.CFrame = CFrame.lookAt(eye, focus)
+	-- Caméra basse derrière le coureur (RunCamera), fin de la transition depuis la préparation.
+	if self._camera then
+		self._camera:update(dt, self, self.Transition)
+	end
 end
 
--- Démarre l'avance automatique depuis la position actuelle du personnage.
+-- Prend le contrôle du personnage. Avec la séquence de départ (cas normal), le joueur s'arrête
+-- devant la ligne, prend la posture puis s'élance ; s'il a déjà (presque) franchi la ligne, la
+-- course commence directement.
 function RunnerController.start(self: RunnerController)
 	local position = self._root.Position
-	self.Z = math.min(position.Z, RunConfig.StartLineZ)
+	self.Z = position.Z
 	self.X = position.X
-	self._camX = position.X
-	-- Voie la plus proche de la position d'arrivée.
-	local best, bestDist = 2, math.huge
-	for lane = 1, RunConfig.LaneCount do
-		local d = math.abs(RunConfig.laneX(lane) - position.X)
-		if d < bestDist then
-			best, bestDist = lane, d
-		end
+	self.Lane = RunConfig.nearestLane(position.X)
+	self._glideFrom = self._root.CFrame
+	if position.Z > RunConfig.StartLineZ + 2 then
+		self.Phase = "Prep"
+		self._pose = StartPose.new(self._character)
+		self._janitor:Add(function()
+			if self._pose then
+				self._pose:restore()
+			end
+		end)
+	else
+		-- Déjà sur la ligne : pas de séquence.
+		self.Phase = "Run"
+		self.Z = math.min(position.Z, RunConfig.StartLineZ)
+		self._sprintTime = 0
+		self._speed = RunConfig.Speed
+		task.defer(function()
+			self.LineCrossed:Fire()
+		end)
 	end
-	self.Lane = best
-	self._running = true
 
 	local controls = playerControls()
 	if controls then
@@ -302,11 +413,21 @@ function RunnerController.start(self: RunnerController)
 	end
 	self._runTrack = loadAnimation(animator, animate, "run")
 	self._jumpTrack = loadAnimation(animator, animate, "jump")
+	self._idleTrack = loadAnimation(animator, animate, "idle")
 	if self._runTrack then
 		self._runTrack.Looped = true
-		self._runTrack:Play(0.1)
+		if self.Phase == "Run" then
+			self._runTrack:Play(0.1)
+		end
+	end
+	if self._idleTrack and self.Phase == "Prep" then
+		self._idleTrack.Looped = true
+		self._idleTrack:Play(0.2)
 	end
 	self._janitor:Add(function()
+		if self._idleTrack then
+			self._idleTrack:Stop(0)
+		end
 		if self._runTrack then
 			self._runTrack:Stop(0.1)
 		end
@@ -317,7 +438,10 @@ function RunnerController.start(self: RunnerController)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
+	local runCamera = RunCamera.new()
+	self._camera = runCamera
 	self._janitor:Add(function()
+		runCamera:Destroy()
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CameraSubject = humanoid
 	end)
@@ -332,9 +456,10 @@ function RunnerController.start(self: RunnerController)
 end
 
 function RunnerController.stop(self: RunnerController)
-	self._running = false
+	self.Phase = "Idle"
 	self._janitor:Cleanup()
 	self.Hit:DisconnectAll()
+	self.LineCrossed:DisconnectAll()
 end
 
 return RunnerController

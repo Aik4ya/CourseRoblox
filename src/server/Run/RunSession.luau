@@ -1,16 +1,20 @@
 --!strict
 -- Sessions de course côté serveur (IMP-008). Le serveur reste maître du départ et de la fin.
 --
--- Départ : le serveur observe la position (répliquée) de chaque joueur au repos. Une course
--- démarre quand le joueur franchit la ligne en venant du couloir : position précédente devant
--- la ligne (dans les StartApproach derniers studs), position actuelle derrière, dans la largeur
--- du couloir. Déclenchement unique (état Running) puis délai de RestartCooldown après la fin.
+-- Départ en deux temps (IMP-009) : le serveur observe la position (répliquée) de chaque joueur.
+--   1. Idle → Preparing : le joueur entre dans la zone de départ (les PrepZoneDepth derniers
+--      studs avant la ligne) en venant du couloir, dans sa largeur. Le serveur choisit la graine
+--      et envoie RunPrepare : le client joue la séquence (arrêt, posture, élan). Déclenchement
+--      unique (état), puis délai de RestartCooldown après chaque fin.
+--   2. Preparing → Running : le personnage franchit la ligne. La distance commence là (0 m).
+--      Sans franchissement dans les PrepTimeout secondes (ou mort, départ, demande de fin), la
+--      séquence est annulée : RunEnded(runId, 0, "Cancelled").
 --
 -- Pendant la course : distance serveur (DistanceManager) bornée par le temps écoulé × vitesse
 -- (un client trop rapide est plafonné et signalé), seuils de 100 m et de biome en attributs.
 --
 -- Attributs du joueur (lecture seule pour les clients, prêts pour checkpoints / statistiques) :
---   RunState ("Idle" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
+--   RunState ("Idle" | "Preparing" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
 --   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session).
 
 local PhysicsService = game:GetService("PhysicsService")
@@ -32,6 +36,7 @@ type Session = {
 	RunId: number,
 	Seed: number,
 	StartTime: number,
+	PrepUntil: number,
 	Distance: DistanceManager.DistanceManager?,
 	CooldownUntil: number,
 	LastPos: Vector3?,
@@ -42,13 +47,14 @@ type Session = {
 local sessions: { [Player]: Session } = {}
 local rng = Random.new()
 local nextRunId = 0
+local runPrepare: Net.Push
 local runStarted: Net.Push
 local runEnded: Net.Push
 
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -74,8 +80,21 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
+-- Annule une séquence de départ (aucune distance, aucune course enregistrée).
+local function cancelPrepare(player: Player, session: Session)
+	session.State = "Idle"
+	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
+	setGroup(player.Character, "Default")
+	player:SetAttribute("RunState", "Idle")
+	runEnded:Fire(player, session.RunId, 0, "Cancelled")
+end
+
 function RunSession.endRun(player: Player, reason: string)
 	local session = sessions[player]
+	if session and session.State == "Preparing" then
+		cancelPrepare(player, session)
+		return
+	end
 	if not session or session.State ~= "Running" then
 		return
 	end
@@ -104,12 +123,24 @@ function RunSession.endRun(player: Player, reason: string)
 	end
 end
 
-local function startRun(player: Player)
+-- Entrée dans la zone de départ : séquence côté client, la course n'a pas encore commencé.
+local function startPrepare(player: Player)
 	local session = getSession(player)
 	nextRunId += 1
-	session.State = "Running"
+	session.State = "Preparing"
 	session.RunId = nextRunId
 	session.Seed = rng:NextInteger(1, 2147483646)
+	session.PrepUntil = os.clock() + RunConfig.PrepTimeout
+	setGroup(player.Character, RUNNER_GROUP) -- l'élan n'est pas gêné par les autres joueurs
+	player:SetAttribute("RunId", session.RunId)
+	player:SetAttribute("RunState", "Preparing")
+	runPrepare:Fire(player, session.RunId, session.Seed)
+end
+
+-- Franchissement de la ligne : lancement officiel, la distance part de 0.
+local function startRun(player: Player)
+	local session = getSession(player)
+	session.State = "Running"
 	session.StartTime = os.clock()
 	session.Flagged = false
 	local distance = DistanceManager.new()
@@ -124,31 +155,46 @@ local function startRun(player: Player)
 		player:SetAttribute("RunNextBiomeExpected", entry.Id)
 	end)
 
-	setGroup(player.Character, RUNNER_GROUP)
-	player:SetAttribute("RunId", session.RunId)
 	player:SetAttribute("RunDistance", 0)
 	player:SetAttribute("RunBiome", distance.Biome.Entry.Id)
 	player:SetAttribute("RunNextBiomeExpected", nil)
 	player:SetAttribute("RunState", "Running")
-	runStarted:Fire(player, session.RunId, session.Seed)
+	runStarted:Fire(player, session.RunId)
 end
 
--- Détection du franchissement de la ligne de départ.
+-- Franchissement du plan z = `planeZ` entre deux images, en venant du couloir, dans sa largeur.
+local function crossedPlane(player: Player, previous: Vector3, position: Vector3, planeZ: number): boolean
+	local crossed = previous.Z > planeZ and position.Z <= planeZ
+	local fromCorridor = previous.Z - RunConfig.StartLineZ <= RunConfig.StartApproach
+	local inWidth = math.abs(position.X) <= RunConfig.StartHalfWidth
+	local onGround = position.Y < RunConfig.FloorTop + 15
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return crossed and fromCorridor and inWidth and onGround and humanoid ~= nil and humanoid.Health > 0
+end
+
+-- Au repos : entrée dans la zone de départ. En préparation : franchissement de la ligne.
 local function checkStart(player: Player, session: Session, root: BasePart)
 	local position = root.Position
 	local previous = session.LastPos
 	session.LastPos = position
-	if not previous or os.clock() < session.CooldownUntil then
+	if not previous then
 		return
 	end
-	local line = RunConfig.StartLineZ
-	local crossed = previous.Z > line and position.Z <= line
-	local fromCorridor = previous.Z - line <= RunConfig.StartApproach
-	local inWidth = math.abs(position.X) <= RunConfig.StartHalfWidth
-	local onGround = position.Y < RunConfig.FloorTop + 15
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if crossed and fromCorridor and inWidth and onGround and humanoid and humanoid.Health > 0 then
-		startRun(player)
+	if session.State == "Idle" then
+		local zone = RunConfig.StartLineZ + RunConfig.PrepZoneDepth
+		if os.clock() >= session.CooldownUntil and crossedPlane(player, previous, position, zone) then
+			startPrepare(player)
+			-- Zone et ligne franchies d'un coup (téléportation, très forte latence) : départ direct.
+			if position.Z <= RunConfig.StartLineZ then
+				startRun(player)
+			end
+		end
+	elseif session.State == "Preparing" then
+		if crossedPlane(player, previous, position, RunConfig.StartLineZ) then
+			startRun(player)
+		elseif os.clock() > session.PrepUntil then
+			cancelPrepare(player, session)
+		end
 	end
 end
 
@@ -178,6 +224,7 @@ function RunSession.start()
 	PhysicsService:CollisionGroupSetCollidable(RUNNER_GROUP, "Default", false)
 	PhysicsService:CollisionGroupSetCollidable(RUNNER_GROUP, RUNNER_GROUP, false)
 
+	runPrepare = Net.Push("RunPrepare")
 	runStarted = Net.Push("RunStarted")
 	runEnded = Net.Push("RunEnded")
 	Net.Listen("RunEndRequest", {
@@ -188,9 +235,26 @@ function RunSession.start()
 		end,
 	})
 
+	local function watchCharacter(player: Player, character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			-- Mort : fin (ou annulation de la séquence de départ) tout de suite, sans attendre
+			-- la réapparition.
+			humanoid.Died:Connect(function()
+				RunSession.endRun(player, "Died")
+			end)
+		end
+	end
+
 	local function onPlayer(player: Player)
 		getSession(player)
 		player:SetAttribute("RunState", "Idle")
+		if player.Character then
+			task.spawn(watchCharacter, player, player.Character)
+		end
+		player.CharacterAdded:Connect(function(character)
+			watchCharacter(player, character)
+		end)
 		player.CharacterRemoving:Connect(function()
 			RunSession.endRun(player, "Died")
 			local session = sessions[player]
@@ -212,7 +276,7 @@ function RunSession.start()
 	RunService.Heartbeat:Connect(function(dt: number)
 		for player, session in sessions do
 			local root = rootOf(player)
-			if root and session.State == "Idle" then
+			if root and (session.State == "Idle" or session.State == "Preparing") then
 				checkStart(player, session, root) -- chaque image : aucun franchissement manqué
 			end
 		end

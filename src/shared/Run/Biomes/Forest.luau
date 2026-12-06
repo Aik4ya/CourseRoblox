@@ -245,31 +245,37 @@ function Forest.buildShell(): Model
 	local model = Instance.new("Model")
 	model.Name = "Shell"
 	local half = RunConfig.trackHalfWidth()
-	for lane = 1, RunConfig.LaneCount do
-		makePart({
-			Name = "Lane",
-			Size = Vector3.new(RunConfig.LaneWidth, 4, L),
-			CFrame = CFrame.new(RunConfig.laneX(lane), -2, -L / 2),
-			Color = if lane == 2 then c.LaneCenter else c.Lane,
-			Studs = true,
-		}, model)
+	-- Socle découpé en tronçons de BendStrip studs : chacun peut s'incliner séparément pour le
+	-- « monde courbé » de la caméra (IMP-009). Tronçons jointifs, rendu identique à plat.
+	local strip = RunConfig.BendStrip
+	for i = 0, math.floor(L / strip) - 1 do
+		local z = -(i + 0.5) * strip
+		for lane = 1, RunConfig.LaneCount do
+			makePart({
+				Name = "Lane",
+				Size = Vector3.new(RunConfig.LaneWidth, 4, strip),
+				CFrame = CFrame.new(RunConfig.laneX(lane), -2, z),
+				Color = if lane == 2 then c.LaneCenter else c.Lane,
+				Studs = true,
+			}, model)
+		end
+		for lane = 1, RunConfig.LaneCount - 1 do
+			makeDecor({
+				Name = "Divider",
+				Size = Vector3.new(0.4, 0.1, strip),
+				CFrame = CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, z),
+				Color = c.Divider,
+			}, model)
+		end
+		for _, side in { -1, 1 } do
+			makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, strip), CFrame = CFrame.new(side * (half + 0.5), 0.6 - 0.6, z), Color = c.Curb }, model)
+			-- Sol : bande proche (plus claire) puis forêt, jusque sous l'eau.
+			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, strip), CFrame = CFrame.new(side * (half + 1 + 12), -10, z), Color = c.GroundNear, Studs = true }, model)
+			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, strip), CFrame = CFrame.new(side * (half + 25 + 30), -10, z), Color = c.GroundFar, Studs = true }, model)
+		end
+		-- Fond sous les voies (masque l'eau entre le sol et les voies).
+		makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, strip), CFrame = CFrame.new(0, -12, z), Color = c.Cliff }, model)
 	end
-	for lane = 1, RunConfig.LaneCount - 1 do
-		makeDecor({
-			Name = "Divider",
-			Size = Vector3.new(0.4, 0.1, L),
-			CFrame = CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, -L / 2),
-			Color = c.Divider,
-		}, model)
-	end
-	for _, side in { -1, 1 } do
-		makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, L), CFrame = CFrame.new(side * (half + 0.5), 0.6 - 0.6, -L / 2), Color = c.Curb }, model)
-		-- Sol : bande proche (plus claire) puis forêt, jusque sous l'eau.
-		makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, L), CFrame = CFrame.new(side * (half + 1 + 12), -10, -L / 2), Color = c.GroundNear, Studs = true }, model)
-		makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, L), CFrame = CFrame.new(side * (half + 25 + 30), -10, -L / 2), Color = c.GroundFar, Studs = true }, model)
-	end
-	-- Fond sous les voies (masque l'eau entre le sol et les voies).
-	makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, L), CFrame = CFrame.new(0, -12, -L / 2), Color = c.Cliff }, model)
 	return finish(model, CFrame.new(0, 0, -L / 2))
 end
 

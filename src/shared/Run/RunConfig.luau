@@ -51,6 +51,36 @@ local RunConfig = {
 	HubReturnCFrame = CFrame.lookAt(Vector3.new(0, 4, -70), Vector3.new(0, 4, -200)),
 	FallLimitY = -30, -- sous cette hauteur, la course s'arrête (filet de sécurité)
 
+	-- Séquence de départ (IMP-009) : zone devant la ligne → arrêt, posture, élan, franchissement.
+	PrepZoneDepth = 15, -- entrer dans les 15 derniers studs avant la ligne déclenche la séquence
+	StartMarkOffset = 10, -- le joueur s'arrête à 10 studs de la ligne
+	PrepGlideTime = 0.35, -- placement doux sur la voie et la marque
+	PrepPoseTime = 1.0, -- posture de sprinter
+	PrepTimeout = 5, -- sans franchissement dans ce délai, le serveur annule la séquence
+	-- (l'élan accélère de 0 à Speed sur StartMarkOffset studs, soit environ 0,67 s)
+
+	-- Caméra (IMP-009) : basse, légère contre-plongée, transitions lissées.
+	CameraPrepYaw = 150, -- degrés autour du joueur pendant la préparation (trois quarts face)
+	CameraPrepDistance = 9,
+	CameraPrepHeight = 1.6, -- au-dessus du sol : contre-plongée sur le personnage
+	CameraPrepFov = 60,
+	CameraRunDistance = 14, -- derrière le joueur
+	CameraRunHeight = 7.5, -- au-dessus du sol (11 avant IMP-009), juste au-dessus de la tête
+	CameraRunLookHeight = 8.5, -- hauteur du point visé à 40 studs devant : regard légèrement vers le haut
+	CameraRunFov = 80,
+	CameraIntroTime = 0.6, -- caméra du hub → caméra de préparation
+	CameraTransitionTime = 1.4, -- préparation → course (commence avec l'élan)
+
+	-- Monde courbé (IMP-009) : le parcours s'abaisse avec la distance devant le joueur, ce qui
+	-- arrondit l'horizon (Roblox n'a pas de vrai fisheye). Purement visuel : collisions inchangées.
+	BendStart = 40, -- studs devant le joueur sans aucune courbure
+	BendRadius = 500, -- rayon de la courbure devant (plus petit = horizon plus proche)
+	BendSideFactor = 2, -- les côtés se courbent 2 fois plus vite : horizon arrondi
+	BendStrip = 25, -- longueur des tronçons rigides (segment = 12 tronçons)
+	BendRampTime = 1.0, -- montée progressive de la courbure après la ligne
+	BendMidRange = 120, -- au-delà, mise à jour une image sur 2
+	BendNearRange = 250, -- au-delà (sous l'horizon), mise à jour une image sur 4
+
 	-- Contrôles serveur
 	SpeedTolerance = 1.2,
 	DistanceSlack = 30, -- studs
@@ -76,6 +106,18 @@ end
 -- z du début du segment i (0 = segment de la ligne de départ).
 function RunConfig.segmentStartZ(index: number): number
 	return RunConfig.StartLineZ - index * RunConfig.segmentLength()
+end
+
+-- Voie la plus proche d'une abscisse.
+function RunConfig.nearestLane(x: number): number
+	local best, bestDist = 2, math.huge
+	for lane = 1, RunConfig.LaneCount do
+		local d = math.abs(RunConfig.laneX(lane) - x)
+		if d < bestDist then
+			best, bestDist = lane, d
+		end
+	end
+	return best
 end
 
 function RunConfig.trackHalfWidth(): number
