@@ -2,6 +2,7 @@
 -- Construit les 8 terrains personnels (IMP-002, damier et studs en IMP-003) dans Map.Plots.
 -- Chaque terrain : sol, bordure colorée, clôture basse ouverte côté centre,
 -- chemin vers la place, panneau propriétaire. Aucun terrain sur l'axe nord.
+-- Clôture et arche en voxel à studs depuis IMP-021 (art/blender/plot_props.py), à la couleur du terrain.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +10,10 @@ local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local UpgradePanelBuilder = require(script.Parent.UpgradePanelBuilder)
+local VoxelModel = require(script.Parent.VoxelModel)
+local FencePostData = require(script.Parent.VoxelProps.FencePost)
+local CornerPostData = require(script.Parent.VoxelProps.CornerPost)
+local PlotGateData = require(script.Parent.VoxelProps.PlotGate)
 
 local PlotBuilder = {}
 
@@ -30,8 +35,9 @@ function PlotBuilder.getAngles(): { number }
 	return angles
 end
 
--- Une ligne de clôture locale au terrain, de a vers b (coordonnées locales X/Z), poteaux compris.
-local function buildFenceLine(origin: CFrame, a: Vector2, b: Vector2, color: Color3, parent: Instance)
+-- Une ligne de clôture locale au terrain, de a vers b (coordonnées locales X/Z) : deux planches à studs et des
+-- poteaux voxel. Les extrémités qui sont des coins du terrain sont laissées aux poteaux d'angle.
+local function buildFenceLine(origin: CFrame, a: Vector2, b: Vector2, color: Color3, corner: number, parent: Instance)
 	local cfg = MapConfig.Plot
 	local delta = b - a
 	local length = delta.Magnitude
@@ -42,39 +48,31 @@ local function buildFenceLine(origin: CFrame, a: Vector2, b: Vector2, color: Col
 	local mid = (a + b) / 2
 	local yaw = math.atan2(-dir.Y, dir.X) -- aligne l'axe X local du rail sur la ligne
 
-	for _, h in { cfg.FenceHeight * 0.4, cfg.FenceHeight * 0.8 } do
-		makePart(
-			"Rail",
-			Vector3.new(length, 0.5, 0.4),
-			origin * CFrame.new(mid.X, h, mid.Y) * CFrame.Angles(0, yaw, 0),
-			cfg.FenceWoodColor,
-			parent
-		)
+	for _, h in cfg.RailHeights do
+		makePart("Rail", Vector3.new(length, 0.6, 0.5), origin * CFrame.new(mid.X, h, mid.Y) * CFrame.Angles(0, yaw, 0), cfg.RailColor, parent, true)
 	end
 
 	local count = math.max(1, math.floor(length / cfg.FencePostSpacing + 0.5))
 	for i = 0, count do
 		local pt = a + dir * (length * i / count)
-		makePart("Post", Vector3.new(1, cfg.FenceHeight, 1), origin * CFrame.new(pt.X, cfg.FenceHeight / 2, pt.Y), cfg.FenceWoodColor, parent)
-		makePart("PostCap", Vector3.new(1.4, 0.6, 1.4), origin * CFrame.new(pt.X, cfg.FenceHeight + 0.3, pt.Y), color, parent)
+		local isCorner = math.abs(math.abs(pt.X) - corner) < 0.01 and math.abs(math.abs(pt.Y) - corner) < 0.01
+		if not isCorner then
+			VoxelModel.build(FencePostData, cfg.FencePostScale, origin * CFrame.new(pt.X, 0, pt.Y), parent, { Accent = color })
+		end
 	end
 end
 
+-- Arche du propriétaire au-dessus du chemin, en avant de l'enclos (IMP-005, voxel en IMP-021).
+-- Le panneau du nom reste une pièce simple : PlotService y écrit le nom (TextLabel « Owner »).
 local function buildSign(origin: CFrame, half: number, color: Color3, parent: Instance)
 	local cfg = MapConfig.Plot
 	local sign = Instance.new("Model")
 	sign.Name = "Sign"
 	sign.Parent = parent
 
-	-- Arche au-dessus du chemin, en avant de l'enclos (IMP-005) : libère le devant de la clôture
-	-- pour les panneaux d'amélioration. Face au centre (axe -Z local = vers le centre).
-	local z = -half - cfg.SignArchDistance
-	local postX = cfg.PathWidth / 2 + 1.5
-	local h = cfg.SignArchHeight
-	for _, dx in { -postX, postX } do
-		makePart("SignPost", Vector3.new(1.2, h, 1.2), origin * CFrame.new(dx, h / 2, z), cfg.SignColor, sign)
-	end
-	local board = makePart("Board", Vector3.new(postX * 2 + 3, 4.5, 0.8), origin * CFrame.new(0, h - 2.25, z), color, sign)
+	local base = origin * CFrame.new(0, 0, -half - cfg.SignArchDistance) -- -Z local = vers le centre de l'île
+	VoxelModel.build(PlotGateData, cfg.GateScale, base, sign, { Accent = color })
+	local board = makePart("Board", cfg.SignBoardSize, base * CFrame.new(0, cfg.SignBoardY, 0), color, sign)
 	sign.PrimaryPart = board
 
 	local gui = Instance.new("SurfaceGui")
@@ -137,11 +135,14 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 	fence.Parent = plot
 	local f = half - cfg.BorderWidth / 2 -- clôture posée sur la bordure
 	local gap = cfg.EntranceWidth / 2
-	buildFenceLine(origin, Vector2.new(-f, f), Vector2.new(f, f), color, fence) -- fond
-	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-f, f), color, fence) -- gauche
-	buildFenceLine(origin, Vector2.new(f, -f), Vector2.new(f, f), color, fence) -- droite
-	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-gap, -f), color, fence) -- avant gauche
-	buildFenceLine(origin, Vector2.new(gap, -f), Vector2.new(f, -f), color, fence) -- avant droite
+	buildFenceLine(origin, Vector2.new(-f, f), Vector2.new(f, f), color, f, fence) -- fond
+	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-f, f), color, f, fence) -- gauche
+	buildFenceLine(origin, Vector2.new(f, -f), Vector2.new(f, f), color, f, fence) -- droite
+	buildFenceLine(origin, Vector2.new(-f, -f), Vector2.new(-gap, -f), color, f, fence) -- avant gauche
+	buildFenceLine(origin, Vector2.new(gap, -f), Vector2.new(f, -f), color, f, fence) -- avant droite
+	for _, c in { Vector2.new(-f, -f), Vector2.new(f, -f), Vector2.new(-f, f), Vector2.new(f, f) } do
+		VoxelModel.build(CornerPostData, cfg.CornerPostScale, origin * CFrame.new(c.X, 0, c.Y), fence, { Accent = color })
+	end
 
 	buildSign(origin, half, color, plot)
 	UpgradePanelBuilder.build(origin, half, plot) -- panneaux Capacité / Chance (IMP-004, visuels)

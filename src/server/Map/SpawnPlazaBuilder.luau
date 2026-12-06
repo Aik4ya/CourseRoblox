@@ -4,6 +4,7 @@
 -- avec un cristal lumineux, dalles d'apparition au nord du totem (vue dégagée sur l'entrée des courses),
 -- lanternes, bancs et bacs à fleurs voxel dans les secteurs libres entre les chemins des terrains.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
@@ -140,6 +141,8 @@ local function decorateCrystal(totem: Model, parent: Instance)
 	assert(crystal and crystal:IsA("Model"), "SpawnPlaza : le totem n'a pas de cristal (sous-modèle Glow)")
 	crystal.Name = "Crystal"
 	crystal.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- jamais à moitié chargé si le streaming est actif
+	crystal:SetAttribute("SpinSpeed", cfg.SpinSpeed) -- rotation faite par le client (HubAmbience)
+	CollectionService:AddTag(crystal, MapConfig.HubAmbience.Tag)
 	local cframe, size = crystal:GetBoundingBox()
 
 	-- Zone invisible et fixe autour du cristal : support de la lumière et des effets (ne tourne pas).

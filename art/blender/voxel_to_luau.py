@@ -1,5 +1,5 @@
 # Convertit les props voxel de spawn_props.py en données Luau (blocs Roblox), sans passer par un import de mesh.
-#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau
+#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau (spawn_props + plot_props)
 # Même grille que le rendu Blender (bld.Grid, R=3). Les briques visibles de même couleur sont fusionnées en
 # grands blocs ; les briques cachées (6 voisins pleins) servent de joker pour agrandir les blocs et ne sont
 # jamais générées seules. Un auto-contrôle vérifie que le résultat reproduit exactement la surface visible.
@@ -7,7 +7,7 @@ import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import spawn_props
+import spawn_props, plot_props
 from bld import Grid, _c
 
 OUT = os.path.join(HERE, '..', '..', 'src', 'server', 'Map', 'VoxelProps')
@@ -86,12 +86,12 @@ def check(boxes, visible, key, solid):
     assert (cover[visible] == key[visible]).all(), 'brique visible manquante'
 
 
-def to_luau(name, boxes, shape):
+def to_luau(name, boxes, shape, source):
     keys = sorted({b[6] for b in boxes})
     idx = {k: i + 1 for i, k in enumerate(keys)}
     nx, ny, nz = shape
     lines = ['--!strict',
-             '-- GÉNÉRÉ par art/blender/voxel_to_luau.py depuis art/blender/spawn_props.py : ne pas modifier à la main.',
+             '-- GÉNÉRÉ par art/blender/voxel_to_luau.py depuis art/blender/%s.py : ne pas modifier à la main.' % source,
              '-- Unité : la brique. x et z centrés sur le modèle, y depuis le sol. Avant du modèle = -Z.',
              '-- Boxes : 7 nombres par bloc (x0, y0, z0, sx, sy, sz, indice de palette).',
              'return {',
@@ -114,12 +114,13 @@ def to_luau(name, boxes, shape):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name, (fn, size, glow) in spawn_props.PROPS.items():
-        kind, rgb = voxels(fn, size, glow)
-        boxes, visible, key = mesh(kind, rgb)
-        check(boxes, visible, key, kind > 0)
-        path = os.path.join(OUT, name + '.luau')
-        with open(path, 'w', encoding='utf8', newline='\n') as f:
-            f.write(to_luau(name, boxes, kind.shape))
-        print('LUAU_OK', name, 'briques', int((kind > 0).sum()), 'visibles', int(visible.sum()), 'blocs', len(boxes),
-              'glow', sum(1 for b in boxes if (b[6] >> 24) >= 2))
+    for module in (spawn_props, plot_props):
+        for name, (fn, size, glow) in module.PROPS.items():
+            kind, rgb = voxels(fn, size, glow)
+            boxes, visible, key = mesh(kind, rgb)
+            check(boxes, visible, key, kind > 0)
+            path = os.path.join(OUT, name + '.luau')
+            with open(path, 'w', encoding='utf8', newline='\n') as f:
+                f.write(to_luau(name, boxes, kind.shape, module.__name__))
+            print('LUAU_OK', name, 'briques', int((kind > 0).sum()), 'visibles', int(visible.sum()), 'blocs', len(boxes),
+                  'glow', sum(1 for b in boxes if (b[6] >> 24) >= 2))

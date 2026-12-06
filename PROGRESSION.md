@@ -39,6 +39,10 @@
 - [x] Décor lointain : collines d'arrière-plan et forêt visible sur 900 studs depuis le hub (IMP-012).
 - [x] Grand portail orange retiré (IMP-013).
 - [x] Place du spawn refaite en voxel « Portail-boussole » : rosace, totem lumineux, dalles au nord, lanternes, bancs, bacs (IMP-020).
+- [x] Terrains personnels en voxel : clôture, poteaux d'angle, arche du propriétaire, stands d'amélioration, icônes animées (IMP-021).
+- [ ] Chemins, allée et ligne de départ en voxel.
+- [ ] Boutiques et panneaux de classement en voxel.
+- [ ] Nature et bord d'île en voxel.
 
 ### Étapes suivantes
 
@@ -635,3 +639,25 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 - Note : numéroté IMP-018 à l'origine, renuméroté IMP-020 car le biome volcanique (IMP-018) et la progression de difficulté (IMP-019) ont pris ces numéros sur le dépôt distant.
+
+#### IMP-021 — Terrains personnels en voxel à studs
+
+- Date : 2026-12-06
+- Description : Refonte visuelle des 8 terrains, dans le style de la place du spawn. La disposition ne change pas.
+  - Poteaux voxel à la couleur du terrain, poteaux d'angle, planches à studs.
+  - Arche du propriétaire : piliers, lanternes, fanions.
+  - Stands en bois pour les panneaux Capacité et Chance, écartés de l'entrée.
+  - Icônes voxel (sac, trèfle) qui tournent, flottent et scintillent côté client.
+  - HubAmbience généralisé : il anime tout modèle marqué du tag HubSpin, y compris le cristal du totem.
+- Fichiers créés : art/blender/plot_props.py, src/server/Map/VoxelProps/{FencePost,CornerPost,PlotGate,UpgradeStand,BagIcon,CloverIcon}.luau (générés), AUDITS/IMP-021.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Map/VoxelModel.luau, src/server/Map/PlotBuilder.luau, src/server/Map/UpgradePanelBuilder.luau, src/server/Map/SpawnPlazaBuilder.luau, src/client/Hub/HubAmbience.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Auto-contrôle de la conversion voxel.
+  - Play dans Studio : pas d'erreur, attribution des terrains correcte, 17 modèles animés.
+  - Captures.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (cosmétique, mobile non testé)
+- Commit : « feat: rebuild the player plots in stud voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire)

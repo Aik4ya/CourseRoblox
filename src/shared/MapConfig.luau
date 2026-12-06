@@ -68,8 +68,7 @@ local MapConfig = {
 			LightRange = 24,
 			LightBrightness = 2,
 			BeamHeight = 90, -- colonne de lumière au-dessus du cristal, visible de loin
-			SpinSpeed = 0.6, -- radians par seconde (client)
-			SpinMaxDistance = 300, -- au-delà, la caméra ne voit plus le détail : pas de rotation
+			SpinSpeed = 0.6, -- radians par seconde (client, HubAmbience)
 		},
 	},
 
@@ -98,14 +97,19 @@ local MapConfig = {
 		CheckerColor = Color3.fromRGB(125, 212, 55), -- damier 2 tons (IMP-003)
 		CheckerCells = 8, -- 8 x 8 cases
 		EntranceWidth = 16, -- ouverture de la clôture côté centre
-		FenceHeight = 3.5, -- clôture basse, non imposante
-		FencePostSpacing = 8,
-		FenceWoodColor = Color3.fromRGB(245, 240, 225),
+		-- Clôture basse, non imposante (IMP-021) : poteaux voxel (VoxelProps/FencePost, ~7 studs avec le bouton),
+		-- poteaux d'angle plus gros, deux planches à studs entre eux.
+		FencePostSpacing = 10,
+		FencePostScale = 1,
+		CornerPostScale = 1,
+		RailHeights = { 2.2, 3.9 },
+		RailColor = Color3.fromRGB(210, 154, 92),
 		PathWidth = 12,
 		PathColor = Color3.fromRGB(235, 210, 150),
-		SignColor = Color3.fromRGB(120, 80, 50),
 		SignArchDistance = 14, -- arche du panneau propriétaire, en avant de l'enclos (IMP-005)
-		SignArchHeight = 13,
+		GateScale = 1, -- arche voxel (VoxelProps/PlotGate) : passage libre de 14 studs, 19 de haut
+		SignBoardSize = Vector3.new(13.8, 3.6, 0.8), -- panneau du nom, entre les piliers, sous la poutre
+		SignBoardY = 9.2,
 		FreeText = "Libre",
 		-- Une couleur franche par terrain (bordure, chapeaux de poteaux, panneau).
 		Colors = {
@@ -166,11 +170,14 @@ local MapConfig = {
 	UpgradePanels = {
 		Width = 14,
 		Height = 11,
-		BottomY = 2.5, -- bas du panneau au-dessus du sol
+		BottomY = 2, -- bas du panneau au-dessus du sol (dans le cadre du stand voxel, IMP-021)
+		StandScale = 1, -- stand voxel (VoxelProps/UpgradeStand) : cadre en bois, toit à la couleur de l'amélioration
+		IconScale = 0.7, -- icône voxel (sac, trèfle) posée sur le toit
+		IconY = 17,
+		IconSpinSpeed = 0.8, -- rad/s : l'icône tourne et flotte au-dessus du toit (client, HubAmbience)
+		IconBobHeight = 0.6,
 		FrontOffset = 3, -- devant la clôture avant, côté centre (IMP-005)
-		EntranceMargin = 2, -- espace entre l'entrée de l'enclos et chaque panneau
-		PostColor = Color3.fromRGB(120, 80, 50),
-		FrameColor = Color3.fromRGB(255, 255, 255),
+		EntranceMargin = 7, -- espace entre l'entrée de l'enclos et chaque panneau : hors de l'axe des piliers de l'arche (IMP-021)
 		LevelText = "Niveau —",
 		CostText = "Coût : —",
 		Skills = {
@@ -293,6 +300,12 @@ local MapConfig = {
 				},
 			},
 		},
+	},
+
+	-- Animations client du hub (HubAmbience, IMP-021) : modèles marqués de ce tag par le serveur.
+	HubAmbience = {
+		Tag = "HubSpin",
+		MaxDistance = 300, -- au-delà, la caméra ne voit plus le détail : pas d'animation
 	},
 
 	Water = {

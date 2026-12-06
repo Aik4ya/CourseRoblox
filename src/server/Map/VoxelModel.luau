@@ -17,9 +17,12 @@ export type VoxelData = {
 export type Options = {
 	CanCollide: boolean?, -- défaut true (les blocs lumineux n'ont jamais de collision)
 	CastShadow: boolean?, -- défaut false : petits blocs, ombres coûteuses
+	Accent: Color3?, -- remplace la couleur ACCENT (magenta) des données : couleur du terrain, de l'amélioration…
 }
 
 local VoxelModel = {}
+
+local ACCENT = Color3.fromRGB(255, 0, 255) -- couleur réservée dans les scripts Blender (plot_props.py)
 
 -- Les blocs lumineux (Neon) vont dans un sous-modèle « Glow » : on peut les animer ou les éclairer à part.
 -- pivot = bas du modèle, au centre ; l'avant du modèle (-Z) suit le LookVector du pivot.
@@ -45,6 +48,9 @@ function VoxelModel.build(data: VoxelData, scale: number, pivot: CFrame, parent:
 		local colorIndex = boxes[b + 6]
 		local color = data.Palette[colorIndex]
 		assert(color, `VoxelModel {data.Name} : couleur {colorIndex} absente`)
+		if color == ACCENT then
+			color = opts.Accent or color
+		end
 		local cframe = pivot * CFrame.new((x0 + sx / 2) * scale, (y0 + sy / 2) * scale, (z0 + sz / 2) * scale)
 		local size = Vector3.new(sx, sy, sz) * scale
 		if glowIndex[colorIndex] then

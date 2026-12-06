@@ -3,14 +3,25 @@
 -- Purement visuels : aucun ClickDetector, aucun ProximityPrompt, aucune logique.
 -- Chaque panneau garde des TextLabels nommés « Level » et « Cost » pour afficher plus tard
 -- le niveau actuel et le coût de la prochaine amélioration (étape 7).
+-- Stand et icônes en voxel à studs depuis IMP-021 (art/blender/plot_props.py).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 
+local VoxelModel = require(script.Parent.VoxelModel)
+local VoxelProps = script.Parent.VoxelProps
+local StandData = require(VoxelProps.UpgradeStand)
+
 local makePart = PartUtil.makePart
-local makeDecor = PartUtil.makeDecor
+
+-- Icône voxel posée sur le toit de chaque stand.
+local ICONS: { [string]: VoxelModel.VoxelData } = {
+	Capacity = require(VoxelProps.BagIcon), -- sac magique d'où dépassent deux créatures
+	Luck = require(VoxelProps.CloverIcon), -- trèfle à quatre feuilles
+}
 
 local UpgradePanelBuilder = {}
 
@@ -71,30 +82,22 @@ local function buildGui(board: Part, skill: Skill)
 	cost.TextStrokeTransparency = 1
 end
 
--- Icône 3D au-dessus du panneau, dans le repère du panneau (X = largeur, -Z = face avant).
-local function buildIcon(skill: Skill, top: CFrame, parent: Instance)
-	if skill.Id == "Capacity" then
-		-- Sac magique : corps, rabat, lien doré et deux petites créatures qui dépassent.
-		makeDecor({ Name = "Bag", Size = Vector3.new(4.5, 4, 3), CFrame = top * CFrame.new(0, 2, 0), Color = Color3.fromRGB(170, 110, 60), Studs = true }, parent)
-		makeDecor({ Name = "BagTie", Size = Vector3.new(4.7, 0.6, 3.2), CFrame = top * CFrame.new(0, 3.3, 0), Color = Color3.fromRGB(255, 205, 60) }, parent)
-		makeDecor({ Name = "CreatureA", Size = Vector3.new(1.4, 1.4, 1.4), CFrame = top * CFrame.new(-0.9, 4.6, 0), Color = Color3.fromRGB(120, 210, 90) }, parent)
-		makeDecor({ Name = "CreatureB", Size = Vector3.new(1.2, 1.2, 1.2), CFrame = top * CFrame.new(1, 4.4, 0.2), Color = Color3.fromRGB(255, 140, 190) }, parent)
-	else
-		-- Trèfle à quatre feuilles : quatre feuilles en losange autour d'un cœur, et une tige.
-		local green = Color3.fromRGB(70, 200, 80)
-		local center = top * CFrame.new(0, 3.2, 0)
-		for _, offset in { Vector2.new(0, 1.3), Vector2.new(0, -1.3), Vector2.new(1.3, 0), Vector2.new(-1.3, 0) } do
-			makeDecor({
-				Name = "Leaf",
-				Size = Vector3.new(1.8, 1.8, 0.8),
-				CFrame = center * CFrame.new(offset.X, offset.Y, 0) * CFrame.Angles(0, 0, math.rad(45)),
-				Color = green,
-				Studs = true,
-			}, parent)
-		end
-		makeDecor({ Name = "Heart", Size = Vector3.new(1, 1, 0.9), CFrame = center, Color = Color3.fromRGB(255, 230, 90) }, parent)
-		makeDecor({ Name = "Stem", Size = Vector3.new(0.5, 2, 0.5), CFrame = top * CFrame.new(0.4, 1, 0) * CFrame.Angles(0, 0, math.rad(-15)), Color = Color3.fromRGB(50, 150, 50) }, parent)
+local function addSparkles(model: Model, color: Color3)
+	local anchor = model:FindFirstChildWhichIsA("BasePart")
+	if not anchor then
+		return
 	end
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Name = "Sparkles"
+	sparkles.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+	sparkles.LightEmission = 1
+	sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0) })
+	sparkles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	sparkles.Lifetime = NumberRange.new(1.2, 2)
+	sparkles.Rate = 3
+	sparkles.Speed = NumberRange.new(1, 2)
+	sparkles.SpreadAngle = Vector2.new(60, 60)
+	sparkles.Parent = anchor
 end
 
 local function buildPanel(skill: Skill, cf: CFrame, parent: Instance)
@@ -103,33 +106,28 @@ local function buildPanel(skill: Skill, cf: CFrame, parent: Instance)
 	panel.Name = "UpgradePanel_" .. skill.Id
 	panel:SetAttribute("Skill", skill.Id)
 
-	local boardY = cfg.BottomY + cfg.Height / 2
-	for _, x in { -cfg.Width / 2 + 1.5, cfg.Width / 2 - 1.5 } do
-		makePart({
-			Name = "Post",
-			Size = Vector3.new(1.2, boardY + cfg.Height / 2, 1.2),
-			CFrame = cf * CFrame.new(x, (boardY + cfg.Height / 2) / 2, 1),
-			Color = cfg.PostColor,
-		}, panel)
-	end
+	VoxelModel.build(StandData, cfg.StandScale, cf, panel, { Accent = skill.Color })
 	local board = makePart({
 		Name = "Board",
 		Size = Vector3.new(cfg.Width, cfg.Height, 0.8),
-		CFrame = cf * CFrame.new(0, boardY, 0),
+		CFrame = cf * CFrame.new(0, cfg.BottomY + cfg.Height / 2, 0),
 		Color = skill.Color,
 	}, panel)
 	panel.PrimaryPart = board
-	-- Cadre blanc épais (haut et bas) pour l'effet « panneau cartoon ».
-	for _, dy in { cfg.Height / 2 + 0.4, -cfg.Height / 2 - 0.4 } do
-		makePart({
-			Name = "Frame",
-			Size = Vector3.new(cfg.Width + 0.8, 0.8, 1.2),
-			CFrame = cf * CFrame.new(0, boardY + dy, 0),
-			Color = cfg.FrameColor,
-		}, panel)
-	end
 	buildGui(board, skill)
-	buildIcon(skill, cf * CFrame.new(0, boardY + cfg.Height / 2 + 0.8, 0), panel)
+
+	local icon = ICONS[skill.Id]
+	if icon then
+		local model = VoxelModel.build(icon, cfg.IconScale, cf * CFrame.new(0, cfg.IconY * cfg.StandScale, 0), panel, { CanCollide = false })
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		-- L'icône tourne et flotte côté client (HubAmbience) ; quelques étincelles à la couleur de l'amélioration.
+		model:SetAttribute("SpinSpeed", cfg.IconSpinSpeed)
+		model:SetAttribute("BobHeight", cfg.IconBobHeight)
+		CollectionService:AddTag(model, MapConfig.HubAmbience.Tag)
+		addSparkles(model, skill.Color)
+	else
+		warn(`UpgradePanelBuilder : pas d'icône voxel pour {skill.Id}`)
+	end
 	panel.Parent = parent
 end
 
