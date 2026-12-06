@@ -63,6 +63,8 @@
 - [x] Étape 3 — Parcours et obstacles (génération, obstacles, collisions, pénalités IMP-030, difficulté). Audit de fin d'étape (AUDITS/ETAPE-03.md) : validé avec réserves.
 - [x] Étape 3 : problèmes P1 à P3 de l'audit corrigés (IMP-037).
 - [ ] Étape 3 : validation du propriétaire.
+- [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
+- [ ] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul (trouvé en IMP-039, correction à valider).
 - [ ] Étape 4 — Checkpoints et gardiens.
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
@@ -1042,5 +1044,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
   - Fusionné avec l'arche relevée d'IMP-037.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (écran blanc intermittent dans Studio, sans lien avec cette implémentation ; doublon ForestProps dans Studio ; mobile non testé)
 - Commit : « feat: enrich the forest with a painted floor, stumps and detailed props at a stable bend cost »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-039 — Délais entre les mouvements
+
+- Date : 2026-12-06
+- Description : Délai propre à chaque mouvement, compté de début à début : saut 1,0 s, glissade 1,4 s (0,6 s de pause), voies 0,15 s. Appui un peu trop tôt gardé en mémoire. Un saut annule toujours une glissade ; un recul ou un Jetpack remet à zéro les délais du saut et de la glissade. Contrôle automatique ajouté pour les futures zones.
+- Fichiers créés : AUDITS/IMP-039.md
+- Fichiers modifiés : src/shared/Run/RunConfig.luau, src/client/Run/RunnerController.luau, src/shared/Run/ObstacleGenerator.luau, AUDITS/ETAPE-03.md, AUDITS/IMP-037.md (rectificatifs), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : martelage de chaque touche, interactions, recul, Jetpack (contrôleur isolé) ; 12 parcours de 20 000 m, 0 passage impossible ; course jusqu'à 5 154 m, 59 FPS.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et ressenti non testés ; pièces refusées à tort, défaut antérieur d'IMP-033)
+- Commit : « feat: add cooldowns between runner moves »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire

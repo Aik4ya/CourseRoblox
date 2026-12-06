@@ -72,3 +72,7 @@ Départ, course, fin, retour au hub et nouvelle course fonctionnent. Les fonctio
 **ÉTAPE 3 : VALIDÉE AVEC RÉSERVES**
 
 Tout ce qui était prévu est présent et fonctionne ensemble. Aucun problème n'est bloquant ; P1, P2 et P3 sont à corriger de préférence avant l'étape suivante, qui attend la validation du propriétaire.
+
+## Rectificatif (IMP-039)
+
+Pendant les courses de test, le robot envoyait des noms d'action invalides : il courait tout droit, sans changer de voie, sauter ni glisser. Courses refaites correctement dans `AUDITS/IMP-039.md` : traversée des zones et mémoire confirmées ; en revanche, le serveur refuse à tort certaines pièces quand le joueur change de voie ou recule.

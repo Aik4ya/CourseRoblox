@@ -32,6 +32,11 @@ local RunConfig = {
 	Gravity = 75, -- sommet du saut 6 studs, temps en l'air 0,8 s (24 studs)
 	FastFallMultiplier = 3, -- glisser en l'air fait retomber plus vite
 	SlideDuration = 0.8,
+	-- Délais entre deux mouvements (IMP-039), comptés du début de l'un au début du suivant.
+	JumpCooldown = 1.0, -- 0,2 s au sol après un saut complet
+	SlideCooldown = 1.4, -- 0,6 s de pause après la glissade
+	LaneCooldown = 0.15, -- commun à gauche et droite : une voie à la fois
+	InputBuffer = 0.2, -- saut / glissade demandé un peu trop tôt : gardé ce temps, puis exécuté dès que possible
 	StandHeight = 5,
 	SlideHeight = 2,
 	CharacterHalfWidth = 1,

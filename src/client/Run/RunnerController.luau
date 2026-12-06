@@ -26,6 +26,12 @@
 --   * Jetpack (startJetpack) : montée, vol à JetHeight sans aucune collision (voies et vitesse
 --     conservées, saut / glissade ignorés), descente, puis JetLandProtection s de protection.
 --
+-- Délais entre mouvements (IMP-039, réglages dans RunConfig) : saut, glissade et voies ont chacun le leur.
+--   * `action` met la demande en attente, `_flushInput` est le seul endroit qui l'exécute, quand le
+--     délai est écoulé : marteler une touche ne contourne rien ;
+--   * un saut annule une glissade ; glisser en l'air fait retomber vite, puis glisse si le délai le permet ;
+--   * un recul ou un atterrissage en Jetpack remet à zéro les délais du saut et de la glissade.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -91,6 +97,13 @@ export type RunnerController = typeof(setmetatable(
 		_slideTime: number,
 		_slideQueued: boolean,
 		_fastFall: boolean,
+		_clock: number, -- temps de course (s), base des délais (IMP-039)
+		_laneReady: number, -- instant où le mouvement redevient possible
+		_jumpReady: number,
+		_slideReady: number,
+		_laneWanted: string?, -- changement de voie en attente (un seul, le dernier demandé)
+		_actionWanted: string?, -- saut ou glissade en attente (le dernier demandé)
+		_actionUntil: number,
 		_invulnerable: number,
 		_knockTime: number, -- recul : temps restant (IMP-030)
 		_recoverTime: number, -- reprise de vitesse après le recul : temps restant
@@ -177,6 +190,13 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_slideTime = 0,
 		_slideQueued = false,
 		_fastFall = false,
+		_clock = 0,
+		_laneReady = 0,
+		_jumpReady = 0,
+		_slideReady = 0,
+		_laneWanted = nil,
+		_actionWanted = nil,
+		_actionUntil = 0,
 		_invulnerable = 0,
 		_knockTime = 0,
 		_recoverTime = 0,
@@ -206,29 +226,61 @@ function RunnerController.action(self: RunnerController, name: string)
 	if self.Phase ~= "Run" then
 		return -- bloqué pendant la séquence de départ
 	end
-	if name == "RunLeft" then
-		self.Lane = math.max(1, self.Lane - 1)
-	elseif name == "RunRight" then
-		self.Lane = math.min(RunConfig.LaneCount, self.Lane + 1)
+	if name == "RunLeft" or name == "RunRight" then
+		self._laneWanted = name
 	elseif self._knockTime > 0 or self._jetPhase then
 		return -- pendant le recul ou le vol : seuls les changements de voie restent possibles
-	elseif name == "RunJump" then
-		if self.Y <= 0 then
-			self._slideTime = 0
-			self._slideQueued = false
-			self._vy = RunConfig.JumpVelocity
-			if self._jumpTrack then
-				self._jumpTrack:Play(0.05)
-			end
-		end
-	elseif name == "RunSlide" then
-		if self.Y > 0 then
-			self._fastFall = true -- retombe vite puis glisse à l'atterrissage
-			self._slideQueued = true
-		else
-			self._slideTime = RunConfig.SlideDuration
+	elseif name == "RunSlide" and self.Y > 0 then
+		self._fastFall = true -- retombe vite puis glisse à l'atterrissage
+		self._slideQueued = true
+		self._actionWanted = nil
+	elseif name == "RunJump" or name == "RunSlide" then
+		self._actionWanted = name
+		self._actionUntil = self._clock + RunConfig.InputBuffer
+	end
+	self:_flushInput()
+end
+
+-- Exécute les demandes en attente dont le délai est écoulé (IMP-039). Appelé à chaque demande, à
+-- chaque pas et à l'atterrissage.
+function RunnerController._flushInput(self: RunnerController)
+	local now = self._clock + 1e-4 -- marge d'arrondi
+	if self._laneWanted and now >= self._laneReady then
+		local lane = math.clamp(self.Lane + (if self._laneWanted == "RunLeft" then -1 else 1), 1, RunConfig.LaneCount)
+		self._laneWanted = nil
+		if lane ~= self.Lane then -- au bord de la piste : rien ne bouge, aucun délai
+			self.Lane = lane
+			self._laneReady = self._clock + RunConfig.LaneCooldown
 		end
 	end
+	local wanted = self._actionWanted
+	if not wanted then
+		return
+	end
+	if self._clock > self._actionUntil then
+		self._actionWanted = nil
+	elseif self.Y > 0 or self._vy > 0 then
+		return -- en l'air : attend l'atterrissage (ou expire)
+	elseif wanted == "RunJump" and now >= self._jumpReady then
+		self._actionWanted = nil
+		self._jumpReady = self._clock + RunConfig.JumpCooldown
+		self._slideTime = 0
+		self._slideQueued = false
+		self._vy = RunConfig.JumpVelocity
+		if self._jumpTrack then
+			self._jumpTrack:Play(0.05)
+		end
+	elseif wanted == "RunSlide" and now >= self._slideReady then
+		self._actionWanted = nil
+		self._slideReady = self._clock + RunConfig.SlideCooldown
+		self._slideTime = RunConfig.SlideDuration
+	end
+end
+
+-- Saut et glissade de nouveau possibles tout de suite, demande en attente oubliée (recul, Jetpack).
+function RunnerController._resetActions(self: RunnerController)
+	self._jumpReady, self._slideReady = 0, 0
+	self._actionWanted = nil
 end
 
 function RunnerController._bindInput(self: RunnerController)
@@ -297,6 +349,7 @@ function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 		self._recoverTime = 0
 		self._slideTime = 0
 		self._slideQueued = false
+		self:_resetActions()
 	end
 	self.Hit:Fire(box, category)
 end
@@ -317,6 +370,7 @@ function RunnerController.startJetpack(self: RunnerController, duration: number)
 	self._fastFall = false
 	self._slideTime = 0
 	self._slideQueued = false
+	self:_resetActions() -- aucun saut ni glissade en vol : les délais sont donc libres à l'atterrissage
 end
 
 -- Temps de vol restant (montée, vol et descente compris), 0 au sol.
@@ -502,6 +556,8 @@ function RunnerController._step(self: RunnerController, dt: number)
 		end
 	end
 	self.FurthestZ = math.min(self.FurthestZ, self.Z)
+	self._clock += dt
+	self:_flushInput()
 	-- Voie : déplacement linéaire vers le centre de la voie visée, dans le repère de la piste suivie
 	-- (décalée sur le côté pendant une bifurcation).
 	local localX = self.X - self._forkShift
@@ -542,9 +598,12 @@ function RunnerController._step(self: RunnerController, dt: number)
 		self.Y += self._vy * dt
 		if self.Y <= 0 then
 			self.Y, self._vy, self._fastFall = 0, 0, false
+			self:_flushInput() -- saut demandé juste avant l'atterrissage
 			if self._slideQueued then
 				self._slideQueued = false
-				self._slideTime = RunConfig.SlideDuration
+				self._actionWanted = "RunSlide"
+				self._actionUntil = self._clock + RunConfig.InputBuffer
+				self:_flushInput()
 			end
 		end
 	end

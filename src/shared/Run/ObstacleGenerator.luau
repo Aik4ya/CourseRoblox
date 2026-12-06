@@ -7,7 +7,8 @@
 --   * chaque rangée laisse au moins une voie praticable (libre, à sauter ou à glisser) ;
 --   * entre deux rangées, la voie praticable suivante est atteignable avec le temps disponible
 --     (temps de réaction + changements de voie « confortables », RunConfig) ;
---   * deux rangées sont espacées d'au moins MinRowGap, deux sauts / glissades de MinActionGap ;
+--   * deux rangées sont espacées d'au moins MinRowGap, deux sauts / glissades de MinActionGap,
+--     et deux fois la même action d'au moins son délai (JumpCooldown, SlideCooldown, IMP-039) ;
 --   * deux configurations sont séparées d'au moins EntryGap (assez pour traverser toutes les voies),
 --     et chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments) ;
 --   * rocher roulant (IMP-014) : sa rangée est le point de rencontre (un mur pour l'équité) ; sa voie
@@ -57,6 +58,7 @@ local ObstacleGenerator = {}
 
 local PASSABLE = { ["."] = true, J = true, S = true }
 local ACTION = { J = true, S = true }
+local COOLDOWN = { J = RunConfig.JumpCooldown, S = RunConfig.SlideCooldown } -- délai avant de refaire la même action (IMP-039)
 local KIND_CODE = { Low = "J", High = "S", Wall = "W" }
 
 local function mix(seed: number, index: number, salt: number): number
@@ -119,6 +121,11 @@ function ObstacleGenerator.checkRows(def: BiomeDef, rows: { Row }, entryLanes: {
 			end
 			if hasAction(prev) and hasAction(row) and row.Z - prev.Z < RunConfig.MinActionGap then
 				return false, `rangée {i} : deux actions à {row.Z - prev.Z} studs (< {RunConfig.MinActionGap})`
+			end
+			for code, cooldown in COOLDOWN do
+				if table.find(prev.Lanes, code) and table.find(row.Lanes, code) and row.Z - prev.Z < cooldown * RunConfig.Speed then
+					return false, `rangée {i} : deux « {code} » à {row.Z - prev.Z} studs, moins que le délai du mouvement`
+				end
 			end
 			shift = ObstacleGenerator.maxShift(gap)
 		end
