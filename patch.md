@@ -82,7 +82,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Demandé par / pour : Yaokiz / Aik4ya
 - Date : 2026-12-07
 - Où : chaque changement de zone (1 000 m, 2 000 m, 3 000 m, 4 000 m)
-- Problème ou besoin : les textures posent problème au passage d'une zone à l'autre.
+- Problème ou besoin : les textures posent problème au passage d'une zone à l'autre (Aik4ya sait de quoi il s'agit).
 - Résultat attendu : un passage propre d'un biome à l'autre, sans défaut de texture visible.
 - Étapes :
   - [ ] Relever les défauts à chaque transition (captures)
@@ -101,13 +101,12 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Demandé par / pour : Yaokiz / Aik4ya
 - Date : 2026-12-07
 - Où : `Forest.luau` (repère `RootArch`), `Desert.luau` (repère `SandArch`), `src/client/Run/CheckpointGate.luau`
-- Problème ou besoin : les grandes arches au-dessus des voies apparaissent en plein milieu des zones.
+- Problème ou besoin : les très grandes arches faites par Aik4ya au-dessus des voies apparaissent en plein milieu des zones.
 - Résultat attendu : plus aucune grande arche au milieu de la zone. Elles servent de portique de checkpoint, à la place du portique blanc provisoire.
 - Étapes :
-  - [ ] Confirmer avec Yaokiz : arche de racines à la fin de la forêt (1 000 m), arche de grès à la fin du désert (2 000 m)
   - [ ] Retirer les deux arches du décor des zones
-  - [ ] Arche de racines au checkpoint
-  - [ ] Arche de grès au checkpoint
+  - [ ] Arche de racines au checkpoint de fin de forêt (1 000 m)
+  - [ ] Arche de grès au checkpoint de fin de désert (2 000 m)
 - À respecter :
   - Ne concerne pas les petites arches à passer en glissade : ce sont des obstacles.
   - L'arche se place à la limite exacte de la zone, là où la décision se déclenche, et suit la courbure du monde comme le portique actuel.
