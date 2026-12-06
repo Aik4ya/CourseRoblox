@@ -65,9 +65,9 @@
 - [x] Étape 3 : validation du propriétaire (2026-12-06). Développement en pause, audit de fin de session : AUDITS/SESSION-2026-12-06.md. Étape suivante à choisir.
 - [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
 - [x] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul : corrigé (IMP-040).
-- [ ] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
+- [x] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
-  - [ ] Effets visuels du désert (implémentation suivante).
+  - [x] Effets visuels : ambiance, tornades, coureur couleur sable, obstacles vivants, repères animés (IMP-047).
 - [ ] Étape 4 — Checkpoints et gardiens : équilibrage avec le propriétaire et audit de fin d'étape à faire.
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
@@ -1165,5 +1165,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : 4 courses d'un joueur inactif, capturé à 469 m en moyenne (755 m avant).
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (ressenti à confirmer)
 - Commit : « balance: make the guardian less forgiving in early zones »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'essai du propriétaire
+
+#### IMP-047 — Effets visuels du désert
+
+- Date : 2026-12-07
+- Description : Ambiance du désert (sable soufflé, voile de sable, poussière dorée, rayons de chaleur, deux tornades de sable), effets du coureur couleur sable, obstacles vivants (bulles, bouffées et gerbe du geyser, poussière du rocher roulant, glyphes, éclats) et repères animés (arche, obélisque, fossile, oasis). Helpers d'effets partagés entre forêt et désert.
+- Fichiers créés : AUDITS/IMP-047.md
+- Fichiers modifiés : src/shared/Run/VfxPresets.luau, src/shared/Run/Biomes/Desert.luau, src/shared/Run/Biomes/Forest.luau, src/client/Run/RunVFX.luau, src/client/Run/TrackGenerator.luau, src/client/Run/SegmentManager.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (textures du LihFolk Asset Pack, règles LihFolk VFX)
+- Tests réalisés : courses réelles dans Studio jusqu'au désert. Ambiance allumée selon le biome, couleur du coureur, gerbe du geyser et poussière du rocher vérifiées. Courbure à 4,03 ms (budget de la forêt). Aucune erreur. Captures blanches (bug d'affichage de Studio).
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu à confirmer en jeu, mobile non testé)
+- Commit : « feat: add desert run VFX: blowing sand, dust devils, living obstacles and animated landmarks »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'essai du propriétaire

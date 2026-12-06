@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunConfig = require(script.Parent.Parent.RunConfig)
+local VfxPresets = require(script.Parent.Parent.VfxPresets)
 local Common = require(script.Parent.Common)
 local Forest = require(script.Parent.Forest)
 -- Props voxel du désert (IMP-042), générés par art/blender/desert_props.py.
@@ -322,6 +323,34 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
 end
 
+-- Effets vivants (IMP-045), posés sur des pièces existantes des props : aucune pièce de plus à courber.
+local propParts = VfxPresets.propParts
+local largest = VfxPresets.largest
+local vfx = VfxPresets.attach
+
+-- Bloc d'une couleur donnée (palette du prop), ou le plus haut / le plus bas d'une liste.
+local function byColor(list: { BasePart }, hex: string): { BasePart }
+	local out = {}
+	for _, part in list do
+		if part.Color:ToHex() == hex then
+			table.insert(out, part)
+		end
+	end
+	return out
+end
+
+local function extreme(list: { BasePart }, top: boolean): BasePart?
+	local best = nil
+	for _, part in list do
+		if not best or (top and part.Position.Y > best.Position.Y) or (not top and part.Position.Y < best.Position.Y) then
+			best = part
+		end
+	end
+	return best
+end
+
+local GLYPH, CRYSTAL, POOL = "50e6e6", "be78ff", "8c6232" -- couleurs de desert_props.py
+
 -- Prop voxel de chaque obstacle (art/blender/desert_props.py), aux dimensions des ObstacleTypes. Colonnes, sables
 -- mouvants et arches existent pour 1 à 5 voies ; cactus et rochers en deux variantes.
 local function obstacleProp(typeName: string, span: number, rng: Random): string
@@ -350,7 +379,29 @@ function Desert.buildObstacle(typeName: string, span: number, rng: Random): Mode
 	local c = Desert.Colors
 	local t = Desert.ObstacleTypes[typeName]
 	local d = t.Depth
-	VoxelModel.build(Props[obstacleProp(typeName, span, rng)], Desert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	local voxel = VoxelModel.build(Props[obstacleProp(typeName, span, rng)], Desert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	-- Obstacles vivants (IMP-045) : ils se repèrent aussi mieux de loin.
+	local parts, glow = propParts(voxel, false), propParts(voxel, true)
+	if typeName == "Cactus" then
+		vfx("Glint", extreme(parts, true))
+	elseif typeName == "Rock" then
+		vfx("SandDust", largest(parts))
+	elseif typeName == "Column" then
+		vfx("RunePulse", glow[1])
+	elseif typeName == "Quicksand" then
+		vfx("QuicksandBubble", largest(byColor(parts, POOL)), span)
+	elseif typeName == "Arch" then
+		for _, part in glow do
+			vfx("GlyphTwinkle", part)
+		end
+	elseif typeName == "Geyser" then
+		vfx("VentPuff", largest(byColor(parts, POOL)))
+	elseif typeName == "Boulder" then
+		local dust = vfx("RollDust", largest(parts))
+		if dust then
+			dust.Enabled = false -- TrackGenerator l'allume pendant que le rocher roule
+		end
+	end
 	if typeName == "Geyser" then
 		-- Jet en pièces lisses, invisibles jusqu'à l'éruption (SegmentManager les trouve par leur nom « Jet »).
 		local h = t.Height :: number
@@ -359,6 +410,12 @@ function Desert.buildObstacle(typeName: string, span: number, rng: Random): Mode
 			local jet = obstaclePart({ Name = "Jet", Size = size, CFrame = CFrame.new(0, y, -d / 2), Color = if i == 3 then c.GeyserSpray else c.Geyser }, model)
 			jet.Transparency = 1
 			jet.CastShadow = false
+			if i == 3 then
+				local spray = vfx("GeyserSpray", jet)
+				if spray then
+					spray.Enabled = false -- TrackGenerator l'allume avec le jet
+				end
+			end
 		end
 	elseif typeName == "Boulder" then
 		-- Pivot au centre de la boule : le rocher tourne autour en roulant (SegmentManager).
@@ -401,7 +458,8 @@ local function desertRock(pos: Vector3, rng: Random, parent: Instance)
 end
 
 local function crystal(pos: Vector3, rng: Random, parent: Instance)
-	prop("DesertCrystal", rng:NextNumber(0.9, 1.3), yawed(pos, rng), parent)
+	local model = prop("DesertCrystal", rng:NextNumber(0.9, 1.3), yawed(pos, rng), parent)
+	vfx("Glint", largest(propParts(model, true)))
 end
 
 -- Détails au sol (IMP-042) : crâne et os blanchis, jarres d'argile.
@@ -433,7 +491,40 @@ end
 -- Ruines : colonnes, linteau à glyphe tourné vers la piste.
 local function ruins(pos: Vector3, rng: Random, parent: Instance)
 	local toTrack = Vector3.new(-math.sign(pos.X), 0, 0)
-	prop("DesertRuins", 1, CFrame.lookAt(pos, pos + toTrack) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), parent)
+	local model = prop("DesertRuins", 1, CFrame.lookAt(pos, pos + toTrack) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), parent)
+	vfx("RunePulse", propParts(model, true)[1])
+end
+
+-- Repères animés (IMP-045) : glyphes qui scintillent et pulsent, cristaux violets entourés d'éclats, lucioles de l'oasis.
+local function animateLandmark(name: string, model: Model)
+	local glow = propParts(model, true)
+	local glyphs, crystals = byColor(glow, GLYPH), byColor(glow, CRYSTAL)
+	if name == "SandArch" then
+		vfx("RunePulse", largest(glyphs)) -- médaillon
+		vfx("CrystalMote", crystals[1])
+		vfx("Glint", crystals[1])
+		local pillar = {} -- glyphes des piliers (les plus grands après le médaillon), un émetteur chacun
+		for _, part in glyphs do
+			if part.Size.Y >= 5 then
+				table.insert(pillar, part)
+			end
+		end
+		for _, part in pillar do
+			vfx("GlyphTwinkle", part)
+		end
+	elseif name == "Obelisk" then
+		vfx("CrystalMote", largest(crystals))
+		vfx("Glint", largest(crystals), 1.5)
+		vfx("RunePulse", extreme(glyphs, false))
+		vfx("GlyphTwinkle", extreme(glyphs, true))
+	elseif name == "Fossil" then
+		vfx("RunePulse", glyphs[1]) -- œil
+		vfx("Glint", crystals[1])
+		vfx("CrystalMote", crystals[1], 0.4)
+	elseif name == "Oasis" then
+		vfx("OasisFirefly", extreme(glyphs, true), 2)
+		vfx("Glint", extreme(glyphs, false))
+	end
 end
 
 -- Plaque plate posée sur le sol (sable sur la forêt, herbe sur le désert) pour la transition.
@@ -674,9 +765,9 @@ function Desert.buildDecor(variant: number): Model
 			end
 			if landmark.Side then
 				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + landmark.X), 0, landmarkZ)
-				prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model)) -- l'avant regarde la piste
 			else
-				prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model)
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model))
 			end
 		end
 		for _, side in { -1, 1 } do

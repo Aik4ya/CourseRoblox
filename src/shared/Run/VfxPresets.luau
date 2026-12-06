@@ -1,7 +1,7 @@
 --!strict
 -- Effets de particules de la course (IMP-036) : recettes nommées, textures du LihFolk Asset Pack (VFX/Textures,
--- importées en privé sur le compte du jeu, comme la licence le permet). Utilisé par la forêt (repères et obstacles
--- vivants) et par RunVFX côté client (ambiance, effets du coureur).
+-- importées en privé sur le compte du jeu, comme la licence le permet). Utilisé par la forêt et le désert (IMP-045)
+-- pour les repères et les obstacles vivants, et par RunVFX côté client (ambiance, effets du coureur).
 -- Règles LihFolk VFX : tout est côté client, rafales par Emit, trois tons (blanc, couleur, sombre), effets courts.
 -- Les émetteurs posés sur des pièces courbées par WorldBend sont LockedToPart : leurs particules suivent la pièce.
 
@@ -117,6 +117,79 @@ VfxPresets.List = {
 		Speed = NR(0, 0), RotSpeed = NR(-120, 120),
 	},
 
+	-- Désert (IMP-045). Ambiance : sable soufflé de côté, voile de sable au ras du sol, poussière dorée, rayons de chaleur,
+	-- petites tornades de sable au loin (ancres de RunVFX).
+	BlownSand = {
+		Texture = "Streak", Color = CS(rgb(250, 228, 180), rgb(225, 190, 130)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = NS(0.5, 0.3), Squash = NS(1.2), Transparency = nsk({ { 0, 1 }, { 0.2, 0.35 }, { 0.8, 0.45 }, { 1, 1 } }),
+		Lifetime = NR(1, 1.6), Rate = 26, Speed = NR(14, 22), SpreadAngle = Vector2.new(8, 8), Direction = Enum.NormalId.Right,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Acceleration = Vector3.new(0, -1, 0),
+	},
+	SandMist = {
+		Texture = "Glow", Color = CS(rgb(245, 220, 165)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(5, 8), Transparency = nsk({ { 0, 1 }, { 0.3, 0.82 }, { 0.7, 0.85 }, { 1, 1 } }), Lifetime = NR(3, 4), Rate = 5,
+		Speed = NR(3, 6), SpreadAngle = Vector2.new(10, 10), Direction = Enum.NormalId.Right, ZOffset = -1,
+	},
+	GoldDust = {
+		Texture = "Glow", Color = CS(rgb(255, 230, 140), rgb(255, 200, 90)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(0.4, 0.15), Transparency = TWINKLE, Lifetime = NR(2.5, 4), Rate = 10,
+		Speed = NR(0.5, 2), SpreadAngle = Vector2.new(180, 180), Drag = 1, Acceleration = Vector3.new(1, 0.3, 0),
+	},
+	HeatShaft = {
+		Texture = "Glow", Color = CS(rgb(255, 225, 165)), LightEmission = 0.7, LightInfluence = 0,
+		Size = NS(9, 12), Squash = NS(-2.2), Transparency = nsk({ { 0, 1 }, { 0.3, 0.88 }, { 0.7, 0.88 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 0.6, Speed = NR(0, 0), Rotation = NR(-28, -18), ZOffset = -2,
+	},
+	DustDevil = {
+		Texture = "Glow", Color = CS(rgb(235, 200, 140), rgb(200, 160, 105)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1 }, { 1, 4.5 } }), Transparency = nsk({ { 0, 1 }, { 0.15, 0.45 }, { 1, 1 } }), Lifetime = NR(2, 3),
+		Rate = 16, Speed = NR(6, 9), SpreadAngle = Vector2.new(10, 10), Acceleration = Vector3.new(0, 2, 0), Drag = 0.4,
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360), Locked = true, -- l'ancre suit le coureur : la colonne reste droite
+	},
+	-- Obstacles vivants du désert.
+	QuicksandBubble = {
+		Texture = "Glow", Color = CS(rgb(200, 155, 90), rgb(150, 105, 55)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0 }, { 0.6, 0.9 }, { 1, 1.2 } }), Transparency = nsk({ { 0, 0.3 }, { 0.8, 0.4 }, { 1, 1 } }),
+		Lifetime = NR(0.6, 1), Rate = 3, Speed = NR(0.3, 0.8), SpreadAngle = Vector2.new(20, 20), Locked = true,
+	},
+	VentPuff = {
+		Texture = "Glow", Color = CS(rgb(240, 200, 130), rgb(210, 165, 95)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1 }, { 1, 3 } }), Transparency = nsk({ { 0, 0.5 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 3,
+		Speed = NR(2, 4), SpreadAngle = Vector2.new(25, 25), Locked = true,
+	},
+	GeyserSpray = { -- allumé à l'éruption par TrackGenerator, avec le jet
+		Texture = "Glow", Color = CS(rgb(255, 235, 180), rgb(225, 170, 95)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = nsk({ { 0, 1.2 }, { 1, 0.4 } }), Transparency = nsk({ { 0, 0.2 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 30,
+		Speed = NR(8, 13), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -25, 0), Locked = true,
+	},
+	RollDust = { -- allumé pendant que le rocher roule (TrackGenerator)
+		Texture = "Glow", Color = CS(rgb(235, 200, 140), rgb(190, 150, 95)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.4 }, { 1, 1 } }), Lifetime = NR(0.6, 1), Rate = 22,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 1, 0), Drag = 2,
+	},
+	SandDust = {
+		Texture = "Glow", Color = CS(rgb(240, 210, 150), rgb(205, 165, 110)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.6 }, { 1, 2.2 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.7 }, { 1, 1 } }), Lifetime = NR(1, 1.6),
+		Rate = 1.5, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(70, 70), Locked = true,
+	},
+	-- Repères du désert : glyphes turquoise, cristaux violets, lucioles de l'oasis.
+	GlyphTwinkle = {
+		Texture = "Glow", Color = CS(rgb(170, 255, 250), rgb(90, 230, 230)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.8 }, { 0.5, 2.6 }, { 1, 0.8 } }), Transparency = nsk({ { 0, 1 }, { 0.5, 0.55 }, { 1, 1 } }),
+		Lifetime = NR(0.9, 1.4), Rate = 1.2, Locked = true, Speed = NR(0, 0),
+	},
+	CrystalMote = {
+		Texture = "Glow", Color = CS(rgb(240, 210, 255), rgb(190, 120, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.3 }, { 0.5, 1.1 }, { 1, 0 } }), Transparency = FADE_IN_OUT, Lifetime = NR(1.4, 2.2), Rate = 10, Locked = true,
+		Speed = NR(1, 2.5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -0.8, 0), Drag = 1,
+		RotSpeed = NR(-200, 200),
+	},
+	OasisFirefly = {
+		Texture = "Glow", Color = CS(rgb(200, 255, 245), rgb(90, 230, 230)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(0.6, 0.2), Transparency = TWINKLE, Lifetime = NR(2, 3.5), Rate = 3, Locked = true,
+		Speed = NR(1.5, 3.5), SpreadAngle = Vector2.new(180, 180), Drag = 1.5,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -161,6 +234,15 @@ VfxPresets.List = {
 	},
 } :: { [string]: Preset }
 
+-- Couleurs des effets du coureur selon le biome (IMP-045) ; les autres biomes gardent celles des recettes.
+VfxPresets.RunnerTint = {
+	Desert = {
+		Dust = CS(rgb(240, 208, 145), rgb(205, 168, 105)),
+		SlideTrail = CS(rgb(240, 210, 150), rgb(205, 165, 105)),
+		HitDebris = CS(rgb(225, 182, 112), rgb(170, 125, 75)),
+	},
+} :: { [string]: { [string]: ColorSequence } }
+
 -- Crée l'émetteur de la recette `name` sur `parent` (BasePart ou Attachment). Les émetteurs à Rate > 0 tournent
 -- en continu ; les autres servent aux rafales (:Emit).
 function VfxPresets.emitter(name: string, parent: Instance): ParticleEmitter
@@ -204,6 +286,42 @@ end
 -- Nombre de particules d'une rafale, réduit sur appareil tactile (au moins 1).
 function VfxPresets.count(n: number): number
 	return math.max(1, math.round(n * VfxPresets.Quality))
+end
+
+-- Pièces d'un prop voxel (VoxelModel) où poser un émetteur, sans ajouter de pièce ni rien de plus à courber.
+-- `glow` : parmi les blocs lumineux (sous-modèle Glow) ou parmi les blocs ordinaires.
+function VfxPresets.propParts(model: Model, glow: boolean): { BasePart }
+	local list = {}
+	local holder = if glow then model:FindFirstChild("Glow") else model
+	if holder then
+		for _, child in holder:GetChildren() do
+			if child:IsA("BasePart") then
+				table.insert(list, child)
+			end
+		end
+	end
+	return list
+end
+
+function VfxPresets.largest(list: { BasePart }): BasePart?
+	local best, volume = nil, -1
+	for _, part in list do
+		local v = part.Size.X * part.Size.Y * part.Size.Z
+		if v > volume then
+			best, volume = part, v
+		end
+	end
+	return best
+end
+
+-- Émetteur `name` sur `part` s'il existe, cadence multipliée par `rateScale`.
+function VfxPresets.attach(name: string, part: BasePart?, rateScale: number?): ParticleEmitter?
+	if not part then
+		return nil
+	end
+	local e = VfxPresets.emitter(name, part)
+	e.Rate *= rateScale or 1
+	return e
 end
 
 return VfxPresets

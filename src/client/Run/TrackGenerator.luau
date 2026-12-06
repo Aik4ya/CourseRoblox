@@ -222,6 +222,14 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				local depth = box.FrontZ - box.BackZ
 				local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius, rest + shift - depth / 2) * CFrame.Angles(shift / dyn.Radius, 0, 0)
 				dyn.Model:PivotTo(bendCFrame(flat, z))
+				-- Poussière pendant qu'il roule (IMP-045, émetteur posé par le biome s'il en a un).
+				local d = dyn :: any
+				if d.Dust == nil then
+					d.Dust = dyn.Model:FindFirstChild("RollDust", true) or false
+				end
+				if d.Dust then
+					d.Dust.Enabled = shift > 0 and shift < (box.RollMax :: number)
+				end
 			elseif dyn.Kind == "Fall" then
 				-- Roche qui tombe (IMP-018) : le cercle d'alerte reste au sol (courbé comme le parcours) ;
 				-- la roche descend selon la position du joueur et touche le sol à Fall.Land studs.
@@ -261,6 +269,11 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 					dyn.Erupted = erupt
 					for _, jet in dyn.Jets do
 						jet.Transparency = if erupt then 0 else 1
+						for _, child in jet:GetChildren() do -- gerbe de sable du désert (IMP-045)
+							if child:IsA("ParticleEmitter") then
+								child.Enabled = erupt
+							end
+						end
 					end
 				end
 				-- Phase de préparation (volcan) : l'évent rougeoie / la lave affleure avant le jet.

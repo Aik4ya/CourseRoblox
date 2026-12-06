@@ -238,6 +238,8 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 						if d:IsA("BasePart") and (d.Name == "Jet" or d.Name == "Prep") then
 							d.Transparency = 1 -- modèle recyclé : éteint
 							table.insert(if d.Name == "Jet" then jets else preps, d)
+						elseif d:IsA("ParticleEmitter") and d.Parent and d.Parent.Name == "Jet" then
+							d.Enabled = false -- gerbe de sable (IMP-047) : éteinte aussi sur un modèle recyclé
 						end
 					end
 					table.insert(segment.Dynamics, { Kind = "Geyser", Model = model, X = x, Box = box, Radius = 0, Jets = jets, Erupted = false, Preps = preps, Prepped = false })

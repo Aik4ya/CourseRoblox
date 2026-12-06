@@ -244,37 +244,11 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
 end
 
--- Effets vivants (IMP-036) : émetteurs de VfxPresets posés sur une pièce du prop (aucune pièce ajoutée, rien de
--- plus à courber). `glow` : parmi les blocs lumineux (sous-modèle Glow) ou parmi les blocs ordinaires.
-local function propParts(model: Model, glow: boolean): { BasePart }
-	local list = {}
-	local holder = if glow then model:FindFirstChild("Glow") else model
-	if holder then
-		for _, child in holder:GetChildren() do
-			if child:IsA("BasePart") then
-				table.insert(list, child)
-			end
-		end
-	end
-	return list
-end
-
-local function largest(list: { BasePart }): BasePart?
-	local best, volume = nil, -1
-	for _, part in list do
-		local v = part.Size.X * part.Size.Y * part.Size.Z
-		if v > volume then
-			best, volume = part, v
-		end
-	end
-	return best
-end
-
+-- Effets vivants (IMP-036) : émetteurs de VfxPresets posés sur une pièce du prop (helpers partagés depuis IMP-045).
+local propParts = VfxPresets.propParts
+local largest = VfxPresets.largest
 local function vfx(name: string, part: BasePart?, rateScale: number?)
-	if part then
-		local e = VfxPresets.emitter(name, part)
-		e.Rate *= rateScale or 1
-	end
+	VfxPresets.attach(name, part, rateScale)
 end
 
 -- Prop voxel de chaque obstacle (art/blender/forest_props.py) : mêmes dimensions que ObstacleTypes, à 2 briques

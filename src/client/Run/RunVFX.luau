@@ -4,15 +4,22 @@
 --     boîte qui suit le coureur (hors de la courbure du monde : elle reste près de lui, là où le monde est plat) ;
 --   * effets du coureur : poussière au saut et à l'atterrissage, anneau d'atterrissage, traînée et étincelles de
 --     glissade, bouffée au changement de voie, étincelles et éclat à chaque collision.
--- Tout est local (sous la caméra), rafales par Emit, rien qui reste allumé hors de la forêt.
+--   * ambiance du désert (IMP-045) : sable soufflé, voile de sable, poussière dorée, rayons de chaleur, deux petites
+--     tornades de sable sur les côtés ; poussière du coureur couleur sable (VfxPresets.RunnerTint).
+-- Tout est local (sous la caméra), rafales par Emit ; l'ambiance d'un biome s'éteint dès qu'on le quitte.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local VfxPresets = require(ReplicatedStorage.Shared.Run.VfxPresets)
 
-local AMBIENT_BIOMES = { Forest = true } -- biomes qui ont une ambiance (les autres viendront avec leur refonte)
-local AMBIENT = { "Firefly", "Pollen", "Leaf", "PinkPetal" }
+-- Ambiance de chaque biome refait : ancre -> recettes (les autres biomes viendront avec leur refonte).
+local AMBIENT: { [string]: { [string]: { string } } } = {
+	Forest = { Ambient = { "Firefly", "Pollen", "Leaf", "PinkPetal" }, Shafts = { "Shaft" } },
+	Desert = { Ambient = { "BlownSand", "SandMist", "GoldDust" }, Shafts = { "HeatShaft" }, DevilL = { "DustDevil" }, DevilR = { "DustDevil" } },
+}
+local TINTED = { "Dust", "SlideTrail", "HitDebris" } -- effets du coureur recolorés selon le biome
+local DEVIL_X, DEVIL_AHEAD = 62, 90 -- tornades : de chaque côté, au-delà du couloir du gardien, devant le coureur
 local AMBIENT_BOX = Vector3.new(80, 24, 120) -- autour de la piste, devant le coureur
 local AMBIENT_AHEAD = 50 -- centre de la boîte, en studs devant le coureur
 local SHAFT_BOX = Vector3.new(110, 6, 140)
@@ -38,10 +45,12 @@ export type RunVFX = typeof(setmetatable(
 		_folder: Folder,
 		_ambient: BasePart,
 		_shafts: BasePart,
+		_anchors: { [string]: BasePart },
+		_ambientEmitters: { [string]: { ParticleEmitter } },
+		_biome: string?,
 		_feet: BasePart,
 		_front: BasePart,
 		_emitters: { [string]: ParticleEmitter },
-		_ambientOn: boolean,
 		_air: boolean,
 		_lane: number,
 		_slideDust: number,
@@ -69,47 +78,67 @@ function RunVFX.new(runner: Runner): RunVFX
 	local folder = Instance.new("Folder")
 	folder.Name = "RunVFX"
 	folder.Parent = workspace.CurrentCamera -- local au joueur
+	local ambient, shafts = anchor("Ambient", AMBIENT_BOX, folder), anchor("Shafts", SHAFT_BOX, folder)
 	local self = setmetatable({
 		_runner = runner,
 		_folder = folder,
-		_ambient = anchor("Ambient", AMBIENT_BOX, folder),
-		_shafts = anchor("Shafts", SHAFT_BOX, folder),
+		_ambient = ambient,
+		_shafts = shafts,
+		_anchors = {
+			Ambient = ambient,
+			Shafts = shafts,
+			DevilL = anchor("DevilL", Vector3.new(3, 1, 3), folder),
+			DevilR = anchor("DevilR", Vector3.new(3, 1, 3), folder),
+		},
+		_ambientEmitters = {},
+		_biome = nil,
 		_feet = anchor("Feet", Vector3.new(1.5, 0.2, 1), folder),
 		_front = anchor("Front", Vector3.new(2, 2, 0.5), folder),
 		_emitters = {},
-		_ambientOn = true,
 		_air = false,
 		_lane = runner.Lane,
 		_slideDust = 0,
 		_slideSpark = 0,
 		_hitConnection = nil,
 	}, RunVFX)
-	for _, name in AMBIENT do
-		self._emitters[name] = VfxPresets.emitter(name, self._ambient)
+	for biome, anchors in AMBIENT do
+		local list = {}
+		for anchorName, names in anchors do
+			for _, name in names do
+				local e = VfxPresets.emitter(name, self._anchors[anchorName])
+				e.Enabled = false
+				table.insert(list, e)
+			end
+		end
+		self._ambientEmitters[biome] = list
 	end
-	self._emitters.Shaft = VfxPresets.emitter("Shaft", self._shafts)
 	for _, name in { "Dust", "LandRing", "SlideTrail", "SlideSpark", "LanePuff" } do
 		self._emitters[name] = VfxPresets.emitter(name, self._feet)
 	end
 	for _, name in { "HitSpark", "HitFlash", "HitDebris" } do
 		self._emitters[name] = VfxPresets.emitter(name, self._front)
 	end
-	self:_setAmbient(false)
 	self._hitConnection = runner.Hit:Connect(function(_box, category: string?)
 		self:_hit(category or "Physical")
 	end)
 	return self
 end
 
-function RunVFX._setAmbient(self: RunVFX, on: boolean)
-	if self._ambientOn == on then
+-- Changement de biome : allume l'ambiance du nouveau biome (s'il en a une), éteint l'ancienne, recolore le coureur.
+function RunVFX._setBiome(self: RunVFX, biomeId: string)
+	if self._biome == biomeId then
 		return
 	end
-	self._ambientOn = on
-	for _, name in AMBIENT do
-		self._emitters[name].Enabled = on
+	for biome, list in self._ambientEmitters do
+		for _, e in list do
+			e.Enabled = biome == biomeId
+		end
 	end
-	self._emitters.Shaft.Enabled = on
+	local tint = VfxPresets.RunnerTint[biomeId]
+	for _, name in TINTED do
+		self._emitters[name].Color = (tint and tint[name]) or VfxPresets.List[name].Color
+	end
+	self._biome = biomeId
 end
 
 -- Collision : éclat (1 image), étincelles projetées vers l'arrière et les côtés, éclats de bois ou de terre.
@@ -130,10 +159,12 @@ end
 function RunVFX.update(self: RunVFX, dt: number, biomeId: string)
 	local r = self._runner
 	local floor = RunConfig.FloorTop
-	self:_setAmbient(AMBIENT_BIOMES[biomeId] == true)
-	if self._ambientOn then
+	self:_setBiome(biomeId)
+	if AMBIENT[biomeId] then
 		self._ambient.CFrame = CFrame.new(r.X * 0.5, floor + AMBIENT_BOX.Y / 2, r.Z - AMBIENT_AHEAD)
 		self._shafts.CFrame = CFrame.new(r.X * 0.5, floor + 16, r.Z - 70)
+		self._anchors.DevilL.CFrame = CFrame.new(-DEVIL_X, floor + 0.5, r.Z - DEVIL_AHEAD)
+		self._anchors.DevilR.CFrame = CFrame.new(DEVIL_X, floor + 0.5, r.Z - DEVIL_AHEAD - 45)
 	end
 	self._feet.CFrame = CFrame.new(r.X, floor + 0.2, r.Z)
 
