@@ -46,7 +46,10 @@
 - [x] Décor lointain : îles des biomes de la course autour du hub (IMP-027), remplacées par le panorama (IMP-029).
 - [x] Décor lointain : panorama continu des six biomes de la course autour du hub (IMP-029).
 - [ ] Décor lointain : archipel d'îlots.
-- [ ] Décor lointain : ciel spectaculaire (couleurs du ciel, nuages voxel, créatures volantes).
+- [x] Ciel spectaculaire : ciel peint du LihFolk Asset Pack et lumière assortie (IMP-031).
+- [ ] Ciel spectaculaire : gros nuages voxel.
+- [ ] Ciel spectaculaire : îles flottantes.
+- [ ] Ciel spectaculaire : créatures volantes.
 - [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
 
 ### Étapes suivantes
@@ -874,3 +877,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 
+#### IMP-031 — Ciel peint du hub
+
+- Date : 2026-12-06
+- Description : Premier volet du ciel spectaculaire.
+  - Le ciel uni est remplacé par le ciel « clear_day_cumulus_003 » du LihFolk Asset Pack (gros cumulus sur bleu vif), choisi par le propriétaire.
+  - Lumière, Atmosphere, correction de couleur et Bloom repris du préréglage du pack.
+  - Les six faces sont envoyées sur le compte Roblox du propriétaire. Correspondance des faces corrigée pour Roblox.
+- Fichiers créés : AUDITS/IMP-031.md
+- Fichiers modifiés : src/shared/MapConfig.luau (Sky), src/server/Map/IslandBuilder.luau (applyLighting), PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Asset Pack (ciel) et vault (réglages de lumière)
+- Tests réalisés : Play dans Studio, raccords du ciel vérifiés dans plusieurs directions, course lancée (lisibilité, teinte de biome conservée)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (face du bas et mobile non vérifiés)
+- Commit : « feat: add the LihFolk painted sky and matching lighting to the hub »
+- Push GitHub : voir historique Git
+- Statut : Terminé

@@ -119,19 +119,34 @@ local function buildWater(parent: Instance)
 	water.CastShadow = false
 end
 
-local function applyLighting()
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2
-	Lighting.Ambient = Color3.fromRGB(90, 90, 100)
-	Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 140)
-	Lighting.GlobalShadows = true
+-- Crée l'objet de la classe donnée dans Lighting s'il manque, et lui applique les propriétés.
+local function ensure(className: string, props: { [string]: any }): Instance
+	local obj = Lighting:FindFirstChildOfClass(className :: any) or Instance.new(className :: any)
+	for k, v in props do
+		(obj :: any)[k] = v
+	end
+	obj.Parent = Lighting
+	return obj
+end
 
-	-- Atmosphère légère : les couleurs restent franches à l'échelle de l'île.
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosphere.Density = 0.1
-	atmosphere.Offset = 0
-	atmosphere.Haze = 0
-	atmosphere.Parent = Lighting
+local function applyLighting()
+	local cfg = MapConfig.Sky
+	Lighting.GlobalShadows = true
+	for k, v in cfg.Lighting do
+		(Lighting :: any)[k] = v
+	end
+	ensure("Atmosphere", cfg.Atmosphere)
+	local sky = ensure("Sky", cfg.Faces) :: Sky
+	sky.CelestialBodiesShown = false
+	sky.StarCount = 0
+	-- Effets du hub nommés, pour ne pas toucher la teinte de course (RunAmbience, créée par le client).
+	local cc = Lighting:FindFirstChild("HubColor") or Instance.new("ColorCorrectionEffect")
+	cc.Name = "HubColor"
+	for k, v in cfg.ColorCorrection do
+		(cc :: any)[k] = v
+	end
+	cc.Parent = Lighting
+	ensure("BloomEffect", cfg.Bloom)
 
 	-- Le flou de profondeur nuit à la lisibilité (priorité du cahier des charges).
 	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")

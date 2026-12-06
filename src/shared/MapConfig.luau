@@ -369,6 +369,40 @@ local MapConfig = {
 		},
 	},
 
+	-- Ciel et lumière du hub (IMP-031) : préréglage « clear_day_cumulus_003 » du LihFolk Asset Pack
+	-- (Skies/clear_day_cumulus_003/lighting.json). Faces envoyées sur le compte du propriétaire.
+	-- Le soleil est peint dans les faces : CelestialBodiesShown = false évite deux soleils.
+	Sky = {
+		Faces = {
+			SkyboxBk = "rbxassetid://116118710010921",
+			SkyboxDn = "rbxassetid://80653101452713",
+			SkyboxFt = "rbxassetid://122234415974232",
+			-- Roblox inverse Lf/Rt par rapport au pack, et la face du haut est tournée de 90° (raccords vérifiés en Studio).
+			SkyboxLf = "rbxassetid://115457720028667", -- SkyRt.png du pack
+			SkyboxRt = "rbxassetid://138728786130763", -- SkyLf.png du pack
+			SkyboxUp = "rbxassetid://108419703959421", -- SkyUp.png tourné de 90°
+		},
+		Lighting = {
+			ClockTime = 13.5,
+			Brightness = 2.5,
+			Ambient = Color3.fromRGB(106, 110, 130),
+			OutdoorAmbient = Color3.fromRGB(143, 149, 168),
+			ColorShift_Top = Color3.fromRGB(242, 235, 219),
+			EnvironmentDiffuseScale = 0.3,
+			EnvironmentSpecularScale = 0,
+		},
+		Atmosphere = {
+			Density = 0.25,
+			Offset = 0.1,
+			Color = Color3.fromRGB(192, 216, 242),
+			Decay = Color3.fromRGB(190, 215, 241),
+			Glare = 0,
+			Haze = 0.5,
+		},
+		ColorCorrection = { Brightness = 0.02, Contrast = 0.08, Saturation = 0.15 },
+		Bloom = { Intensity = 0.4, Size = 24, Threshold = 1.6 },
+	},
+
 	Water = {
 		Radius = 900,
 		Level = -18,
