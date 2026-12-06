@@ -12,9 +12,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunConfig = require(script.Parent.Parent.RunConfig)
 local Common = require(script.Parent.Common)
 local Forest = require(script.Parent.Forest)
+-- Props voxel du désert (IMP-042), générés par art/blender/desert_props.py.
+local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.DesertProps) :: any
 
 local makeDecor = PartUtil.makeDecor
 
@@ -279,6 +282,20 @@ Desert.DecorVariants = 6
 -- (sol de forêt, la forêt s'éclaircit, le sable gagne), 8 = premier segment du désert.
 Desert.TransitionSteps = 2
 
+-- Décor voxel (IMP-042), comme la forêt (IMP-034) : obstacles à 0,5 stud par brique (dimensions exactes des
+-- ObstacleTypes), décor à 1 × hasard. Repères, un par variante concernée (z en fraction de la longueur du segment,
+-- X depuis le bord du décor à 3 voies) ; les éléments du décor s'écartent de Clearance studs autour.
+Desert.Voxel = {
+	ObstacleScale = 0.5,
+	Landmarks = {
+		[1] = { Prop = "Obelisk", Z = 0.45, Side = 1, X = 40 },
+		[2] = { Prop = "SandArch", Z = 0.5 }, -- au-dessus des voies, rien sous 28 studs (Jetpack)
+		[4] = { Prop = "Oasis", Z = 0.5, Side = 1, X = 55 },
+		[5] = { Prop = "Fossil", Z = 0.55, Side = -1, X = 40 }, -- 54 studs de long, le long de la piste
+	},
+	Clearance = 30,
+}
+
 ---------------------------------------------------------------------------
 -- Constructions
 ---------------------------------------------------------------------------
@@ -298,103 +315,44 @@ local function finish(model: Model, pivot: CFrame): Model
 	return model
 end
 
--- Cactus saguaro : tronc, deux bras coudés. Largeur totale 3,5 × w.
-local function saguaro(base: CFrame, h: number, w: number, color: Color3, rng: Random, parent: Instance, part: (PartUtil.PartProps, Instance) -> Part)
-	part({ Name = "CactusTrunk", Size = Vector3.new(w, h, w), CFrame = base * CFrame.new(0, h / 2, 0), Color = color, Studs = true }, parent)
-	part({ Name = "CactusTop", Size = Vector3.new(w * 0.8, w * 0.4, w * 0.8), CFrame = base * CFrame.new(0, h + w * 0.2, 0), Color = color }, parent)
-	for _, side in { -1, 1 } do
-		local armY = h * rng:NextNumber(0.35, 0.6)
-		local armUp = h * rng:NextNumber(0.25, 0.4)
-		local armW = w * 0.7
-		part({ Name = "CactusArm", Size = Vector3.new(w * 0.9, armW, armW), CFrame = base * CFrame.new(side * (w * 0.5 + w * 0.45), armY, 0), Color = color }, parent)
-		part({ Name = "CactusArm", Size = Vector3.new(armW, armUp, armW), CFrame = base * CFrame.new(side * w * 1.4, armY + armUp / 2, 0), Color = color, Studs = true }, parent)
-	end
+-- Prop voxel du décor, sans collision. `accent` remplace la couleur ACCENT des données (fleurs de cactus).
+local function prop(name: string, scale: number, cframe: CFrame, parent: Instance, accent: Color3?): Model
+	local data = Props[name]
+	assert(data, `Desert : prop voxel inconnu {name}`)
+	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
 end
 
--- Obstacle de type `typeName` couvrant `span` voies voisines.
+-- Prop voxel de chaque obstacle (art/blender/desert_props.py), aux dimensions des ObstacleTypes. Colonnes, sables
+-- mouvants et arches existent pour 1 à 5 voies ; cactus et rochers en deux variantes.
+local function obstacleProp(typeName: string, span: number, rng: Random): string
+	if typeName == "Cactus" then
+		return "Cactus" .. rng:NextInteger(1, 2)
+	elseif typeName == "Rock" then
+		return "DesertBoulder" .. rng:NextInteger(1, 2)
+	elseif typeName == "Column" then
+		return "Column" .. span
+	elseif typeName == "Quicksand" then
+		return "Quicksand" .. span
+	elseif typeName == "Arch" then
+		return "SandArch" .. span
+	elseif typeName == "Geyser" then
+		return "GeyserVent"
+	elseif typeName == "Boulder" then
+		return "RollingBoulder"
+	end
+	error(`Desert.buildObstacle : type inconnu {typeName}`)
+end
+
+-- Obstacle de type `typeName` couvrant `span` voies voisines. Face avant en z = 0, profondeur vers -Z.
 function Desert.buildObstacle(typeName: string, span: number, rng: Random): Model
 	local model = Instance.new("Model")
 	model.Name = typeName
 	local c = Desert.Colors
-	local width = span * RunConfig.LaneWidth - 1
 	local t = Desert.ObstacleTypes[typeName]
 	local d = t.Depth
-
-	if typeName == "Cactus" then
-		-- Tronc de 2,6 : bras compris, le cactus reste dans sa voie (largeur 3,5 × 2,6 = 9,1 < 10).
-		saguaro(CFrame.new(0, 0, -d / 2), (t.Height :: number) - 1, 2.6, pick(c.Cactus, rng), rng, model, obstaclePart)
-		obstaclePart({ Name = "Flower", Size = Vector3.new(1.4, 0.8, 1.4), CFrame = CFrame.new(0, (t.Height :: number) + 0.5, -d / 2), Color = pick(c.CactusFlower, rng) }, model)
-		obstaclePart({ Name = "SandMound", Size = Vector3.new(6, 0.8, d + 1), CFrame = CFrame.new(0, 0.4, -d / 2), Color = c.Sand[2] }, model)
-	elseif typeName == "Rock" then
-		local h = t.Height :: number
-		obstaclePart({ Name = "RockBlock", Size = Vector3.new(width - 1, h * 0.55, d), CFrame = CFrame.new(0, h * 0.275, -d / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-6, 6)), 0), Color = c.Rock }, model)
-		obstaclePart({ Name = "RockBand", Size = Vector3.new(width - 1.6, h * 0.25, d - 0.6), CFrame = CFrame.new(rng:NextNumber(-0.5, 0.5), h * 0.67, -d / 2), Color = c.RockDark }, model)
-		obstaclePart({ Name = "RockTop", Size = Vector3.new(width * 0.55, h * 0.22, d * 0.7), CFrame = CFrame.new(rng:NextNumber(-1, 1), h * 0.9, -d / 2), Color = c.Rock }, model)
-	elseif typeName == "Column" then
-		-- Colonne de ruine couchée en travers des voies, avec ses anneaux et un chapiteau brisé.
-		local h = t.Height :: number
-		obstaclePart({ Name = "Shaft", Shape = Enum.PartType.Cylinder, Size = Vector3.new(width, h, h), CFrame = CFrame.new(0, h / 2, -d / 2), Color = c.Ruin }, model)
-		local rings = math.max(2, span * 2)
-		for i = 1, rings do
-			local x = -width / 2 + i * width / (rings + 1)
-			obstaclePart({ Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, h + 0.3, h + 0.3), CFrame = CFrame.new(x, h / 2, -d / 2), Color = c.RuinDark }, model)
-		end
-		obstaclePart({ Name = "Capital", Size = Vector3.new(1.6, h + 0.6, h + 0.6), CFrame = CFrame.new(width / 2 - 0.8, (h + 0.6) / 2, -d / 2) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-8, 8))), Color = c.RuinDark }, model)
-		obstaclePart({ Name = "Glyph", Size = Vector3.new(1.2, 0.8, 0.2), CFrame = CFrame.new(rng:NextNumber(-width / 3, width / 3), h / 2, 0.05), Color = c.Glyph, Material = Enum.Material.Neon }, model)
-	elseif typeName == "Quicksand" then
-		-- Mare de sable sombre et tourbillonnante dans un rebord clair surélevé, avec des piquets
-		-- d'avertissement au fond : lisible de loin malgré sa faible hauteur (à sauter).
-		for _, z in { -0.4, -d + 0.4 } do
-			obstaclePart({ Name = "Rim", Size = Vector3.new(width, 0.7, 0.8), CFrame = CFrame.new(0, 0.35, z), Color = c.QuicksandLight }, model)
-		end
-		for _, side in { -1, 1 } do
-			obstaclePart({ Name = "Rim", Size = Vector3.new(0.8, 0.7, d), CFrame = CFrame.new(side * (width / 2 - 0.4), 0.35, -d / 2), Color = c.QuicksandLight }, model)
-		end
-		obstaclePart({ Name = "Pool", Size = Vector3.new(width - 1.6, 0.25, d - 1.6), CFrame = CFrame.new(0, 0.125, -d / 2), Color = c.QuicksandDark }, model)
-		obstaclePart({ Name = "Swirl", Size = Vector3.new(width * 0.55, 0.3, d * 0.45), CFrame = CFrame.new(0, 0.15, -d / 2) * CFrame.Angles(0, math.rad(20), 0), Color = c.Quicksand }, model)
-		obstaclePart({ Name = "Swirl", Size = Vector3.new(width * 0.22, 0.34, d * 0.2), CFrame = CFrame.new(0, 0.17, -d / 2) * CFrame.Angles(0, math.rad(-25), 0), Color = c.QuicksandDark }, model)
-		for lane = 1, span do
-			local x = -width / 2 + (lane - 0.5) * width / span
-			-- Piquet de bois coiffé d'un crâne (bien en dessous de la hauteur du saut).
-			obstaclePart({ Name = "Stake", Size = Vector3.new(0.5, 2.6, 0.5), CFrame = CFrame.new(x + rng:NextNumber(-2, 2), 1.3, -d + 0.4) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-12, 12))), Color = c.PalmTrunk }, model)
-			obstaclePart({ Name = "Bone", Size = Vector3.new(1.8, 0.4, 0.4), CFrame = CFrame.new(x + rng:NextNumber(-2, 2), 0.35, -rng:NextNumber(2, d - 2)) * CFrame.Angles(0, rng:NextNumber(0, 3), math.rad(15)), Color = c.Bone }, model)
-		end
-	elseif typeName == "Arch" then
-		-- Arche de grès : deux piliers hors des voies couvertes, linteau bas à glisser dessous.
-		local bottom = t.Bottom :: number
-		local lintel = 2.4
-		obstaclePart({ Name = "Lintel", Size = Vector3.new(width + 1, lintel, d), CFrame = CFrame.new(0, bottom + lintel / 2, -d / 2), Color = c.Sandstone[1] }, model)
-		obstaclePart({ Name = "LintelTop", Size = Vector3.new(width * 0.8, 1.4, d * 0.8), CFrame = CFrame.new(rng:NextNumber(-1, 1), bottom + lintel + 0.7, -d / 2), Color = c.Sandstone[3], Studs = true }, model)
-		for _, side in { -1, 1 } do
-			obstaclePart({ Name = "Pillar", Size = Vector3.new(0.9, bottom, 1.2), CFrame = CFrame.new(side * (width / 2 + 0.05), bottom / 2, -d / 2), Color = c.SandstoneDark }, model)
-		end
-		for i = 1, span do
-			local x = -width / 2 + (i - 0.5) * width / span
-			obstaclePart({ Name = "Glyph", Size = Vector3.new(1, 1, 0.2), CFrame = CFrame.new(x, bottom + lintel / 2, 0.05), Color = c.Glyph, Material = Enum.Material.Neon }, model)
-		end
-	elseif typeName == "Geyser" then
-		-- Évent qui bouillonne en permanence (visible de loin) ; les pièces « Jet » sont invisibles
-		-- jusqu'à l'éruption (TrackGenerator.animate).
-		obstaclePart({ Name = "Vent", Size = Vector3.new(7, 0.3, d), CFrame = CFrame.new(0, 0.15, -d / 2), Color = c.QuicksandDark }, model)
-		-- Cercle de pierres sombres autour de l'évent : se lit comme un obstacle même éteint.
-		for _, z in { 0, -d } do
-			obstaclePart({ Name = "VentRim", Size = Vector3.new(8.4, 1.4, 1.2), CFrame = CFrame.new(0, 0.7, z), Color = c.SandstoneDark }, model)
-		end
-		for _, x in { -3.9, 3.9 } do
-			obstaclePart({ Name = "VentRim", Size = Vector3.new(1.2, 1.4, d), CFrame = CFrame.new(x, 0.7, -d / 2), Color = c.SandstoneDark }, model)
-		end
-		for i = 1, 5 do
-			obstaclePart({
-				Name = "Bubble",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * rng:NextNumber(0.8, 1.4),
-				CFrame = CFrame.new(rng:NextNumber(-2.8, 2.8), 0.5, -d / 2 + rng:NextNumber(-1.6, 1.6)),
-				Color = if i % 2 == 0 then c.Geyser else c.QuicksandLight,
-			}, model)
-		end
-		-- Pilier de pierre en plein milieu : même éteint, l'évent se lit comme un obstacle.
-		obstaclePart({ Name = "Marker", Size = Vector3.new(1.2, 4, 1.2), CFrame = CFrame.new(0, 2, -d / 2), Color = c.SandstoneDark }, model)
-		obstaclePart({ Name = "MarkerGlyph", Size = Vector3.new(1.4, 1, 1.4), CFrame = CFrame.new(0, 4.2, -d / 2), Color = c.Glyph, Material = Enum.Material.Neon }, model)
+	VoxelModel.build(Props[obstacleProp(typeName, span, rng)], Desert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	if typeName == "Geyser" then
+		-- Jet en pièces lisses, invisibles jusqu'à l'éruption (SegmentManager les trouve par leur nom « Jet »).
 		local h = t.Height :: number
 		for i, size in { Vector3.new(4.5, h * 0.6, 4.5), Vector3.new(3.4, h * 0.3, 3.4), Vector3.new(6.5, 1.6, 6.5) } do
 			local y = if i == 1 then h * 0.3 elseif i == 2 then h * 0.75 else h * 0.95
@@ -403,73 +361,56 @@ function Desert.buildObstacle(typeName: string, span: number, rng: Random): Mode
 			jet.CastShadow = false
 		end
 	elseif typeName == "Boulder" then
-		-- Boule de grès avec des aspérités : elle tourne en roulant. Pivot au centre (SegmentManager).
-		local r = (t.Height :: number) / 2
-		local center = CFrame.new(0, r, -d / 2)
-		obstaclePart({ Name = "Ball", Shape = Enum.PartType.Ball, Size = Vector3.one * (r * 2), CFrame = center, Color = c.Rock }, model)
-		obstaclePart({ Name = "Band", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, r * 2 + 0.2, r * 2 + 0.2), CFrame = center, Color = c.RockDark }, model)
-		for i = 1, 4 do
-			local a = i * math.pi / 2 + 0.4
-			obstaclePart({ Name = "Bump", Size = Vector3.new(2.2, 1.6, 2), CFrame = center * CFrame.Angles(a, 0, 0) * CFrame.new(rng:NextNumber(-1.5, 1.5), r - 0.3, 0), Color = c.Rock }, model)
-		end
-		return finish(model, center)
-	else
-		error(`Desert.buildObstacle : type inconnu {typeName}`)
+		-- Pivot au centre de la boule : le rocher tourne autour en roulant (SegmentManager).
+		return finish(model, CFrame.new(0, (t.Height :: number) / 2, -d / 2))
 	end
 	return finish(model, CFrame.new())
 end
 
+-- Sol de sable peint (IMP-042) : vaguelettes, cailloux, coquillages, touffes sèches, pousses (Common.paintFloor).
 function Desert.buildShell(): Model
-	return Common.buildShell(Desert.Colors)
+	local shell = Common.buildShell(Desert.Colors)
+	Common.paintFloor(shell, "rbxassetid://73459314479919")
+	return shell
 end
 
 ---------------------------------------------------------------------------
 -- Décor
 ---------------------------------------------------------------------------
 
+local function yawed(pos: Vector3, rng: Random): CFrame
+	return CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+end
+
+-- Saguaro (6 fois sur 10) ou grappe de cactus tonneaux, fleurs de couleur au hasard.
 local function cactus(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local base = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+	local flower = pick(Desert.Colors.CactusFlower, rng)
 	if rng:NextNumber() < 0.6 then
-		saguaro(base, rng:NextNumber(7, 13), rng:NextNumber(2.2, 3), pick(c.Cactus, rng), rng, parent, makeDecor)
+		prop(if rng:NextNumber() < 0.5 then "SaguaroA" else "SaguaroB", rng:NextNumber(0.7, 1), yawed(pos, rng), parent, flower)
 	else
-		-- Grappe de cactus tonneaux, une fleur sur le plus gros.
-		local col = pick(c.Cactus, rng)
-		makeDecor({ Name = "Barrel", Size = Vector3.new(3, 3.2, 3), CFrame = base * CFrame.new(0, 1.6, 0), Color = col, Studs = true }, parent)
-		makeDecor({ Name = "Barrel", Size = Vector3.new(2, 2, 2), CFrame = base * CFrame.new(2.4, 1, 0.8), Color = col, Studs = true }, parent)
-		makeDecor({ Name = "Flower", Size = Vector3.new(1, 0.6, 1), CFrame = base * CFrame.new(0, 3.5, 0), Color = pick(c.CactusFlower, rng) }, parent)
+		prop("Barrel", rng:NextNumber(0.9, 1.2), yawed(pos, rng), parent, flower)
 	end
 end
 
 local function dryBush(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local s = rng:NextNumber(0.7, 1.2)
-	local col = pick(c.DryBush, rng)
-	makeDecor({ Name = "DryBush", Size = Vector3.new(3, 1.6, 3) * s, CFrame = CFrame.new(pos + Vector3.new(0, 0.8 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0), Color = col }, parent)
-	makeDecor({ Name = "DryBush", Size = Vector3.new(2, 1.2, 2) * s, CFrame = CFrame.new(pos + Vector3.new(1.2 * s, 0.6 * s, -1 * s)), Color = col }, parent)
+	prop("DryBush", rng:NextNumber(0.8, 1.2), yawed(pos, rng), parent)
 end
 
 local function desertRock(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local s = rng:NextNumber(0.8, 1.8)
-	makeDecor({ Name = "RockBlock", Size = Vector3.new(4.4, 2.4, 3.6) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.2 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0), Color = c.Rock }, parent)
-	makeDecor({ Name = "RockBlock", Size = Vector3.new(2.4, 1.6, 2.2) * s, CFrame = CFrame.new(pos + Vector3.new(2.4 * s, 0.8 * s, 0.6 * s)), Color = c.RockDark }, parent)
+	prop("DesertRock", rng:NextNumber(0.8, 1.6), yawed(pos, rng), parent)
 end
 
 local function crystal(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local col = pick(c.Crystal, rng)
-	desertRock(pos, rng, parent)
-	for i = 1, 3 do
-		local h = rng:NextNumber(2, 4.5)
-		makeDecor({
-			Name = "Crystal",
-			Size = Vector3.new(0.9, h, 0.9),
-			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-1.5, 1.5), 2 + h / 2, rng:NextNumber(-1.5, 1.5))) * CFrame.Angles(math.rad(rng:NextNumber(-20, 20)), 0, math.rad(rng:NextNumber(-20, 20))),
-			Color = col,
-			Material = if i == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic,
-		}, parent)
-	end
+	prop("DesertCrystal", rng:NextNumber(0.9, 1.3), yawed(pos, rng), parent)
+end
+
+-- Détails au sol (IMP-042) : crâne et os blanchis, jarres d'argile.
+local function bones(pos: Vector3, rng: Random, parent: Instance)
+	prop("Bones", 1, yawed(pos, rng), parent)
+end
+
+local function pots(pos: Vector3, rng: Random, parent: Instance)
+	prop("Pots", rng:NextNumber(0.9, 1.2), yawed(pos, rng), parent)
 end
 
 -- Dune en gradins (3 couches de sable de plus en plus petites).
@@ -484,71 +425,15 @@ local function dune(pos: Vector3, rng: Random, parent: Instance)
 	end
 end
 
--- Formation rocheuse : cheminée de fée (blocs de grès empilés et décalés, chapeau plus large).
+-- Formation rocheuse : cheminée de fée ou petite mesa à arche naturelle.
 local function formation(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local y = 0
-	local w = rng:NextNumber(6, 9)
-	local levels = rng:NextInteger(3, 5)
-	for i = 1, levels do
-		local h = rng:NextNumber(3.5, 6)
-		local k = 1 - (i - 1) * 0.12
-		local size = if i == levels then Vector3.new(w * 1.25, 2.2, w * 1.1) else Vector3.new(w * k, h, w * k * 0.9)
-		local hh = size.Y
-		makeDecor({
-			Name = "Formation",
-			Size = size,
-			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-0.8, 0.8), y + hh / 2, rng:NextNumber(-0.8, 0.8))),
-			Color = c.Sandstone[(i - 1) % #c.Sandstone + 1],
-			Studs = i == levels,
-			CastShadow = i == 1,
-		}, parent)
-		y += hh
-	end
+	prop(if rng:NextNumber() < 0.5 then "FormationTower" else "FormationMesa", rng:NextNumber(1, 1.4), CFrame.new(pos) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0), parent)
 end
 
--- Ruines : colonnes debout (dont une brisée), pan de mur à glyphe, parfois une arche.
+-- Ruines : colonnes, linteau à glyphe tourné vers la piste.
 local function ruins(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local yaw = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)
-	for i = 0, 2 do
-		local h = if i == 1 then rng:NextNumber(4, 6) else rng:NextNumber(9, 13)
-		local cf = yaw * CFrame.new(-6 + i * 6, 0, rng:NextNumber(-1, 1))
-		makeDecor({ Name = "RuinBase", Size = Vector3.new(3.4, 1, 3.4), CFrame = cf * CFrame.new(0, 0.5, 0), Color = c.RuinDark }, parent)
-		makeDecor({ Name = "RuinColumn", Size = Vector3.new(2.4, h, 2.4), CFrame = cf * CFrame.new(0, 1 + h / 2, 0), Color = c.Ruin, CastShadow = true }, parent)
-		if i ~= 1 then
-			makeDecor({ Name = "RuinCapital", Size = Vector3.new(3.2, 1, 3.2), CFrame = cf * CFrame.new(0, 1.5 + h, 0), Color = c.RuinDark }, parent)
-		end
-	end
-	if rng:NextNumber() < 0.5 then
-		makeDecor({ Name = "RuinLintel", Size = Vector3.new(15, 1.6, 3), CFrame = yaw * CFrame.new(0, 14, 0), Color = c.Ruin }, parent)
-		makeDecor({ Name = "Glyph", Size = Vector3.new(1.4, 1, 0.2), CFrame = yaw * CFrame.new(0, 14, 1.6), Color = c.Glyph, Material = Enum.Material.Neon }, parent)
-	else
-		local wall = yaw * CFrame.new(0, 0, 6)
-		makeDecor({ Name = "RuinWall", Size = Vector3.new(10, 5, 1.6), CFrame = wall * CFrame.new(0, 2.5, 0), Color = c.Ruin }, parent)
-		makeDecor({ Name = "RuinWall", Size = Vector3.new(5, 2.5, 1.6), CFrame = wall * CFrame.new(-2.5, 6.25, 0), Color = c.RuinDark }, parent)
-		makeDecor({ Name = "Glyph", Size = Vector3.new(1.4, 1.4, 0.2), CFrame = wall * CFrame.new(1.5, 2.8, -0.9), Color = c.Glyph, Material = Enum.Material.Neon }, parent)
-	end
-end
-
-local function palm(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	local h = rng:NextNumber(9, 13)
-	local lean = CFrame.new(pos) * CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-8, 8)))
-	makeDecor({ Name = "PalmTrunk", Size = Vector3.new(1.6, h, 1.6), CFrame = lean * CFrame.new(0, h / 2, 0), Color = c.PalmTrunk }, parent)
-	local leaf = pick(c.PalmLeaves, rng)
-	for i = 0, 3 do
-		makeDecor({ Name = "PalmLeaf", Size = Vector3.new(7, 0.6, 2.2), CFrame = lean * CFrame.new(0, h + 0.2, 0) * CFrame.Angles(0, i * math.pi / 2, math.rad(-15)) * CFrame.new(3.2, 0, 0), Color = leaf, Studs = true }, parent)
-	end
-end
-
--- Petite oasis : mare, herbe, deux palmiers (végétation occasionnelle, touche fantastique).
-local function oasis(pos: Vector3, rng: Random, parent: Instance)
-	local c = Desert.Colors
-	makeDecor({ Name = "OasisGrass", Size = Vector3.new(22, 0.2, 18), CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)), Color = Forest.Colors.GroundNear, Studs = true }, parent)
-	makeDecor({ Name = "OasisWater", Size = Vector3.new(12, 0.3, 9), CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)), Color = c.Water, Material = Enum.Material.Glass }, parent)
-	palm(pos + Vector3.new(-7, 0, 5), rng, parent)
-	palm(pos + Vector3.new(7, 0, -5), rng, parent)
+	local toTrack = Vector3.new(-math.sign(pos.X), 0, 0)
+	prop("DesertRuins", 1, CFrame.lookAt(pos, pos + toTrack) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), parent)
 end
 
 -- Plaque plate posée sur le sol (sable sur la forêt, herbe sur le désert) pour la transition.
@@ -597,44 +482,60 @@ local function backRow(side: number, off: number, inner: { number }, depth: { nu
 	end
 end
 
--- Désert « plein » sur la portion [u0, u1] du segment (0 = début, 1 = fin), d'un côté.
-local function desertSide(side: number, u0: number, u1: number, variant: number, rng: Random, parent: Instance)
+-- Désert « plein » sur la portion [u0, u1] du segment (0 = début, 1 = fin), d'un côté. `free(side, z)` écarte le
+-- décor du repère de la variante (aucun repère : tout est libre).
+local function desertSide(side: number, u0: number, u1: number, variant: number, rng: Random, parent: Instance, free: ((number, number) -> boolean)?)
 	local L = RunConfig.segmentLength()
 	local edge = RunConfig.trackHalfWidth()
 	local off = edge - 15
 	local nearOff = off + RunConfig.GuardianClearance
 	local z0, z1 = -u0 * L, -u1 * L
-	local function zIn(margin: number): number
-		return rng:NextNumber(z1 + margin, z0 - margin)
+	local function at(xMin: number, xMax: number, margin: number, place: (Vector3, Random, Instance) -> ())
+		local z = rng:NextNumber(z1 + margin, z0 - margin)
+		local x = side * (off + rng:NextNumber(xMin, xMax))
+		if not free or free(side, z) then
+			place(Vector3.new(x, 0, z), rng, parent)
+		end
 	end
 	local span = (u1 - u0)
-	-- Rangée proche : cactus (pas de grands arbres à moins de ±31 studs : couloir du futur gardien).
+	-- Rangée proche : cactus (pas de grands éléments à moins de ±31 studs : couloir du futur gardien).
 	local z = z0 - rng:NextNumber(4, 18)
 	while z > z1 + 6 do
-		cactus(Vector3.new(side * (nearOff + rng:NextNumber(22, 30)), 0, z), rng, parent)
+		local x = side * (nearOff + rng:NextNumber(22, 30))
+		if not free or free(side, z) then
+			cactus(Vector3.new(x, 0, z), rng, parent)
+		end
 		z -= rng:NextNumber(26, 40)
 	end
 	-- Rangée lointaine : formations rocheuses, ruines une variante sur deux.
 	z = z0 - rng:NextNumber(10, 30)
 	while z > z1 + 10 do
-		if variant % 2 == 0 and rng:NextNumber() < 0.45 then
-			ruins(Vector3.new(side * (off + rng:NextNumber(52, 74)), 0, z), rng, parent)
-		else
-			formation(Vector3.new(side * (off + rng:NextNumber(50, 78)), 0, z), rng, parent)
+		local ruin = variant % 2 == 0 and rng:NextNumber() < 0.45
+		local x = side * (off + rng:NextNumber(if ruin then 52 else 50, if ruin then 74 else 78))
+		if not free or free(side, z) then
+			if ruin then
+				ruins(Vector3.new(x, 0, z), rng, parent)
+			else
+				formation(Vector3.new(x, 0, z), rng, parent)
+			end
 		end
 		z -= rng:NextNumber(45, 70)
 	end
 	for _ = 1, math.max(1, math.floor(3 * span + 0.5)) do
-		dune(Vector3.new(side * (off + rng:NextNumber(58, 82)), 0, zIn(15)), rng, parent)
+		at(58, 82, 15, dune)
 	end
 	for _ = 1, math.max(1, math.floor(4 * span + 0.5)) do
-		dryBush(Vector3.new(side * (off + rng:NextNumber(19, 40)), 0, zIn(5)), rng, parent)
+		at(19, 40, 5, dryBush)
 	end
 	for _ = 1, math.max(1, math.floor(3 * span + 0.5)) do
-		desertRock(Vector3.new(side * (off + rng:NextNumber(20, 42)), 0, zIn(5)), rng, parent)
+		at(20, 42, 5, desertRock)
 	end
 	if rng:NextNumber() < 0.6 * span then
-		crystal(Vector3.new(side * (off + rng:NextNumber(30, 44)), 0, zIn(10)), rng, parent)
+		at(30, 44, 10, crystal)
+	end
+	at(22, 38, 5, bones)
+	if rng:NextNumber() < 0.6 * span then
+		at(24, 40, 8, pots)
 	end
 end
 
@@ -762,14 +663,25 @@ function Desert.buildDecor(variant: number): Model
 	elseif variant == Desert.DecorVariants + 2 then
 		transitionIn(rng, back, model)
 	else
-		for _, side in { -1, 1 } do
-			desertSide(side, 0, 1, variant, rng, model)
-			backdrop(side, constant(PALETTES.Dunes), constant(PALETTES.Canyon), back, model)
+		-- Repère de la variante : posé d'abord, le décor s'en écarte (de son côté, ou des deux).
+		local v = Desert.Voxel
+		local landmark = v.Landmarks[variant]
+		local landmarkZ = landmark and -landmark.Z * L
+		local free: ((number, number) -> boolean)? = nil
+		if landmark then
+			free = function(side: number, z: number): boolean
+				return (landmark.Side and landmark.Side ~= side) or math.abs(z - (landmarkZ :: number)) > v.Clearance
+			end
+			if landmark.Side then
+				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + landmark.X), 0, landmarkZ)
+				prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+			else
+				prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model)
+			end
 		end
-		-- Oasis occasionnelle (variante 4), d'un seul côté.
-		if variant == 4 then
-			local off = RunConfig.trackHalfWidth() - 15
-			oasis(Vector3.new(off + rng:NextNumber(48, 62), 0, -rng:NextNumber(L * 0.3, L * 0.7)), rng, model)
+		for _, side in { -1, 1 } do
+			desertSide(side, 0, 1, variant, rng, model, free)
+			backdrop(side, constant(PALETTES.Dunes), constant(PALETTES.Canyon), back, model)
 		end
 	end
 	return finish(model, CFrame.new(0, 0, -L / 2))

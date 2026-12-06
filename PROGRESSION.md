@@ -65,6 +65,9 @@
 - [x] Étape 3 : validation du propriétaire (2026-12-06). Développement en pause, audit de fin de session : AUDITS/SESSION-2026-12-06.md. Étape suivante à choisir.
 - [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
 - [x] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul : corrigé (IMP-040).
+- [ ] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
+  - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
+  - [ ] Effets visuels du désert (implémentation suivante).
 - [ ] Étape 4 — Checkpoints et gardiens : équilibrage avec le propriétaire et audit de fin d'étape à faire.
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
@@ -1114,3 +1117,26 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the guardian chase »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'essai du propriétaire
+
+#### IMP-044 — Désert en voxel : décor, obstacles, repères, sol peint
+
+- Date : 2026-12-07
+- Description : Zone 2 refaite comme la forêt (IMP-034 et IMP-038), selon les choix du propriétaire.
+  - Décor voxel : saguaros, cactus tonneaux, touffes sèches, rochers, cristaux, cheminées de fée, mesas, ruines.
+  - Détails : crânes et os, jarres d'argile.
+  - Les sept obstacles en voxel, aux dimensions exactes. Le jet du geyser et la rotation du rocher roulant sont inchangés.
+  - Quatre repères : arche de grès au-dessus des voies, obélisque au cristal flottant, squelette fossile géant, oasis magique.
+  - Sol de sable peint (Texture, aucune pièce). La boucle du sol peint est partagée avec la forêt (Common.paintFloor).
+- Fichiers créés : art/blender/desert_props.py, src/shared/Run/Biomes/DesertProps.luau (généré), AUDITS/IMP-044.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/shared/Run/Biomes/Desert.luau, src/shared/Run/Biomes/Common.luau, src/shared/Run/Biomes/Forest.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill stud-voxel)
+- Tests réalisés :
+  - Convertisseur : LUAU_OK pour les 37 props.
+  - Galerie et segments à repère vus dans Studio.
+  - Course réelle jusqu'à 1 355 m : 7 geysers en éruption, un rocher qui roule, aucune erreur.
+  - Courbure : médiane de 3,6 à 3,7 ms, contre 4,03 ms pour la forêt.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (décor un peu plus lourd que la forêt, sol de la bifurcation non peint, mobile non testé)
+- Commit : « feat: rebuild the desert run zone in voxel with landmarks and a painted floor »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

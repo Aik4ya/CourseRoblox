@@ -316,24 +316,10 @@ end
 
 -- Socle du segment : 5 voies, séparations, bordures en rondins, sol de forêt de chaque côté.
 -- Construction commune à tous les biomes (Common.buildShell, IMP-014), avec les couleurs de la forêt.
--- Sol de forêt peint (IMP-038) : touffes, fleurs, trèfles et cailloux en Texture, aucune pièce de plus à courber.
-local FLOOR_TEXTURE = "rbxassetid://123114754879894"
--- Motif aligné sur les bandes du sol (Common.buildShell) pour ne pas laisser de couture : 25 studs dans la longueur
--- (= RunConfig.BendStrip, une bande), largeur divisant celle de la bande (24 ou 60). Plus petit : invisible en course.
-local FLOOR_TILE = { GroundNear = 24, GroundFar = 30 }
-
+-- Sol de forêt peint (IMP-038) : touffes, fleurs, trèfles et cailloux (Common.paintFloor).
 function Forest.buildShell(): Model
 	local shell = Common.buildShell(Forest.Colors)
-	for _, part in shell:GetDescendants() do
-		if part:IsA("BasePart") and FLOOR_TILE[part.Name] then
-			local texture = Instance.new("Texture")
-			texture.Texture = FLOOR_TEXTURE
-			texture.Face = Enum.NormalId.Top
-			texture.StudsPerTileU = FLOOR_TILE[part.Name]
-			texture.StudsPerTileV = RunConfig.BendStrip
-			texture.Parent = part
-		end
-	end
+	Common.paintFloor(shell, "rbxassetid://123114754879894")
 	return shell
 end
 

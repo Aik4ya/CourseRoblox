@@ -104,4 +104,22 @@ function Common.terrace(side: number, x0: number, depth: number, z0: number, len
 	return height
 end
 
+-- Sol peint (IMP-038, partagé depuis IMP-042) : Texture sur le dessus des bandes de sol, aucune pièce de plus à
+-- courber. Motif aligné sur les bandes (buildShell) pour ne pas laisser de couture : 25 studs dans la longueur
+-- (= RunConfig.BendStrip, une bande), largeur divisant celle de la bande (24 ou 60).
+local FLOOR_TILE = { GroundNear = 24, GroundFar = 30 }
+
+function Common.paintFloor(shell: Model, texture: string)
+	for _, part in shell:GetDescendants() do
+		if part:IsA("BasePart") and FLOOR_TILE[part.Name] then
+			local t = Instance.new("Texture")
+			t.Texture = texture
+			t.Face = Enum.NormalId.Top
+			t.StudsPerTileU = FLOOR_TILE[part.Name]
+			t.StudsPerTileV = RunConfig.BendStrip
+			t.Parent = part
+		end
+	end
+end
+
 return Common
