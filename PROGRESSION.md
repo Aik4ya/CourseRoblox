@@ -59,8 +59,8 @@
 - [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
 - [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
 - [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
-- [ ] Étape 4 — Créatures.
-- [ ] Étape 5 — Checkpoints et gardiens.
+- [ ] Étape 4 — Checkpoints et gardiens.
+- [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
