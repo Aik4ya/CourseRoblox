@@ -145,6 +145,26 @@ function RunController._beginRun(run: Current)
 			water.LocalTransparencyModifier = 0
 		end)
 	end
+	-- Îles lointaines du hub (IMP-027) : plates elles aussi, et sans l'eau elles flotteraient. Masquées de même.
+	local scenery = map and map:FindFirstChild("Scenery")
+	if scenery then
+		for _, d in scenery:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			elseif d:IsA("Smoke") then
+				d.Enabled = false
+			end
+		end
+		janitor:Add(function()
+			for _, d in scenery:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 0
+				elseif d:IsA("Smoke") then
+					d.Enabled = true
+				end
+			end
+		end)
+	end
 	-- Teinte d'ambiance du biome : effet local au client, créé ici et détruit en fin de course.
 	local ambience = Instance.new("ColorCorrectionEffect")
 	ambience.Name = "RunAmbience"

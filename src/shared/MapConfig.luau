@@ -345,6 +345,23 @@ local MapConfig = {
 		MaxDistance = 300, -- au-delà, la caméra ne voit plus le détail : pas d'animation
 	},
 
+	-- Décor lointain autour de l'île (IMP-027, SceneryBuilder) : visuel seulement, hors de portée, sans collision.
+	Scenery = {
+		-- Îles des biomes de la course (art/blender/biome_props.py), dans l'ordre du parcours, sens horaire.
+		-- Angle depuis le nord (0 = piste : rien entre -50° et 50°). Scale = studs par brique : assez haut pour dépasser
+		-- des collines (34 studs à r ≈ 300) vu depuis le hub. Le pied de l'île est sous l'eau (SinkBricks).
+		-- Radius ≤ 460 : au-delà de ~600 studs, Roblox ne dessine plus ces blocs (distance d'affichage, testé en Studio).
+		BiomeIsles = {
+			{ Model = "ForestIsle", Angle = 55, Radius = 450, Scale = 6 },
+			{ Model = "DesertIsle", Angle = 117, Radius = 460, Scale = 7 },
+			{ Model = "VolcanoIsle", Angle = 180, Radius = 450, Scale = 6 },
+			{ Model = "HighlandsIsle", Angle = 243, Radius = 450, Scale = 6 },
+			{ Model = "IceIsle", Angle = 305, Radius = 450, Scale = 6 },
+		},
+		SinkBricks = 2,
+		VolcanoSmoke = { Y = 32, Color = Color3.fromRGB(120, 110, 110), Opacity = 0.5, Size = 100, RiseVelocity = 25 },
+	},
+
 	Water = {
 		Radius = 900,
 		Level = -18,

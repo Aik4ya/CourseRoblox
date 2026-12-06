@@ -43,6 +43,10 @@
 - [x] Chemins, allée et ligne de départ en voxel : tapis rouge, chevrons, étendards, grande arche de départ (IMP-023).
 - [x] Boutiques et panneaux de classement en voxel : échoppe à auvent rayé, kiosque à toit pyramidal, cadres lumineux et icônes animées (IMP-024).
 - [x] Nature en voxel : arbres ronds et en étages (île et collines), buissons, rochers, fleurs, champignons lumineux (IMP-026). Collines et falaise conservées (déjà cubiques).
+- [x] Décor lointain : îles des biomes de la course autour du hub (IMP-027).
+- [ ] Décor lointain : archipel d'îlots.
+- [ ] Décor lointain : ciel vivant (nuages, îles flottantes, créatures volantes).
+- [ ] Décor lointain : vie dans l'eau (bateaux, baleine, récifs).
 
 ### Étapes suivantes
 
@@ -783,5 +787,24 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
   - Relecture par l'agent checker.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (coût en pièces à mesurer sur mobile)
 - Commit : « feat: rebuild the hub vegetation in stud voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-027 — Îles des biomes autour du hub
+
+- Date : 2026-12-06
+- Description : Le propriétaire trouve qu'il n'y a « rien autour ». Il a choisi quatre décors de fond non accessibles ; celui-ci est le premier.
+  - Cinq îles voxel lointaines, une par biome de la course : forêt enchantée, désert, volcan fumant, Hautes Terres, montagnes glacées.
+  - Disposées en anneau à 450 studs, face au hub, rien au nord (piste).
+- Fichiers créés : art/blender/biome_props.py, src/server/Map/SceneryBuilder.luau, src/server/Map/VoxelProps/{ForestIsle,DesertIsle,VolcanoIsle,HighlandsIsle,IceIsle}.luau (générés), AUDITS/IMP-027.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Main.server.luau, src/shared/MapConfig.luau, src/client/Run/RunController.luau (îles masquées pendant la course, comme l'eau), PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur.
+  - Captures depuis le hub. À 640 studs, les îles n'étaient pas dessinées : elles ont été rapprochées à 450.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (visibilité à vérifier sur mobile)
+- Commit : « feat: add distant biome islands around the hub »
 - Push GitHub : voir historique Git
 - Statut : Terminé
