@@ -58,7 +58,8 @@
 - [x] Biome désert, partie 1 : parcours, obstacles, transition, difficulté (IMP-014).
 - [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
 - [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
-- [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
+- [x] Étape 3 — Parcours et obstacles (génération, obstacles, collisions, pénalités IMP-030, difficulté). Audit de fin d'étape (AUDITS/ETAPE-03.md) : validé avec réserves.
+- [ ] Étape 3 : validation du propriétaire, et décision sur les problèmes P1 à P3 de l'audit.
 - [ ] Étape 4 — Checkpoints et gardiens.
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
