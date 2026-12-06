@@ -174,21 +174,24 @@ local MapConfig = {
 	-- Végétation cubique légère (IMP-003). Placement calculé, graine fixe.
 	Vegetation = {
 		Seed = 7,
-		TrunkColor = Color3.fromRGB(125, 85, 50),
+		-- Modèles voxel (VoxelProps, IMP-026 : art/blender/nature_props.py) ; tronc, rocher et tiges colorés dans le script.
+		TreeScale = 1,
+		TierTreeChance = 0.35, -- part des arbres en étages (les autres sont ronds)
+		TrunkHeight = 9, -- bloc de collision invisible du tronc (en briques, avant l'échelle)
 		LeafColors = {
 			Color3.fromRGB(80, 190, 50),
 			Color3.fromRGB(60, 160, 45),
 			Color3.fromRGB(255, 150, 200), -- arbre en fleurs : touche « enchantée »
 		},
 		BushColor = Color3.fromRGB(65, 170, 45),
-		RockColor = Color3.fromRGB(150, 150, 160),
 		FlowerColors = {
 			Color3.fromRGB(255, 90, 90),
 			Color3.fromRGB(255, 220, 60),
 			Color3.fromRGB(255, 255, 255),
 			Color3.fromRGB(180, 110, 255),
 		},
-		StemColor = Color3.fromRGB(60, 150, 40),
+		MushroomScale = 0.45, -- champignon lanterne (VoxelProps/MushroomLamp), un par espace entre terrains
+		MushroomColors = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(70, 140, 240), Color3.fromRGB(180, 110, 255) },
 	},
 
 	-- Panneaux d'amélioration, un jeu par terrain, devant l'enclos de part et d'autre de l'entrée (IMP-004, déplacés en IMP-005).

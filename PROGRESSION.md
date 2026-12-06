@@ -42,7 +42,7 @@
 - [x] Terrains personnels en voxel : clôture, poteaux d'angle, arche du propriétaire, stands d'amélioration, icônes animées (IMP-021).
 - [x] Chemins, allée et ligne de départ en voxel : tapis rouge, chevrons, étendards, grande arche de départ (IMP-023).
 - [x] Boutiques et panneaux de classement en voxel : échoppe à auvent rayé, kiosque à toit pyramidal, cadres lumineux et icônes animées (IMP-024).
-- [ ] Nature et bord d'île en voxel.
+- [x] Nature en voxel : arbres ronds et en étages (île et collines), buissons, rochers, fleurs, champignons lumineux (IMP-026). Collines et falaise conservées (déjà cubiques).
 
 ### Étapes suivantes
 
@@ -765,3 +765,23 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 
+#### IMP-026 — Nature du hub en voxel
+
+- Date : 2026-12-06
+- Description : Quatrième élément de la refonte du hub.
+  - Végétation de l'île et arbres des collines en voxel : arbres ronds à fruits, sapins à étages, arbres en fleurs, buissons à baies, rochers moussus, massifs de fleurs.
+  - Un champignon lanterne lumineux par espace entre deux terrains.
+  - Emplacements inchangés, collisions identiques (troncs et rochers).
+  - Retouche de l'IMP-024 : enseigne BOUTIQUE posée sur l'auvent.
+- Fichiers créés : art/blender/nature_props.py, src/server/Map/VoxelProps/{RoundTree,TierTree,Bush,Rock,Flowers}.luau (générés), AUDITS/IMP-026.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Map/VegetationBuilder.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur, 45 arbres, map à 8 149 pièces.
+  - Captures.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (coût en pièces à mesurer sur mobile)
+- Commit : « feat: rebuild the hub vegetation in stud voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
