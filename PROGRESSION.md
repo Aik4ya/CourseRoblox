@@ -37,6 +37,7 @@
 - [x] Couloir supprimé : la ligne de départ est accolée à l'île (IMP-012).
 - [x] Collines refermées contre les côtés de la ligne, en gradins (IMP-012).
 - [x] Décor lointain : collines d'arrière-plan et forêt visible sur 900 studs depuis le hub (IMP-012).
+- [x] Grand portail orange retiré (IMP-013).
 
 ### Étapes suivantes
 
@@ -428,5 +429,21 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
   - Studio à resynchroniser avec Rojo (code copié par script pour le test).
   - Avis du propriétaire attendu sur le portail orange, à 27 studs de l'arche.
 - Commit : « feat: attach the start line to the island and enrich distant scenery »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-013 — Retrait du grand portail orange
+
+- Date : 2026-12-06
+- Description : À la demande du propriétaire, retrait du grand portail orange situé près des boutiques (à 27 studs de l'arche de départ depuis IMP-012), avec son panneau « FORÊT ENCHANTÉE ». L'arche « DÉPART » reste visible depuis le spawn, au bout de l'allée.
+- Fichiers créés : AUDITS/IMP-013.md
+- Fichiers modifiés : src/server/Map/IslandBuilder.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée (décor)
+- Tests réalisés (Play dans Studio, synchronisé par Rojo) :
+  - Démarrage sans nouvelle erreur.
+  - Portail absent.
+  - Capture depuis le spawn.
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: remove the orange run gate »
 - Push GitHub : voir historique Git
 - Statut : Terminé

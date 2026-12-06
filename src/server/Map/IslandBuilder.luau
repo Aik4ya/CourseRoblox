@@ -118,58 +118,8 @@ local function buildRunEntrance(parent: Instance)
 		Color = MapConfig.StartLine.ApronColor,
 	}, folder)
 
-	-- Portail visible depuis le spawn.
-	local gate = Instance.new("Model")
-	gate.Name = "RunGate"
-	gate.Parent = folder
-	local z = -cfg.GateDistance
-	local half = cfg.AvenueWidth / 2 + cfg.PillarSize / 2
-	for _, x in { -half, half } do
-		makePart({
-			Name = "Pillar",
-			Size = Vector3.new(cfg.PillarSize, cfg.GateHeight, cfg.PillarSize),
-			CFrame = CFrame.new(x, cfg.GateHeight / 2, z),
-			Color = cfg.GateColor,
-		}, gate)
-		makePart({
-			Name = "PillarCap",
-			Size = Vector3.new(cfg.PillarSize + 3, 3, cfg.PillarSize + 3),
-			CFrame = CFrame.new(x, 1.5, z),
-			Color = cfg.GateTrimColor,
-		}, gate)
-	end
-	gate.PrimaryPart = makePart({
-		Name = "Beam",
-		Size = Vector3.new(half * 2 + cfg.PillarSize + 6, 8, cfg.PillarSize + 2),
-		CFrame = CFrame.new(0, cfg.GateHeight + 4, z),
-		Color = cfg.GateTrimColor,
-	}, gate)
-
-	-- Panneau « FORÊT ENCHANTÉE » sous la poutre, lisible depuis le spawn (face +Z).
-	local board = makePart({
-		Name = "ForestSign",
-		Size = Vector3.new(cfg.AvenueWidth - 6, 5, 1),
-		CFrame = CFrame.new(0, cfg.GateHeight - 3, z + cfg.PillarSize / 2),
-		Color = cfg.SignColor,
-		CanCollide = false,
-	}, gate)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "SignGui"
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.LightInfluence = 0
-	gui.Parent = board
-	local label = Instance.new("TextLabel")
-	label.Name = "Title"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = cfg.SignTextColor
-	label.TextStrokeTransparency = 0
-	label.Text = cfg.SignText
-	label.Parent = gui
+	-- Le grand portail orange (IMP-001) a été retiré en IMP-013 à la demande du propriétaire :
+	-- l'entrée des courses est marquée par l'arche de départ, au bout de l'allée.
 end
 
 local function buildWater(parent: Instance)

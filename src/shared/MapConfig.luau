@@ -45,15 +45,6 @@ local MapConfig = {
 		AvenueColor = Color3.fromRGB(245, 225, 170),
 		AvenueTop = 0.35,
 		AvenueStartZ = -38, -- les coins de l'allée (x = ±30) sont sous la place (r = 48,4 < 50)
-		GateDistance = 235, -- distance du centre au portail
-		GateHeight = 40,
-		PillarSize = 8,
-		GateColor = Color3.fromRGB(255, 120, 60),
-		GateTrimColor = Color3.fromRGB(255, 220, 80),
-		-- Panneau « FORÊT ENCHANTÉE » (repris du couloir supprimé en IMP-012), sous la poutre du portail.
-		SignText = "FORÊT ENCHANTÉE",
-		SignColor = Color3.fromRGB(90, 60, 40),
-		SignTextColor = Color3.fromRGB(255, 225, 90),
 	},
 
 	-- Anneau des 8 terrains (IMP-002). Ouverture de 80° réservée au nord pour l'allée des courses :
