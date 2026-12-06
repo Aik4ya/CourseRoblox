@@ -23,7 +23,7 @@ export type RunCamera = typeof(setmetatable(
 		Transition: number, -- 0 = cadrage de préparation, 1 = cadrage de course
 		_intro: number,
 		_camX: number,
-		_last: number, -- idem, dernière chance (IMP-044)
+		_last: number, -- idem, dernière chance (IMP-045)
 		_danger: number, -- recul de la caméra, 0 → 1 (gardien proche, IMP-043)
 		_startCFrame: CFrame,
 		_startFov: number,

@@ -8,7 +8,7 @@
 --   * après CleanDelay s sans collision, il perd Regain studs/s sur le joueur…
 --   * …jusqu'à un plafond de distance qui baisse avec le temps (CapStart → CapEnd en CapTime s) : même
 --     un joueur parfait le voit revenir, mais il n'est jamais rattrapé sans erreur ;
---   * dernière chance (IMP-044, une par zone, rendue au checkpoint) : l'erreur qui devait le faire capturer
+--   * dernière chance (IMP-045, une par zone, rendue au checkpoint) : l'erreur qui devait le faire capturer
 --     l'amène à LastGap studs (1 m) et il y reste (Holding) ; le joueur s'échappe en regagnant du terrain
 --     normalement. Une autre erreur lève la retenue : capture s'il est encore trop proche. Pendant un
 --     recul, il recule avec le joueur au lieu de le traverser ;

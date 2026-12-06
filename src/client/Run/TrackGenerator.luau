@@ -30,7 +30,7 @@ export type TrackGenerator = typeof(setmetatable(
 		OnLoad: ((Segment) -> ())?,
 		OnUnload: ((Segment) -> ())?,
 		_seed: number?,
-		_faded: { [Model]: boolean }, -- obstacles franchis rendus transparents (IMP-044)
+		_faded: { [Model]: boolean }, -- obstacles franchis rendus transparents (IMP-045)
 	},
 	TrackGenerator
 ))
@@ -59,7 +59,7 @@ function TrackGenerator._fade(self: TrackGenerator, model: Model, on: boolean)
 	end
 end
 
--- Caméra reculée (gardien proche, IMP-044) : murs et arches déjà franchis presque transparents, pour ne
+-- Caméra reculée (gardien proche, IMP-045) : murs et arches déjà franchis presque transparents, pour ne
 -- pas cacher le joueur. Les obstacles à sauter ou au sol, sous la caméra, restent visibles. Visuel
 -- seulement. Obstacles et Hitboxes d'un segment sont dans le même ordre (SegmentManager.load).
 function TrackGenerator.fadePassed(self: TrackGenerator, z: number, active: boolean)

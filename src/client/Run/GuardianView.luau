@@ -6,7 +6,7 @@
 -- caméra (ARM > recul maximal de la caméra). Bifurcation : il garde la piste choisie par le joueur
 -- jusqu'à ce qu'il en sorte lui-même.
 --
--- Tête (IMP-044) : quand il est tout près (LUNGE_GAP), elle se penche en avant d'un côté du joueur,
+-- Tête (IMP-045) : quand il est tout près (LUNGE_GAP), elle se penche en avant d'un côté du joueur,
 -- tournée vers lui, au-dessus de la hauteur de la caméra : elle ne cache que le ciel et le décor. Elle
 -- choisit le côté du centre de la piste (jamais dans les arbres) et repasse par l'arrière pour en changer.
 

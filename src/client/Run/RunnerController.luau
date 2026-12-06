@@ -488,7 +488,7 @@ function RunnerController.enterCheckpoint(self: RunnerController)
 	self:_setPace(self:_speedFactor(), CheckpointConfig.SlowFactor, CheckpointConfig.SlowTime)
 end
 
--- Dernière chance (IMP-044) déclenchée par un obstacle au sol : même protection qu'après un recul.
+-- Dernière chance (IMP-045) déclenchée par un obstacle au sol : même protection qu'après un recul.
 function RunnerController.protect(self: RunnerController)
 	if self._knockTime <= 0 and self._recoverTime <= 0 then
 		self._invulnerable = math.max(self._invulnerable, CollisionConfig.HitInvulnerability)

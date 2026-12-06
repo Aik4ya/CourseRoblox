@@ -77,7 +77,7 @@ local RunConfig = {
 	CameraRunDistance = 14, -- derrière le joueur
 	CameraDangerDistance = 22, -- recul quand le gardien est proche (IMP-043) : ses mains entrent par les côtés
 	CameraDangerGap = { 45, 20 }, -- studs du gardien : début et fin du recul
-	CameraLastDistance = 27, -- dernière chance (IMP-044) : toujours devant le corps du gardien (LastGap + bras = 29)
+	CameraLastDistance = 27, -- dernière chance (IMP-045) : toujours devant le corps du gardien (LastGap + bras = 29)
 	CameraLastRise = 2, -- studs plus haut
 	CameraLastGap = { 20, 6 },
 	CameraRunHeight = 9, -- au-dessus du sol (11 avant IMP-009, 7,5 avant IMP-010) : horizon nettement au-dessus de la tête
