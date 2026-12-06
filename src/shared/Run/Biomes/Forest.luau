@@ -203,18 +203,7 @@ Forest.Patterns = {
 	},
 }
 
--- Poids des difficultés et écarts entre configurations selon la distance (m) : la difficulté
--- monte par la densité et la variété, jamais par la vitesse.
-function Forest.difficultyAt(meters: number): ({ number }, number, number)
-	if meters < 300 then
-		return { 1, 0, 0 }, 85, 110
-	elseif meters < 700 then
-		return { 0.6, 0.4, 0 }, 65, 90
-	end
-	return { 0.4, 0.45, 0.15 }, 50, 75
-end
-
-Forest.CalmEvery = 4 -- un segment sur 4 est « tranquille » (configurations faciles et espacées)
+-- Difficulté et vitesse : Difficulty.luau (IMP-019), commun à toutes les zones.
 Forest.DecorVariants = 6
 
 ---------------------------------------------------------------------------

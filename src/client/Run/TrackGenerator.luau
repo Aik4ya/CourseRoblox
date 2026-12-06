@@ -164,7 +164,8 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				local fall = (BiomeManager.getDef(segment.Plan.BiomeId) :: any).Fall
 				dyn.Model:PivotTo(bendCFrame(CFrame.new(dyn.X, RunConfig.FloorTop, box.FrontZ), z))
 				local rock = dyn.Rock :: Model
-				local h = math.clamp((z - box.FrontZ - fall.Land) * fall.Rate, 0, fall.Height)
+				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
+				local h = math.clamp((z - box.FrontZ - fall.Land * k) * fall.Rate / k, 0, fall.Height)
 				if h >= fall.Height then
 					rock:PivotTo(RunConfig.ParkingCFrame) -- encore hors de vue
 				else
@@ -175,7 +176,8 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 			else
 				local def = BiomeManager.getDef(segment.Plan.BiomeId) :: any
 				local ahead = z - box.FrontZ
-				local erupt = ahead <= (def.EruptDistance or 0)
+				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
+				local erupt = ahead <= (def.EruptDistance or 0) * k
 				if erupt ~= dyn.Erupted then
 					dyn.Erupted = erupt
 					for _, jet in dyn.Jets do
@@ -185,7 +187,7 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				-- Phase de préparation (volcan) : l'évent rougeoie / la lave affleure avant le jet.
 				local preps = dyn.Preps
 				if preps and #preps > 0 then
-					local prep = ahead <= (def.PrepDistance or 0)
+					local prep = ahead <= (def.PrepDistance or 0) * k
 					if prep ~= dyn.Prepped then
 						dyn.Prepped = prep
 						for _, part in preps do

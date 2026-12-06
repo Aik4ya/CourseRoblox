@@ -1,0 +1,219 @@
+--!strict
+-- Progression de la difficulté sur ~20 zones (IMP-019). Partagé client / serveur, sans état.
+-- Validé par le propriétaire le 2026-12-06.
+--
+-- Une zone = un biome (1 000 m). La difficulté est un « niveau » continu ℓ : zone - 1 + avancement
+-- dans la zone (0 → 1), avec un léger creux au début de chaque nouvelle zone (découverte de ses
+-- obstacles). Il pilote :
+--   * la part des configurations de niveau 1 à 5 (Weights) ;
+--   * l'écart entre deux configurations, en SECONDES (densité) ;
+--   * la fréquence des segments calmes (jamais supprimés sur le parcours normal).
+-- Le chemin risqué d'une bifurcation joue avec ℓ + RiskyBonus (≈ 5 zones plus loin), sans segment
+-- calme, à la même vitesse.
+--
+-- Vitesse : de Speed (zone 1) à MaxSpeed (zone 20) selon une courbe lente au début, fondue sur les
+-- deux segments de transition (aucun à-coup). Pour garder les temps de réaction, la géométrie des
+-- configurations (écarts entre rangées) est étirée du rapport vitesse / Speed : les règles d'équité
+-- (en secondes) sont donc respectées à toute vitesse. La vitesse rend le jeu plus exigeant parce que
+-- les obstacles apparaissent à l'horizon moins longtemps avant d'arriver.
+--
+-- Ajouter une zone : construire son biome ; la courbe la prend en charge. Pour un réglage particulier,
+-- remplir Difficulty.Overrides[zone].
+
+local BiomeManager = require(script.Parent.BiomeManager)
+local RunConfig = require(script.Parent.RunConfig)
+
+local Difficulty = {}
+
+Difficulty.ZoneCount = 20
+Difficulty.DefaultZoneMeters = 1000 -- zones au-delà de celles déclarées dans BiomeManager
+Difficulty.MaxSpeed = 40.5 -- studs/s en zone 20 (+35 %)
+Difficulty.SpeedExponent = 1.5 -- > 1 : montée très lente au début
+Difficulty.EntryDip = 0.6 -- niveaux retirés au début d'une nouvelle zone…
+Difficulty.EntryDipLength = 0.3 -- …qui s'estompent sur 30 % de la zone
+Difficulty.RiskyBonus = 5 -- chemin risqué : niveau d'environ 5 zones plus loin
+
+-- Repères (niveau ℓ → poids des configurations de niveau 1 à 5), interpolés linéairement.
+-- ℓ 0-1 reprend la forêt d'avant IMP-019 ; désert (1-2) et volcan (2-3) sont un peu adoucis.
+local WEIGHTS: { { number } } = {
+	{ 0, 1, 0, 0, 0, 0 },
+	{ 0.3, 1, 0, 0, 0, 0 },
+	{ 0.5, 0.6, 0.4, 0, 0, 0 },
+	{ 1, 0.45, 0.45, 0.1, 0, 0 },
+	{ 2, 0.35, 0.5, 0.15, 0, 0 },
+	{ 3, 0.25, 0.5, 0.25, 0, 0 },
+	{ 5, 0.15, 0.45, 0.35, 0.05, 0 },
+	{ 10, 0.05, 0.3, 0.4, 0.2, 0.05 },
+	{ 15, 0, 0.15, 0.35, 0.35, 0.15 },
+	{ 20, 0, 0.05, 0.25, 0.4, 0.3 },
+}
+
+-- Repères (niveau ℓ → écart min / max entre deux configurations, en secondes).
+-- 1,9 s = EntryGap : de quoi traverser les 5 voies, plancher absolu.
+local GAPS: { { number } } = {
+	{ 0, 2.85, 3.65 },
+	{ 0.3, 2.85, 3.65 },
+	{ 0.5, 2.15, 3.0 },
+	{ 1, 1.9, 2.5 },
+	{ 3, 1.9, 2.3 },
+	{ 10, 1.9, 2.1 },
+	{ 20, 1.9, 1.95 },
+}
+
+-- Réglages particuliers d'une zone, s'il le faut : { Speed = …, LevelOffset = …, RiskyBonus = … }.
+Difficulty.Overrides = {} :: { [number]: { Speed: number?, LevelOffset: number?, RiskyBonus: number? } }
+
+local function interpolate(points: { { number } }, x: number, column: number): number
+	if x <= points[1][1] then
+		return points[1][column]
+	end
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		if x <= b[1] then
+			local t = (x - a[1]) / (b[1] - a[1])
+			return a[column] + (b[column] - a[column]) * t
+		end
+	end
+	return points[#points][column]
+end
+
+-- Zone contenant `meters` : (numéro à partir de 1, début, fin) en mètres.
+function Difficulty.zoneAt(meters: number): (number, number, number)
+	local start = 0
+	for i, entry in BiomeManager.Order do
+		local finish = start + entry.LengthMeters
+		if meters < finish then
+			return i, start, finish
+		end
+		start = finish
+	end
+	local extra = math.floor((meters - start) / Difficulty.DefaultZoneMeters)
+	local zoneStart = start + extra * Difficulty.DefaultZoneMeters
+	return #BiomeManager.Order + extra + 1, zoneStart, zoneStart + Difficulty.DefaultZoneMeters
+end
+
+-- Vitesse de référence d'une zone (studs/s).
+function Difficulty.zoneSpeed(zone: number): number
+	local override = Difficulty.Overrides[zone]
+	if override and override.Speed then
+		return override.Speed
+	end
+	local z = math.clamp(zone, 1, Difficulty.ZoneCount)
+	local t = (z - 1) / (Difficulty.ZoneCount - 1)
+	return RunConfig.Speed + (Difficulty.MaxSpeed - RunConfig.Speed) * t ^ Difficulty.SpeedExponent
+end
+
+-- Vitesse à la distance `meters`, fondue sur les ±TransitionMeters autour de chaque fin de zone.
+-- Croissante avec la distance.
+function Difficulty.speedAt(meters: number): number
+	local zone, start, finish = Difficulty.zoneAt(meters)
+	local T = BiomeManager.TransitionMeters
+	if meters >= finish - T then
+		return Difficulty.zoneSpeed(zone) + (Difficulty.zoneSpeed(zone + 1) - Difficulty.zoneSpeed(zone)) * (meters - (finish - T)) / (2 * T)
+	elseif zone > 1 and meters < start + T then
+		return Difficulty.zoneSpeed(zone - 1) + (Difficulty.zoneSpeed(zone) - Difficulty.zoneSpeed(zone - 1)) * (meters - (start - T)) / (2 * T)
+	end
+	return Difficulty.zoneSpeed(zone)
+end
+
+-- Niveau ℓ à la distance `meters` (chemin risqué : + RiskyBonus).
+function Difficulty.levelAt(meters: number, risky: boolean?): number
+	local zone, start, finish = Difficulty.zoneAt(meters)
+	local u = math.clamp((meters - start) / (finish - start), 0, 1)
+	local level = zone - 1 + u
+	if zone > 1 then
+		level -= Difficulty.EntryDip * math.max(0, 1 - u / Difficulty.EntryDipLength)
+	end
+	local override = Difficulty.Overrides[zone]
+	if override and override.LevelOffset then
+		level += override.LevelOffset
+	end
+	if risky then
+		level += (override and override.RiskyBonus) or Difficulty.RiskyBonus
+	end
+	return math.max(0, level)
+end
+
+export type Params = {
+	Level: number,
+	Weights: { number }, -- configurations de niveau 1 à 5
+	GapMin: number, -- studs (à la vitesse du segment)
+	GapMax: number,
+	CalmEvery: number?, -- nil : aucun segment calme (chemin risqué)
+	Scale: number, -- étirement de la géométrie des configurations (vitesse / Speed)
+	Speed: number,
+}
+
+-- Réglages d'un segment de [m0, m1] mètres. La vitesse retenue est la plus haute du segment (fin),
+-- pour que les temps de réaction ne soient jamais inférieurs à ceux validés.
+function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?): Params
+	local level = Difficulty.levelAt(m0, risky)
+	local speed = Difficulty.speedAt(m1)
+	local weights = table.create(5, 0)
+	for k = 1, 5 do
+		weights[k] = interpolate(WEIGHTS, level, k + 1)
+	end
+	if risky then
+		weights[1] = 0 -- chemin risqué : aucune configuration de découverte
+	end
+	return {
+		Level = level,
+		Weights = weights,
+		GapMin = interpolate(GAPS, level, 2) * speed,
+		GapMax = interpolate(GAPS, level, 3) * speed,
+		CalmEvery = if risky then nil elseif level < 5 then 4 elseif level < 12 then 5 else 6,
+		Scale = speed / RunConfig.Speed,
+		Speed = speed,
+	}
+end
+
+-- Temps minimal pour parcourir `studs` depuis la ligne (intégrale de 1 / vitesse), et inverse :
+-- utilisés par le contrôle de distance du serveur. Table cumulée par pas de 25 studs (paresseuse).
+local STEP = 25
+local times: { number }? = nil
+
+local function timeTable(): { number }
+	if times then
+		return times
+	end
+	local list = { 0 }
+	local spm = RunConfig.StudsPerMeter
+	local limit = (Difficulty.ZoneCount + 10) * Difficulty.DefaultZoneMeters * spm
+	local t = 0
+	for i = 1, math.ceil(limit / STEP) do
+		local mid = (i - 0.5) * STEP / spm
+		t += STEP / Difficulty.speedAt(mid)
+		list[i + 1] = t
+	end
+	times = list
+	return list
+end
+
+function Difficulty.timeToReach(studs: number): number
+	local list = timeTable()
+	local k = studs / STEP
+	local i = math.floor(k)
+	if i + 2 > #list then
+		return list[#list] + (studs - (#list - 1) * STEP) / Difficulty.MaxSpeed
+	end
+	return list[i + 1] + (list[i + 2] - list[i + 1]) * (k - i)
+end
+
+function Difficulty.distanceAfter(seconds: number): number
+	local list = timeTable()
+	if seconds >= list[#list] then
+		return (#list - 1) * STEP + (seconds - list[#list]) * Difficulty.MaxSpeed
+	end
+	local lo, hi = 1, #list
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if list[mid] <= seconds then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	return (lo - 1) * STEP + STEP * (seconds - list[lo]) / (list[lo + 1] - list[lo])
+end
+
+return Difficulty

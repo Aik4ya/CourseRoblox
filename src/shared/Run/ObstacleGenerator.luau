@@ -14,6 +14,7 @@
 --     reste libre sur toute la course du rocher derrière ce point, et la course tient dans le segment.
 
 local BiomeManager = require(script.Parent.BiomeManager)
+local Difficulty = require(script.Parent.Difficulty)
 local Fork = require(script.Parent.Fork)
 local RunConfig = require(script.Parent.RunConfig)
 
@@ -42,6 +43,8 @@ export type SegmentPlan = {
 	Decor: number,
 	Mirrored: boolean,
 	Calm: boolean,
+	Level: number, -- niveau de difficulté du segment (IMP-019)
+	Scale: number, -- étirement des configurations (vitesse / Speed, IMP-019)
 	Patterns: { string },
 	Obstacles: { Placement },
 	Fork: Fork.Zone?, -- zone de bifurcation recoupant le segment (IMP-016)
@@ -213,16 +216,24 @@ local function decorFor(def: BiomeDef, seed: number, index: number): (number, bo
 	return 2 * r:NextInteger(0, choices) + parity + 1, r:NextNumber() < 0.5
 end
 
-local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoid: string?): any
+-- Tire une configuration selon les poids par niveau, parmi celles qui tiennent dans `room` studs
+-- (une fois étirées de `scale`). nil si aucune ne tient. Choisir parmi celles qui tiennent évite que
+-- les petites places ne reçoivent que des configurations faciles (souvent les plus courtes).
+local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoid: string?, room: number, scale: number): any
 	local pools: { { any } } = {}
 	for d = 1, #weights do
 		pools[d] = {}
 	end
+	local any = false
 	for _, pattern in def.Patterns do
 		local pool = pools[pattern.Difficulty]
-		if pool then
+		if pool and weights[pattern.Difficulty] > 0 and patternLength(def, pattern) * scale <= room then
 			table.insert(pool, pattern)
+			any = true
 		end
+	end
+	if not any then
+		return nil
 	end
 	local total = 0
 	for d, w in weights do
@@ -289,19 +300,20 @@ local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, ou
 end
 
 -- Remplit [cursor, limit] (studs depuis le début du segment) de configurations, sur `side`.
+-- Les rangées sont écartées du facteur `plan.Scale` (vitesse / Speed) : mêmes temps de réaction à
+-- toute vitesse (IMP-019) ; les obstacles gardent leur taille.
 local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { number }, gapMin: number, gapMax: number, maxPatterns: number, cursor: number, limit: number, side: number?)
+	local scale = plan.Scale
 	local lastName: string? = nil
-	local misses = 0
 	local count = 0
-	while count < maxPatterns and misses < 3 do
-		local pattern = pickPattern(def, weights, rng, lastName)
-		local len = patternLength(def, pattern)
-		if cursor + len > limit then
-			misses += 1 -- trop long pour la place restante : on essaie une autre configuration
-			continue
+	while count < maxPatterns do
+		local pattern = pickPattern(def, weights, rng, lastName, limit - cursor, scale)
+		if not pattern then
+			break -- plus aucune configuration ne tient dans la place restante
 		end
+		local len = patternLength(def, pattern) * scale
 		for _, row in pattern.Rows do
-			placeRow(def, row, cursor + row.Z, rng, plan.Obstacles, side)
+			placeRow(def, row, cursor + row.Z * scale, rng, plan.Obstacles, side)
 		end
 		table.insert(plan.Patterns, if side then `{pattern.Name}@{side}` else pattern.Name)
 		count += 1
@@ -318,13 +330,19 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 	local def = BiomeManager.pickDef(startMeters, rng)
 	local decor, mirrored = decorFor(def, seed, index)
 
-	local calm = index > 0 and index % def.CalmEvery == def.CalmEvery - 1
-	local weights, gapMin, gapMax = def.difficultyAt(startMeters)
+	-- Difficulté et vitesse du segment (IMP-019, Difficulty.luau).
+	local params = Difficulty.paramsAt(startMeters, startMeters + RunConfig.SegmentLengthMeters)
+	local every = params.CalmEvery :: number
+	local calm = index > 0 and index % every == every - 1
+	local weights, gapMin, gapMax = params.Weights, params.GapMin, params.GapMax
 	local maxPatterns = math.huge
 	if calm then
-		weights, gapMin, gapMax, maxPatterns = { 1, 0, 0 }, gapMin * 1.6, gapMax * 1.6, 2
+		weights, gapMin, gapMax, maxPatterns = { 1, 0, 0, 0, 0 }, gapMin * 1.6, gapMax * 1.6, 2
 	end
-	gapMin = math.max(gapMin, RunConfig.EntryGap)
+	local scale = params.Scale
+	local edge = RunConfig.EdgeBuffer * scale
+	gapMin = math.max(gapMin, RunConfig.EntryGap * scale)
+	gapMax = math.max(gapMax, gapMin)
 
 	-- Segments de transition entre deux biomes : décor dédié fourni par le biome qui arrive.
 	local transitionDef, step = BiomeManager.transitionAt(startMeters)
@@ -341,14 +359,16 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 		Decor = decor,
 		Mirrored = mirrored,
 		Calm = calm,
+		Level = params.Level,
+		Scale = scale,
 		Patterns = {},
 		Obstacles = {},
 		Fork = nil,
 	}
-	local cursor = if index == 0 then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter else RunConfig.EdgeBuffer
+	local cursor = if index == 0 then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter else edge
 	local zone = Fork.zoneForSegment(index)
 	if not zone then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - RunConfig.EdgeBuffer, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - edge, nil)
 		return plan
 	end
 
@@ -359,16 +379,20 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 	local segStart = index * L
 	local zs, ze = zone.Start - segStart, zone.End - segStart
 	if zs > 0 then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, math.min(zs, L) - RunConfig.EdgeBuffer, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, math.min(zs, L) - edge, nil)
 	end
 	if ze < L then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + RunConfig.EdgeBuffer, L - RunConfig.EdgeBuffer, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + edge, L - edge, nil)
 	end
+	-- Piste sûre : difficulté normale de la zone (sans segment calme). Piste risquée : niveau
+	-- d'environ RiskyBonus zones plus loin, écarts plus serrés, même vitesse (IMP-019).
 	local ps, pe = math.max(zs + zone.Def.Ramp, 0), math.min(ze - zone.Def.Ramp, L)
 	if pe > ps then
-		for _, branch in { { zone.Def.Safe, Fork.SafeSide }, { zone.Def.Risky, Fork.RiskySide } } do
-			local b = branch[1]
-			fill(def, plan, rng, b.Weights, math.max(b.GapMin, RunConfig.EntryGap), b.GapMax, math.huge, ps + RunConfig.EdgeBuffer, pe - RunConfig.EdgeBuffer, branch[2])
+		local m1 = startMeters + RunConfig.SegmentLengthMeters
+		for _, branch in { { false, Fork.SafeSide }, { true, Fork.RiskySide } } do
+			local b = Difficulty.paramsAt(startMeters, m1, branch[1])
+			local bMin = math.max(b.GapMin, RunConfig.EntryGap * scale)
+			fill(def, plan, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, branch[2])
 		end
 	end
 	return plan

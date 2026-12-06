@@ -28,6 +28,8 @@ export type ActiveObstacle = {
 	RollSpeed: number?,
 	RollTrigger: number?, -- distance joueur → face avant au repos où le rocher se met à rouler
 	RollMax: number?, -- course maximale
+	RunSpeed: number?, -- vitesse du joueur prévue sur ce segment (IMP-019)
+	Scale: number?, -- distances d'alerte étirées comme le segment (IMP-019)
 }
 
 -- Obstacle animé (IMP-014) : rocher roulant (déplacé chaque image) ou geyser (jet affiché à l'approche).
@@ -103,7 +105,7 @@ end
 -- moment exact où le joueur y arrive, à vitesse constante (RunConfig.Speed).
 function SegmentManager.rollShiftAt(box: ActiveObstacle, z: number): number
 	local progress = ((box.RestFrontZ :: number) + (box.RollTrigger :: number)) - z
-	return math.clamp(progress * (box.RollSpeed :: number) / RunConfig.Speed, 0, box.RollMax :: number)
+	return math.clamp(progress * (box.RollSpeed :: number) / (box.RunSpeed or RunConfig.Speed), 0, box.RollMax :: number)
 end
 
 -- Installe le segment décrit par `plan`.
@@ -157,6 +159,7 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 				BackZ = frontZ - o.Depth,
 				Height = o.Height,
 				Bottom = o.Bottom,
+				Scale = plan.Scale,
 			}
 			if o.RollShift and o.RollSpeed then
 				-- Au repos RollShift studs plus loin ; pivot du modèle au centre de la boule.
@@ -164,7 +167,10 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 				local radius = (o.Height or o.Depth) / 2
 				box.RestFrontZ = rest
 				box.RollSpeed = o.RollSpeed
-				box.RollTrigger = o.RollShift * (RunConfig.Speed + o.RollSpeed) / o.RollSpeed
+				-- Vitesse du joueur sur ce segment (IMP-019) : le rocher arrive toujours au rendez-vous.
+				local runSpeed = RunConfig.Speed * plan.Scale
+				box.RunSpeed = runSpeed
+				box.RollTrigger = o.RollShift * (runSpeed + o.RollSpeed) / o.RollSpeed
 				box.RollMax = o.RollShift + 60 -- continue de rouler derrière le joueur, puis s'arrête
 				box.FrontZ, box.BackZ = rest, rest - o.Depth
 				model:SetAttribute("Dynamic", true) -- exclu du monde courbé : courbé par TrackGenerator.animate

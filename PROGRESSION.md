@@ -576,3 +576,35 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the volcanic biome to the run »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-019 — Progression de la difficulté et de la vitesse sur 20 zones
+
+- Date : 2026-12-06
+- Description : Module central `Difficulty` qui définit, par zone :
+  - la vitesse : de 30 à 40,5 studs/s, courbe lente au début, fondu pendant les transitions ;
+  - le niveau de difficulté, qui fixe les poids des configurations de niveau 1 à 5 ;
+  - la densité, avec des écarts en secondes ;
+  - la fréquence des segments calmes ;
+  - le bonus du chemin risqué (+5 niveaux, sans segment calme, sans configuration facile).
+
+  Autres changements :
+  - Les configurations sont étirées selon la vitesse, ce qui garde les mêmes temps de réaction.
+  - Les obstacles animés et le rocher roulant sont recalés sur la vitesse.
+  - Le contrôle de distance du serveur suit le profil de vitesse.
+  - Fins du désert et du volcan adoucies.
+  - 6 configurations expert ajoutées.
+  - CLAUDE.md mis à jour (règle de vitesse).
+- Fichiers créés : src/shared/Run/Difficulty.luau, AUDITS/IMP-019.md
+- Fichiers modifiés : CLAUDE.md, src/shared/Run/ObstacleGenerator.luau, src/shared/Run/RunConfig.luau, src/shared/Run/Fork.luau, src/shared/Run/Biomes/Forest.luau, src/shared/Run/Biomes/Desert.luau, src/shared/Run/Biomes/Volcano.luau, src/client/Run/RunnerController.luau, src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, src/client/Run/RunController.luau, src/server/Run/RunSession.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Courbe vérifiée.
+  - Équité : 8 902 rangées, 0 échec.
+  - Progression mesurée des zones 1 à 8.
+  - Piste sûre 1,82 contre piste risquée 2,64.
+  - Course réelle : vitesse appliquée et fondue.
+  - Alerte anti-triche du serveur au bon seuil.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (pas encore de configuration de niveau 5 ; ressenti au-delà de la zone 3 à confirmer)
+- Commit : « feat: add a 20-zone difficulty and speed progression »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

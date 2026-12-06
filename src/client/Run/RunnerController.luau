@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunCamera = require(script.Parent.RunCamera)
@@ -311,8 +312,13 @@ function RunnerController._step(self: RunnerController, dt: number)
 		-- Ligne franchie à cette image : la suite du pas s'applique déjà (voie, caméra…).
 	else
 		self._phaseTime += dt
-		-- Avance constante.
-		self.Z -= RunConfig.Speed * dt
+		-- Vitesse de la zone (IMP-019) : constante dans une zone, fondue pendant les transitions.
+		local speed = Difficulty.speedAt(RunConfig.metersAt(self.Z))
+		if self._runTrack and math.abs(speed - self._speed) > 0.05 then
+			self._runTrack:AdjustSpeed(speed / RunConfig.Speed)
+		end
+		self._speed = speed
+		self.Z -= speed * RunConfig.TestSpeedMultiplier * dt
 	end
 	-- Voie : déplacement linéaire vers le centre de la voie visée, dans le repère de la piste suivie
 	-- (décalée sur le côté pendant une bifurcation).
@@ -369,7 +375,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 		pose = CFrame.new(self.X, RunConfig.FloorTop + 1.2, self.Z) * CFrame.Angles(math.rad(70), 0, 0)
 	end
 	self._root.CFrame = pose
-	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -RunConfig.Speed)
+	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
 	self:_checkCollisions()
 	if self._invulnerable > 0 then

@@ -21,19 +21,12 @@ local RunConfig = require(script.Parent.RunConfig)
 local makePart = PartUtil.makePart
 local makeDecor = PartUtil.makeDecor
 
-export type Branch = {
-	Weights: { number }, -- poids des difficultés 1 / 2 / 3 des configurations
-	GapMin: number,
-	GapMax: number,
-}
-
 export type ForkDef = {
 	StartMeters: number, -- depuis le début du biome
 	EndMeters: number,
 	Offset: number, -- écart latéral du centre de chaque piste (studs)
 	Ramp: number, -- longueur des diagonales (studs)
-	Safe: Branch,
-	Risky: Branch,
+	-- Difficulté des deux pistes : Difficulty.luau (IMP-019).
 }
 
 -- Zone de bifurcation en distances absolues (studs depuis la ligne de départ).

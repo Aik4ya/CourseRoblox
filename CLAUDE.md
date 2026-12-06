@@ -55,7 +55,7 @@ La progression permanente doit aider les joueurs à aller plus loin sans remplac
 
 La difficulté ne doit pas principalement augmenter en accélérant le personnage.
 
-La vitesse fondamentale de course doit rester stable.
+La vitesse de course augmente légèrement et progressivement d'une zone à l'autre (décision du propriétaire du 2026-12-06) : de 30 studs/s en zone 1 à 40,5 studs/s au maximum en zone 20, selon une courbe très lente au début, sans à-coup (fondu pendant les transitions). Elle reste toujours équilibrée avec la difficulté des obstacles et compatible avec les temps de réaction. Aucune amélioration de vitesse n'est achetable.
 
 La difficulté augmente grâce à :
 - De nouveaux obstacles.

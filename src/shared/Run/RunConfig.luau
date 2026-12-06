@@ -11,7 +11,8 @@ local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local RunConfig = {
 	StudsPerMeter = 3,
-	Speed = 30, -- studs/s, constante (la difficulté ne vient pas de la vitesse)
+	Speed = 30, -- studs/s en zone 1 ; monte ensuite lentement jusqu'à Difficulty.MaxSpeed (IMP-019)
+	TestSpeedMultiplier = 1, -- banc de test Studio uniquement : accélère le coureur sans changer les plans
 	SegmentLengthMeters = 100,
 
 	-- Voies

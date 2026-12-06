@@ -128,15 +128,13 @@ Desert.SingleLaneTypes = { Cactus = true, Rock = true, Geyser = true, Boulder = 
 
 -- Bifurcation du biome (IMP-016, validée par le propriétaire le 2026-12-06) : de 1 650 à 1 900 m
 -- (650 à 900 m après le début du désert), deux pistes de 5 voies séparées par un ravin.
--- Piste sûre (gauche) : niveau « Adaptation » ; piste risquée (droite) : « Maîtrise » renforcé.
 -- Le même stade sera repris au milieu du biome suivant (volcan : 2 650 à 2 900 m).
 Desert.Fork = {
 	StartMeters = 650,
 	EndMeters = 900,
 	Offset = 40, -- centres des pistes à ±40 studs : ravin de 28 studs entre les bordures
-	Ramp = 150, -- diagonales de 50 m (écart latéral de 8 studs/s à vitesse constante)
-	Safe = { Weights = { 0.3, 0.55, 0.15 }, GapMin = 70, GapMax = 95 },
-	Risky = { Weights = { 0.05, 0.4, 0.55 }, GapMin = 57, GapMax = 64 },
+	Ramp = 150, -- diagonales de 50 m
+	-- Difficulté des deux pistes : Difficulty.luau (sûre = zone, risquée = ≈ 5 zones plus loin).
 }
 
 ---------------------------------------------------------------------------
@@ -244,21 +242,38 @@ Desert.Patterns = {
 			{ Z = 100, Lanes = { "W", "G", ".", "G", "W" } },
 		},
 	},
+	-- Niveau 4 — Expert (IMP-019) : surtout sur le chemin risqué des bifurcations
+	{
+		Name = "ForetDeCactus",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "W", ".", "W", ".", "W" } },
+			{ Z = 40, Lanes = { ".", "W", ".", "W", "." } },
+			{ Z = 80, Lanes = { "W", ".", "W", ".", "W" } },
+		},
+	},
+	{
+		Name = "SautGlisseRoule",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "J", "J", "J", "J", "J" } },
+			{ Z = 40, Lanes = { "S", "S", "S", "S", "S" } },
+			{ Z = 80, Lanes = { ".", "R", ".", "R", "." } },
+		},
+	},
+	{
+		Name = "CouloirInfernal",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "G", "W", ".", "W", "G" } },
+			{ Z = 35, Lanes = { "W", ".", "W", ".", "W" } },
+			{ Z = 70, Lanes = { ".", "W", "G", "W", "." } },
+			{ Z = 105, Lanes = { "J", "J", "S", "J", "J" } },
+		},
+	},
 }
 
--- Trois phases (distance absolue en m). Le désert commence à la densité de la fin de la forêt, avec
--- les nouveaux obstacles ; la pression monte ensuite par la part des configurations difficiles et la
--- réduction des écarts (ObstacleGenerator impose de toute façon EntryGap au minimum).
-function Desert.difficultyAt(meters: number): ({ number }, number, number)
-	if meters < 1300 then -- Découverte
-		return { 0.75, 0.25, 0 }, 60, 85
-	elseif meters < 1650 then -- Adaptation
-		return { 0.3, 0.55, 0.15 }, 50, 75
-	end
-	return { 0.15, 0.45, 0.4 }, 45, 65 -- Maîtrise
-end
-
-Desert.CalmEvery = 4
+-- Difficulté et vitesse : Difficulty.luau (IMP-019), commun à toutes les zones.
 Desert.DecorVariants = 6
 -- Variantes de transition, au-delà des variantes normales : 7 = dernier segment de la forêt
 -- (sol de forêt, la forêt s'éclaircit, le sable gagne), 8 = premier segment du désert.

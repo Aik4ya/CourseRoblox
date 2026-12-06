@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
@@ -211,7 +212,8 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	end
 	local observed = RunConfig.metersAt(position.Z)
 	local elapsed = os.clock() - session.StartTime
-	local allowed = (elapsed * RunConfig.Speed * RunConfig.SpeedTolerance + RunConfig.DistanceSlack) / RunConfig.StudsPerMeter
+	-- Distance maximale atteignable en `elapsed` secondes selon le profil de vitesse (IMP-019).
+	local allowed = (Difficulty.distanceAfter(elapsed * RunConfig.SpeedTolerance) + RunConfig.DistanceSlack) / RunConfig.StudsPerMeter
 	if observed > allowed + 10 and not session.Flagged then
 		session.Flagged = true
 		warn(`[RunSession] {player.UserId} avance plus vite que la vitesse de course ({math.floor(observed)} m pour {math.floor(allowed)} m autorisés) : distance plafonnée`)

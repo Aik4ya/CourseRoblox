@@ -285,6 +285,7 @@ local function installStudioTestHooks()
 			Lane = r.Lane,
 			ForkSide = r.ForkSide,
 			Sliding = r.Sliding,
+			Speed = r._speed,
 			Hits = r.Hits,
 			Meters = if run.Distance then run.Distance.Meters else -1,
 			Biome = if run.Distance then run.Distance.Biome.Entry.Id else "",

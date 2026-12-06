@@ -8,8 +8,7 @@
 --     coulée de lave (à sauter), surplomb rocheux (à glisser) ;
 --   * obstacles animés, annoncés plusieurs secondes à l'avance : rocher de feu roulant, geyser de lave
 --     (évent qui rougeoit puis jet), roche qui tombe (cercle rouge au sol), voie envahie par la lave ;
---   * trois phases : Découverte (2 000-2 300 m), Adaptation (2 300-2 650 m), Maîtrise (2 650 m et
---     au-delà tant que les montagnes glacées n'existent pas) ;
+--   * difficulté et vitesse : Difficulty.luau (IMP-019) ;
 --   * bifurcation de 2 650 à 2 900 m (Volcano.Fork).
 -- La vitesse ne change jamais : la difficulté vient de la variété et de la densité.
 
@@ -133,8 +132,7 @@ Volcano.Fork = {
 	EndMeters = 900,
 	Offset = 40,
 	Ramp = 150,
-	Safe = { Weights = { 0.25, 0.55, 0.2 }, GapMin = 68, GapMax = 90 },
-	Risky = { Weights = { 0, 0.35, 0.65 }, GapMin = 57, GapMax = 62 },
+	-- Difficulté des deux pistes : Difficulty.luau (sûre = zone, risquée = ≈ 5 zones plus loin).
 }
 
 ---------------------------------------------------------------------------
@@ -258,20 +256,38 @@ Volcano.Patterns = {
 			{ Z = 90, Lanes = { "F", ".", "W", ".", "F" } },
 		},
 	},
+	-- Niveau 4 — Expert (IMP-019) : surtout sur le chemin risqué des bifurcations
+	{
+		Name = "PluieDeFeu",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "F", ".", "F", ".", "F" } },
+			{ Z = 40, Lanes = { ".", "F", ".", "F", "." } },
+			{ Z = 80, Lanes = { "F", ".", "F", ".", "F" } },
+		},
+	},
+	{
+		Name = "MareeDeLave",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "L", "L", ".", "L", "L" } },
+			{ Z = 50, Lanes = { ".", "L", "L", "L", "." } },
+			{ Z = 100, Lanes = { "L", ".", "S", ".", "L" } },
+		},
+	},
+	{
+		Name = "Apocalypse",
+		Difficulty = 4,
+		Rows = {
+			{ Z = 0, Lanes = { "R", "G", ".", "G", "R" } },
+			{ Z = 45, Lanes = { "J", "J", "J", "J", "J" } },
+			{ Z = 85, Lanes = { "W", "S", "W", "S", "W" } },
+			{ Z = 125, Lanes = { "F", ".", "W", ".", "F" } },
+		},
+	},
 }
 
--- Trois phases (distance absolue en m), un cran au-dessus du désert : plus de configurations
--- difficiles dès la Découverte et des écarts plus courts (EntryGap reste le minimum imposé).
-function Volcano.difficultyAt(meters: number): ({ number }, number, number)
-	if meters < 2300 then -- Découverte
-		return { 0.7, 0.3, 0 }, 57, 80
-	elseif meters < 2650 then -- Adaptation
-		return { 0.25, 0.55, 0.2 }, 57, 70
-	end
-	return { 0.1, 0.45, 0.45 }, 57, 62 -- Maîtrise
-end
-
-Volcano.CalmEvery = 4
+-- Difficulté et vitesse : Difficulty.luau (IMP-019), commun à toutes les zones.
 Volcano.DecorVariants = 6
 -- Variantes de transition : 7 = dernier segment du désert (sol de sable, la roche gagne),
 -- 8 = premier segment du volcan (derniers restes de sable).
