@@ -3,7 +3,9 @@
 -- (barrière des collines) et sans collision.
 -- Panorama des biomes : un horizon continu de montagnes voxel, un panneau courbe par biome de la course
 -- (art/blender/biome_props.py), posés bout à bout sur un anneau face au hub. Rien au nord : la piste part vers -Z.
+-- Ciel vivant (IMP-032) : nuages, îles flottantes et créatures volantes, animés par le client (SkyDrift).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
@@ -19,6 +21,21 @@ local PANELS: { [string]: VoxelModel.VoxelData } = {
 	PanoHighlands = require(VoxelProps.PanoHighlands),
 	PanoIce = require(VoxelProps.PanoIce),
 }
+
+-- Ciel vivant (IMP-032) : props chargés à la demande depuis VoxelProps, par nom (MapConfig.SkyDecor.Items).
+type SkyItem = { Prop: string, Scale: number, Angle: number, Radius: number, Height: number, Orbit: number, Bob: number?, Bank: number? }
+
+local skyProps: { [string]: VoxelModel.VoxelData } = {}
+local function skyProp(name: string): VoxelModel.VoxelData
+	local data = skyProps[name]
+	if not data then
+		local module = VoxelProps:FindFirstChild(name)
+		assert(module and module:IsA("ModuleScript"), `SkyDecor : prop voxel introuvable « {name} »`)
+		data = require(module) :: VoxelModel.VoxelData
+		skyProps[name] = data
+	end
+	return data
+end
 
 local SceneryBuilder = {}
 
@@ -51,10 +68,39 @@ local function buildPanorama(parent: Instance)
 	end
 end
 
+-- Nuages et îles regardent le hub ; les créatures regardent dans le sens du vol, penchées vers l'intérieur du virage.
+-- Le client (SkyDrift) les fait tourner autour du centre à partir de cette pose.
+local function buildSky(parent: Instance)
+	local cfg = MapConfig.SkyDecor
+	local folder = Instance.new("Folder")
+	folder.Name = "Sky"
+	for i, entry in cfg.Items do
+		local item = entry :: SkyItem
+		local a = math.rad(item.Angle)
+		local pos = Vector3.new(math.sin(a) * item.Radius, item.Height, -math.cos(a) * item.Radius)
+		local pivot
+		local bank = item.Bank
+		if bank then
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a)) * math.sign(item.Orbit) -- tangente, sens horaire si Orbit > 0
+			pivot = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, -math.sign(item.Orbit) * math.rad(bank))
+		else
+			pivot = CFrame.lookAt(pos, Vector3.new(0, item.Height, 0))
+		end
+		local model = VoxelModel.build(skyProp(item.Prop), item.Scale, pivot, folder, { CanCollide = false })
+		model.Name = item.Prop .. "_" .. i
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours présent : le client l'anime en entier
+		model:SetAttribute("Orbit", item.Orbit)
+		model:SetAttribute("Bob", item.Bob or 0)
+		CollectionService:AddTag(model, cfg.Tag)
+	end
+	folder.Parent = parent
+end
+
 function SceneryBuilder.build(map: Instance): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = "Scenery"
 	buildPanorama(folder)
+	buildSky(folder)
 	folder.Parent = map
 	return folder
 end

@@ -47,9 +47,9 @@
 - [x] Décor lointain : panorama continu des six biomes de la course autour du hub (IMP-029).
 - [ ] Décor lointain : archipel d'îlots.
 - [x] Ciel spectaculaire : ciel peint du LihFolk Asset Pack et lumière assortie (IMP-031).
-- [ ] Ciel spectaculaire : gros nuages voxel.
-- [ ] Ciel spectaculaire : îles flottantes.
-- [ ] Ciel spectaculaire : créatures volantes.
+- [x] Ciel spectaculaire : gros nuages voxel (IMP-032).
+- [x] Ciel spectaculaire : îles flottantes (IMP-032).
+- [x] Ciel spectaculaire : créatures volantes (IMP-032).
 - [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
 
 ### Étapes suivantes
@@ -890,5 +890,27 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : Play dans Studio, raccords du ciel vérifiés dans plusieurs directions, course lancée (lisibilité, teinte de biome conservée)
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (face du bas et mobile non vérifiés)
 - Commit : « feat: add the LihFolk painted sky and matching lighting to the hub »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-032 — Ciel vivant : nuages, îles flottantes, créatures volantes
+
+- Date : 2026-12-06
+- Description : Fin du ciel spectaculaire. Tout est animé côté client, sans trafic réseau, et masqué pendant les courses.
+  - 8 gros nuages voxel qui dérivent lentement autour du hub.
+  - 3 îles flottantes qui tournent et flottent : arbre rose et cascade dans le vide, ou cristaux lumineux et lianes.
+  - 7 créatures volantes originales qui tournent au-dessus du hub, inclinées dans les virages : 3 raies-nuages, 4 oiseaux-feuilles.
+- Fichiers créés : art/blender/sky_props.py, src/server/Map/VoxelProps/{SkyCloudA,SkyCloudB,SkyCloudC,SkyIsleTree,SkyIsleCrystal,SkyManta,SkyLeafBird}.luau (générés), src/client/Hub/SkyDrift.luau, AUDITS/IMP-032.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Map/SceneryBuilder.luau, src/shared/MapConfig.luau (SkyDecor), src/client/Main.client.luau, PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel et vault (animation de vols, streaming)
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur, 1 240 pièces.
+  - Vitesses, sens de vol et inclinaison mesurés.
+  - Masquage en course.
+  - Marge avec les collines.
+  - Relecture par l'agent checker, puis corrections.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (mobile non testé, nuages un peu délavés par la brume)
+- Commit : « feat: bring the hub sky to life with voxel clouds, floating islands and flying creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé

@@ -369,6 +369,38 @@ local MapConfig = {
 		},
 	},
 
+	-- Ciel vivant du hub (IMP-032, SceneryBuilder + client SkyDrift) : nuages, îles flottantes et créatures volantes
+	-- voxel (art/blender/sky_props.py), dans Map.Scenery.Sky : visuels, sans collision, masqués pendant les courses.
+	-- Le serveur les pose ; chaque client les fait tourner autour du centre du hub (aucun trafic réseau).
+	-- Angle : degrés depuis le nord, sens horaire. Orbit : rad/s (> 0 = sens horaire vu du dessus).
+	-- Height : bas du modèle. Bob : amplitude de flottement (studs). Les hauteurs séparent les familles :
+	-- oiseaux 55-95, raies 100-155, îles 70-225, nuages au-dessus de 250 (vitesses différentes : elles se croisent
+	-- en plan, jamais en hauteur). Bank exige Orbit ≠ 0 (direction du vol).
+	SkyDecor = {
+		Tag = "SkyDrift",
+		MaxDistance = 1500, -- caméra plus loin du centre (en course) : pas d'animation
+		Items = {
+			{ Prop = "SkyCloudA", Scale = 4, Angle = 30, Radius = 330, Height = 255, Orbit = 0.008 },
+			{ Prop = "SkyCloudB", Scale = 4, Angle = 95, Radius = 250, Height = 265, Orbit = 0.008 },
+			{ Prop = "SkyCloudC", Scale = 4, Angle = 150, Radius = 420, Height = 285, Orbit = 0.008 },
+			{ Prop = "SkyCloudA", Scale = 4, Angle = 205, Radius = 300, Height = 250, Orbit = 0.008 },
+			{ Prop = "SkyCloudB", Scale = 4, Angle = 255, Radius = 400, Height = 275, Orbit = 0.008 },
+			{ Prop = "SkyCloudC", Scale = 4, Angle = 310, Radius = 260, Height = 260, Orbit = 0.008 },
+			{ Prop = "SkyCloudA", Scale = 4, Angle = 350, Radius = 440, Height = 290, Orbit = 0.008 },
+			{ Prop = "SkyCloudB", Scale = 4, Angle = 175, Radius = 170, Height = 300, Orbit = 0.008 },
+			{ Prop = "SkyIsleTree", Scale = 3, Angle = 110, Radius = 300, Height = 85, Orbit = 0.002, Bob = 5 },
+			{ Prop = "SkyIsleCrystal", Scale = 3, Angle = 200, Radius = 290, Height = 110, Orbit = 0.002, Bob = 5 },
+			{ Prop = "SkyIsleTree", Scale = 3, Angle = 285, Radius = 300, Height = 75, Orbit = 0.002, Bob = 5 },
+			{ Prop = "SkyManta", Scale = 2, Angle = 0, Radius = 170, Height = 110, Orbit = 0.1, Bob = 4, Bank = 12 },
+			{ Prop = "SkyManta", Scale = 2, Angle = 120, Radius = 190, Height = 125, Orbit = 0.09, Bob = 4, Bank = 12 },
+			{ Prop = "SkyManta", Scale = 2, Angle = 240, Radius = 150, Height = 140, Orbit = 0.11, Bob = 4, Bank = 12 },
+			{ Prop = "SkyLeafBird", Scale = 1.5, Angle = 60, Radius = 120, Height = 60, Orbit = -0.16, Bob = 4, Bank = 18 },
+			{ Prop = "SkyLeafBird", Scale = 1.5, Angle = 150, Radius = 140, Height = 70, Orbit = -0.14, Bob = 4, Bank = 18 },
+			{ Prop = "SkyLeafBird", Scale = 1.5, Angle = 250, Radius = 110, Height = 55, Orbit = -0.17, Bob = 4, Bank = 18 },
+			{ Prop = "SkyLeafBird", Scale = 1.5, Angle = 330, Radius = 160, Height = 65, Orbit = -0.12, Bob = 4, Bank = 18 },
+		},
+	},
+
 	-- Ciel et lumière du hub (IMP-031) : préréglage « clear_day_cumulus_003 » du LihFolk Asset Pack
 	-- (Skies/clear_day_cumulus_003/lighting.json). Faces envoyées sur le compte du propriétaire.
 	-- Le soleil est peint dans les faces : CelestialBodiesShown = false évite deux soleils.
