@@ -141,7 +141,10 @@ end
 -- chaque piste, orienté le long de sa diagonale. Là où les pistes se recouvrent, la piste risquée est
 -- abaissée de 0,12 stud (sous la sûre : pas de scintillement). Ravin entre les pistes séparées,
 -- nez de rocher à ses deux bouts, portique d'annonce avant la séparation.
-function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number): Model
+-- `decorate` (optionnel, fourni par le biome, IMP-024) : habillage propre au biome, ajouté au socle
+-- (décor seulement : ne change ni les pistes, ni les distances, ni les collisions).
+export type Decorate = (model: Model, zone: Zone, index: number) -> ()
+function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decorate: Decorate?): Model
 	local L = RunConfig.segmentLength()
 	local strip = RunConfig.BendStrip
 	local segStart = index * L
@@ -200,6 +203,9 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number): Mode
 	local signDist = zone.Start - 40
 	if signDist >= segStart and signDist < segStart + L then
 		sign(zone, -(signDist - segStart), { { "◀ SÛR" }, { "RISQUÉ ▶" } }, model)
+	end
+	if decorate then
+		decorate(model, zone, index)
 	end
 	model.WorldPivot = CFrame.new(0, 0, -L / 2)
 	return model

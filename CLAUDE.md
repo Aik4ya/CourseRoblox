@@ -199,8 +199,9 @@ Ordre provisoire :
 2. Désert.
 3. Terres volcaniques.
 4. Désert de cendres (ajouté par le propriétaire le 2026-12-06).
-5. Montagnes glacées.
-6. Monde des titans.
+5. Hautes Terres Rocheuses (ajoutées par le propriétaire le 2026-12-06).
+6. Montagnes glacées.
+7. Monde des titans.
 
 Les distances exactes et l'équilibrage seront définis ultérieurement.
 

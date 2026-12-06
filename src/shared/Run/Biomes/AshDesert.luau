@@ -930,4 +930,14 @@ function AshDesert.buildDecor(variant: number): Model
 	return finish(model, CFrame.new(0, 0, -L / 2))
 end
 
+-- Éléments réutilisés par la transition vers les Hautes Terres Rocheuses (IMP-024).
+AshDesert.Props = {
+	deadTree = deadTree,
+	buriedRock = buriedRock,
+	ashDune = ashDune,
+	burntStump = burntStump,
+	patch = patch,
+}
+AshDesert.Palettes = PALETTES
+
 return AshDesert

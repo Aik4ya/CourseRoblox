@@ -15,6 +15,7 @@ local Forest = require(script.Parent.Biomes.Forest)
 local Desert = require(script.Parent.Biomes.Desert)
 local Volcano = require(script.Parent.Biomes.Volcano)
 local AshDesert = require(script.Parent.Biomes.AshDesert)
+local Highlands = require(script.Parent.Biomes.Highlands)
 
 export type BiomeDef = typeof(Forest)
 
@@ -45,6 +46,7 @@ BiomeManager.Order = {
 	{ Id = "Desert", DisplayName = Desert.DisplayName, LengthMeters = Desert.LengthMeters, Def = Desert :: any },
 	{ Id = "Volcano", DisplayName = Volcano.DisplayName, LengthMeters = Volcano.LengthMeters, Def = Volcano :: any },
 	{ Id = "AshDesert", DisplayName = AshDesert.DisplayName, LengthMeters = AshDesert.LengthMeters, Def = AshDesert :: any },
+	{ Id = "Highlands", DisplayName = Highlands.DisplayName, LengthMeters = Highlands.LengthMeters, Def = Highlands :: any },
 	{ Id = "Ice", DisplayName = "Montagnes glacées", LengthMeters = 1000 },
 	{ Id = "Titans", DisplayName = "Monde des titans", LengthMeters = 1000 },
 } :: { Entry }

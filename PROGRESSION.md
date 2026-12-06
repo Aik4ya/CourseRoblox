@@ -734,3 +734,34 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: rebuild the shops and leaderboards in stud voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-025 — Cinquième zone : les Hautes Terres Rocheuses
+
+- Date : 2026-12-06
+- Description : Zone 5, de 4 000 à 5 000 m.
+  - Transition depuis le désert de cendres de 3 900 à 4 100 m, prolongée jusqu'à 4 400 m. Les dunes deviennent des collines rocheuses, le sol se compacte et les falaises grandissent.
+  - Teinte d'ambiance plus claire.
+  - Décor : falaises striées d'ocre, montagnes et pics enneigés au loin, cheminées de fée, mesas, arches et ponts naturels au-dessus de la piste, gros blocs, éboulis, rares arbres morts.
+  - Obstacles :
+    - à éviter : bloc géant, colonne, pilier incliné ;
+    - à sauter : crevasse, amas de pierres ;
+    - à glisser : arche basse ;
+    - pont rocheux étroit (voies de vide) ;
+    - animés et annoncés : éboulement, rocher roulant, dalle qui s'effondre, rafale de vent.
+  - 25 configurations, dont les 3 premières de niveau 5.
+  - Bifurcation de 4 650 à 4 900 m, habillée sans changer son fonctionnement (ajout optionnel `decorate` dans Fork) : route stable côté sûr, falaise qui s'effrite côté risqué, canyon entre les deux.
+  - Ordre des biomes mis à jour dans CLAUDE.md.
+- Fichiers créés : src/shared/Run/Biomes/Highlands.luau, AUDITS/IMP-025.md
+- Fichiers modifiés : CLAUDE.md, src/shared/Run/BiomeManager.luau, src/shared/Run/Fork.luau, src/shared/Run/Biomes/AshDesert.luau (export d'éléments de décor), src/client/Run/SegmentManager.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Construction de tous les obstacles, décors et segments de bifurcation.
+  - Équité : 3 472 rangées, 0 échec ; zones 1 à 4 toujours sans échec.
+  - Niveau moyen : parcours 1,85, piste sûre 2,12, piste risquée 2,69.
+  - Course accélérée avec captures de 3 948 à 4 703 m.
+  - 59 FPS ; courbure à 4,1 ms par image.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (configurations de niveau 5 rares sur la piste risquée, obstacles petits au loin à cause de la courbure, ciel seulement teinté)
+- Commit : « feat: add the rocky highlands biome to the run »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+
