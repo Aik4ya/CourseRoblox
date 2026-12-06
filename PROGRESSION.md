@@ -41,6 +41,8 @@
 
 ### Étapes suivantes
 
+- [x] Biome désert, partie 1 : parcours, obstacles, transition, difficulté (IMP-014).
+- [ ] Biome désert, partie 2 : bifurcations à partir de 1 650 m (en attente de validation de la partie 1).
 - [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
 - [ ] Étape 4 — Créatures.
 - [ ] Étape 5 — Checkpoints et gardiens.
@@ -467,3 +469,33 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « docs: record migration to the Azerk0 place »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-014 — Biome désert (partie 1 : parcours)
+
+- Date : 2026-12-06
+- Description : Le désert est construit et intégré au système de course, de 1 000 à 2 000 m. Faute de volcan, il continue au-delà de 2 000 m.
+  - Transition déterministe de 900 à 1 100 m (deux décors dédiés).
+  - 7 obstacles : cactus géant, rocher, colonne tombée, sables mouvants à sauter, arche basse, geyser de sable, rocher roulant.
+  - 21 configurations en trois phases : Découverte, Adaptation, Maîtrise.
+  - Décor : dunes, cactus, formations rocheuses, ruines à glyphes, cristaux, oasis.
+  - Arrière-plan : dunes et canyon.
+  - Teinte chaude pendant la course.
+  - Décisions du propriétaire : pas de contours ; bifurcations prévues à partir de 1 650 m (partie 2, non commencée).
+- Fichiers créés : src/shared/Run/Biomes/Desert.luau, src/shared/Run/Biomes/Common.luau, AUDITS/IMP-014.md
+- Fichiers modifiés : src/shared/Run/Biomes/Forest.luau, src/shared/Run/BiomeManager.luau, src/shared/Run/ObstacleGenerator.luau, src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, src/client/Run/WorldBend.luau, src/client/Run/RunController.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Janitor pour la teinte d'ambiance) ; aucune API inventée
+- Tests réalisés (Play sur la place Azerk0) :
+  - Équité : 1 107 rangées sur 8 graines × 4 000 m, 0 échec.
+  - Course réelle jusqu'à 2 520 m.
+  - Rocher roulant mesuré au rendez-vous (à une image près).
+  - Geyser à 99 / 100 studs.
+  - Teinte en fondu.
+  - 60 FPS, courbure à 2,6 ms par image.
+  - Captures de la transition et des obstacles.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+  - Pas de robot esquiveur dans le désert.
+  - Lisibilité des sables mouvants à confirmer.
+  - Couleur de la voie 2 de la forêt (antérieur) à trancher.
+- Commit : « feat: add the desert biome to the run »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire avant la partie 2

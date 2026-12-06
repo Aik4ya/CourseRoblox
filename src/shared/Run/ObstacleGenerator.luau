@@ -9,7 +9,9 @@
 --     (temps de réaction + changements de voie « confortables », RunConfig) ;
 --   * deux rangées sont espacées d'au moins MinRowGap, deux sauts / glissades de MinActionGap ;
 --   * deux configurations sont séparées d'au moins EntryGap (assez pour traverser toutes les voies),
---     et chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments).
+--     et chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments) ;
+--   * rocher roulant (IMP-014) : sa rangée est le point de rencontre (un mur pour l'équité) ; sa voie
+--     reste libre sur toute la course du rocher derrière ce point, et la course tient dans le segment.
 
 local BiomeManager = require(script.Parent.BiomeManager)
 local RunConfig = require(script.Parent.RunConfig)
@@ -25,11 +27,15 @@ export type Placement = {
 	Depth: number,
 	Height: number?,
 	Bottom: number?,
+	RollShift: number?, -- rocher roulant : position de départ, en studs au-delà du point de rencontre
+	RollSpeed: number?,
+	Erupt: boolean?, -- geyser
 }
 
 export type SegmentPlan = {
 	Index: number,
 	BiomeId: string,
+	DecorBiome: string?, -- biome qui fournit le décor, s'il diffère (transition, IMP-014)
 	Decor: number,
 	Mirrored: boolean,
 	Calm: boolean,
@@ -134,9 +140,50 @@ function ObstacleGenerator.checkRows(def: BiomeDef, rows: { Row }, entryLanes: {
 	return true, nil
 end
 
+-- Course d'un rocher roulant au-delà de sa rangée (0 si la rangée n'en contient pas).
+local function rowRoll(def: BiomeDef, row: Row): number
+	local roll = 0
+	for _, code in row.Lanes do
+		for _, name in (def.CodeTypes :: any)[code] or {} do
+			local t = (def.ObstacleTypes :: any)[name]
+			if t.RollShift then
+				roll = math.max(roll, t.RollShift + t.Depth)
+			end
+		end
+	end
+	return roll
+end
+
 local function patternLength(def: BiomeDef, pattern: any): number
-	local last = pattern.Rows[#pattern.Rows]
-	return last.Z + rowDepth(def, last)
+	local length = 0
+	for _, row in pattern.Rows do
+		length = math.max(length, row.Z + rowDepth(def, row), row.Z + rowRoll(def, row))
+	end
+	return length
+end
+
+-- Une voie de rocher roulant doit rester libre sur toute la course du rocher (sinon il traverserait
+-- un autre obstacle en roulant).
+local function checkRolls(def: BiomeDef, rows: { Row }): (boolean, string?)
+	for i, row in rows do
+		local roll = rowRoll(def, row)
+		if roll > 0 then
+			for lane, code in row.Lanes do
+				local rolls = false
+				for _, name in (def.CodeTypes :: any)[code] or {} do
+					rolls = rolls or (def.ObstacleTypes :: any)[name].RollShift ~= nil
+				end
+				if rolls then
+					for j = i + 1, #rows do
+						if rows[j].Z < row.Z + roll and rows[j].Lanes[lane] ~= "." then
+							return false, `rangée {j} : voie {lane} sur la course du rocher roulant de la rangée {i}`
+						end
+					end
+				end
+			end
+		end
+	end
+	return true, nil
 end
 
 -- Valide toutes les configurations d'un biome ; erreur explicite si l'une est injouable.
@@ -144,6 +191,8 @@ function ObstacleGenerator.validateBiome(def: BiomeDef)
 	for _, pattern in def.Patterns do
 		local ok, reason = ObstacleGenerator.checkRows(def, pattern.Rows, nil)
 		assert(ok, `Configuration « {pattern.Name} » ({def.Id}) injouable : {reason}`)
+		ok, reason = checkRolls(def, pattern.Rows)
+		assert(ok, `Configuration « {pattern.Name} » ({def.Id}) invalide : {reason}`)
 		assert(patternLength(def, pattern) <= RunConfig.segmentLength() - 2 * RunConfig.EdgeBuffer, `Configuration « {pattern.Name} » trop longue pour un segment`)
 	end
 end
@@ -224,6 +273,9 @@ local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, ou
 				Depth = t.Depth,
 				Height = t.Height,
 				Bottom = t.Bottom,
+				RollShift = (t :: any).RollShift,
+				RollSpeed = (t :: any).RollSpeed,
+				Erupt = (t :: any).Erupt,
 			})
 		end
 		lane = last + 1
@@ -246,9 +298,18 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 	end
 	gapMin = math.max(gapMin, RunConfig.EntryGap)
 
+	-- Segments de transition entre deux biomes : décor dédié fourni par le biome qui arrive.
+	local transitionDef, step = BiomeManager.transitionAt(startMeters)
+	local decorBiome: string? = nil
+	if transitionDef and step then
+		decorBiome = transitionDef.Id
+		decor, mirrored = transitionDef.DecorVariants + step, false
+	end
+
 	local plan: SegmentPlan = {
 		Index = index,
 		BiomeId = def.Id,
+		DecorBiome = decorBiome,
 		Decor = decor,
 		Mirrored = mirrored,
 		Calm = calm,

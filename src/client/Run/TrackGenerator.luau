@@ -11,6 +11,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local ObstacleGenerator = require(ReplicatedStorage.Shared.Run.ObstacleGenerator)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local SegmentManager = require(script.Parent.SegmentManager)
@@ -124,6 +125,15 @@ function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: num
 	for i = index - 1, index + 1 do
 		local segment = self.Active[i]
 		if segment then
+			-- Rochers roulants : position fonction de celle du joueur (IMP-014).
+			for _, dyn in segment.Dynamics do
+				if dyn.Kind == "Roll" then
+					local box = dyn.Box
+					local depth = box.FrontZ - box.BackZ
+					box.FrontZ = (box.RestFrontZ :: number) + SegmentManager.rollShiftAt(box, z)
+					box.BackZ = box.FrontZ - depth
+				end
+			end
 			for _, box in segment.Hitboxes do
 				if box.BackZ <= z + range and box.FrontZ >= z - range then
 					table.insert(out, box)
@@ -132,6 +142,34 @@ function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: num
 		end
 	end
 	return out
+end
+
+-- Animation des obstacles du désert (IMP-014), à appeler chaque image APRÈS le monde courbé :
+--   * rocher roulant : avance et tourne selon la position du joueur, puis reçoit la même courbure
+--     que le reste du parcours (`bendCFrame`), car il est exclu de WorldBend ;
+--   * geyser : le jet apparaît quand le joueur est à EruptDistance studs, et reste visible.
+function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CFrame, number) -> CFrame)
+	for _, segment in self.Active do
+		for _, dyn in segment.Dynamics do
+			local box = dyn.Box
+			if dyn.Kind == "Roll" then
+				local shift = SegmentManager.rollShiftAt(box, z)
+				local rest = box.RestFrontZ :: number
+				local depth = box.FrontZ - box.BackZ
+				local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius, rest + shift - depth / 2) * CFrame.Angles(shift / dyn.Radius, 0, 0)
+				dyn.Model:PivotTo(bendCFrame(flat, z))
+			else
+				local def = BiomeManager.getDef(segment.Plan.BiomeId)
+				local erupt = z - box.FrontZ <= ((def :: any).EruptDistance or 0)
+				if erupt ~= dyn.Erupted then
+					dyn.Erupted = erupt
+					for _, jet in dyn.Jets do
+						jet.Transparency = if erupt then 0 else 1
+					end
+				end
+			end
+		end
+	end
 end
 
 function TrackGenerator.Destroy(self: TrackGenerator)

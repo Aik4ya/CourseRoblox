@@ -73,7 +73,10 @@ function WorldBend.add(self: WorldBend, segment: Segment)
 	collect(segment.Shell, parts)
 	collect(segment.Decor, parts)
 	for _, model in segment.Obstacles do
-		collect(model, parts)
+		-- Obstacles animés (rocher roulant, IMP-014) : déplacés et courbés par TrackGenerator.animate.
+		if not model:GetAttribute("Dynamic") then
+			collect(model, parts)
+		end
 	end
 	local strip = RunConfig.BendStrip
 	local startZ = RunConfig.segmentStartZ(segment.Index)
@@ -150,6 +153,17 @@ local function bendPart(x: number, z: number, rel: CFrame, z0: number, radius: n
 	local roll = math.atan(slope * sx * k)
 	local pitch = math.atan(slope * ahead)
 	return CFrame.new(x, RunConfig.FloorTop - drop, z) * CFrame.fromEulerAnglesYXZ(-pitch, 0, -roll) * rel
+end
+
+-- Position courbée d'une CFrame « à plat » (obstacle animé, IMP-014), avec la courbure actuelle :
+-- même calcul que pour les pièces du parcours.
+function WorldBend.bendCFrame(self: WorldBend, flat: CFrame, z0: number): CFrame
+	if self.Strength <= 0 then
+		return flat
+	end
+	local p = flat.Position
+	local rel = CFrame.new(-p.X, -RunConfig.FloorTop, -p.Z) * flat
+	return bendPart(p.X, p.Z, rel, z0, RunConfig.BendRadius / self.Strength) or flat
 end
 
 -- À appeler à chaque image avec la position z du joueur.

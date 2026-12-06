@@ -1,16 +1,18 @@
 --!strict
 -- Identification du biome selon la distance parcourue (IMP-008). Partagé client / serveur.
 --
--- Ordre des biomes (CLAUDE.md §5). Seule la forêt est construite : les suivants sont « prévus »
--- (nom uniquement). Au-delà du dernier biome construit, le système signale que le biome suivant
--- devrait commencer et continue avec le dernier biome construit.
+-- Ordre des biomes (CLAUDE.md §5). Forêt et désert sont construits (désert : IMP-014) ; les
+-- suivants sont « prévus » (nom uniquement). Au-delà du dernier biome construit, le système signale
+-- que le biome suivant devrait commencer et continue avec le dernier biome construit.
 --
--- Transitions : chaque biome a une zone de transition de TransitionMeters avant sa fin. Dans
--- cette zone, `blend` passe progressivement de 0 à 1 et TrackGenerator choisit le décor des
--- segments dans l'un ou l'autre biome avec cette probabilité : pas de coupure brutale, pas de
--- téléportation. Avec un seul biome construit, blend reste sans effet.
+-- Transitions (IMP-014, déterministes) : entre deux biomes construits, le dernier segment du premier
+-- (TransitionMeters avant la limite) et le premier segment du second reçoivent un décor de transition
+-- fourni par le biome qui arrive (variantes DecorVariants + 1 et + 2). Les obstacles et le socle
+-- restent ceux du biome de chaque segment. La teinte d'ambiance (tintAt) fond sur ces 2 segments.
+-- Avant IMP-014, le biome d'un segment de la zone était tiré au hasard (alternances possibles).
 
 local Forest = require(script.Parent.Biomes.Forest)
+local Desert = require(script.Parent.Biomes.Desert)
 
 export type BiomeDef = typeof(Forest)
 
@@ -38,7 +40,7 @@ BiomeManager.TransitionMeters = 100
 
 BiomeManager.Order = {
 	{ Id = "Forest", DisplayName = Forest.DisplayName, LengthMeters = Forest.LengthMeters, Def = Forest },
-	{ Id = "Desert", DisplayName = "Désert", LengthMeters = 1000 },
+	{ Id = "Desert", DisplayName = Desert.DisplayName, LengthMeters = Desert.LengthMeters, Def = Desert :: any },
 	{ Id = "Volcano", DisplayName = "Terres volcaniques", LengthMeters = 1000 },
 	{ Id = "Ice", DisplayName = "Montagnes glacées", LengthMeters = 1000 },
 	{ Id = "Titans", DisplayName = "Monde des titans", LengthMeters = 1000 },
@@ -98,13 +100,54 @@ function BiomeManager.getInfo(meters: number): Info
 	error("BiomeManager : ordre des biomes vide")
 end
 
--- Biome dont on construit un segment commençant à `meters` (transition progressive).
-function BiomeManager.pickDef(meters: number, rng: Random): BiomeDef
-	local info = BiomeManager.getInfo(meters)
-	if info.Blend > 0 and info.Next and info.Next.Def and rng:NextNumber() < info.Blend then
-		return info.Next.Def :: BiomeDef
+-- Biome dont on construit un segment commençant à `meters`. Déterministe depuis IMP-014 : `rng`
+-- n'est plus consommé (il ne l'était pas non plus avant, tant qu'un seul biome était construit).
+function BiomeManager.pickDef(meters: number, _rng: Random): BiomeDef
+	return BiomeManager.getInfo(meters).Def
+end
+
+-- Décor de transition pour un segment commençant à `meters` : (biome qui fournit le décor, étape)
+-- avec l'étape 1 = dernier segment du biome qui se termine, 2 = premier segment du biome suivant.
+-- nil hors des transitions, ou si le biome suivant n'est pas construit.
+function BiomeManager.transitionAt(meters: number): (BiomeDef?, number?)
+	local start = 0
+	for i, entry in BiomeManager.Order do
+		local finish = start + entry.LengthMeters
+		local nextEntry = BiomeManager.Order[i + 1]
+		if entry.Def and nextEntry and nextEntry.Def and (nextEntry.Def :: any).TransitionSteps then
+			if meters >= finish - BiomeManager.TransitionMeters and meters < finish then
+				return nextEntry.Def, 1
+			elseif meters >= finish and meters < finish + BiomeManager.TransitionMeters then
+				return nextEntry.Def, 2
+			end
+		end
+		start = finish
 	end
-	return info.Def
+	return nil, nil
+end
+
+local WHITE = Color3.new(1, 1, 1)
+
+local function tintOf(def: BiomeDef?): Color3
+	local ambience = def and (def :: any).Ambience
+	return if ambience then ambience.Tint else WHITE
+end
+
+-- Teinte d'ambiance à la distance `meters` : fondu sur les deux segments de transition.
+function BiomeManager.tintAt(meters: number): Color3
+	local start = 0
+	for i, entry in BiomeManager.Order do
+		local finish = start + entry.LengthMeters
+		local nextEntry = BiomeManager.Order[i + 1]
+		if entry.Def and nextEntry and nextEntry.Def then
+			local t = (meters - (finish - BiomeManager.TransitionMeters)) / (2 * BiomeManager.TransitionMeters)
+			if t >= 0 and t <= 1 then
+				return tintOf(entry.Def):Lerp(tintOf(nextEntry.Def), t)
+			end
+		end
+		start = finish
+	end
+	return tintOf(BiomeManager.getInfo(meters).Def)
 end
 
 -- Fins de biome (m) : seuils détectés par DistanceManager.

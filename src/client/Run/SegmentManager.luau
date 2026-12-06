@@ -22,6 +22,22 @@ export type ActiveObstacle = {
 	BackZ: number,
 	Height: number?,
 	Bottom: number?,
+	-- Rocher roulant (IMP-014) : FrontZ / BackZ suivent la position du joueur (rollShiftAt).
+	RestFrontZ: number?, -- face avant au repos (z monde)
+	RollSpeed: number?,
+	RollTrigger: number?, -- distance joueur → face avant au repos où le rocher se met à rouler
+	RollMax: number?, -- course maximale
+}
+
+-- Obstacle animé (IMP-014) : rocher roulant (déplacé chaque image) ou geyser (jet affiché à l'approche).
+export type Dynamic = {
+	Kind: string, -- "Roll" | "Geyser"
+	Model: Model,
+	X: number,
+	Box: ActiveObstacle,
+	Radius: number,
+	Jets: { BasePart },
+	Erupted: boolean?,
 }
 
 export type Segment = {
@@ -31,6 +47,7 @@ export type Segment = {
 	Decor: Model,
 	Obstacles: { Model },
 	Hitboxes: { ActiveObstacle },
+	Dynamics: { Dynamic },
 }
 
 local SegmentManager = {}
@@ -76,6 +93,15 @@ function SegmentManager._give(self: SegmentManager, model: Model)
 	table.insert(pool, model)
 end
 
+-- Décalage d'un rocher roulant (studs vers le joueur, +Z) quand le joueur est en `z`. Fonction de la
+-- seule position du joueur (pas du temps) : même résultat à chaque image, sans dérive. Le rocher part
+-- quand le joueur est à RollTrigger studs, et atteint son point de rencontre (décalage RollShift) au
+-- moment exact où le joueur y arrive, à vitesse constante (RunConfig.Speed).
+function SegmentManager.rollShiftAt(box: ActiveObstacle, z: number): number
+	local progress = ((box.RestFrontZ :: number) + (box.RollTrigger :: number)) - z
+	return math.clamp(progress * (box.RollSpeed :: number) / RunConfig.Speed, 0, box.RollMax :: number)
+end
+
 -- Installe le segment décrit par `plan`.
 function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstacles: boolean): Segment
 	local def = BiomeManager.getDef(plan.BiomeId)
@@ -86,13 +112,16 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 
 	local shell = self:_take(def.Id .. ":Shell", def.buildShell)
 	shell:PivotTo(center)
-	local decor = self:_take(def.Id .. ":Decor" .. plan.Decor, function()
-		return def.buildDecor(plan.Decor)
+	-- Décor : celui du biome du segment, ou celui du biome qui arrive pour une transition (IMP-014).
+	local decorDef = if plan.DecorBiome then BiomeManager.getDef(plan.DecorBiome) else def
+	assert(decorDef, `SegmentManager : biome de décor « {plan.DecorBiome} » non construit`)
+	local decor = self:_take(decorDef.Id .. ":Decor" .. plan.Decor, function()
+		return decorDef.buildDecor(plan.Decor)
 	end)
 	-- Décor retourné de 180° une fois sur deux : deux fois plus de variété pour le même coût.
 	decor:PivotTo(if plan.Mirrored then center * CFrame.Angles(0, math.pi, 0) else center)
 
-	local segment: Segment = { Index = plan.Index, Plan = plan, Shell = shell, Decor = decor, Obstacles = {}, Hitboxes = {} }
+	local segment: Segment = { Index = plan.Index, Plan = plan, Shell = shell, Decor = decor, Obstacles = {}, Hitboxes = {}, Dynamics = {} }
 	if withObstacles then
 		local half = RunConfig.LaneWidth / 2
 		for _, o in plan.Obstacles do
@@ -102,9 +131,7 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 			end)
 			local x = (RunConfig.laneX(o.LaneFrom) + RunConfig.laneX(o.LaneTo)) / 2
 			local frontZ = startZ - o.Offset
-			model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
-			table.insert(segment.Obstacles, model)
-			table.insert(segment.Hitboxes, {
+			local box: ActiveObstacle = {
 				Kind = o.Kind,
 				MinX = RunConfig.laneX(o.LaneFrom) - half + 0.5,
 				MaxX = RunConfig.laneX(o.LaneTo) + half - 0.5,
@@ -112,7 +139,34 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 				BackZ = frontZ - o.Depth,
 				Height = o.Height,
 				Bottom = o.Bottom,
-			})
+			}
+			if o.RollShift and o.RollSpeed then
+				-- Au repos RollShift studs plus loin ; pivot du modèle au centre de la boule.
+				local rest = frontZ - o.RollShift
+				local radius = (o.Height or o.Depth) / 2
+				box.RestFrontZ = rest
+				box.RollSpeed = o.RollSpeed
+				box.RollTrigger = o.RollShift * (RunConfig.Speed + o.RollSpeed) / o.RollSpeed
+				box.RollMax = o.RollShift + 60 -- continue de rouler derrière le joueur, puis s'arrête
+				box.FrontZ, box.BackZ = rest, rest - o.Depth
+				model:SetAttribute("Dynamic", true) -- exclu du monde courbé : courbé par TrackGenerator.animate
+				model:PivotTo(CFrame.new(x, RunConfig.FloorTop + radius, rest - o.Depth / 2))
+				table.insert(segment.Dynamics, { Kind = "Roll", Model = model, X = x, Box = box, Radius = radius, Jets = {} })
+			else
+				model:PivotTo(CFrame.new(x, RunConfig.FloorTop, frontZ))
+				if o.Erupt then
+					local jets = {}
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") and d.Name == "Jet" then
+							d.Transparency = 1 -- modèle recyclé : jet éteint
+							table.insert(jets, d)
+						end
+					end
+					table.insert(segment.Dynamics, { Kind = "Geyser", Model = model, X = x, Box = box, Radius = 0, Jets = jets, Erupted = false })
+				end
+			end
+			table.insert(segment.Obstacles, model)
+			table.insert(segment.Hitboxes, box)
 		end
 	end
 	return segment
@@ -127,6 +181,7 @@ function SegmentManager.unload(self: SegmentManager, segment: Segment)
 	end
 	table.clear(segment.Obstacles)
 	table.clear(segment.Hitboxes)
+	table.clear(segment.Dynamics)
 end
 
 -- Statistiques pour les tests : modèles créés depuis le début, modèles en réserve.

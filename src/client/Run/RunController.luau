@@ -20,6 +20,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
@@ -39,6 +40,7 @@ type Current = {
 	Runner: RunnerController.RunnerController,
 	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
 	CrossedAt: number?,
+	Ambience: ColorCorrectionEffect?, -- teinte du biome (IMP-014), propre à ce joueur, retirée en fin de course
 }
 
 local segments: SegmentManager.SegmentManager
@@ -50,6 +52,11 @@ local showAllGhosts: () -> () -- défini plus bas
 local testBendScale = 1 -- banc de test Studio : comparer avec / sans courbure
 
 local GHOST_TRANSPARENCY = 0.6
+
+-- Courbure appliquée aux obstacles animés (rocher roulant, IMP-014).
+local function bendCFrame(flat: CFrame, z: number): CFrame
+	return bend:bendCFrame(flat, z)
+end
 
 local function endLocal()
 	local run = current
@@ -96,6 +103,10 @@ local function startLocal(runId: number, seed: number)
 		distance:updateFromZ(runner.Z)
 		bend.Strength = math.min(1, (os.clock() - run.CrossedAt) / RunConfig.BendRampTime) * testBendScale
 		bend:update(runner.Z)
+		track:animate(runner.Z, bendCFrame)
+		if run.Ambience then
+			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
+		end
 		RunController._updateGhosts(runner.Z)
 	end))
 	janitor:Add(humanoid.Died:Connect(endLocal))
@@ -131,6 +142,13 @@ function RunController._beginRun(run: Current)
 			water.LocalTransparencyModifier = 0
 		end)
 	end
+	-- Teinte d'ambiance du biome : effet local au client, créé ici et détruit en fin de course.
+	local ambience = Instance.new("ColorCorrectionEffect")
+	ambience.Name = "RunAmbience"
+	ambience.TintColor = BiomeManager.tintAt(0)
+	ambience.Parent = game:GetService("Lighting")
+	run.Ambience = ambience
+	janitor:Add(ambience)
 	track:startRun(run.Seed)
 	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
 	local distance = DistanceManager.new()
@@ -152,7 +170,7 @@ function RunController._beginRun(run: Current)
 		hud:setBiome(if info.NextExpected then `{info.Entry.DisplayName} (bientôt)` else info.Entry.DisplayName)
 	end)
 	distance.NextBiomeExpected:Connect(function(entry)
-		hud:toast(`Fin de la forêt ! Prochain biome : {entry.DisplayName} (en construction)`, 4)
+		hud:toast(`Prochain biome : {entry.DisplayName} (en construction)`, 4)
 	end)
 	runner.Hit:Connect(function()
 		hud:setHits(runner.Hits)

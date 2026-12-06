@@ -12,8 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local RunConfig = require(script.Parent.Parent.RunConfig)
+local Common = require(script.Parent.Common)
 
-local makePart = PartUtil.makePart
 local makeDecor = PartUtil.makeDecor
 
 local rgb = Color3.fromRGB
@@ -305,45 +305,10 @@ function Forest.buildObstacle(typeName: string, span: number, rng: Random): Mode
 	return finish(model, CFrame.new())
 end
 
--- Socle du segment : 3 voies, séparations, bordures en rondins, sol de forêt de chaque côté.
+-- Socle du segment : 5 voies, séparations, bordures en rondins, sol de forêt de chaque côté.
+-- Construction commune à tous les biomes (Common.buildShell, IMP-014), avec les couleurs de la forêt.
 function Forest.buildShell(): Model
-	local L = RunConfig.segmentLength()
-	local c = Forest.Colors
-	local model = Instance.new("Model")
-	model.Name = "Shell"
-	local half = RunConfig.trackHalfWidth()
-	-- Socle découpé en tronçons de BendStrip studs : chacun peut s'incliner séparément pour le
-	-- « monde courbé » de la caméra (IMP-009). Tronçons jointifs, rendu identique à plat.
-	local strip = RunConfig.BendStrip
-	for i = 0, math.floor(L / strip) - 1 do
-		local z = -(i + 0.5) * strip
-		for lane = 1, RunConfig.LaneCount do
-			makePart({
-				Name = "Lane",
-				Size = Vector3.new(RunConfig.LaneWidth, 4, strip),
-				CFrame = CFrame.new(RunConfig.laneX(lane), -2, z),
-				Color = if lane == 2 then c.LaneCenter else c.Lane,
-				Studs = true,
-			}, model)
-		end
-		for lane = 1, RunConfig.LaneCount - 1 do
-			makeDecor({
-				Name = "Divider",
-				Size = Vector3.new(0.4, 0.1, strip),
-				CFrame = CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, z),
-				Color = c.Divider,
-			}, model)
-		end
-		for _, side in { -1, 1 } do
-			makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, strip), CFrame = CFrame.new(side * (half + 0.5), 0.6 - 0.6, z), Color = c.Curb }, model)
-			-- Sol : bande proche (plus claire) puis forêt, jusque sous l'eau.
-			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, strip), CFrame = CFrame.new(side * (half + 1 + 12), -10, z), Color = c.GroundNear, Studs = true }, model)
-			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, strip), CFrame = CFrame.new(side * (half + 25 + 30), -10, z), Color = c.GroundFar, Studs = true }, model)
-		end
-		-- Fond sous les voies (masque l'eau entre le sol et les voies).
-		makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, strip), CFrame = CFrame.new(0, -12, z), Color = c.Cliff }, model)
-	end
-	return finish(model, CFrame.new(0, 0, -L / 2))
+	return Common.buildShell(Forest.Colors)
 end
 
 -- Arbre stylisé. style : « round », « tall », « magic ».
@@ -374,6 +339,9 @@ local function tree(pos: Vector3, style: string, rng: Random, parent: Instance)
 		end
 	end
 end
+
+-- Arbres de la forêt réutilisés par le décor de transition vers le désert (IMP-014).
+Forest.tree = tree
 
 local function mushroom(pos: Vector3, rng: Random, parent: Instance)
 	local c = Forest.Colors
@@ -439,22 +407,15 @@ end
 -- placé à partir du bord du parcours (même écart qu'avec 3 voies, décalé de `off`). Les arbres
 -- proches sont écartés de GuardianClearance en plus : leur feuillage (≤ 13,5 de large) laisse un
 -- couloir libre de ±31 studs pour le futur gardien (IMP-011).
--- Colline cubique d'arrière-plan : pied et terre en deux tons, chapeau d'herbe à studs.
+-- Colline cubique d'arrière-plan (Common.terrace) avec, une fois sur deux, un arbre sur le dessus.
 -- `x0` = face intérieure (côté piste), `side` = -1 / 1, z de `z0` à `z0 - length`.
 local function backHill(side: number, x0: number, depth: number, z0: number, length: number, height: number, rng: Random, parent: Instance)
 	local c = Forest.Colors
 	local b = Forest.Backdrop
-	local xc = side * (x0 + depth / 2)
-	local zc = z0 - length / 2
-	local cap = 3
-	local dirtTop = height - cap
-	local split = dirtTop / 2
 	local shade = rng:NextInteger(1, 2)
-	makeDecor({ Name = "BackDirt", Size = Vector3.new(depth, split - b.Bottom, length), CFrame = CFrame.new(xc, (split + b.Bottom) / 2, zc), Color = c.BackDirt[shade] }, parent)
-	makeDecor({ Name = "BackDirt", Size = Vector3.new(depth, dirtTop - split, length), CFrame = CFrame.new(xc, (dirtTop + split) / 2, zc), Color = c.BackDirt[3 - shade], Studs = true }, parent)
-	-- Herbe un peu débordante côté piste, comme le rebord des collines du hub.
-	makeDecor({ Name = "BackGrass", Size = Vector3.new(depth + 1, cap, length), CFrame = CFrame.new(xc - side * 0.5, height - cap / 2, zc), Color = pick(c.BackGrass, rng), Studs = true }, parent)
+	Common.terrace(side, x0, depth, z0, length, height, b.Bottom, c.BackDirt[shade], c.BackDirt[3 - shade], pick(c.BackGrass, rng), parent)
 	if rng:NextNumber() < b.TreeChance then
+		local zc = z0 - length / 2
 		tree(Vector3.new(side * (x0 + depth * rng:NextNumber(0.3, 0.7)), height, zc + rng:NextNumber(-length / 4, length / 4)), if rng:NextNumber() < 0.5 then "tall" else "round", rng, parent)
 	end
 end
