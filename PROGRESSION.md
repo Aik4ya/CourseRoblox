@@ -62,7 +62,7 @@
 - [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
 - [x] Étape 3 — Parcours et obstacles (génération, obstacles, collisions, pénalités IMP-030, difficulté). Audit de fin d'étape (AUDITS/ETAPE-03.md) : validé avec réserves.
 - [x] Étape 3 : problèmes P1 à P3 de l'audit corrigés (IMP-037).
-- [ ] Étape 3 : validation du propriétaire.
+- [x] Étape 3 : validation du propriétaire (2026-12-06). Développement en pause, audit de fin de session : AUDITS/SESSION-2026-12-06.md. Étape suivante à choisir.
 - [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
 - [x] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul : corrigé (IMP-040).
 - [ ] Étape 4 — Checkpoints et gardiens.
