@@ -960,3 +960,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: rebuild the enchanted forest run zone in voxel with magic landmarks »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-035 — Bonus temporaires : aimant, bouclier, Jetpack
+
+- Date : 2026-12-06
+- Description : Trois bonus posés sur la piste (environ un tous les 500 m, aucun dans les 200 premiers mètres, Jetpack plus rare), activés au contact.
+  - Aimant (6 s) : attire visiblement les pièces dans un rayon de 22 studs.
+  - Bouclier (6 s) : absorbe entièrement une seule collision, puis disparaît.
+  - Jetpack (3 s de vol) : décollage, survol à 17 studs sans collision (5 voies, vitesse de course), traînée de pièces en l'air, descente, 1 s de protection. La caméra suit le vol (choix du propriétaire du 2026-12-06).
+  - Minuteur propre à chaque bonus, cumul possible, reprise = durée pleine.
+  - Compétence « Durée » : calcul prêt (10 niveaux, valeurs proposées à valider), achat avec la sauvegarde (étape 6).
+  - Serveur : bonus validés comme les pièces ; aimant et traînée du Jetpack pris en compte seulement après validation.
+- Fichiers créés : src/shared/Run/BonusConfig.luau, src/client/Run/BonusManager.luau, AUDITS/IMP-035.md
+- Fichiers modifiés : src/shared/Run/CoinGenerator.luau, src/client/Run/CoinManager.luau, src/client/Run/RunnerController.luau, src/client/Run/RunController.luau, src/client/Run/RunHud.luau, src/client/Run/RunCamera.luau, src/server/Run/RunSession.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal, RateLimit)
+- Tests réalisés :
+  - Bouclier (mur et sol), Jetpack au-dessus de 5 murs, reprise en vol : conformes.
+  - 326 bonus placés, 0 dans un obstacle.
+  - Aimant, bouclier et Jetpack ramassés en course par un robot : pièces client = serveur.
+  - Aimant non validé : pièces éloignées refusées par le serveur.
+  - Après fusion avec la forêt refaite (IMP-034) : 10 465 pièces, 0 dans un obstacle ; équité 5 713 rangées, 0 échec.
+  - 59 à 60 FPS.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (compétence Durée à valider et sans achat pour l'instant ; Jetpack juste avant une bifurcation non observé ; pas encore de sons)
+- Commit : « feat: add magnet, shield and jetpack power-ups to the run »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+

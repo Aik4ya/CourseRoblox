@@ -24,7 +24,13 @@
 -- pas dépasser la vitesse de course), si le joueur est réellement passé sur sa voie (trace des
 -- positions observées à chaque image, CoinLateralTolerance) et si le rythme reste plausible
 -- (RateLimit). Une pièce annoncée avant que le serveur ait vu le joueur la dépasser (latence) est
--- mise en attente CoinQueueTime secondes. Pas encore de
+-- mise en attente CoinQueueTime secondes.
+--
+-- Bonus (IMP-035) : RunBonusPickup est validé de la même façon (existence, doublon, distance,
+-- passage sur la voie). Un bonus validé est actif côté serveur pendant sa durée (+ ServerGrace) :
+--   * aimant : la tolérance latérale des pièces s'élargit de MagnetRadius ;
+--   * Jetpack : seules ses pièces en l'air ("Air") deviennent acceptables.
+-- Une pièce qui dépend d'un bonus encore en attente de validation patiente avec lui. Pas encore de
 -- sauvegarde : elle arrivera avec l'étape 6 (décision du propriétaire du 2026-12-06).
 
 local PhysicsService = game:GetService("PhysicsService")
@@ -33,6 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local RateLimit = require(ReplicatedStorage.LihFolk.RateLimit)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
@@ -59,14 +66,16 @@ type Session = {
 	Best: number,
 	Coins: number, -- pièces validées de la course en cours (IMP-033)
 	CoinTaken: { [number]: boolean },
-	CoinCache: { [number]: { CoinGenerator.Coin } }, -- pièces par segment, calculées à la demande
+	CoinCache: { [number]: CoinGenerator.Layout }, -- pièces et bonus par segment, calculés à la demande
+	BonusTaken: { [number]: boolean }, -- IMP-035
+	BonusUntil: { [string]: number }, -- fin de validité de chaque bonus actif (os.clock)
 	CoinQueue: { QueuedCoin }, -- annoncées, en attente du passage du joueur vu par le serveur
 	TrailZ: { number }, -- trace circulaire des positions observées (z, x), une par image
 	TrailX: { number },
 	TrailHead: number,
 }
 
-type QueuedCoin = { Id: number, Z: number, X: number, Until: number }
+type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean }
 
 local TRAIL_SIZE = 300 -- ~5 s à 60 images/s
 
@@ -80,7 +89,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Coins = 0, CoinTaken = {}, CoinCache = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -137,6 +146,8 @@ function RunSession.endRun(player: Player, reason: string)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
+	table.clear(session.BonusTaken)
+	table.clear(session.BonusUntil)
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
 	player:SetAttribute("RunLastDistance", meters)
@@ -178,6 +189,8 @@ local function startRun(player: Player)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
+	table.clear(session.BonusTaken)
+	table.clear(session.BonusUntil)
 	table.clear(session.TrailZ)
 	table.clear(session.TrailX)
 	session.TrailHead = 0
@@ -287,15 +300,56 @@ local function processCoins(player: Player, session: Session)
 		return
 	end
 	local now = os.clock()
+	-- Bonus d'abord (IMP-035) : un aimant ou un Jetpack validé sert aux pièces de la même image.
+	for i = #queue, 1, -1 do
+		local q = queue[i]
+		local kind = q.Bonus
+		if kind then
+			local x = trailXAt(session, q.Z)
+			if x then
+				table.remove(queue, i)
+				if math.abs(x - q.X) <= CoinConfig.CoinLateralTolerance then
+					local level = player:GetAttribute("BonusDurationLevel")
+					local duration = BonusConfig.durationFor(kind, if type(level) == "number" then level else 0)
+					if kind == "Jetpack" then
+						duration += BonusConfig.JetUpTime + BonusConfig.JetDownTime
+					end
+					session.BonusTaken[q.Id] = true
+					session.BonusUntil[kind] = now + duration + BonusConfig.ServerGrace
+				end
+			elseif now > q.Until then
+				table.remove(queue, i)
+			end
+		end
+	end
+	local pending: { [string]: boolean } = {}
+	for _, q in queue do
+		if q.Bonus then
+			pending[q.Bonus] = true
+		end
+	end
+	local magnet = (session.BonusUntil.Magnet or 0) > now
+	local jet = (session.BonusUntil.Jetpack or 0) > now
 	local added = 0
 	for i = #queue, 1, -1 do
 		local q = queue[i]
+		if q.Bonus then
+			continue
+		end
 		local x = trailXAt(session, q.Z)
 		if x then
-			table.remove(queue, i)
-			if math.abs(x - q.X) <= CoinConfig.CoinLateralTolerance and coinRate:Allow(player) then
-				session.CoinTaken[q.Id] = true
-				added += CoinConfig.Value
+			local tolerance = CoinConfig.CoinLateralTolerance + (if magnet then BonusConfig.MagnetRadius else 0)
+			local ok = math.abs(x - q.X) <= tolerance and (not q.Air or jet)
+			if ok then
+				table.remove(queue, i)
+				if coinRate:Allow(player) then
+					session.CoinTaken[q.Id] = true
+					added += CoinConfig.Value
+				end
+			elseif (pending.Magnet or (q.Air and pending.Jetpack)) and now <= q.Until then
+				continue -- dépend d'un bonus encore en validation
+			else
+				table.remove(queue, i)
 			end
 		elseif now > q.Until then
 			table.remove(queue, i) -- jamais vu passer : refusée
@@ -355,8 +409,43 @@ function RunSession.start()
 					end
 				end
 				queued[id] = true
-				table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime })
+				table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = coin.Formation == "Air" })
 			end
+			processCoins(player, session)
+		end,
+	})
+	-- Bonus ramassés (IMP-035) : un identifiant par appel.
+	Net.Listen("RunBonusPickup", {
+		rate = { burst = 3, perSecond = 1 },
+		args = { Net.T.integer(1, 10_000_000) },
+		handler = function(player: Player, id: number)
+			local session = sessions[player]
+			local distance = session and session.Distance
+			if not session or session.State ~= "Running" or not distance or session.BonusTaken[id] then
+				return
+			end
+			for _, q in session.CoinQueue do
+				if q.Id == id then
+					return
+				end
+			end
+			local bonus = CoinGenerator.findBonus(session.Seed, id, session.CoinCache)
+			if not bonus then
+				return
+			end
+			local progress = distance.Meters * RunConfig.StudsPerMeter
+			local at = (id // 1000) * RunConfig.segmentLength() + bonus.Offset
+			if at > progress + CoinConfig.ServerAheadTolerance or at < progress - CoinConfig.ServerBehindTolerance then
+				return
+			end
+			local x = RunConfig.laneX(bonus.Lane)
+			if bonus.Side then
+				local zone = Fork.zoneAt(at)
+				if zone then
+					x += bonus.Side * Fork.offsetAt(zone, at)
+				end
+			end
+			table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = bonus.Kind, Air = false })
 			processCoins(player, session)
 		end,
 	})

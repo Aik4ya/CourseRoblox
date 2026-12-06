@@ -22,6 +22,7 @@
 -- d'une partie à l'autre ; la piste risquée, plus riche en obstacles animés, propose plus souvent
 -- des formations de risque, sans quantité imposée.
 
+local BonusConfig = require(script.Parent.BonusConfig)
 local CoinConfig = require(script.Parent.CoinConfig)
 local Fork = require(script.Parent.Fork)
 local ObstacleGenerator = require(script.Parent.ObstacleGenerator)
@@ -36,8 +37,19 @@ export type Coin = {
 	Offset: number, -- studs depuis le début du segment
 	Height: number, -- centre de la pièce au-dessus du sol
 	Side: number?, -- bifurcation : -1 piste sûre, 1 piste risquée, nil tronc commun
-	Formation: string,
+	Formation: string, -- "Air" : traînée du Jetpack, visible et ramassable seulement en vol (IMP-035)
 }
+
+-- Bonus temporaire posé sur la piste (IMP-035). Identifiant : segment × 1000 + 900 + rang.
+export type Bonus = {
+	Id: number,
+	Kind: string, -- "Magnet" | "Shield" | "Jetpack"
+	Lane: number,
+	Offset: number,
+	Side: number?,
+}
+
+export type Layout = { Coins: { Coin }, Bonuses: { Bonus } }
 
 type Row = { Z: number, D: number, Lanes: { string }, Items: { Placement } }
 type Block = { From: number, To: number, Item: Placement }
@@ -371,8 +383,8 @@ local function weighted(rng: Random, options: { { any } }): string?
 end
 
 -- Formations d'une piste, ajoutées à `out` (les identifiants sont attribués à la fin).
-local function fillTrack(track: Track, rng: Random, out: { Coin })
-	local placed: { { number } } = {} -- étendues [début, fin] déjà occupées (une formation à la fois)
+local function fillTrack(track: Track, rng: Random, out: { Coin }, reserved: { { number } }?)
+	local placed: { { number } } = reserved or {} -- étendues [début, fin] déjà occupées (une formation à la fois)
 	local total = 0
 	local function free(drafts: { Draft }): boolean
 		local a, b = drafts[1].Offset, drafts[#drafts].Offset
@@ -439,8 +451,57 @@ local function fillTrack(track: Track, rng: Random, out: { Coin })
 	end
 end
 
--- Pièces du segment `plan` pour la course de graine `seed` (triées par identifiant).
-function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
+local function pickKind(rng: Random): string
+	local options = {}
+	for _, kind in BonusConfig.Types do
+		table.insert(options, { kind, BonusConfig.Weights[kind] })
+	end
+	return weighted(rng, options) :: string
+end
+
+-- Bonus du segment sur la piste `track` (point atteignable au sol), et traînée en l'air pour un
+-- Jetpack. Renvoie aussi l'étendue réservée (aucune formation de pièces au même endroit).
+local function placeBonus(track: Track, rng: Random, kind: string): (Bonus?, { Coin }, { number }?)
+	local speed = RunConfig.Speed * track.Scale
+	local hi = track.Hi - 15
+	local flight = 0
+	if kind == "Jetpack" then
+		-- La traînée reste sur la piste du bonus (jamais au-dessus d'un ravin de bifurcation).
+		flight = (BonusConfig.JetUpTime + BonusConfig.BaseDuration.Jetpack) * speed
+		hi = track.Hi - flight
+	end
+	local lo = track.Lo + 15
+	if hi <= lo then
+		return nil, {}, nil
+	end
+	for _ = 1, 10 do
+		local z = rng:NextNumber(lo, hi)
+		local lane = rng:NextInteger(1, LANES)
+		if reachable(track, lane, z) and reachable(track, lane, z - 8) and reachable(track, lane, z + 8) then
+			local air: { Coin } = {}
+			if kind == "Jetpack" then
+				local start = z + BonusConfig.JetUpTime * speed
+				local finish = z + flight
+				local n = math.floor((finish - start) / BonusConfig.AirCoinSpacing)
+				local airLane = lane
+				for k = 0, n do
+					-- Trois tronçons : voie du bonus, voie voisine, voie du bonus (un peu de pilotage en vol).
+					if k == math.floor(n / 3) then
+						airLane = if lane < LANES then lane + 1 else lane - 1
+					elseif k == math.floor(2 * n / 3) then
+						airLane = lane
+					end
+					table.insert(air, { Id = 0, Lane = airLane, Offset = start + k * BonusConfig.AirCoinSpacing, Height = BonusConfig.JetHeight + CoinConfig.GroundHeight, Side = track.Side, Formation = "Air" })
+				end
+			end
+			return { Id = 0, Kind = kind, Lane = lane, Offset = z, Side = track.Side }, air, { z - 12, z + 12 }
+		end
+	end
+	return nil, {}, nil
+end
+
+-- Pièces et bonus du segment `plan` pour la course de graine `seed` (triés par identifiant).
+function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(mix(seed, plan.Index, 7))
 	local edge = RunConfig.EdgeBuffer * plan.Scale
@@ -476,31 +537,66 @@ function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
 			end
 		end
 	end
+	-- Bonus (IMP-035) : tirage séparé, sur une des pistes du segment.
+	local bonusRng = Random.new(mix(seed, plan.Index, 11))
+	local bonuses: { Bonus } = {}
 	local coins: { Coin } = {}
+	local reservedFor: { [Track]: { { number } } } = {}
+	if plan.Index >= BonusConfig.FirstSegment and #tracks > 0 and bonusRng:NextNumber() < BonusConfig.SpawnChance then
+		local kind = pickKind(bonusRng)
+		local t = tracks[bonusRng:NextInteger(1, #tracks)]
+		local bonus, air, range = placeBonus(t, bonusRng, kind)
+		if bonus and range then
+			bonus.Id = plan.Index * 1000 + 900 + 1
+			table.insert(bonuses, bonus)
+			reservedFor[t] = { range }
+			for _, c in air do
+				table.insert(coins, c)
+			end
+		end
+	end
 	for _, t in tracks do
-		fillTrack(t, rng, coins)
+		fillTrack(t, rng, coins, reservedFor[t])
 	end
 	for k, c in coins do
 		c.Id = plan.Index * 1000 + k
 	end
-	return coins
+	return { Coins = coins, Bonuses = bonuses }
+end
+
+function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
+	return CoinGenerator.layout(seed, plan).Coins
+end
+
+local function cachedLayout(seed: number, index: number, cache: { [number]: Layout }?): Layout
+	local layout = cache and cache[index]
+	if not layout then
+		layout = CoinGenerator.layout(seed, ObstacleGenerator.planSegment(seed, index))
+		if cache then
+			cache[index] = layout
+		end
+	end
+	return layout :: Layout
 end
 
 -- Pièce d'identifiant `id` pour la course `seed` (nil si elle n'existe pas). Pour le serveur.
-function CoinGenerator.find(seed: number, id: number, cache: { [number]: { Coin } }?): Coin?
+function CoinGenerator.find(seed: number, id: number, cache: { [number]: Layout }?): Coin?
 	local index = id // 1000
 	local k = id % 1000
+	if index < 0 or k < 1 or k >= 900 then
+		return nil
+	end
+	return cachedLayout(seed, index, cache).Coins[k]
+end
+
+-- Bonus d'identifiant `id` (nil s'il n'existe pas). Pour le serveur.
+function CoinGenerator.findBonus(seed: number, id: number, cache: { [number]: Layout }?): Bonus?
+	local index = id // 1000
+	local k = id % 1000 - 900
 	if index < 0 or k < 1 then
 		return nil
 	end
-	local coins = cache and cache[index]
-	if not coins then
-		coins = CoinGenerator.coinsFor(seed, ObstacleGenerator.planSegment(seed, index))
-		if cache then
-			cache[index] = coins
-		end
-	end
-	return (coins :: { Coin })[k]
+	return cachedLayout(seed, index, cache).Bonuses[k]
 end
 
 return CoinGenerator

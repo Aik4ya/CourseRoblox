@@ -16,7 +16,7 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunCamera = {}
 RunCamera.__index = RunCamera
 
-export type Subject = { X: number, Y: number, Z: number }
+export type Subject = { X: number, Y: number, Z: number, Flying: boolean? }
 
 export type RunCamera = typeof(setmetatable(
 	{} :: {
@@ -98,12 +98,16 @@ function RunCamera.update(self: RunCamera, dt: number, subject: Subject, transit
 	-- Position : orbite autour du personnage, de trois quarts face (préparation) à derrière (course).
 	local yaw = math.rad(RunConfig.CameraPrepYaw) * (1 - w)
 	local distance = lerp(RunConfig.CameraPrepDistance, RunConfig.CameraRunDistance, w)
-	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + subject.Y * 0.4, w)
+	-- Vol en Jetpack (IMP-035, validé par le propriétaire le 2026-12-06) : la caméra suit toute la
+	-- hauteur (même cadrage qu'au sol, décalé vers le haut). Au décollage et à l'atterrissage Y = 0 :
+	-- aucun à-coup. Le reste du temps (sauts), cadrage inchangé.
+	local flight = if subject.Flying then subject.Y else 0
+	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + subject.Y * 0.4 + flight * 0.6, w)
 	local anchorX = lerp(subject.X, self._camX * RunConfig.CameraFollowEye, w)
 	local eye = Vector3.new(anchorX + distance * math.sin(yaw), floor + height, subject.Z + distance * math.cos(yaw))
 	-- Point visé : le buste (préparation) puis loin devant, un peu au-dessus de la tête (course).
 	local chest = Vector3.new(subject.X, floor + 3.2 + subject.Y, subject.Z)
-	local ahead = Vector3.new(self._camX * RunConfig.CameraFollowLook, floor + RunConfig.CameraRunLookHeight + subject.Y * 0.3, subject.Z - 40)
+	local ahead = Vector3.new(self._camX * RunConfig.CameraFollowLook, floor + RunConfig.CameraRunLookHeight + subject.Y * 0.3 + flight * 0.7, subject.Z - 40)
 	local target = CFrame.lookAt(eye, chest:Lerp(ahead, w))
 
 	local camera = workspace.CurrentCamera

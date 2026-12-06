@@ -22,6 +22,7 @@ export type RunHud = typeof(setmetatable(
 		_hits: TextLabel,
 		_coins: TextLabel,
 		_coinPulse: Tween?,
+		_bonusRows: { [string]: Frame }, -- IMP-035 : une ligne par bonus actif
 		_toastId: number,
 	},
 	RunHud
@@ -99,6 +100,7 @@ function RunHud.new(): RunHud
 		_hits = hits,
 		_coins = coins,
 		_coinPulse = nil,
+		_bonusRows = {},
 		_toastId = 0,
 	}, RunHud)
 	button.Activated:Connect(function()
@@ -131,6 +133,51 @@ function RunHud.setCoins(self: RunHud, count: number)
 		local tween = TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
 		self._coinPulse = tween
 		tween:Play()
+	end
+end
+
+-- Bonus actif (IMP-035) : nom et barre de temps restant ; `remaining` nil = terminé.
+local BONUS_ORDER = { Magnet = 1, Shield = 2, Jetpack = 3 }
+local BONUS_NAMES = { Magnet = "Aimant", Shield = "Bouclier", Jetpack = "Jetpack" }
+local BONUS_COLORS = { Magnet = Color3.fromRGB(235, 60, 60), Shield = Color3.fromRGB(70, 200, 255), Jetpack = Color3.fromRGB(255, 150, 40) }
+
+function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: number?)
+	local row = self._bonusRows[kind]
+	if not remaining or not total then
+		if row then
+			row:Destroy()
+			self._bonusRows[kind] = nil
+		end
+		return
+	end
+	if not row then
+		local frame = Instance.new("Frame")
+		frame.Name = "Bonus" .. kind
+		frame.BackgroundTransparency = 1
+		frame.Size = UDim2.new(0, 200, 0, 34)
+		frame.Position = UDim2.new(0, 12, 0, 84 + (BONUS_ORDER[kind] - 1) * 38)
+		text("Name", frame, { Size = UDim2.new(1, 0, 0, 20), Text = BONUS_NAMES[kind] or kind, TextColor3 = BONUS_COLORS[kind], TextXAlignment = Enum.TextXAlignment.Left })
+		local back = Instance.new("Frame")
+		back.Name = "Back"
+		back.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+		back.BackgroundTransparency = 0.4
+		back.BorderSizePixel = 0
+		back.Position = UDim2.new(0, 0, 0, 22)
+		back.Size = UDim2.new(1, 0, 0, 9)
+		back.Parent = frame
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar"
+		bar.BackgroundColor3 = BONUS_COLORS[kind] or Color3.new(1, 1, 1)
+		bar.BorderSizePixel = 0
+		bar.Size = UDim2.new(1, 0, 1, 0)
+		bar.Parent = back
+		frame.Parent = self.Gui
+		row = frame
+		self._bonusRows[kind] = frame
+	end
+	local bar = (row :: Frame):FindFirstChild("Back") and (row :: any).Back.Bar :: Frame
+	if bar then
+		bar.Size = UDim2.new(math.clamp(remaining / total, 0, 1), 0, 1, 0)
 	end
 end
 

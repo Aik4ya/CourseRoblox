@@ -12,11 +12,17 @@
 -- Ramassage : contact entre la pièce (PickupRadius) et la boîte du personnage. Les identifiants
 -- ramassés sont envoyés au serveur par lots (SendInterval), qui les valide et tient le compte
 -- officiel (attribut RunCoins). Le compteur affiché est celui du client (immédiat).
+--
+-- Bonus (IMP-035, réglés par BonusManager) :
+--   * MagnetRadius > 0 : les pièces dans ce rayon s'envolent vers le joueur (visible) et sont
+--     ramassées en l'atteignant ;
+--   * ShowAir : la traînée du Jetpack (pièces "Air") n'est visible et ramassable qu'en vol.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
@@ -35,6 +41,8 @@ type Entry = {
 	Phase: number,
 	CollectedAt: number?, -- animation de ramassage
 	Parked: boolean,
+	Air: boolean, -- traînée du Jetpack (IMP-035)
+	Attract: Vector3?, -- position (à plat) d'une pièce attirée par l'aimant
 }
 
 local CoinManager = {}
@@ -43,6 +51,8 @@ CoinManager.__index = CoinManager
 export type CoinManager = typeof(setmetatable(
 	{} :: {
 		Count: number, -- pièces ramassées pendant la course (compteur client)
+		MagnetRadius: number, -- 0 : aimant inactif (IMP-035)
+		ShowAir: boolean, -- traînée du Jetpack visible (en vol)
 		Collected: Signal.Signal, -- (total)
 		_container: Folder,
 		_pool: { Model },
@@ -125,6 +135,8 @@ function CoinManager.new(parent: Instance): CoinManager
 	container.Parent = parent
 	return setmetatable({
 		Count = 0,
+		MagnetRadius = 0,
+		ShowAir = false,
 		Collected = Signal.new(),
 		_container = container,
 		_pool = {},
@@ -146,6 +158,8 @@ function CoinManager.startRun(self: CoinManager, seed: number?)
 	self:clear()
 	self._seed = seed
 	self.Count = 0
+	self.MagnetRadius = 0
+	self.ShowAir = false
 	table.clear(self._taken)
 	table.clear(self._pending)
 end
@@ -186,6 +200,8 @@ function CoinManager.load(self: CoinManager, segment: Segment)
 			Phase = (coin.Id % 7) * 0.45,
 			CollectedAt = nil,
 			Parked = false,
+			Air = coin.Formation == "Air",
+			Attract = nil,
 		})
 	end
 	self._bySegment[segment] = entries
@@ -247,6 +263,14 @@ function CoinManager._send(self: CoinManager, force: boolean?)
 	Net.Send("RunCoinPickup", batch)
 end
 
+function CoinManager._collect(self: CoinManager, e: Entry)
+	e.CollectedAt = self._time
+	self._taken[e.Id] = true
+	self.Count += CoinConfig.Value
+	table.insert(self._pending, e.Id)
+	self.Collected:Fire(self.Count)
+end
+
 export type Runner = { X: number, Y: number, Z: number, Sliding: boolean }
 
 -- À appeler chaque image pendant la course, après le monde courbé.
@@ -270,7 +294,8 @@ function CoinManager.update(self: CoinManager, dt: number, runner: Runner, bendC
 				if u >= 1 then
 					self:_park(e)
 				else
-					local flat = CFrame.new(e.X, floor + e.Y + u * 3.5, e.Z) * CFrame.Angles(0, spin * 4, 0)
+					local at = e.Attract or Vector3.new(e.X, e.Y, e.Z)
+					local flat = CFrame.new(at.X, floor + at.Y + u * 3.5, at.Z) * CFrame.Angles(0, spin * 4, 0)
 					local cf = bendCFrame(flat, z0)
 					for i, p in e.Parts do
 						p.Transparency = u
@@ -280,17 +305,37 @@ function CoinManager.update(self: CoinManager, dt: number, runner: Runner, bendC
 				end
 				continue
 			end
-			if ahead < -12 or ahead > CoinConfig.DrawRange then
+			if ahead < -12 or ahead > CoinConfig.DrawRange or (e.Air and not self.ShowAir) then
 				self:_park(e)
+				continue
+			end
+			-- Aimant (IMP-035) : la pièce s'envole vers le joueur, ramassée en l'atteignant.
+			local magnet = self.MagnetRadius
+			if not e.Attract and magnet > 0 and ahead > -4 and (ahead * ahead + (e.X - runner.X) ^ 2) <= magnet * magnet then
+				e.Attract = Vector3.new(e.X, e.Y, e.Z)
+			end
+			local attract = e.Attract
+			if attract then
+				local target = Vector3.new(runner.X, runner.Y + 2.5, runner.Z)
+				local delta = target - attract
+				local step = math.min(delta.Magnitude, BonusConfig.MagnetPull * dt + delta.Magnitude * math.min(1, dt * 6))
+				attract = if delta.Magnitude > 1e-3 then attract + delta.Unit * step else target
+				e.Attract = attract
+				if (target - attract).Magnitude < 2.5 then
+					self:_collect(e)
+					continue
+				end
+				local cf = bendCFrame(CFrame.new(attract.X, floor + attract.Y, attract.Z) * CFrame.Angles(0, spin * 2, 0), z0)
+				for i, p in e.Parts do
+					table.insert(parts, p)
+					table.insert(cframes, cf * RELS[i])
+				end
+				e.Parked = false
 				continue
 			end
 			-- Ramassage par contact.
 			if math.abs(ahead) < hd and math.abs(e.X - runner.X) < hw and e.Y < top and e.Y > bottom then
-				e.CollectedAt = self._time
-				self._taken[e.Id] = true
-				self.Count += CoinConfig.Value
-				table.insert(self._pending, e.Id)
-				self.Collected:Fire(self.Count)
+				self:_collect(e)
 				continue
 			end
 			local near = ahead < CoinConfig.SpinRange

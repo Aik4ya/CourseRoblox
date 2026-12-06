@@ -20,6 +20,12 @@
 --     contact dure) : rester dans un obstacle ou y revenir pendant la protection ne relance rien.
 --   * FurthestZ (z le plus avancé) pilote les obstacles animés : un recul ne les fait pas reculer.
 --
+-- Bonus (IMP-035, gérés par BonusManager) :
+--   * Shield : la prochaine collision (recul ou ralentissement) est entièrement absorbée, non comptée,
+--     et le bouclier disparaît (signal ShieldBroken) ;
+--   * Jetpack (startJetpack) : montée, vol à JetHeight sans aucune collision (voies et vitesse
+--     conservées, saut / glissade ignorés), descente, puis JetLandProtection s de protection.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -32,6 +38,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
@@ -66,6 +73,14 @@ export type RunnerController = typeof(setmetatable(
 		Phase: string, -- "Idle" | "Prep" | "Run"
 		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
+		Shield: boolean, -- bouclier actif (IMP-035)
+		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
+		ShieldBroken: Signal.Signal,
+		JetLanded: Signal.Signal,
+		_jetPhase: string?, -- "Up" | "Cruise" | "Down" | nil
+		_jetTime: number, -- temps restant de la phase
+		_jetDuration: number, -- durée du vol (phase Cruise)
+		_jetFrom: number, -- hauteur au début de la phase
 		LineCrossed: Signal.Signal,
 		_speed: number,
 		_phaseTime: number,
@@ -144,6 +159,14 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Phase = "Idle",
 		Transition = 0,
 		Hit = Signal.new(),
+		Shield = false,
+		Flying = false,
+		ShieldBroken = Signal.new(),
+		JetLanded = Signal.new(),
+		_jetPhase = nil,
+		_jetTime = 0,
+		_jetDuration = 0,
+		_jetFrom = 0,
 		LineCrossed = Signal.new(),
 		_speed = 0,
 		_phaseTime = 0,
@@ -187,8 +210,8 @@ function RunnerController.action(self: RunnerController, name: string)
 		self.Lane = math.max(1, self.Lane - 1)
 	elseif name == "RunRight" then
 		self.Lane = math.min(RunConfig.LaneCount, self.Lane + 1)
-	elseif self._knockTime > 0 then
-		return -- pendant le recul : seuls les changements de voie restent possibles
+	elseif self._knockTime > 0 or self._jetPhase then
+		return -- pendant le recul ou le vol : seuls les changements de voie restent possibles
 	elseif name == "RunJump" then
 		if self.Y <= 0 then
 			self._slideTime = 0
@@ -259,6 +282,12 @@ end
 -- Conséquence d'une collision (IMP-030) : recul (physique) ou ralentissement (sol).
 function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	local category = box.Category or "Physical"
+	if self.Shield then
+		-- Bouclier (IMP-035) : collision entièrement absorbée, une seule fois.
+		self.Shield = false
+		self.ShieldBroken:Fire(box, category)
+		return
+	end
 	self.Hits += 1
 	if category == "Ground" then
 		self._slowTime = CollisionConfig.SlowDuration + CollisionConfig.SlowRecoverTime -- relancé, jamais cumulé
@@ -272,7 +301,68 @@ function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	self.Hit:Fire(box, category)
 end
 
+-- Jetpack (IMP-035). Repris en vol : la durée repart au maximum (pas de cumul).
+function RunnerController.startJetpack(self: RunnerController, duration: number)
+	self._jetDuration = duration
+	if self._jetPhase == "Cruise" then
+		self._jetTime = duration
+		return
+	elseif self._jetPhase == "Up" then
+		return -- la durée pleine sera appliquée en fin de montée
+	end
+	self._jetPhase = "Up"
+	self._jetTime = BonusConfig.JetUpTime
+	self._jetFrom = self.Y
+	self._vy = 0
+	self._fastFall = false
+	self._slideTime = 0
+	self._slideQueued = false
+end
+
+-- Temps de vol restant (montée, vol et descente compris), 0 au sol.
+function RunnerController.jetRemaining(self: RunnerController): number
+	local phase = self._jetPhase
+	if phase == "Up" then
+		return self._jetTime + self._jetDuration + BonusConfig.JetDownTime
+	elseif phase == "Cruise" then
+		return self._jetTime + BonusConfig.JetDownTime
+	elseif phase == "Down" then
+		return self._jetTime
+	end
+	return 0
+end
+
+function RunnerController._stepJetpack(self: RunnerController, dt: number)
+	local phase = self._jetPhase
+	self._jetTime -= dt
+	local H = BonusConfig.JetHeight
+	if phase == "Up" then
+		local u = 1 - math.max(0, self._jetTime) / BonusConfig.JetUpTime
+		self.Y = self._jetFrom + (H - self._jetFrom) * smooth(u)
+		if self._jetTime <= 0 then
+			self._jetPhase, self._jetTime = "Cruise", self._jetDuration
+		end
+	elseif phase == "Cruise" then
+		self.Y = H
+		if self._jetTime <= 0 then
+			self._jetPhase, self._jetTime = "Down", BonusConfig.JetDownTime
+		end
+	elseif phase == "Down" then
+		local u = 1 - math.max(0, self._jetTime) / BonusConfig.JetDownTime
+		self.Y = H * (1 - smooth(u))
+		if self._jetTime <= 0 then
+			self._jetPhase = nil
+			self.Y, self._vy = 0, 0
+			self._invulnerable = math.max(self._invulnerable, BonusConfig.JetLandProtection)
+			self.JetLanded:Fire()
+		end
+	end
+end
+
 function RunnerController._checkCollisions(self: RunnerController)
+	if self._jetPhase then
+		return -- en vol : aucune collision (IMP-035)
+	end
 	local hw, hd = RunConfig.CharacterHalfWidth, RunConfig.CharacterHalfDepth
 	local top = self.Y + (if self.Sliding then RunConfig.SlideHeight else RunConfig.StandHeight)
 	local touching, nextTouch = self._touching, self._touchNext
@@ -443,8 +533,10 @@ function RunnerController._step(self: RunnerController, dt: number)
 	localX += math.clamp(targetX - localX, -maxStep, maxStep)
 	self.X = localX + shift
 	self._forkShift = shift
-	-- Saut.
-	if self.Y > 0 or self._vy > 0 then
+	-- Jetpack (IMP-035), sinon saut.
+	if self._jetPhase then
+		self:_stepJetpack(dt)
+	elseif self.Y > 0 or self._vy > 0 then
 		local gravity = RunConfig.Gravity * (if self._fastFall then RunConfig.FastFallMultiplier else 1)
 		self._vy -= gravity * dt
 		self.Y += self._vy * dt
@@ -471,10 +563,13 @@ function RunnerController._step(self: RunnerController, dt: number)
 			then smooth(1 - self._knockTime / CollisionConfig.KnockbackTime + 0.5)
 			else self._recoverTime / CollisionConfig.RecoverTime
 		pose *= CFrame.Angles(math.rad(CollisionConfig.KnockbackTilt * lean), 0, 0)
+	elseif self._jetPhase then
+		pose *= CFrame.Angles(math.rad(-14), 0, 0) -- penché en avant pendant le vol
 	end
 	self._root.CFrame = pose
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
+	self.Flying = self._jetPhase ~= nil
 	self:_checkCollisions()
 	if self._invulnerable > 0 then
 		self._invulnerable -= dt
@@ -607,6 +702,8 @@ function RunnerController.stop(self: RunnerController)
 	self.Phase = "Idle"
 	self._janitor:Cleanup()
 	self.Hit:DisconnectAll()
+	self.ShieldBroken:DisconnectAll()
+	self.JetLanded:DisconnectAll()
 	self.LineCrossed:DisconnectAll()
 end
 

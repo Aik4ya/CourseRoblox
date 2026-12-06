@@ -21,6 +21,8 @@ local StarterGui = game:GetService("StarterGui")
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
+local BonusManager = require(script.Parent.BonusManager)
 local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
@@ -48,6 +50,7 @@ local segments: SegmentManager.SegmentManager
 local track: TrackGenerator.TrackGenerator
 local bend: WorldBend.WorldBend
 local coins: CoinManager.CoinManager -- pièces de course (IMP-033)
+local bonuses: BonusManager.BonusManager -- bonus temporaires (IMP-035)
 local current: Current? = nil
 local ghostHidden: { [Player]: boolean } = {}
 local showAllGhosts: () -> () -- défini plus bas
@@ -109,6 +112,10 @@ local function startLocal(runId: number, seed: number)
 		end else nil
 		bend:update(runner.Z)
 		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			bonuses:update(dt, runner, root.CFrame, bendCFrame, coins) -- règle aussi l'aimant et la traînée du Jetpack
+		end
 		coins:update(dt, runner, bendCFrame)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
@@ -132,16 +139,20 @@ function RunController._beginRun(run: Current)
 	track.OnLoad = function(segment)
 		bend:add(segment)
 		coins:load(segment)
+		bonuses:load(segment)
 	end
 	track.OnUnload = function(segment)
 		coins:unload(segment)
+		bonuses:unload(segment)
 		bend:remove(segment)
 	end
 	coins:startRun(run.Seed)
+	bonuses:startRun(run.Seed)
 	janitor:Add(function()
 		track.OnLoad = nil
 		track.OnUnload = nil
 		coins:finish() -- derniers ramassages envoyés, pièces rangées
+		bonuses:finish(runner)
 	end)
 	-- L'océan du hub est plat : il trahirait la courbure. Masqué pour ce joueur pendant la course.
 	local map = workspace:FindFirstChild("Map")
@@ -208,6 +219,13 @@ function RunController._beginRun(run: Current)
 	janitor:Add(coins.Collected:Connect(function(total: number)
 		hud:setCoins(total)
 	end))
+	janitor:Add(bonuses.Changed:Connect(function(kind: string, remaining: number?, total: number?)
+		hud:setBonus(kind, remaining, total)
+	end))
+	runner.ShieldBroken:Connect(function()
+		bonuses:shieldBroken(runner)
+		hud:toast("Bouclier !", 1)
+	end)
 	hud.ReturnRequested:Connect(function()
 		coins:_send(true) -- pièces ramassées juste avant : comptées avant la fin
 		Net.Send("RunEndRequest")
@@ -280,6 +298,13 @@ local function installStudioTestHooks()
 			end
 			return
 		end
+		if name == "Bonus" then
+			-- Banc de test : active un bonus sans le ramasser (IMP-035).
+			if current and type(value) == "string" and BonusConfig.BaseDuration[value] then
+				bonuses:activate(value, current.Runner)
+			end
+			return
+		end
 		if current then
 			current.Runner:action(name)
 		end
@@ -320,6 +345,10 @@ local function installStudioTestHooks()
 			Hits = r.Hits,
 			FurthestZ = r.FurthestZ,
 			Coins = coins.Count,
+			Bonuses = table.clone(bonuses.Active),
+			Shield = r.Shield,
+			JetPhase = r._jetPhase,
+			Magnet = coins.MagnetRadius,
 			ServerCoins = player:GetAttribute("RunCoins"),
 			Knockback = r._knockTime,
 			Slow = r._slowTime,
@@ -342,6 +371,7 @@ function RunController.start()
 	track = TrackGenerator.new(segments)
 	bend = WorldBend.new()
 	coins = CoinManager.new(workspace)
+	bonuses = BonusManager.new(workspace)
 	track:showPreview()
 
 	Net.On("RunPrepare", startLocal)
