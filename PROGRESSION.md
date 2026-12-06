@@ -1085,3 +1085,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: put run coins at stake and add an end of run summary »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-042 — Checkpoints de fin de zone
+
+- Date : 2026-12-06
+- Description : À chaque fin de zone, ralentissement progressif et 5 s pour sécuriser son butin (hub) ou continuer ; sans choix, butin sécurisé. 30 m dégagés après chaque checkpoint, bonus en pause pendant la décision. Portique et menu provisoires.
+- Fichiers créés : src/shared/Run/CheckpointConfig.luau, src/client/Run/CheckpointGate.luau, src/client/Run/CheckpointMenu.luau, AUDITS/IMP-042.md
+- Fichiers modifiés : RunSession, RunController, RunnerController, BonusManager, RunHud, RunConfig, ObstacleGenerator, CoinGenerator, Fork, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : 800 débuts de zone, « Continuer », double choix, aucun choix, aimant et Jetpack actifs. Détail dans AUDITS/IMP-042.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, latence, déconnexion pendant la décision non testés)
+- Commit : « feat: add end of zone checkpoints with a timed choice »
+- Push GitHub : voir historique Git
+- Statut : Terminé

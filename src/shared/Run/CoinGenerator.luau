@@ -505,7 +505,7 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(mix(seed, plan.Index, 7))
 	local edge = RunConfig.EdgeBuffer * plan.Scale
-	local first = if plan.Index == 0 then 40 else edge
+	local first = if plan.Index == 0 then 40 else plan.ClearStart
 	local tracks: { Track } = {}
 	local zone = plan.Fork
 	if not zone then

@@ -16,6 +16,7 @@ export type RunHud = typeof(setmetatable(
 	{} :: {
 		Gui: ScreenGui,
 		ReturnRequested: Signal.Signal,
+		_return: TextButton,
 		_distance: TextLabel,
 		_biome: TextLabel,
 		_toast: TextLabel,
@@ -94,6 +95,7 @@ function RunHud.new(): RunHud
 	local self = setmetatable({
 		Gui = gui,
 		ReturnRequested = Signal.new(),
+		_return = button,
 		_distance = distance,
 		_biome = biome,
 		_toast = toast,
@@ -121,6 +123,11 @@ function RunHud.new(): RunHud
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self
+end
+
+-- Bouton « Retour au hub » masqué pendant une décision de checkpoint (IMP-042).
+function RunHud.setReturnVisible(self: RunHud, visible: boolean)
+	self._return.Visible = visible
 end
 
 function RunHud.setDistance(self: RunHud, meters: number)

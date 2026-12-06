@@ -22,6 +22,9 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local BonusManager = require(script.Parent.BonusManager)
+local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
+local CheckpointGate = require(script.Parent.CheckpointGate)
+local CheckpointMenu = require(script.Parent.CheckpointMenu)
 local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
@@ -45,6 +48,8 @@ type Current = {
 	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
 	CrossedAt: number?,
 	Ambience: ColorCorrectionEffect?, -- teinte du biome (IMP-014), propre à ce joueur, retirée en fin de course
+	Gate: CheckpointGate.CheckpointGate?,
+	Menu: CheckpointMenu.CheckpointMenu?, -- décision en cours (IMP-042)
 	Vfx: RunVFX.RunVFX?, -- ambiance et effets du coureur (IMP-036)
 }
 
@@ -114,6 +119,12 @@ local function startLocal(runId: number, seed: number)
 		end else nil
 		bend:update(runner.Z)
 		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
+		if run.Gate then
+			run.Gate:update(runner.Z, bendCFrame)
+		end
+		if run.Menu then
+			run.Menu:update(dt)
+		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			bonuses:update(dt, runner, root.CFrame, bendCFrame, coins) -- règle aussi l'aimant et la traînée du Jetpack
@@ -208,6 +219,44 @@ function RunController._beginRun(run: Current)
 	janitor:Add(function()
 		hud:Destroy()
 		distance:Destroy()
+	end)
+
+	-- Checkpoints (IMP-042) : ralentissement et menu tout de suite ; le serveur détecte le passage de son
+	-- côté, tient son propre délai et décide seul du versement.
+	local gate = CheckpointGate.new(workspace)
+	run.Gate = gate
+	janitor:Add(function()
+		gate:Destroy()
+		if run.Menu then
+			run.Menu:Destroy()
+			run.Menu = nil
+		end
+	end)
+	CheckpointConfig.watch(distance, function(zone: number)
+		if run.Menu or current ~= run then
+			return
+		end
+		runner:enterCheckpoint()
+		hud:setReturnVisible(false)
+		local menu: CheckpointMenu.CheckpointMenu
+		menu = CheckpointMenu.new(zone, function(choice: string)
+			coins:_send(true) -- dernières pièces comptées avant la décision
+			Net.Send("RunCheckpointChoice", zone, choice)
+			if choice == "Continue" then
+				menu:Destroy()
+				run.Menu = nil
+				hud:setReturnVisible(true)
+				runner:leaveCheckpoint()
+			else
+				-- Filet : si le serveur n'a pas terminé la course (distance refusée), on l'abandonne.
+				task.delay(5, function()
+					if current == run then
+						Net.Send("RunEndRequest")
+					end
+				end)
+			end
+		end)
+		run.Menu = menu
 	end)
 
 	hud:setBiome(distance.Biome.Entry.DisplayName)
@@ -315,6 +364,13 @@ local function installStudioTestHooks()
 			end
 			return
 		end
+		if name == "Checkpoint" then
+			-- Banc de test : choix au checkpoint (IMP-042).
+			if current and current.Menu then
+				current.Menu:choose(value)
+			end
+			return
+		end
 		if current then
 			current.Runner:action(name)
 		end
@@ -337,6 +393,9 @@ local function installStudioTestHooks()
 		return {
 			Running = true,
 			Phase = r.Phase,
+			Locked = r.Locked,
+			Pace = r.Pace,
+			Menu = run.Menu ~= nil,
 			Transition = r.Transition,
 			Bend = bend.Strength,
 			Moved = bend.Moved,

@@ -41,6 +41,7 @@ export type Placement = {
 export type SegmentPlan = {
 	Index: number,
 	BiomeId: string,
+	ClearStart: number, -- studs sans obstacle au début du segment (plus longs après un checkpoint, IMP-042)
 	DecorBiome: string?, -- biome qui fournit le décor, s'il diffère (transition, IMP-014)
 	Decor: number,
 	Mirrored: boolean,
@@ -361,8 +362,14 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 		decor, mirrored = transitionDef.DecorVariants + step, false
 	end
 
+	local _, zoneStart = Difficulty.zoneAt(startMeters)
+	local cursor = if index == 0
+		then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter
+		elseif zoneStart == startMeters then RunConfig.CheckpointClear * scale
+		else edge
 	local plan: SegmentPlan = {
 		Index = index,
+		ClearStart = cursor,
 		BiomeId = def.Id,
 		DecorBiome = decorBiome,
 		Decor = decor,
@@ -374,7 +381,6 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 		Obstacles = {},
 		Fork = nil,
 	}
-	local cursor = if index == 0 then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter else edge
 	local zone = Fork.zoneForSegment(index)
 	if not zone then
 		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - edge, nil)

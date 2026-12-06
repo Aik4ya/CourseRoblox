@@ -42,6 +42,7 @@ export type Runner = {
 	Z: number,
 	Sliding: boolean,
 	Shield: boolean,
+	Locked: boolean, -- checkpoint : minuteurs en pause (IMP-042)
 	startJetpack: (any, number) -> (),
 	jetRemaining: (any) -> number,
 }
@@ -336,7 +337,7 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 	for kind, remaining in self.Active do
 		if kind == "Jetpack" then
 			remaining = runner:jetRemaining()
-		else
+		elseif not runner.Locked then
 			remaining -= dt
 		end
 		if remaining <= 0 or (kind == "Shield" and not runner.Shield) then

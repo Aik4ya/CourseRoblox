@@ -97,6 +97,13 @@ function Fork.validate(biomeId: string, def: ForkDef)
 	local s, e = def.StartMeters * spm, def.EndMeters * spm
 	assert(s % strip == 0 and e % strip == 0 and def.Ramp % strip == 0, `Bifurcation ({biomeId}) : début, fin et diagonales doivent tomber sur un tronçon de {strip} studs`)
 	assert(def.Offset >= Fork.Clearance + 4, `Bifurcation ({biomeId}) : pistes trop proches pour un ravin`)
+	local length = 0
+	for _, entry in BiomeManager.Order do
+		if entry.Id == biomeId then
+			length = entry.LengthMeters
+		end
+	end
+	assert(length == 0 or def.EndMeters <= length - 50, `Bifurcation ({biomeId}) : doit finir 50 m avant le checkpoint (gardien compris, IMP-042)`)
 	assert(e - s >= 2 * def.Ramp + 2 * RunConfig.EdgeBuffer + RunConfig.EntryGap, `Bifurcation ({biomeId}) : trop courte`)
 end
 

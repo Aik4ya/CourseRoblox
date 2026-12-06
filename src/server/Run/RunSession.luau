@@ -22,6 +22,10 @@
 -- qu'une fois (bank), quand la course finit par "Secured". Toute autre fin (capture, retour au hub,
 -- mort, chute, déconnexion) les perd. Rien d'autre que les pièces de la course n'est jamais touché.
 --
+-- Checkpoints (IMP-042) : à chaque fin de zone vue par le serveur, une décision s'ouvre pour
+-- DecisionTime + ServerGrace s. Un seul choix accepté (RunCheckpointChoice) ; sans choix : "Secured".
+-- Mort, chute, départ ou demande de fin pendant la décision : choix par défaut, donc "Secured" aussi.
+--
 -- Pièces (IMP-033) : le client envoie par lots les identifiants des pièces ramassées. Le serveur
 -- recalcule les pièces de la course (CoinGenerator, même graine) et n'en compte une que si elle
 -- existe, n'a pas déjà été comptée, se trouve près de la distance vue par le serveur (qui ne peut
@@ -46,6 +50,7 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local RateLimit = require(ReplicatedStorage.LihFolk.RateLimit)
+local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
@@ -70,6 +75,8 @@ type Session = {
 	Flagged: boolean,
 	Best: number,
 	Secured: number, -- pièces mises à l'abri (session ; sauvegarde à l'étape 6)
+	Decision: Decision?, -- checkpoint ouvert (IMP-042)
+	EarlyChoice: { Zone: number, Choice: string }?, -- choix reçu avant que le serveur voie le passage
 	BonusCount: { [string]: number }, -- bonus utilisés pendant la course (bilan)
 	Coins: number, -- pièces validées de la course en cours (IMP-033)
 	CoinTaken: { [number]: boolean },
@@ -81,6 +88,8 @@ type Session = {
 	TrailX: { number },
 	TrailHead: number,
 }
+
+type Decision = { Zone: number, OpenedAt: number, Until: number, Choice: string? }
 
 type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean }
 
@@ -96,7 +105,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -162,7 +171,8 @@ function RunSession.endRun(player: Player, reason: string)
 	session.Best = math.max(session.Best, meters)
 	local coins = session.Coins
 	session.Coins = 0 -- versées ci-dessous ou perdues : jamais deux fois
-	local kept = reason == "Secured"
+	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught")
+	session.Decision, session.EarlyChoice = nil, nil
 	if kept then
 		bank(player, session, coins)
 	end
@@ -201,6 +211,37 @@ function RunSession.endRun(player: Player, reason: string)
 	end
 end
 
+-- Applique le choix du joueur à la décision ouverte (le premier seulement).
+local function choose(session: Session, decision: Decision, choice: string)
+	if decision.Choice then
+		return
+	end
+	decision.Choice = choice
+	local now = os.clock()
+	if choice == "Continue" then
+		-- Bonus en pause pendant la décision : leur validité est prolongée d'autant.
+		for kind, limit in session.BonusUntil do
+			if limit > decision.OpenedAt then
+				session.BonusUntil[kind] = limit + now - decision.OpenedAt
+			end
+		end
+		session.Decision = nil
+	else
+		decision.Until = math.min(decision.Until, now + CheckpointConfig.DrainTime)
+	end
+end
+
+local function openDecision(session: Session, zone: number)
+	local now = os.clock()
+	local decision: Decision = { Zone = zone, OpenedAt = now, Until = now + CheckpointConfig.DecisionTime + CheckpointConfig.ServerGrace, Choice = nil }
+	session.Decision = decision
+	local early = session.EarlyChoice
+	session.EarlyChoice = nil
+	if early and early.Zone == zone then
+		choose(session, decision, early.Choice)
+	end
+end
+
 -- Entrée dans la zone de départ : séquence côté client, la course n'a pas encore commencé.
 local function startPrepare(player: Player)
 	local session = getSession(player)
@@ -222,6 +263,7 @@ local function startRun(player: Player)
 	session.StartTime = os.clock()
 	session.Flagged = false
 	session.Coins = 0
+	session.Decision, session.EarlyChoice = nil, nil
 	table.clear(session.BonusCount)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
@@ -242,6 +284,10 @@ local function startRun(player: Player)
 	end)
 	distance.NextBiomeExpected:Connect(function(entry)
 		player:SetAttribute("RunNextBiomeExpected", entry.Id)
+	end)
+
+	CheckpointConfig.watch(distance, function(zone: number)
+		openDecision(session, zone)
 	end)
 
 	player:SetAttribute("RunDistance", 0)
@@ -305,6 +351,9 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	if observed > allowed + 10 and not session.Flagged then
 		session.Flagged = true
 		warn(`[RunSession] {player.UserId} avance plus vite que la vitesse de course ({math.floor(observed)} m pour {math.floor(allowed)} m autorisés) : distance plafonnée`)
+	end
+	if RunService:IsStudio() then
+		allowed *= (workspace:GetAttribute("TestDistanceTolerance") :: number?) or 1 -- banc de test : course accélérée
 	end
 	distance:setMeters(math.min(observed, allowed))
 end
@@ -508,6 +557,28 @@ function RunSession.start()
 			processCoins(player, session)
 		end,
 	})
+	Net.Listen("RunCheckpointChoice", {
+		rate = { burst = 4, perSecond = 1 },
+		args = { Net.T.integer(1, 1000), Net.T.oneOf(CheckpointConfig.Choices) },
+		handler = function(player: Player, zone: number, choice: string)
+			local session = sessions[player]
+			local distance = session and session.Distance
+			if not session or session.State ~= "Running" or not distance then
+				return
+			end
+			local decision = session.Decision
+			if decision then
+				if decision.Zone == zone then
+					choose(session, decision, choice)
+				end
+				return
+			end
+			local here, _, finish = Difficulty.zoneAt(distance.Meters)
+			if here == zone and finish - distance.Meters <= CheckpointConfig.EarlyMeters then
+				session.EarlyChoice = { Zone = zone, Choice = choice }
+			end
+		end,
+	})
 	Net.Listen("RunEndRequest", {
 		rate = { burst = 2, perSecond = 0.5 },
 		args = {},
@@ -567,6 +638,11 @@ function RunSession.start()
 				session.TrailZ[head] = root.Position.Z
 				session.TrailX[head] = root.Position.X
 				processCoins(player, session)
+				-- Décision expirée, ou « Sécuriser » choisi et dernières pièces validées.
+				local decision = session.Decision
+				if decision and (os.clock() >= decision.Until or (decision.Choice and #session.CoinQueue == 0)) then
+					RunSession.endRun(player, "Secured")
+				end
 			end
 		end
 		accumulator += dt

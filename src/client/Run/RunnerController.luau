@@ -32,6 +32,10 @@
 --   * un saut annule une glissade ; glisser en l'air fait retomber vite, puis glisse si le délai le permet ;
 --   * un recul ou un atterrissage en Jetpack remet à zéro les délais du saut et de la glissade.
 --
+-- Checkpoint (IMP-042) : enterCheckpoint freine jusqu'à CheckpointConfig.SlowFactor et coupe les commandes
+-- (Locked) ; leaveCheckpoint les rend et relance la vitesse. Combiné aux autres ralentissements par la
+-- vitesse la plus basse. Un mouvement déjà commencé se termine ; les bonus sont en pause.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -45,6 +49,7 @@ local UserInputService = game:GetService("UserInputService")
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
+local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
@@ -79,6 +84,12 @@ export type RunnerController = typeof(setmetatable(
 		Phase: string, -- "Idle" | "Prep" | "Run"
 		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
+		Locked: boolean, -- checkpoint : commandes coupées, bonus en pause (IMP-042)
+		Pace: number, -- part de la vitesse laissée par le checkpoint (1 = normale)
+		_paceFrom: number,
+		_paceTo: number,
+		_paceTime: number,
+		_paceDuration: number,
 		Shield: boolean, -- bouclier actif (IMP-035)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
 		ShieldBroken: Signal.Signal,
@@ -172,6 +183,12 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Phase = "Idle",
 		Transition = 0,
 		Hit = Signal.new(),
+		Locked = false,
+		Pace = 1,
+		_paceFrom = 1,
+		_paceTo = 1,
+		_paceTime = 0,
+		_paceDuration = 1,
 		Shield = false,
 		Flying = false,
 		ShieldBroken = Signal.new(),
@@ -223,8 +240,8 @@ end
 
 -- Actions (aussi appelées par les commandes tactiles et le banc de test Studio).
 function RunnerController.action(self: RunnerController, name: string)
-	if self.Phase ~= "Run" then
-		return -- bloqué pendant la séquence de départ
+	if self.Phase ~= "Run" or self.Locked then
+		return -- bloqué pendant la séquence de départ et au checkpoint
 	end
 	if name == "RunLeft" or name == "RunRight" then
 		self._laneWanted = name
@@ -440,9 +457,9 @@ end
 
 -- Part de la vitesse de course conservée (reprise après un recul, ralentissement au sol).
 function RunnerController._speedFactor(self: RunnerController): number
-	local factor = 1
+	local factor = self.Pace
 	if self._recoverTime > 0 then
-		factor = smoothstep(1 - self._recoverTime / CollisionConfig.RecoverTime)
+		factor = math.min(factor, smoothstep(1 - self._recoverTime / CollisionConfig.RecoverTime))
 	end
 	local slow = self._slowTime
 	if slow > 0 then
@@ -455,6 +472,22 @@ function RunnerController._speedFactor(self: RunnerController): number
 	return factor
 end
 
+function RunnerController._setPace(self: RunnerController, from: number, to: number, duration: number)
+	self.Pace, self._paceFrom, self._paceTo = from, from, to
+	self._paceTime, self._paceDuration = 0, duration
+end
+
+function RunnerController.enterCheckpoint(self: RunnerController)
+	self.Locked = true
+	self._laneWanted, self._actionWanted, self._slideQueued = nil, nil, false
+	-- Part de la vitesse actuelle (ralentissement ou reprise en cours) : jamais de réaccélération.
+	self:_setPace(self:_speedFactor(), CheckpointConfig.SlowFactor, CheckpointConfig.SlowTime)
+end
+
+function RunnerController.leaveCheckpoint(self: RunnerController)
+	self.Locked = false
+	self:_setPace(self.Pace, 1, CheckpointConfig.ResumeTime)
+end
 
 -- Séquence de départ. Renvoie true tant que le personnage est piloté par la séquence.
 function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
@@ -527,6 +560,11 @@ function RunnerController._step(self: RunnerController, dt: number)
 		-- Ligne franchie à cette image : la suite du pas s'applique déjà (voie, caméra…).
 	else
 		self._phaseTime += dt
+		if self.Pace ~= self._paceTo then
+			self._paceTime += dt
+			local u = self._paceTime / self._paceDuration
+			self.Pace = if u >= 1 then self._paceTo else self._paceFrom + (self._paceTo - self._paceFrom) * smooth(u)
+		end
 		-- Vitesse de la zone (IMP-019) : constante dans une zone, fondue pendant les transitions.
 		local speed = Difficulty.speedAt(RunConfig.metersAt(self.Z))
 		local rate
@@ -591,7 +629,9 @@ function RunnerController._step(self: RunnerController, dt: number)
 	self._forkShift = shift
 	-- Jetpack (IMP-035), sinon saut.
 	if self._jetPhase then
-		self:_stepJetpack(dt)
+		if not (self.Locked and self._jetPhase == "Cruise") then -- vol en pause au checkpoint
+			self:_stepJetpack(dt)
+		end
 	elseif self.Y > 0 or self._vy > 0 then
 		local gravity = RunConfig.Gravity * (if self._fastFall then RunConfig.FastFallMultiplier else 1)
 		self._vy -= gravity * dt
