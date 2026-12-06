@@ -72,19 +72,7 @@ local function buildPlaza(parent: Instance)
 
 	makeDisc("PlazaBorder", cfg.Radius + 3, 0.3, 0.3, cfg.BorderColor, folder)
 	PartUtil.makeStudDisc("PlazaFloor", cfg.Radius, cfg.StudRowWidth, 0.4, 0.4, cfg.Color, folder)
-
-	local s = MapConfig.Spawn
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "HubSpawn"
-	spawn.Anchored = true
-	spawn.Size = s.Size
-	spawn.CFrame = CFrame.new(0, 0.4 + s.Size.Y / 2, 0)
-	spawn.Color = s.Color
-	spawn.Material = Enum.Material.SmoothPlastic
-	spawn.TopSurface = Enum.SurfaceType.Smooth
-	spawn.Duration = 0 -- pas de bouclier d'apparition
-	spawn.Neutral = true
-	spawn.Parent = folder
+	-- Le spawn, la rosace et le totem sont construits par SpawnPlazaBuilder (IMP-020).
 end
 
 local function buildRunEntrance(parent: Instance)

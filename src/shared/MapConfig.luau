@@ -33,9 +33,44 @@ local MapConfig = {
 		BorderColor = Color3.fromRGB(230, 190, 120),
 	},
 
-	Spawn = {
-		Size = Vector3.new(12, 1, 12),
-		Color = Color3.fromRGB(255, 205, 60),
+	-- Place du spawn « Portail-boussole » (IMP-020). Angles en degrés depuis le nord (-Z), sens horaire vu du ciel.
+	-- Le totem et les props voxel viennent de art/blender/spawn_props.py (données dans src/server/Map/VoxelProps).
+	SpawnPlaza = {
+		InlayThickness = 0.3,
+		InlayRowWidth = 2, -- bandes des anneaux : bord en escalier, style cubique
+		-- Rosace au sol (dessus au-dessus du sol de la place à 0.4, hauteurs distinctes : pas de z-fighting)
+		InnerRing = { Inner = 15, Outer = 17, Top = 0.55 },
+		OuterRing = { Inner = 41, Outer = 43, Top = 0.55 },
+		MainArms = { From = 17, To = 41, NorthTo = 47, Width = 10, Step = 2, Top = 0.6 },
+		DiagonalArms = { From = 17, To = 32, Width = 6, Step = 2, Top = 0.58 },
+		Gold = Color3.fromRGB(245, 191, 46),
+		GoldDark = Color3.fromRGB(201, 143, 23),
+		Red = Color3.fromRGB(232, 66, 58), -- l'aiguille : la branche nord, vers l'allée des courses
+		Teal = Color3.fromRGB(43, 158, 149),
+		-- Dalles d'apparition : au nord du totem, de part et d'autre de l'aiguille. Les joueurs regardent le nord.
+		Pads = {
+			Size = 6,
+			Top = 0.95,
+			RimMargin = 0.6,
+			RimTop = 0.75,
+			Color = Color3.fromRGB(255, 205, 60),
+			Positions = { { Angle = -22.5, Radius = 24 }, { Angle = 22.5, Radius = 24 }, { Angle = -22.5, Radius = 34 }, { Angle = 22.5, Radius = 34 } },
+		},
+		-- Échelle des props voxel : studs par brique.
+		TotemScale = 1, -- ~43 studs de haut : repère visible de toute l'île
+		Lanterns = { Scale = 0.75, Radius = 46, Angles = { -60, 60, -100, 100, -140, 140, 180 }, LightRange = 16, LightBrightness = 1.2 },
+		-- Bancs et bacs à fleurs dans les secteurs libres entre les chemins des terrains (chemins à ±40, ±80,
+		-- ±120, ±160 ; à r = 34 chaque secteur libre fait ~12 studs). Chaque groupe a sa lanterne derrière, à r = 46.
+		Benches = { Scale = 0.6, Radius = 34, Angles = { -100, 100, -140, 140 } },
+		Planters = { Scale = 0.7, Radius = 34, Angles = { -60, 60, 180 } },
+		Crystal = {
+			Color = Color3.fromRGB(79, 240, 224),
+			LightRange = 24,
+			LightBrightness = 2,
+			BeamHeight = 90, -- colonne de lumière au-dessus du cristal, visible de loin
+			SpinSpeed = 0.6, -- radians par seconde (client)
+			SpinMaxDistance = 300, -- au-delà, la caméra ne voit plus le détail : pas de rotation
+		},
 	},
 
 	RunEntrance = {

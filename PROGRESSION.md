@@ -38,6 +38,7 @@
 - [x] Collines refermées contre les côtés de la ligne, en gradins (IMP-012).
 - [x] Décor lointain : collines d'arrière-plan et forêt visible sur 900 studs depuis le hub (IMP-012).
 - [x] Grand portail orange retiré (IMP-013).
+- [x] Place du spawn refaite en voxel « Portail-boussole » : rosace, totem lumineux, dalles au nord, lanternes, bancs, bacs (IMP-020).
 
 ### Étapes suivantes
 
@@ -608,3 +609,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add a 20-zone difficulty and speed progression »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-020 — Place du spawn « Portail-boussole » en voxel à studs
+
+- Date : 2026-12-06
+- Description : La place centrale (rayon 50) est entièrement refaite à la demande du propriétaire.
+  - Style voxel à studs, avec des modèles créés dans Blender (skill lihfolk-stud-voxel) puis convertis en blocs Roblox par du code. Aucun mesh à importer : Git reste la source de vérité.
+  - Rosace au sol : l'aiguille rouge (branche nord) montre l'allée des courses.
+  - Totem-boussole d'environ 43 studs au centre : cristal turquoise qui tourne (côté client), lumière, étincelles et colonne de lumière.
+  - 4 dalles d'apparition au nord du totem : les joueurs apparaissent face à l'allée, vue dégagée.
+  - 7 lanternes, 4 bancs et 3 bacs à fleurs dans les secteurs libres entre les chemins des terrains.
+  - L'ancienne dalle jaune et MapConfig.Spawn sont supprimées.
+- Fichiers créés : art/blender/spawn_props.py, art/blender/voxel_to_luau.py, art/blender/preview_plaza.py, art/blender/spawn_props_sheet.png, art/blender/renders/plaza_*.png, src/server/Map/SpawnPlazaBuilder.luau, src/server/Map/VoxelModel.luau, src/server/Map/VoxelProps/{CompassTotem,Lantern,Bench,Planter}.luau (générés), src/client/Hub/HubAmbience.luau, AUDITS/IMP-020.md
+- Fichiers modifiés : src/shared/MapConfig.luau, src/server/Map/IslandBuilder.luau, src/server/Main.server.luau, src/client/Main.client.luau, .gitignore, PROGRESSION.md
+- Bibliothèque utilisée : skills LihFolk (stud-voxel, worldbuilding). Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Rendus Blender des modèles et de la place.
+  - Auto-contrôle de la conversion voxel → blocs.
+  - Contrôle de disposition (CHECK_OK).
+  - rojo build.
+  - Relecture par l'agent checker.
+  - Test en Play dans Studio : serveur sans erreur, apparition sur une dalle face au nord, cristal qui tourne, captures conformes aux rendus.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu du Neon à juger, studs décalés sur les petits props)
+- Commit : « feat: rebuild the spawn plaza as a voxel compass »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+- Note : numéroté IMP-018 à l'origine, renuméroté IMP-020 car le biome volcanique (IMP-018) et la progression de difficulté (IMP-019) ont pris ces numéros sur le dépôt distant.
