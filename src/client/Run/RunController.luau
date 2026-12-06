@@ -16,7 +16,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Net = require(ReplicatedStorage.LihFolk.Net)
@@ -27,6 +26,7 @@ local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
+local RunResult = require(script.Parent.RunResult)
 local RunVFX = require(script.Parent.RunVFX)
 local SegmentManager = require(script.Parent.SegmentManager)
 local TrackGenerator = require(script.Parent.TrackGenerator)
@@ -384,20 +384,20 @@ function RunController.start()
 	bonuses = BonusManager.new(workspace)
 	track:showPreview()
 
-	Net.On("RunPrepare", startLocal)
+	Net.On("RunPrepare", function(runId: number, seed: number)
+		RunResult.close() -- le bilan précédent ne gêne pas la nouvelle course
+		startLocal(runId, seed)
+	end)
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
 	end)
-	Net.On("RunEnded", function(runId: number, meters: number, reason: string?, coinCount: number?)
+	Net.On("RunEnded", function(runId: number, summary: RunResult.Summary?)
 		if current and current.RunId == runId then
 			endLocal()
 		end
-		if reason == "Cancelled" then
-			return -- séquence de départ interrompue : pas de course à annoncer
+		if summary then -- nil : séquence de départ interrompue, pas de course à annoncer
+			RunResult.show(summary)
 		end
-		pcall(function()
-			StarterGui:SetCore("SendNotification", { Title = "Course terminée", Text = `Distance : {meters} m · Pièces : {coinCount or 0}`, Duration = 4 })
-		end)
 	end)
 
 	for _, other in Players:GetPlayers() do

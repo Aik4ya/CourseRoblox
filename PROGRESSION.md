@@ -1072,3 +1072,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: count coins picked up during lane changes and knockbacks »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-041 — Butin en jeu et bilan de fin de course
+
+- Date : 2026-12-06
+- Description : Les pièces d'une course ne sont versées qu'en cas de fin « Sécuriser » ; toute autre fin les perd. Bilan provisoire calculé par le serveur. Le bouton « Retour au hub » demande confirmation.
+- Fichiers créés : src/client/Run/RunResult.luau, AUDITS/IMP-041.md
+- Fichiers modifiés : src/server/Run/RunSession.luau, src/client/Run/RunController.luau, src/client/Run/RunHud.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : course de 194 m, retour au hub, bilan affiché, aucune pièce versée.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (versement testé avec IMP-042)
+- Commit : « feat: put run coins at stake and add an end of run summary »
+- Push GitHub : voir historique Git
+- Statut : Terminé

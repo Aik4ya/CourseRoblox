@@ -8,7 +8,7 @@
 --      unique (état), puis délai de RestartCooldown après chaque fin.
 --   2. Preparing → Running : le personnage franchit la ligne. La distance commence là (0 m).
 --      Sans franchissement dans les PrepTimeout secondes (ou mort, départ, demande de fin), la
---      séquence est annulée : RunEnded(runId, 0, "Cancelled").
+--      séquence est annulée : RunEnded(runId, nil).
 --
 -- Pendant la course : distance serveur (DistanceManager) bornée par le temps écoulé × vitesse
 -- (un client trop rapide est plafonné et signalé), seuils de 100 m et de biome en attributs.
@@ -16,7 +16,11 @@
 -- Attributs du joueur (lecture seule pour les clients, prêts pour checkpoints / statistiques) :
 --   RunState ("Idle" | "Preparing" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
 --   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session), RunCoins (pièces de la course
---   en cours, validées), RunLastCoins.
+--   en cours, validées), RunLastCoins, SecuredCoins (total mis à l'abri pendant la session, IMP-041).
+--
+-- Butin (IMP-041, validé le 2026-12-06) : les pièces restent en jeu toute la course et ne sont versées
+-- qu'une fois (bank), quand la course finit par "Secured". Toute autre fin (capture, retour au hub,
+-- mort, chute, déconnexion) les perd. Rien d'autre que les pièces de la course n'est jamais touché.
 --
 -- Pièces (IMP-033) : le client envoie par lots les identifiants des pièces ramassées. Le serveur
 -- recalcule les pièces de la course (CoinGenerator, même graine) et n'en compte une que si elle
@@ -39,6 +43,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local RateLimit = require(ReplicatedStorage.LihFolk.RateLimit)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
@@ -64,6 +69,8 @@ type Session = {
 	LastPos: Vector3?,
 	Flagged: boolean,
 	Best: number,
+	Secured: number, -- pièces mises à l'abri (session ; sauvegarde à l'étape 6)
+	BonusCount: { [string]: number }, -- bonus utilisés pendant la course (bilan)
 	Coins: number, -- pièces validées de la course en cours (IMP-033)
 	CoinTaken: { [number]: boolean },
 	CoinCache: { [number]: CoinGenerator.Layout }, -- pièces et bonus par segment, calculés à la demande
@@ -89,7 +96,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -121,9 +128,19 @@ local function cancelPrepare(player: Player, session: Session)
 	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
-	runEnded:Fire(player, session.RunId, 0, "Cancelled")
+	runEnded:Fire(player, session.RunId, nil)
 end
 
+-- Seul endroit qui verse des pièces au joueur (la sauvegarde de l'étape 6 se branchera ici).
+local function bank(player: Player, session: Session, amount: number)
+	session.Secured += amount
+	player:SetAttribute("SecuredCoins", session.Secured)
+end
+
+-- Fins de course qui ramènent le joueur au hub (mort et départ : Roblox s'en charge).
+local TELEPORT = { Secured = true, Caught = true, Request = true, Fell = true }
+
+-- `reason` : "Secured" | "Caught" | "Request" | "Fell" | "Died" | "Left".
 function RunSession.endRun(player: Player, reason: string)
 	local session = sessions[player]
 	if session and session.State == "Preparing" then
@@ -141,8 +158,27 @@ function RunSession.endRun(player: Player, reason: string)
 	session.State = "Idle"
 	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
 	session.LastPos = nil
+	local newBest = meters > session.Best
 	session.Best = math.max(session.Best, meters)
 	local coins = session.Coins
+	session.Coins = 0 -- versées ci-dessous ou perdues : jamais deux fois
+	local kept = reason == "Secured"
+	if kept then
+		bank(player, session, coins)
+	end
+	local info = BiomeManager.getInfo(meters)
+	local summary = {
+		Reason = reason,
+		Kept = kept,
+		Meters = meters,
+		Zone = (Difficulty.zoneAt(meters)),
+		ZoneName = if info.NextExpected then nil else info.Entry.DisplayName,
+		Coins = coins,
+		Secured = session.Secured,
+		Bonuses = table.clone(session.BonusCount),
+		Best = session.Best,
+		NewBest = newBest,
+	}
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
@@ -153,8 +189,8 @@ function RunSession.endRun(player: Player, reason: string)
 	player:SetAttribute("RunLastDistance", meters)
 	player:SetAttribute("RunBestDistance", session.Best)
 	player:SetAttribute("RunLastCoins", coins)
-	runEnded:Fire(player, session.RunId, meters, reason, coins)
-	if reason == "Request" or reason == "Fell" then
+	runEnded:Fire(player, session.RunId, summary)
+	if TELEPORT[reason] then
 		-- Retour au hub, après que le client a rendu la main sur son personnage.
 		task.delay(0.25, function()
 			local character = player.Character
@@ -186,6 +222,7 @@ local function startRun(player: Player)
 	session.StartTime = os.clock()
 	session.Flagged = false
 	session.Coins = 0
+	table.clear(session.BonusCount)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
@@ -334,6 +371,7 @@ local function processCoins(player: Player, session: Session)
 						duration += BonusConfig.JetUpTime + BonusConfig.JetDownTime
 					end
 					session.BonusTaken[q.Id] = true
+					session.BonusCount[kind] = (session.BonusCount[kind] or 0) + 1
 					session.BonusUntil[kind] = now + duration + BonusConfig.ServerGrace
 				end
 			elseif now > q.Until then
@@ -492,6 +530,7 @@ function RunSession.start()
 	local function onPlayer(player: Player)
 		getSession(player)
 		player:SetAttribute("RunState", "Idle")
+		player:SetAttribute("SecuredCoins", 0)
 		if player.Character then
 			task.spawn(watchCharacter, player, player.Character)
 		end

@@ -103,8 +103,21 @@ function RunHud.new(): RunHud
 		_bonusRows = {},
 		_toastId = 0,
 	}, RunHud)
+	-- Quitter hors checkpoint perd le butin (IMP-041) : un second appui confirme, dans les 3 s.
+	local confirmUntil = 0
 	button.Activated:Connect(function()
-		self.ReturnRequested:Fire()
+		if os.clock() < confirmUntil then
+			confirmUntil = 0
+			self.ReturnRequested:Fire()
+			return
+		end
+		confirmUntil = os.clock() + 3
+		button.Text = "Tout perdre ?"
+		task.delay(3, function()
+			if button.Parent then
+				button.Text = "Retour au hub"
+			end
+		end)
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self
