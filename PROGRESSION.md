@@ -42,7 +42,8 @@
 ### Étapes suivantes
 
 - [x] Biome désert, partie 1 : parcours, obstacles, transition, difficulté (IMP-014).
-- [ ] Biome désert, partie 2 : bifurcations à partir de 1 650 m (en attente de validation de la partie 1).
+- [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
+- [ ] Bifurcations généralisées à partir de 1 650 m (en attente de validation du prototype).
 - [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
 - [ ] Étape 4 — Créatures.
 - [ ] Étape 5 — Checkpoints et gardiens.
@@ -512,3 +513,21 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: highlight the true center lane »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-016 — Prototype de bifurcation (désert, partie 2)
+
+- Date : 2026-12-06
+- Description : Prototype unique de bifurcation (option A validée : arête centrale) sur le segment de test 17 (1 700 à 1 800 m), dans Studio uniquement.
+  - Itinéraire sûr à gauche (voies 1-2, 3 obstacles) ; itinéraire risqué à droite (voies 4-5, 5 obstacles dont geyser et rocher roulant).
+  - Panneau d'annonce et sols teintés.
+  - Impossible de traverser l'arête ; un choc frontal compte une collision et écarte vers la voie 2.
+  - Réunion libre.
+  - Non généralisé.
+- Fichiers créés : AUDITS/IMP-016.md
+- Fichiers modifiés : src/shared/Run/Biomes/Desert.luau, src/shared/Run/ObstacleGenerator.luau, src/shared/Run/RunConfig.luau, src/client/Run/TrackGenerator.luau, src/client/Run/RunnerController.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés : validation au chargement ; captures ; 3 courses en Play (branche sûre, branche risquée, choc frontal en voie 3)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (règle du choc frontal et généralisation à décider)
+- Commit : « feat: prototype a desert fork in the Studio test zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation avant généralisation

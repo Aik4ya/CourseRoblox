@@ -154,10 +154,12 @@ function RunnerController.action(self: RunnerController, name: string)
 	if self.Phase ~= "Run" then
 		return -- bloqué pendant la séquence de départ
 	end
-	if name == "RunLeft" then
-		self.Lane = math.max(1, self.Lane - 1)
-	elseif name == "RunRight" then
-		self.Lane = math.min(RunConfig.LaneCount, self.Lane + 1)
+	if name == "RunLeft" or name == "RunRight" then
+		local lane = math.clamp(self.Lane + (if name == "RunLeft" then -1 else 1), 1, RunConfig.LaneCount)
+		-- Bifurcation (IMP-016) : impossible de traverser l'arête pendant qu'on la longe.
+		if not self._track:laneBlocked(lane, self.Z) then
+			self.Lane = lane
+		end
 	elseif name == "RunJump" then
 		if self.Y <= 0 then
 			self._slideTime = 0
@@ -308,6 +310,11 @@ function RunnerController._step(self: RunnerController, dt: number)
 		self._phaseTime += dt
 		-- Avance constante.
 		self.Z -= RunConfig.Speed * dt
+	end
+	-- Bifurcation (IMP-016) : arrivé dans la voie de l'arête (collision comptée sur sa face avant),
+	-- le coureur est écarté vers l'itinéraire sûr (voie 2), à gauche.
+	if self.Phase == "Run" and self._track:laneBlocked(self.Lane, self.Z) then
+		self.Lane -= 1
 	end
 	-- Voie : déplacement linéaire vers le centre de la voie visée.
 	local targetX = RunConfig.laneX(self.Lane)

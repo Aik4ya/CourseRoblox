@@ -6,6 +6,7 @@
 -- la voie 3 (centrale) est en x = 0, dans l'axe de l'allée et du départ.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
@@ -45,6 +46,10 @@ local RunConfig = {
 	EntryGap = 57, -- écart minimal entre deux configurations : 4 voies de décalage possibles (IMP-011)
 	EdgeBuffer = 30, -- début et fin de chaque segment sans obstacle (raccord)
 	IntroClearMeters = 50, -- début du premier segment sans obstacle
+	-- Bifurcation (IMP-016, prototype) : segment de test qui reçoit une bifurcation à la place de ses
+	-- configurations. Studio uniquement (aucun effet sur le jeu publié) ; 17 = 1 700 à 1 800 m, premier
+	-- segment entier après le début des bifurcations validé à 1 650 m.
+	ForkTestSegment = if RunService:IsStudio() then 17 else nil :: number?,
 
 	-- Ligne de départ et retour au hub
 	StartHalfWidth = 30, -- demi-largeur du passage de la ligne (entre les flancs des collines)

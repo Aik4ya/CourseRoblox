@@ -144,6 +144,19 @@ function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: num
 	return out
 end
 
+-- Bifurcation (IMP-016) : vrai si `lane` est occupée par l'arête à la hauteur z (le joueur la longe).
+-- Le coureur refuse d'y entrer et en est écarté s'il s'y trouve (RunnerController).
+function TrackGenerator.laneBlocked(self: TrackGenerator, lane: number, z: number): boolean
+	local segment = self.Active[TrackGenerator.indexAt(z)]
+	local fork = segment and segment.Plan.Fork
+	if not fork or lane ~= (RunConfig.LaneCount + 1) / 2 then
+		return false
+	end
+	local front = RunConfig.segmentStartZ(segment.Index) - fork.Split
+	local hd = RunConfig.CharacterHalfDepth
+	return z - hd < front and z + hd > front - fork.Length
+end
+
 -- Animation des obstacles du désert (IMP-014), à appeler chaque image APRÈS le monde courbé :
 --   * rocher roulant : avance et tourne selon la position du joueur, puis reçoit la même courbure
 --     que le reste du parcours (`bendCFrame`), car il est exclu de WorldBend ;
