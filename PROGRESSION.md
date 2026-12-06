@@ -27,6 +27,8 @@
 - [x] Contrôles PC (testés) et mobile (glissements, non testés sur appareil).
 - [x] Ligne de départ fonctionnelle (IMP-008).
 - [x] Séquence de départ animée, caméra basse en contre-plongée et monde courbé (IMP-009).
+- [x] Horizon légèrement plus haut par rapport à la tête (IMP-010).
+- [ ] Passage de 3 à 5 voies, avec couloir libre élargi pour le futur gardien (IMP-011).
 - [ ] Audit de fin d'étape (AUDITS/ETAPE-02.md).
 
 ### Étapes suivantes
@@ -317,4 +319,30 @@
 - Commit : « feat: add start sequence, low run camera and curved world »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-010 — Horizon légèrement plus haut
+
+- Date : 2026-12-06
+- Description : La caméra de course est montée de 7,5 à 9 studs et son regard abaissé d'environ 4°.
+  - L'horizon courbé passe de 18 px sous le haut de la tête à 40 px au-dessus (écran de 1 143 px).
+  - Ce qui ne change pas : la courbure, l'effet, la distance, le FOV et la position du personnage à l'écran.
+  - Banc de test Studio : réglage en direct d'une valeur de RunConfig.
+- Fichiers créés : AUDITS/IMP-010.md
+- Fichiers modifiés : src/shared/Run/RunConfig.luau, src/client/Run/RunController.luau (banc de test Studio), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune nouvelle API ; checker 0 erreur)
+- Tests réalisés :
+  - Mesures en Play de 4 réglages (écart tête-horizon, position du personnage).
+  - Capture.
+  - Séquence de départ et course complètes avec le réglage enregistré.
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: raise the curved horizon slightly above the runner »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
+- au moins 300 studs de parcours sont toujours chargés derrière le joueur ;
+- derrière le joueur, le sol n'est courbé que sur les côtés ;
+- un couloir libre de ±31 studs sera prévu en IMP-011 ;
+- le monstre devra entrer dans l'image par le haut et les côtés, car la caméra est 14 studs derrière le joueur ;
+- le cadrage du gardien sera décidé à l'étape 5.
 

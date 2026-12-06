@@ -220,6 +220,14 @@ local function installStudioTestHooks()
 			testBendScale = value
 			return
 		end
+		if name == "SetConfig" then
+			-- Réglage en direct d'une valeur de RunConfig (caméra, courbure) pour les essais.
+			local key, number = value[1], value[2]
+			if type(key) == "string" and type(number) == "number" and type((RunConfig :: any)[key]) == "number" then
+				(RunConfig :: any)[key] = number
+			end
+			return
+		end
 		if current then
 			current.Runner:action(name)
 		end
