@@ -9,8 +9,8 @@
 --   * Jetpack : décolle, survole le parcours (aucune collision) en gardant les 5 voies et la vitesse
 --               de course, puis redescend ; brève protection à l'atterrissage.
 --
--- Compétence permanente « Durée » (3e amélioration) : le calcul est prêt (durationFor). Les
--- valeurs ci-dessous sont des PROPOSITIONS à valider ; l'achat arrivera avec la sauvegarde
+-- Compétence permanente « Durée » (3e amélioration) : le calcul est prêt (durationFor). Niveaux et
+-- gains validés par le propriétaire, coûts provisoires ; l'achat arrivera avec la sauvegarde
 -- (étape 6). Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
 
 local BonusConfig = {}
@@ -26,7 +26,7 @@ BonusConfig.Colors = {
 -- Durées de base (s)
 BonusConfig.BaseDuration = { Magnet = 6, Shield = 6, Jetpack = 3 }
 
--- Compétence « Durée » (proposition) : gain par niveau, niveau maximal, coûts provisoires.
+-- Compétence « Durée » (validée) : gain par niveau, niveau maximal, coûts provisoires.
 BonusConfig.DurationPerLevel = { Magnet = 0.5, Shield = 0.5, Jetpack = 0.2 }
 BonusConfig.DurationMaxLevel = 10
 BonusConfig.DurationCosts = { 150, 300, 550, 900, 1400, 2100, 3000, 4200, 5800, 8000 }
