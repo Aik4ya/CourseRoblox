@@ -64,7 +64,7 @@
 - [x] Étape 3 : problèmes P1 à P3 de l'audit corrigés (IMP-037).
 - [ ] Étape 3 : validation du propriétaire.
 - [x] Délais entre les mouvements : saut, glissade, voies (IMP-039).
-- [ ] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul (trouvé en IMP-039, correction à valider).
+- [x] Pièces refusées à tort par le serveur pendant un changement de voie ou un recul : corrigé (IMP-040).
 - [ ] Étape 4 — Checkpoints et gardiens.
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
@@ -1059,3 +1059,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add cooldowns between runner moves »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-040 — Pièces refusées à tort par le serveur
+
+- Date : 2026-12-06
+- Description : Le serveur vérifie que le joueur est passé près de la pièce (4 studs devant ou derrière), et non plus sa voie à la hauteur exacte de la pièce.
+- Fichiers créés : AUDITS/IMP-040.md
+- Fichiers modifiés : src/server/Run/RunSession.luau, src/shared/Run/CoinConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : deux courses à vitesse normale, 272 changements de voie et 24 collisions, 162 pièces client = 162 serveur ; messages forgés : 1 pièce frôlée acceptée sur 22.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (aimant, bonus, bifurcations et latence réelle non retestés)
+- Commit : « fix: count coins picked up during lane changes and knockbacks »
+- Push GitHub : voir historique Git
+- Statut : Terminé

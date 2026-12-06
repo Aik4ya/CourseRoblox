@@ -272,9 +272,11 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	distance:setMeters(math.min(observed, allowed))
 end
 
--- Position latérale du joueur quand il est passé à la hauteur `z` (trace observée), ou nil si le
--- serveur ne l'a pas encore vu y passer. Gère les reculs (trace non monotone).
-local function trailXAt(session: Session, z: number): number?
+-- Le joueur est-il passé près de l'objet (x, z) ? Cherche dans la trace observée un point à `reach` studs
+-- au plus devant ou derrière l'objet et à `tolerance` studs au plus sur le côté (IMP-040 : le ramassage a
+-- lieu un peu avant la hauteur de l'objet, et le joueur peut aussitôt changer de voie ou reculer).
+-- Renvoie true (passé près), false (dépassé sans être passé près) ou nil (pas encore dépassé).
+local function passedNear(session: Session, x: number, z: number, reach: number, tolerance: number): boolean?
 	local zs, xs = session.TrailZ, session.TrailX
 	local n = #zs
 	if n < 2 then
@@ -285,12 +287,21 @@ local function trailXAt(session: Session, z: number): number?
 		local i = (head - k - 1) % n + 1 -- du plus récent au plus ancien
 		local j = (head - k - 2) % n + 1
 		local z1, z2 = zs[i], zs[j]
-		if (z1 - z) * (z2 - z) <= 0 and z1 ~= z2 then
-			local t = (z - z2) / (z1 - z2)
-			return xs[j] + (xs[i] - xs[j]) * t
+		if math.min(z1, z2) <= z + reach and math.max(z1, z2) >= z - reach then
+			-- Part du trajet (z2 → z1) comprise dans la fenêtre, puis point le plus proche sur le côté.
+			local a, b = 0, 1
+			if z1 ~= z2 then
+				local t1, t2 = (z - reach - z2) / (z1 - z2), (z + reach - z2) / (z1 - z2)
+				a, b = math.max(0, math.min(t1, t2)), math.min(1, math.max(t1, t2))
+			end
+			local xa = xs[j] + (xs[i] - xs[j]) * a - x
+			local xb = xs[j] + (xs[i] - xs[j]) * b - x
+			if xa * xb <= 0 or math.min(math.abs(xa), math.abs(xb)) <= tolerance then
+				return true
+			end
 		end
 	end
-	return nil
+	return if zs[(head - 1) % n + 1] < z - reach then false else nil
 end
 
 -- Le segment de l'objet `id` recoupe-t-il la fenêtre acceptée autour du joueur ? À vérifier AVANT de
@@ -313,10 +324,10 @@ local function processCoins(player: Player, session: Session)
 		local q = queue[i]
 		local kind = q.Bonus
 		if kind then
-			local x = trailXAt(session, q.Z)
-			if x then
+			local near = passedNear(session, q.X, q.Z, CoinConfig.CoinReach, CoinConfig.CoinLateralTolerance)
+			if near ~= nil then
 				table.remove(queue, i)
-				if math.abs(x - q.X) <= CoinConfig.CoinLateralTolerance then
+				if near then
 					local level = player:GetAttribute("BonusDurationLevel")
 					local duration = BonusConfig.durationFor(kind, if type(level) == "number" then level else 0)
 					if kind == "Jetpack" then
@@ -344,11 +355,10 @@ local function processCoins(player: Player, session: Session)
 		if q.Bonus then
 			continue
 		end
-		local x = trailXAt(session, q.Z)
-		if x then
-			local tolerance = CoinConfig.CoinLateralTolerance + (if magnet then BonusConfig.MagnetRadius else 0)
-			local ok = math.abs(x - q.X) <= tolerance and (not q.Air or jet)
-			if ok then
+		local extra = if magnet then BonusConfig.MagnetRadius else 0
+		local near = passedNear(session, q.X, q.Z, CoinConfig.CoinReach + extra, CoinConfig.CoinLateralTolerance + extra)
+		if near ~= nil then
+			if near and (not q.Air or jet) then
 				table.remove(queue, i)
 				if coinRate:Allow(player) then
 					session.CoinTaken[q.Id] = true

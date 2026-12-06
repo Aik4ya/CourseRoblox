@@ -44,7 +44,8 @@ CoinConfig.SendInterval = 0.25 -- s entre deux envois des pièces ramassées au 
 -- Validation serveur
 CoinConfig.ServerAheadTolerance = 80 -- studs : une pièce peut être déclarée un peu devant la position vue par le serveur (latence)
 CoinConfig.ServerBehindTolerance = 250 -- studs : ou derrière (envoi groupé, latence)
-CoinConfig.CoinLateralTolerance = 7 -- studs entre la pièce et la position du joueur vue par le serveur à sa hauteur
-CoinConfig.CoinQueueTime = 2 -- s d'attente au plus pour voir le joueur passer à la hauteur de la pièce
+CoinConfig.CoinLateralTolerance = 7 -- studs sur le côté entre la pièce et la position du joueur vue par le serveur
+CoinConfig.CoinReach = 4 -- studs devant / derrière la pièce où cette position est cherchée (ramassage à 2,6 studs au plus, IMP-040)
+CoinConfig.CoinQueueTime = 2 -- s d'attente au plus pour voir le joueur passer près de la pièce
 
 return CoinConfig
