@@ -36,7 +36,7 @@ local RunConfig = {
 	SlideHeight = 2,
 	CharacterHalfWidth = 1,
 	CharacterHalfDepth = 0.8,
-	HitInvulnerability = 1, -- après une collision (pas de pénalité à ce stade)
+	-- Conséquences des collisions (recul, ralentissement, protection) : CollisionConfig (IMP-030).
 
 	-- Modèle d'équité utilisé pour valider les configurations d'obstacles
 	ReactionTime = 0.5, -- temps de réaction laissé au joueur

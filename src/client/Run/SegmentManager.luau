@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
+local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local ObstacleGenerator = require(ReplicatedStorage.Shared.Run.ObstacleGenerator)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
@@ -17,6 +18,7 @@ type SegmentPlan = ObstacleGenerator.SegmentPlan
 
 export type ActiveObstacle = {
 	Kind: string,
+	Category: string?, -- IMP-030 : "Physical" (recul, par défaut) | "Ground" (ralentissement)
 	MinX: number,
 	MaxX: number,
 	FrontZ: number, -- face avant (z le plus grand)
@@ -153,6 +155,7 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 			local frontZ = startZ - o.Offset
 			local box: ActiveObstacle = {
 				Kind = o.Kind,
+				Category = CollisionConfig.categoryOf(def.Id, o.Type),
 				MinX = RunConfig.laneX(o.LaneFrom) - half + 0.5 + shift,
 				MaxX = RunConfig.laneX(o.LaneTo) + half - 0.5 + shift,
 				FrontZ = frontZ,

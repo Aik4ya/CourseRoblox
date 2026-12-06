@@ -852,3 +852,25 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: replace the biome islands with a continuous biome panorama »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-030 — Collisions : recul et ralentissement
+
+- Date : 2026-12-06
+- Description : Les collisions ont maintenant des conséquences physiques. Aucune n'élimine le joueur.
+  - Obstacles physiques : recul identique de 12 studs vers l'arrière en 0,35 s, corps basculé, reprise de la vitesse en 0,4 s, puis 1,2 s de protection (le joueur clignote et traverse).
+  - Obstacles au sol (sables mouvants, lave, crevasses, effondrements) : 55 % de la vitesse pendant 1,2 s, puis retour en 0,5 s ; un nouveau contact relance le ralentissement sans le cumuler.
+  - Une collision ne compte qu'une fois par contact.
+  - Les obstacles animés ne reviennent jamais en arrière pendant un recul.
+  - Tous les réglages et le classement des obstacles sont dans CollisionConfig.
+- Fichiers créés : src/shared/Run/CollisionConfig.luau, AUDITS/IMP-030.md
+- Fichiers modifiés : src/client/Run/RunnerController.luau, src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, src/client/Run/RunController.luau, src/shared/Run/RunConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Signal, Janitor, déjà en place)
+- Tests réalisés :
+  - 7 scénarios sur le contrôleur isolé (mur, sol, deux sols, saut, voie pendant le recul, obstacle long, arche), tous conformes.
+  - Course réelle et course accélérée de 0 à 5 050 m sans esquive, dans les 5 zones et les bifurcations : reculs et ralentissements conformes, aucune boucle.
+  - 59 FPS.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (ressenti à confirmer ; rocher roulant arrêté pendant un recul ; pas encore d'effet ni de son d'impact)
+- Commit : « feat: knock the runner back on physical hits and slow it on ground hazards »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+

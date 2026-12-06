@@ -106,7 +106,7 @@ local function startLocal(runId: number, seed: number)
 			return runner:centerXAt(z)
 		end else nil
 		bend:update(runner.Z)
-		track:animate(runner.Z, bendCFrame)
+		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
 		end
@@ -307,6 +307,10 @@ local function installStudioTestHooks()
 			Sliding = r.Sliding,
 			Speed = r._speed,
 			Hits = r.Hits,
+			FurthestZ = r.FurthestZ,
+			Knockback = r._knockTime,
+			Slow = r._slowTime,
+			Invulnerable = r._invulnerable,
 			Meters = if run.Distance then run.Distance.Meters else -1,
 			Biome = if run.Distance then run.Distance.Biome.Entry.Id else "",
 			NextExpected = if run.Distance then run.Distance.Biome.NextExpected else false,

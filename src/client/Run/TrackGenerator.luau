@@ -118,8 +118,10 @@ function TrackGenerator.builtAhead(self: TrackGenerator, z: number): number
 	return count
 end
 
--- Obstacles actifs dont la profondeur recoupe [z - range, z + range].
-function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: number, out: { ActiveObstacle }): { ActiveObstacle }
+-- Obstacles actifs dont la profondeur recoupe [z - range, z + range]. `progressZ` (z le plus avancé
+-- atteint, IMP-030) pilote les rochers roulants : un recul ne les fait jamais revenir en arrière.
+function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: number, out: { ActiveObstacle }, progressZ: number?): { ActiveObstacle }
+	local progress = progressZ or z
 	table.clear(out)
 	local index = TrackGenerator.indexAt(z)
 	for i = index - 1, index + 1 do
@@ -130,7 +132,7 @@ function TrackGenerator.hitboxesNear(self: TrackGenerator, z: number, range: num
 				if dyn.Kind == "Roll" then
 					local box = dyn.Box
 					local depth = box.FrontZ - box.BackZ
-					box.FrontZ = (box.RestFrontZ :: number) + SegmentManager.rollShiftAt(box, z)
+					box.FrontZ = (box.RestFrontZ :: number) + SegmentManager.rollShiftAt(box, progress)
 					box.BackZ = box.FrontZ - depth
 				end
 			end
@@ -148,12 +150,15 @@ end
 --   * rocher roulant : avance et tourne selon la position du joueur, puis reçoit la même courbure
 --     que le reste du parcours (`bendCFrame`), car il est exclu de WorldBend ;
 --   * geyser : le jet apparaît quand le joueur est à EruptDistance studs, et reste visible.
-function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CFrame, number) -> CFrame)
+-- `z` : position du joueur (courbure) ; `progressZ` : z le plus avancé atteint (IMP-030). Les
+-- animations suivent la progression : pendant un recul elles s'arrêtent, sans jamais revenir en arrière.
+function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CFrame, number) -> CFrame, progressZ: number?)
+	local p = progressZ or z
 	for _, segment in self.Active do
 		for _, dyn in segment.Dynamics do
 			local box = dyn.Box
 			if dyn.Kind == "Roll" then
-				local shift = SegmentManager.rollShiftAt(box, z)
+				local shift = SegmentManager.rollShiftAt(box, p)
 				local rest = box.RestFrontZ :: number
 				local depth = box.FrontZ - box.BackZ
 				local flat = CFrame.new(dyn.X, RunConfig.FloorTop + dyn.Radius, rest + shift - depth / 2) * CFrame.Angles(shift / dyn.Radius, 0, 0)
@@ -165,7 +170,7 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				dyn.Model:PivotTo(bendCFrame(CFrame.new(dyn.X, RunConfig.FloorTop, box.FrontZ), z))
 				local rock = dyn.Rock :: Model
 				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
-				local h = math.clamp((z - box.FrontZ - fall.Land * k) * fall.Rate / k, 0, fall.Height)
+				local h = math.clamp((p - box.FrontZ - fall.Land * k) * fall.Rate / k, 0, fall.Height)
 				if h >= fall.Height then
 					rock:PivotTo(RunConfig.ParkingCFrame) -- encore hors de vue
 				else
@@ -180,7 +185,7 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				dyn.Model:PivotTo(bendCFrame(CFrame.new(dyn.X, RunConfig.FloorTop, box.FrontZ), z))
 				local rock = dyn.Rock :: Model
 				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
-				local sink = math.clamp((z - box.FrontZ - emerge.Land * k) * emerge.Rate / k, 0, emerge.Sink)
+				local sink = math.clamp((p - box.FrontZ - emerge.Land * k) * emerge.Rate / k, 0, emerge.Sink)
 				if sink >= emerge.Sink then
 					rock:PivotTo(RunConfig.ParkingCFrame) -- encore sous la bosse
 				else
@@ -190,7 +195,7 @@ function TrackGenerator.animate(self: TrackGenerator, z: number, bendCFrame: (CF
 				end
 			else
 				local def = BiomeManager.getDef(segment.Plan.BiomeId) :: any
-				local ahead = z - box.FrontZ
+				local ahead = p - box.FrontZ
 				local k = box.Scale or 1 -- mêmes temps d'alerte à toute vitesse (IMP-019)
 				local erupt = ahead <= (def.EruptDistance or 0) * k
 				if erupt ~= dyn.Erupted then

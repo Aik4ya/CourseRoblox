@@ -12,6 +12,14 @@
 --          studs, jusqu'à la ligne. Commandes bloquées, aucune collision.
 --   Run  : la ligne est franchie (signal LineCrossed) : course normale, commandes actives.
 --
+-- Collisions (IMP-030, réglages dans CollisionConfig) : jamais éliminatoires.
+--   * Choc physique : recul identique vers l'arrière (KnockbackDistance), corps basculé, puis
+--     reprise de la vitesse (RecoverTime) ; protection HitInvulnerability (clignote, traverse).
+--   * Obstacle au sol : ralentissement temporaire identique (SlowFactor), sans recul.
+--   * Une collision ne compte qu'une fois par contact (boîtes déjà touchées mémorisées tant que le
+--     contact dure) : rester dans un obstacle ou y revenir pendant la protection ne relance rien.
+--   * FurthestZ (z le plus avancé) pilote les obstacles animés : un recul ne les fait pas reculer.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -24,6 +32,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
@@ -53,6 +62,7 @@ export type RunnerController = typeof(setmetatable(
 		ForkSide: number, -- bifurcation (IMP-016) : 0 tronc, -1 piste sûre, 1 piste risquée
 		Sliding: boolean,
 		Hits: number,
+		FurthestZ: number, -- z le plus avancé atteint (IMP-030)
 		Phase: string, -- "Idle" | "Prep" | "Run"
 		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
@@ -67,6 +77,12 @@ export type RunnerController = typeof(setmetatable(
 		_slideQueued: boolean,
 		_fastFall: boolean,
 		_invulnerable: number,
+		_knockTime: number, -- recul : temps restant (IMP-030)
+		_recoverTime: number, -- reprise de vitesse après le recul : temps restant
+		_slowTime: number, -- ralentissement : temps restant (palier + reprise)
+		_animRate: number,
+		_touching: { [ActiveObstacle]: boolean }, -- boîtes en contact (collision déjà comptée)
+		_touchNext: { [ActiveObstacle]: boolean },
 		_forkShift: number, -- décalage latéral appliqué à X (piste de bifurcation)
 		_rootOffset: number,
 		_camera: RunCamera.RunCamera?,
@@ -124,6 +140,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		ForkSide = 0,
 		Sliding = false,
 		Hits = 0,
+		FurthestZ = math.huge,
 		Phase = "Idle",
 		Transition = 0,
 		Hit = Signal.new(),
@@ -138,6 +155,12 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_slideQueued = false,
 		_fastFall = false,
 		_invulnerable = 0,
+		_knockTime = 0,
+		_recoverTime = 0,
+		_slowTime = 0,
+		_animRate = 1,
+		_touching = {},
+		_touchNext = {},
 		_forkShift = 0,
 		_rootOffset = rootOffset,
 		_camera = nil,
@@ -164,6 +187,8 @@ function RunnerController.action(self: RunnerController, name: string)
 		self.Lane = math.max(1, self.Lane - 1)
 	elseif name == "RunRight" then
 		self.Lane = math.min(RunConfig.LaneCount, self.Lane + 1)
+	elseif self._knockTime > 0 then
+		return -- pendant le recul : seuls les changements de voie restent possibles
 	elseif name == "RunJump" then
 		if self.Y <= 0 then
 			self._slideTime = 0
@@ -211,6 +236,18 @@ function RunnerController._bindInput(self: RunnerController)
 	end))
 end
 
+local function smooth(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local smoothstep = smooth
+
+-- Recul : distance parcourue après `e` secondes (sortie rapide, arrêt en douceur).
+local function knockOffset(e: number): number
+	local u = math.clamp(e / CollisionConfig.KnockbackTime, 0, 1)
+	return CollisionConfig.KnockbackDistance * (1 - (1 - u) ^ 2)
+end
+
 function RunnerController._setFlash(self: RunnerController, transparency: number)
 	for _, part in self._character:GetDescendants() do
 		if part:IsA("BasePart") and part ~= self._root then
@@ -219,27 +256,61 @@ function RunnerController._setFlash(self: RunnerController, transparency: number
 	end
 end
 
+-- Conséquence d'une collision (IMP-030) : recul (physique) ou ralentissement (sol).
+function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
+	local category = box.Category or "Physical"
+	self.Hits += 1
+	if category == "Ground" then
+		self._slowTime = CollisionConfig.SlowDuration + CollisionConfig.SlowRecoverTime -- relancé, jamais cumulé
+	else
+		self._invulnerable = CollisionConfig.HitInvulnerability
+		self._knockTime = CollisionConfig.KnockbackTime
+		self._recoverTime = 0
+		self._slideTime = 0
+		self._slideQueued = false
+	end
+	self.Hit:Fire(box, category)
+end
+
 function RunnerController._checkCollisions(self: RunnerController)
 	local hw, hd = RunConfig.CharacterHalfWidth, RunConfig.CharacterHalfDepth
 	local top = self.Y + (if self.Sliding then RunConfig.SlideHeight else RunConfig.StandHeight)
-	for _, box in self._track:hitboxesNear(self.Z, 6, self._boxes) do
+	local touching, nextTouch = self._touching, self._touchNext
+	table.clear(nextTouch)
+	for _, box in self._track:hitboxesNear(self.Z, 6, self._boxes, self.FurthestZ) do
 		if self.X + hw > box.MinX and self.X - hw < box.MaxX and self.Z - hd < box.FrontZ and self.Z + hd > box.BackZ then
 			local hit = (box.Kind == "Wall")
 				or (box.Kind == "Low" and self.Y < (box.Height :: number))
 				or (box.Kind == "High" and top > (box.Bottom :: number))
-			if hit and self._invulnerable <= 0 then
-				self._invulnerable = RunConfig.HitInvulnerability
-				self.Hits += 1
-				self.Hit:Fire(box)
+			if hit then
+				nextTouch[box] = true
+				-- Nouveau contact seulement, hors protection : une collision n'est comptée qu'une fois.
+				if not touching[box] and self._invulnerable <= 0 then
+					self:_impact(box)
+				end
 			end
 		end
 	end
+	self._touching, self._touchNext = nextTouch, touching
 end
 
-local function smooth(t: number): number
-	t = math.clamp(t, 0, 1)
-	return t * t * (3 - 2 * t)
+-- Part de la vitesse de course conservée (reprise après un recul, ralentissement au sol).
+function RunnerController._speedFactor(self: RunnerController): number
+	local factor = 1
+	if self._recoverTime > 0 then
+		factor = smoothstep(1 - self._recoverTime / CollisionConfig.RecoverTime)
+	end
+	local slow = self._slowTime
+	if slow > 0 then
+		local f = CollisionConfig.SlowFactor
+		if slow < CollisionConfig.SlowRecoverTime then
+			f += (1 - f) * (1 - slow / CollisionConfig.SlowRecoverTime)
+		end
+		factor = math.min(factor, f)
+	end
+	return factor
 end
+
 
 -- Séquence de départ. Renvoie true tant que le personnage est piloté par la séquence.
 function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
@@ -314,12 +385,33 @@ function RunnerController._step(self: RunnerController, dt: number)
 		self._phaseTime += dt
 		-- Vitesse de la zone (IMP-019) : constante dans une zone, fondue pendant les transitions.
 		local speed = Difficulty.speedAt(RunConfig.metersAt(self.Z))
-		if self._runTrack and math.abs(speed - self._speed) > 0.05 then
-			self._runTrack:AdjustSpeed(speed / RunConfig.Speed)
+		local rate
+		if self._knockTime > 0 then
+			-- Recul (IMP-030) : dans l'axe, vers l'arrière, distance identique pour tous les obstacles.
+			local T = CollisionConfig.KnockbackTime
+			local e0 = T - self._knockTime
+			self._knockTime = math.max(0, self._knockTime - dt)
+			local back = knockOffset(T - self._knockTime) - knockOffset(e0)
+			self.Z += back
+			self._speed = -back / math.max(dt, 1e-3)
+			if self._knockTime <= 0 then
+				self._recoverTime = CollisionConfig.RecoverTime
+			end
+			rate = 0.3
+		else
+			local pace = speed * self:_speedFactor()
+			self._recoverTime = math.max(0, self._recoverTime - dt)
+			self._speed = pace
+			self.Z -= pace * RunConfig.TestSpeedMultiplier * dt
+			rate = math.max(0.3, pace / RunConfig.Speed)
 		end
-		self._speed = speed
-		self.Z -= speed * RunConfig.TestSpeedMultiplier * dt
+		self._slowTime = math.max(0, self._slowTime - dt)
+		if self._runTrack and math.abs(rate - self._animRate) > 0.02 then
+			self._animRate = rate
+			self._runTrack:AdjustSpeed(rate)
+		end
 	end
+	self.FurthestZ = math.min(self.FurthestZ, self.Z)
 	-- Voie : déplacement linéaire vers le centre de la voie visée, dans le repère de la piste suivie
 	-- (décalée sur le côté pendant une bifurcation).
 	local localX = self.X - self._forkShift
@@ -373,6 +465,12 @@ function RunnerController._step(self: RunnerController, dt: number)
 	local pose = CFrame.new(self.X, height, self.Z)
 	if self.Sliding then
 		pose = CFrame.new(self.X, RunConfig.FloorTop + 1.2, self.Z) * CFrame.Angles(math.rad(70), 0, 0)
+	elseif self._knockTime > 0 or self._recoverTime > 0 then
+		-- Impact : le corps bascule en arrière pendant le recul et se redresse pendant la reprise.
+		local lean = if self._knockTime > 0
+			then smooth(1 - self._knockTime / CollisionConfig.KnockbackTime + 0.5)
+			else self._recoverTime / CollisionConfig.RecoverTime
+		pose *= CFrame.Angles(math.rad(CollisionConfig.KnockbackTilt * lean), 0, 0)
 	end
 	self._root.CFrame = pose
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
