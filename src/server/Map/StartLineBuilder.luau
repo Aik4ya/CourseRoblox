@@ -1,5 +1,5 @@
 --!strict
--- Ligne de départ des courses (IMP-008), dans Map.StartLine, au bout du couloir de la forêt.
+-- Ligne de départ des courses (IMP-008), dans Map.StartLine, accolée au bord nord de l'île (IMP-012).
 -- Décor : damier au sol sur toute la largeur, arche en troncs coiffés de feuillage, bannière
 -- « DÉPART », drapeaux à damier, champignons lanternes, marquage des 3 voies avant la ligne.
 -- Le franchissement est détecté par le serveur (RunSession) sur le plan z = RunConfig.StartLineZ ;
@@ -68,7 +68,7 @@ local function arch(lineZ: number, floorTop: number, parent: Instance)
 		makeDecor({ Name = "ArchLeaves", Size = Vector3.new(s + 4, 4, s + 4), CFrame = CFrame.new(x, floorTop + cfg.ArchHeight + 1, z), Color = cfg.LeafColor, Studs = true, CastShadow = true }, parent)
 		makeDecor({ Name = "ArchLeaves", Size = Vector3.new(s + 1, 3, s + 1), CFrame = CFrame.new(x + side * 1, floorTop + cfg.ArchHeight - 2.5, z - 1), Color = cfg.LeafColor, Studs = true }, parent)
 		flag(CFrame.new(x - side * 1.5, floorTop + cfg.ArchHeight + 3, z), parent)
-		-- Champignons lanternes contre les piliers, côté couloir, hors des 5 voies (IMP-011).
+		-- Champignons lanternes contre les piliers, côté île, hors des 5 voies (IMP-011).
 		mushroomLantern(Vector3.new(x, floorTop, lineZ + s + 3), cfg.CapColors[if side < 0 then 1 else 2], parent)
 	end
 	-- Poutre en rondin.
@@ -79,7 +79,7 @@ local function arch(lineZ: number, floorTop: number, parent: Instance)
 		Color = cfg.TrunkColor,
 		CastShadow = true,
 	}, parent)
-	-- Bannière « DÉPART », lisible depuis le couloir (face +Z).
+	-- Bannière « DÉPART », lisible depuis l'allée (face +Z).
 	local banner = makeDecor({
 		Name = "Banner",
 		Size = Vector3.new(30, 5, 0.6),

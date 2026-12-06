@@ -3,10 +3,13 @@
 -- dans Map.Hills.
 --   * Deux terrasses concentriques : face en terre à damier, rebord d'herbe 2 tons en dents irrégulières,
 --     arbres cubiques sur le dessus. Les falaises (16 studs) sont trop hautes pour être sautées.
---   * Elles s'arrêtent au niveau du portail (StopZ) : le couloir de la forêt n'est pas longé.
---   * Barrière invisible, fermée : en haut des collines (BoundaryTopRadius), puis au nord le long du bord
---     de l'île (BoundaryRimRadius) jusqu'à la face extérieure des murs du couloir ; plus un bloc invisible
---     au-dessus de chaque mur du couloir.
+--   * Au nord, elles ne s'ouvrent que sur la largeur de la ligne de départ (GapHalfWidth, IMP-012) :
+--     chaque terrasse garde ses segments entièrement hors de l'ouverture, puis des blocs de raccord
+--     alignés sur la piste comblent le reste jusqu'à x = ±GapHalfWidth. Ces blocs suivent l'arc de la
+--     terrasse en escalier (pas de face plate plaquée) et la terrasse haute est en retrait de GapTierStep :
+--     vus de la piste, les flancs descendent en gradins et la forêt se voit juste après la ligne.
+--   * Barrière invisible, fermée : en haut des collines (BoundaryTopRadius) et, de chaque côté de
+--     l'ouverture, un mur au-dessus du flanc côté piste.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -20,36 +23,52 @@ local HillsBuilder = {}
 
 type Tier = typeof(MapConfig.Hills.Tiers[1])
 
--- Angle (radians, depuis le nord) en dessous duquel une terrasse s'arrête : son bord intérieur atteint StopZ.
-local function stopAngle(tier: Tier): number
-	return math.acos(math.clamp(-MapConfig.Hills.StopZ / tier.Inner, -1, 1))
-end
-
 local function segmentAngle(i: number): number
 	return (i + 0.5) / MapConfig.Hills.Segments * math.pi * 2
 end
 
--- Angle du centre du premier segment conservé (côté est) pour une terrasse.
-local function firstKeptAngle(tier: Tier): number
-	local limit = stopAngle(tier)
+local function segmentWidth(tier: Tier): number
+	return 2 * (tier.Inner + tier.Depth) * math.tan(math.pi / MapConfig.Hills.Segments) + 0.2 -- corde extérieure : pas de jour
+end
+
+-- Demi-largeur de l'ouverture nord pour une terrasse : la terrasse haute est en retrait (gradins).
+local function gapFor(tierIndex: number): number
+	local cfg = MapConfig.Hills
+	return cfg.GapHalfWidth + (tierIndex - 1) * cfg.GapTierStep
+end
+
+-- |x| du bord du segment le plus proche de l'axe nord, au rayon `radius`. Le segment est un bloc
+-- tourné : ce bord est la ligne locale x = -largeur/2 (côté de l'axe).
+local function nearEdgeX(a: number, radius: number, width: number): number
+	return math.abs(math.sin(a)) * radius - width / 2 * math.abs(math.cos(a))
+end
+
+-- Un segment est gardé s'il est au sud de l'île, ou s'il reste entièrement hors de l'ouverture nord.
+local function keepSegment(tierIndex: number, tier: Tier, a: number): boolean
+	if math.cos(a) <= 0 then
+		return true
+	end
+	return nearEdgeX(a, tier.Inner, segmentWidth(tier)) >= gapFor(tierIndex)
+end
+
+-- Angle (côté est) du premier segment gardé d'une terrasse.
+local function firstKeptAngle(tierIndex: number, tier: Tier): number
 	for i = 0, MapConfig.Hills.Segments - 1 do
 		local a = segmentAngle(i)
-		if a >= limit then
+		if keepSegment(tierIndex, tier, a) then
 			return a
 		end
 	end
-	return limit
+	error("HillsBuilder : aucun segment gardé")
 end
 
-local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Instance)
+local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Instance): Folder
 	local cfg = MapConfig.Hills
 	local folder = Instance.new("Folder")
 	folder.Name = "Tier" .. tierIndex
 	local n = cfg.Segments
-	local outer = tier.Inner + tier.Depth
-	local width = 2 * outer * math.tan(math.pi / n) + 0.2 -- corde extérieure : pas de jour entre segments
+	local width = segmentWidth(tier)
 	local r = tier.Inner + tier.Depth / 2
-	local limit = stopAngle(tier)
 	-- La face visible commence au sommet de la terrasse inférieure (ou au sol pour la première).
 	local faceBottom = if tierIndex == 1 then -3 else cfg.Tiers[tierIndex - 1].Top
 	local capBottom = tier.Top - cfg.CapMin
@@ -57,7 +76,7 @@ local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Ins
 
 	for i = 0, n - 1 do
 		local a = segmentAngle(i)
-		if a >= limit and a <= math.pi * 2 - limit then
+		if keepSegment(tierIndex, tier, a) then
 			local base = CFrame.new(math.sin(a) * r, 0, -math.cos(a) * r) * CFrame.Angles(0, -a, 0)
 			-- Pied caché sous la face visible.
 			makePart({
@@ -118,11 +137,109 @@ local function buildTier(tierIndex: number, tier: Tier, rng: Random, parent: Ins
 		end
 	end
 	folder.Parent = parent
+	return folder
+end
+
+-- Flanc d'une terrasse contre l'ouverture nord (IMP-012), côté `side` (-1 ouest, 1 est).
+-- Blocs alignés sur la piste, de x = gap jusqu'au premier segment gardé (recouvrement caché), sur la
+-- profondeur de la terrasse (pas plus : la piste n'est pas longée par un mur), découpés
+-- en tranches qui suivent l'arc de la terrasse en escalier. Même habillage que les segments : pied,
+-- terre en damier, dalle d'herbe et dents d'herbe sur les faces visibles (côté piste et côté île).
+-- Le dessus est décalé de SeamOffset / 2 : il ne clignote ni avec les segments à 0, ni avec ceux à SeamOffset.
+local function buildFlank(tierIndex: number, tier: Tier, side: number, rng: Random, parent: Instance)
+	local cfg = MapConfig.Hills
+	local gap = gapFor(tierIndex)
+	local width = segmentWidth(tier)
+	local outer = tier.Inner + tier.Depth
+	local backRadius = outer -- chaque flanc s'arrête au bord extérieur de sa terrasse : la forêt s'ouvre derrière
+	local xEnd = nearEdgeX(firstKeptAngle(tierIndex, tier), outer, width) + 1
+	-- Côté piste, la terrasse haute n'est pas posée sur la basse (retrait) : sa face en terre part du sol,
+	-- avec autant de rangées par terrasse que les segments.
+	local faceBottom = -3
+	local rows = cfg.DirtRows * tierIndex
+	local top = tier.Top + cfg.SeamOffset / 2
+	local capBottom = top - cfg.CapMin
+	local rowH = (capBottom - faceBottom) / rows
+	local slices = math.max(1, math.ceil((xEnd - gap) / 6))
+	local sliceW = (xEnd - gap) / slices
+
+	local function tooth(cf: CFrame, size: Vector3, k: number, folder: Instance)
+		makePart({
+			Name = "HillGrassLip",
+			Size = size,
+			CFrame = cf,
+			Color = if k % 2 == 0 then cfg.GrassA else cfg.GrassB,
+			Studs = true,
+		}, folder)
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "Flank" .. (if side < 0 then "West" else "East")
+	for k = 0, slices - 1 do
+		local xa = gap + k * sliceW
+		local xb = xa + sliceW
+		local xc = side * (xa + xb) / 2
+		local front = -math.sqrt(tier.Inner ^ 2 - xa ^ 2) -- bord de l'arc le plus au sud de la tranche
+		local back = -math.sqrt(backRadius ^ 2 - xa ^ 2)
+		local depth = front - back
+		local zc = (front + back) / 2
+		makePart({
+			Name = "HillBase",
+			Size = Vector3.new(sliceW, faceBottom - cfg.Bottom, depth),
+			CFrame = CFrame.new(xc, (faceBottom + cfg.Bottom) / 2, zc),
+			Color = cfg.DirtB,
+		}, folder)
+		-- Terre en damier, en blocs de GapCheckLength le long de la piste.
+		local pieces = math.max(1, math.floor(depth / cfg.GapCheckLength + 0.5))
+		local pieceL = depth / pieces
+		for j = 0, pieces - 1 do
+			for row = 0, rows - 1 do
+				makePart({
+					Name = "HillDirt",
+					Size = Vector3.new(sliceW, rowH, pieceL),
+					CFrame = CFrame.new(xc, faceBottom + (row + 0.5) * rowH, front - (j + 0.5) * pieceL),
+					Color = if (j + row + k + tierIndex) % 2 == 0 then cfg.DirtA else cfg.DirtB,
+					Studs = true,
+				}, folder)
+			end
+		end
+		makePart({
+			Name = "HillGrass",
+			Size = Vector3.new(sliceW, cfg.CapMin, depth),
+			CFrame = CFrame.new(xc, top - cfg.CapMin / 2, zc),
+			Color = if k % 2 == 0 then cfg.GrassA else cfg.GrassB,
+			Studs = true,
+		}, folder)
+		-- Dents d'herbe sur la face côté île (sud).
+		local teeth = math.max(1, math.floor(sliceW / 2 + 0.5))
+		local toothW = sliceW / teeth
+		for t = 0, teeth - 1 do
+			local h = cfg.CapMin + cfg.CapDrops[rng:NextInteger(1, #cfg.CapDrops)]
+			local x = side * (xa + (t + 0.5) * toothW)
+			tooth(CFrame.new(x, top - h / 2, front + cfg.CapLip - cfg.LipDepth / 2), Vector3.new(toothW, h, cfg.LipDepth), k + t, folder)
+		end
+		-- Face côté piste (première tranche) : dents sur toute la longueur.
+		if k == 0 then
+			local count = math.max(1, math.floor(depth / 4 + 0.5))
+			local l = depth / count
+			for t = 0, count - 1 do
+				local h = cfg.CapMin + cfg.CapDrops[rng:NextInteger(1, #cfg.CapDrops)]
+				local x = side * (gap - cfg.CapLip + cfg.LipDepth / 2)
+				tooth(CFrame.new(x, top - h / 2, front - (t + 0.5) * l), Vector3.new(cfg.LipDepth, h, l), t, folder)
+			end
+		end
+	end
+	-- Un arbre sur le flanc, en retrait du bord côté piste.
+	local tx = side * (gap + math.min(xEnd - gap, 14) * rng:NextNumber(0.5, 0.8))
+	local frontZ = -math.sqrt(tier.Inner ^ 2 - gap ^ 2)
+	local backZ = -math.sqrt(backRadius ^ 2 - gap ^ 2)
+	local tz = frontZ + (backZ - frontZ) * rng:NextNumber(0.3, 0.6)
+	VegetationBuilder.makeTree(Vector3.new(tx, top, tz), rng, folder)
+	folder.Parent = parent
 end
 
 local function buildBoundary(parent: Instance)
 	local cfg = MapConfig.Hills
-	local fg = MapConfig.ForestGate
 	local folder = Instance.new("Folder")
 	folder.Name = "Boundary"
 	local height = cfg.BoundaryTop - cfg.BoundaryBottom
@@ -152,32 +269,16 @@ local function buildBoundary(parent: Instance)
 		end
 	end
 
-	-- Boucle fermée : mur du couloir (est) → bord de l'île → montée sur la colline → crête → redescente → mur ouest.
-	local halfX = MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness
-	local rimR, topR = cfg.BoundaryRimRadius, cfg.BoundaryTopRadius
-	local aWall = math.asin(halfX / rimR) -- point du bord de l'île sur la face extérieure du mur du couloir
-	local aHill = firstKeptAngle(cfg.Tiers[1]) -- milieu du premier segment de la terrasse basse
-	arc(aWall, aHill, rimR)
-	wall(polar(aHill, rimR), polar(aHill, topR))
-	arc(aHill, math.pi * 2 - aHill, topR)
-	wall(polar(-aHill, topR), polar(-aHill, rimR))
-	arc(-aHill, -aWall, rimR)
-
-	-- Au-dessus des murs du couloir : toute la largeur de la couronne, jusqu'en haut.
-	local wallTop = fg.WallHeight + 2
-	local length = fg.Length + 10
-	local midZ = fg.StartZ - length / 2
+	-- Boucle fermée : crête des collines tout autour, puis, de chaque côté de l'ouverture nord, un mur
+	-- au-dessus du flanc côté piste (face intérieure en x = ±GapHalfWidth), du pied de la colline à la crête.
+	local topR = cfg.BoundaryTopRadius
+	local x = cfg.GapHalfWidth + cfg.BoundaryThickness / 2
+	local aTop = math.asin(x / topR)
+	arc(aTop, math.pi * 2 - aTop, topR)
+	local frontZ = -math.sqrt(cfg.Tiers[1].Inner ^ 2 - cfg.GapHalfWidth ^ 2)
 	for _, side in { -1, 1 } do
-		local x = side * (MapConfig.RunEntrance.AvenueWidth / 2 + fg.WallThickness / 2)
-		local p = makePart({
-			Name = "CorridorCap",
-			Size = Vector3.new(fg.WallThickness + 1, cfg.BoundaryTop - wallTop, length),
-			CFrame = CFrame.new(x, (cfg.BoundaryTop + wallTop) / 2, midZ),
-			Color = Color3.new(1, 1, 1),
-			Transparency = 1,
-			CastShadow = false,
-		}, folder)
-		p.CanQuery = false
+		-- Départ en retrait d'une demi-épaisseur : le recouvrement du mur ne dépasse pas sur la pelouse.
+		wall(Vector3.new(side * x, 0, frontZ - cfg.BoundaryThickness / 2), polar(side * aTop, topR))
 	end
 	folder.Parent = parent
 end
@@ -188,7 +289,10 @@ function HillsBuilder.build(map: Instance): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = "Hills"
 	for i, tier in cfg.Tiers do
-		buildTier(i, tier, rng, folder)
+		local tierFolder = buildTier(i, tier, rng, folder)
+		for _, side in { -1, 1 } do
+			buildFlank(i, tier, side, rng, tierFolder)
+		end
 	end
 	buildBoundary(folder)
 	folder.Parent = map

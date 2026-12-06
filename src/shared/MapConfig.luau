@@ -50,6 +50,10 @@ local MapConfig = {
 		PillarSize = 8,
 		GateColor = Color3.fromRGB(255, 120, 60),
 		GateTrimColor = Color3.fromRGB(255, 220, 80),
+		-- Panneau « FORÊT ENCHANTÉE » (repris du couloir supprimé en IMP-012), sous la poutre du portail.
+		SignText = "FORÊT ENCHANTÉE",
+		SignColor = Color3.fromRGB(90, 60, 40),
+		SignTextColor = Color3.fromRGB(255, 225, 90),
 	},
 
 	-- Anneau des 8 terrains (IMP-002). Ouverture de 80° réservée au nord pour l'allée des courses :
@@ -90,27 +94,14 @@ local MapConfig = {
 		},
 	},
 
-	-- Couloir vers la forêt enchantée, au-delà du portail, hors de l'île (IMP-003).
-	ForestGate = {
-		StartZ = -239, -- dos des piliers du portail
-		Length = 140,
-		WallThickness = 8, -- murs alignés sur les piliers (x = ±34)
-		WallHeight = 20,
-		BaseY = -24, -- pied des murs et du sol, sous l'eau
-		CheckLength = 14,
-		CheckRowHeight = 12, -- 2 rangées visibles de -4 à 20
-		FloorColor = Color3.fromRGB(110, 215, 50),
-		SignText = "FORÊT ENCHANTÉE",
-		SignColor = Color3.fromRGB(90, 60, 40),
-		SignTextColor = Color3.fromRGB(255, 225, 90),
-	},
-
-	-- Ligne de départ des courses, au bout du couloir (IMP-008). Son plan z est
-	-- RunConfig.StartLineZ (= ForestGate.StartZ - ForestGate.Length).
+	-- Ligne de départ des courses (IMP-008), accolée au bord nord de l'île depuis IMP-012
+	-- (le couloir de la forêt a été supprimé). Son plan z est RunConfig.StartLineZ (= StartLine.Z).
 	StartLine = {
+		Z = -262, -- bord extérieur de la falaise de l'île (Cliff.OuterRadius)
+		ApronColor = Color3.fromRGB(150, 105, 65), -- socle sous le prolongement de l'allée (terre de l'île)
 		CheckerRows = 2,
-		CheckerCell = 2.5, -- damier de 24 × 2 cases sur toute la largeur du couloir
-		ArchPillarX = 28, -- piliers contre les murs du couloir (±30) : 5 voies libres jusqu'à ±25 (IMP-011)
+		CheckerCell = 2.5, -- damier de 24 × 2 cases sur toute la largeur du passage
+		ArchPillarX = 28, -- piliers contre les flancs des collines (±30) : 5 voies libres jusqu'à ±25 (IMP-011)
 		ArchHeight = 22,
 		PillarSize = 4,
 		TrunkColor = Color3.fromRGB(125, 85, 55),
@@ -198,11 +189,14 @@ local MapConfig = {
 
 	-- Collines en terrasses (référence Illustrations/egg3) autour de l'île (IMP-004, refaites en IMP-005).
 	-- Terre en damier, rebord d'herbe en dents irrégulières, arbres cubiques sur le dessus.
-	-- Elles s'arrêtent au niveau du portail (StopZ) : rien ne longe le couloir de la forêt.
+	-- Au nord, elles s'ouvrent juste à la largeur de la ligne de départ (GapHalfWidth, IMP-012) :
+	-- leurs flancs touchent les piliers de l'arche, en gradins vers la piste.
 	Hills = {
 		Seed = 11,
 		Segments = 64,
-		StopZ = -235, -- ligne du portail des courses
+		GapHalfWidth = 30, -- = RunConfig.StartHalfWidth : face des collines contre les piliers de l'arche (x = ±30)
+		GapTierStep = 24, -- la terrasse haute est en retrait d'autant : gradins, la forêt reste visible depuis la ligne
+		GapCheckLength = 12, -- longueur des blocs de damier sur les flancs côté piste
 		Bottom = -21,
 		DirtRows = 2,
 		CapMin = 2, -- épaisseur minimale du rebord d'herbe
@@ -219,9 +213,8 @@ local MapConfig = {
 			{ Inner = 256, Depth = 40, Top = 16, TreeEvery = 5 },
 			{ Inner = 284, Depth = 50, Top = 34, TreeEvery = 3 },
 		},
-		-- Barrière invisible : en haut des collines, et au nord le long du bord de l'île jusqu'aux murs du couloir.
+		-- Barrière invisible : en haut des collines, fermée au nord par deux murs au-dessus des flancs côté piste.
 		BoundaryTopRadius = 320,
-		BoundaryRimRadius = 263, -- face intérieure contre la falaise (r = 262) : aucun jour où tomber
 		BoundaryBottom = -10, -- au-dessus de l'eau : sous l'eau translucide, les murs invisibles créent des zones sombres
 		BoundaryTop = 300,
 		BoundaryThickness = 4,

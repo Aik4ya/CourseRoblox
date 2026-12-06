@@ -27,7 +27,7 @@ local function buildIsland(parent: Instance)
 end
 
 -- Falaise en damier terracotta + rebord d'herbe à studs, en segments autour de l'île.
--- Les segments dont le centre est dans l'axe de l'allée sont omis : le couloir de la forêt part de là.
+-- Les segments dont le centre est dans l'axe de l'allée sont omis : l'allée y rejoint la ligne de départ.
 local function buildCliff(parent: Instance)
 	local cfg = MapConfig.Cliff
 	local folder = Instance.new("Folder")
@@ -93,11 +93,11 @@ local function buildRunEntrance(parent: Instance)
 	folder.Name = "RunEntrance"
 	folder.Parent = parent
 
-	-- Allée nord, de sous la place jusqu'au bord de l'île.
+	-- Allée nord, de sous la place jusqu'à la ligne de départ, accolée au bord de l'île (IMP-012).
 	-- Dessus à 0.35 : recouvre la bordure de la place (0.3), passe sous la place (0.4). Même couleur que la
 	-- place : le bord crénelé de la place ne laisse voir que l'allée, sans vide ni rupture.
 	local startZ = cfg.AvenueStartZ
-	local endZ = -MapConfig.Island.Radius
+	local endZ = MapConfig.StartLine.Z
 	local length = startZ - endZ
 	local thickness = 0.3
 	makePart({
@@ -106,6 +106,16 @@ local function buildRunEntrance(parent: Instance)
 		CFrame = CFrame.new(0, cfg.AvenueTop - thickness / 2, (startZ + endZ) / 2),
 		Color = cfg.AvenueColor,
 		Studs = true,
+	}, folder)
+	-- Socle plein sous l'allée, du bord de l'île à la ligne (là où la falaise est ouverte) : pas de dalle
+	-- suspendue au-dessus de l'eau. Il s'appuie sur la terre de l'île et rejoint le socle du parcours.
+	local apronStart = -(MapConfig.Island.Radius - 8)
+	local apronDepth = 21
+	makePart({
+		Name = "AvenueApron",
+		Size = Vector3.new(cfg.AvenueWidth, apronDepth, apronStart - endZ),
+		CFrame = CFrame.new(0, cfg.AvenueTop - thickness - apronDepth / 2, (apronStart + endZ) / 2),
+		Color = MapConfig.StartLine.ApronColor,
 	}, folder)
 
 	-- Portail visible depuis le spawn.
@@ -134,6 +144,32 @@ local function buildRunEntrance(parent: Instance)
 		CFrame = CFrame.new(0, cfg.GateHeight + 4, z),
 		Color = cfg.GateTrimColor,
 	}, gate)
+
+	-- Panneau « FORÊT ENCHANTÉE » sous la poutre, lisible depuis le spawn (face +Z).
+	local board = makePart({
+		Name = "ForestSign",
+		Size = Vector3.new(cfg.AvenueWidth - 6, 5, 1),
+		CFrame = CFrame.new(0, cfg.GateHeight - 3, z + cfg.PillarSize / 2),
+		Color = cfg.SignColor,
+		CanCollide = false,
+	}, gate)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "SignGui"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.LightInfluence = 0
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Name = "Title"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = cfg.SignTextColor
+	label.TextStrokeTransparency = 0
+	label.Text = cfg.SignText
+	label.Parent = gui
 end
 
 local function buildWater(parent: Instance)

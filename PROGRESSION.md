@@ -32,6 +32,12 @@
 - [x] Audit de fin d'étape (AUDITS/ETAPE-02.md) : validé avec réserves.
 - [ ] Validation du propriétaire avant l'étape 3.
 
+### Améliorations de la map (hors étape)
+
+- [x] Couloir supprimé : la ligne de départ est accolée à l'île (IMP-012).
+- [x] Collines refermées contre les côtés de la ligne, en gradins (IMP-012).
+- [x] Décor lointain : collines d'arrière-plan et forêt visible sur 900 studs depuis le hub (IMP-012).
+
 ### Étapes suivantes
 
 - [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
@@ -398,3 +404,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : En attente de la validation du propriétaire avant l'étape 3
 
+#### IMP-012 — Ligne de départ accolée à l'île, collines et décor lointain
+
+- Date : 2026-12-06
+- Description : Corrections demandées d'après Illustrations/screen4 et screen5.
+  - Couloir de la forêt supprimé : l'allée va jusqu'à la ligne de départ, posée au bord de l'île (z = -262 au lieu de -379).
+  - Les collines font tout le tour de l'île et ne s'ouvrent que sur la largeur de la ligne (±30). Leurs flancs, en escalier et en gradins, touchent les piliers de l'arche.
+  - Panneau « FORÊT ENCHANTÉE » déplacé sous le portail orange.
+  - Forêt : deux rangées de collines en terrasses en arrière-plan de chaque côté.
+  - Hub : 3 segments de forêt affichés derrière la ligne au lieu d'un seul.
+  - Caméra, fisheye, 5 voies, logique de départ et génération procédurale inchangés.
+- Fichiers créés : AUDITS/IMP-012.md
+- Fichiers supprimés : src/server/Map/ForestGateBuilder.luau
+- Fichiers modifiés : src/shared/MapConfig.luau, src/shared/Run/RunConfig.luau, src/shared/Run/Biomes/Forest.luau, src/server/Map/HillsBuilder.luau, src/server/Map/IslandBuilder.luau, src/server/Main.server.luau, src/client/Run/TrackGenerator.luau, src/server/Map/StartLineBuilder.luau et src/server/Run/RunSession.luau (commentaires), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée (construction de décor) ; aucune API inventée
+- Tests réalisés (Play dans Studio) :
+  - Construction du hub sans erreur.
+  - Captures : vue de dessus, allée, vue lointaine depuis la ligne, course.
+  - Départ de course depuis la nouvelle ligne, jusqu'à 243 m.
+  - 60 FPS en course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+  - Mobile non testé.
+  - Studio à resynchroniser avec Rojo (code copié par script pour le test).
+  - Avis du propriétaire attendu sur le portail orange, à 27 studs de l'arche.
+- Commit : « feat: attach the start line to the island and enrich distant scenery »
+- Push GitHub : voir historique Git
+- Statut : Terminé

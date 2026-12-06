@@ -3,7 +3,7 @@
 --
 -- Départ en deux temps (IMP-009) : le serveur observe la position (répliquée) de chaque joueur.
 --   1. Idle → Preparing : le joueur entre dans la zone de départ (les PrepZoneDepth derniers
---      studs avant la ligne) en venant du couloir, dans sa largeur. Le serveur choisit la graine
+--      studs avant la ligne) en venant de l'allée, dans la largeur de la ligne. Le serveur choisit la graine
 --      et envoie RunPrepare : le client joue la séquence (arrêt, posture, élan). Déclenchement
 --      unique (état), puis délai de RestartCooldown après chaque fin.
 --   2. Preparing → Running : le personnage franchit la ligne. La distance commence là (0 m).
@@ -162,7 +162,7 @@ local function startRun(player: Player)
 	runStarted:Fire(player, session.RunId)
 end
 
--- Franchissement du plan z = `planeZ` entre deux images, en venant du couloir, dans sa largeur.
+-- Franchissement du plan z = `planeZ` entre deux images, en venant de l'allée, dans la largeur de la ligne.
 local function crossedPlane(player: Player, previous: Vector3, position: Vector3, planeZ: number): boolean
 	local crossed = previous.Z > planeZ and position.Z <= planeZ
 	local fromCorridor = previous.Z - RunConfig.StartLineZ <= RunConfig.StartApproach

@@ -45,6 +45,24 @@ Forest.Colors = {
 	ThornSpike = rgb(200, 40, 60),
 	Glow = rgb(120, 255, 240),
 	Firefly = rgb(255, 240, 120),
+	-- Collines d'arrière-plan (IMP-012) : mêmes tons que les collines en terrasses du hub.
+	BackDirt = { rgb(150, 95, 55), rgb(125, 78, 45) },
+	BackGrass = { rgb(90, 210, 40), rgb(115, 230, 55) },
+}
+
+-- Arrière-plan (IMP-012) : deux rangées de collines en terrasses derrière la forêt, de chaque côté,
+-- pour que l'environnement ne s'arrête pas au bord du sol. x mesurés depuis le bord du décor à 3 voies.
+Forest.Backdrop = {
+	NearInner = { 86, 96 }, -- face intérieure de la rangée proche (derrière la rangée d'arbres lointaine)
+	NearDepth = { 30, 45 },
+	NearLength = { 36, 60 },
+	NearHeights = { 14, 20, 26, 32 },
+	FarInner = { 125, 140 }, -- rangée lointaine, plus haute : silhouette sur l'horizon
+	FarDepth = { 40, 60 },
+	FarLength = { 60, 95 },
+	FarHeights = { 38, 46, 54 },
+	Bottom = -20, -- même fond que le sol
+	TreeChance = 0.5,
 }
 
 ---------------------------------------------------------------------------
@@ -421,6 +439,43 @@ end
 -- placé à partir du bord du parcours (même écart qu'avec 3 voies, décalé de `off`). Les arbres
 -- proches sont écartés de GuardianClearance en plus : leur feuillage (≤ 13,5 de large) laisse un
 -- couloir libre de ±31 studs pour le futur gardien (IMP-011).
+-- Colline cubique d'arrière-plan : pied et terre en deux tons, chapeau d'herbe à studs.
+-- `x0` = face intérieure (côté piste), `side` = -1 / 1, z de `z0` à `z0 - length`.
+local function backHill(side: number, x0: number, depth: number, z0: number, length: number, height: number, rng: Random, parent: Instance)
+	local c = Forest.Colors
+	local b = Forest.Backdrop
+	local xc = side * (x0 + depth / 2)
+	local zc = z0 - length / 2
+	local cap = 3
+	local dirtTop = height - cap
+	local split = dirtTop / 2
+	local shade = rng:NextInteger(1, 2)
+	makeDecor({ Name = "BackDirt", Size = Vector3.new(depth, split - b.Bottom, length), CFrame = CFrame.new(xc, (split + b.Bottom) / 2, zc), Color = c.BackDirt[shade] }, parent)
+	makeDecor({ Name = "BackDirt", Size = Vector3.new(depth, dirtTop - split, length), CFrame = CFrame.new(xc, (dirtTop + split) / 2, zc), Color = c.BackDirt[3 - shade], Studs = true }, parent)
+	-- Herbe un peu débordante côté piste, comme le rebord des collines du hub.
+	makeDecor({ Name = "BackGrass", Size = Vector3.new(depth + 1, cap, length), CFrame = CFrame.new(xc - side * 0.5, height - cap / 2, zc), Color = pick(c.BackGrass, rng), Studs = true }, parent)
+	if rng:NextNumber() < b.TreeChance then
+		tree(Vector3.new(side * (x0 + depth * rng:NextNumber(0.3, 0.7)), height, zc + rng:NextNumber(-length / 4, length / 4)), if rng:NextNumber() < 0.5 then "tall" else "round", rng, parent)
+	end
+end
+
+-- Rangée de collines jointives sur toute la longueur du segment, hauteurs variées.
+local function backRow(side: number, off: number, inner: { number }, depth: { number }, length: { number }, heights: { number }, rng: Random, parent: Instance)
+	local L = RunConfig.segmentLength()
+	local z = 0
+	local previous = 0
+	while z > -L do
+		local len = math.min(rng:NextNumber(length[1], length[2]), z + L)
+		local h = pick(heights, rng)
+		if h == previous then -- deux collines voisines jamais à la même hauteur : silhouette en escalier
+			h += 4
+		end
+		previous = h
+		backHill(side, off + rng:NextNumber(inner[1], inner[2]), rng:NextNumber(depth[1], depth[2]), z, len, h, rng, parent)
+		z -= len
+	end
+end
+
 function Forest.buildDecor(variant: number): Model
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(7000 + variant)
@@ -462,6 +517,13 @@ function Forest.buildDecor(variant: number): Model
 			roots(Vector3.new(side * (edge + 2.5), 0, -rng:NextNumber(10, L - 20)), side, rng, model)
 		end
 		crystal(Vector3.new(side * (off + rng:NextNumber(30, 44)), 0, -rng:NextNumber(10, L - 10)), rng, model)
+	end
+	-- Arrière-plan (IMP-012), avec son propre générateur : le décor existant reste identique.
+	local back = Random.new(9000 + variant)
+	local b = Forest.Backdrop
+	for _, side in { -1, 1 } do
+		backRow(side, off, b.NearInner, b.NearDepth, b.NearLength, b.NearHeights, back, model)
+		backRow(side, off, b.FarInner, b.FarDepth, b.FarLength, b.FarHeights, back, model)
 	end
 	return finish(model, CFrame.new(0, 0, -L / 2))
 end

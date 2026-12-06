@@ -6,8 +6,8 @@
 -- pas de pic de travail, et avec 4 segments d'avance (40 s de course) le coureur ne peut jamais
 -- atteindre une partie non construite.
 --
--- Hors course (dans le hub), seul le segment 0 est affiché, sans obstacle : on voit la forêt
--- derrière la ligne de départ.
+-- Hors course (dans le hub), les PreviewSegments premiers segments sont affichés, sans obstacle :
+-- on voit la forêt loin derrière la ligne de départ (un seul segment avant IMP-012).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,11 +60,13 @@ function TrackGenerator._clear(self: TrackGenerator)
 	end
 end
 
--- Mode hub : segment 0 seul, sans obstacle.
+-- Mode hub : premiers segments, sans obstacle.
 function TrackGenerator.showPreview(self: TrackGenerator)
 	self:_clear()
 	self._seed = nil
-	self:_load(0, 0, false)
+	for index = 0, RunConfig.PreviewSegments - 1 do
+		self:_load(index, 0, false)
+	end
 end
 
 -- Nouvelle course : le parcours de cette graine remplace l'aperçu.

@@ -1,9 +1,9 @@
 --!strict
 -- Réglages du système de course (IMP-008). Partagé client / serveur.
 -- Échelle validée : 1 m de jeu = 3 studs ; vitesse constante 30 studs/s (10 m/s).
--- Le parcours part de la ligne de départ (fin du couloir de la forêt) et file vers -Z.
+-- Le parcours part de la ligne de départ (bord nord de l'île, IMP-012) et file vers -Z.
 -- Vu par le coureur (il regarde vers -Z), la voie 1 (gauche) est en -X, la voie 5 (droite) en +X ;
--- la voie 3 (centrale) est en x = 0, dans l'axe du couloir et du départ.
+-- la voie 3 (centrale) est en x = 0, dans l'axe de l'allée et du départ.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,12 +17,13 @@ local RunConfig = {
 	-- Voies
 	LaneCount = 5, -- 1 voie centrale, 2 à gauche, 2 à droite (IMP-011)
 	LaneWidth = 10,
-	FloorTop = MapConfig.RunEntrance.AvenueTop, -- même hauteur que l'allée et le couloir
-	StartLineZ = MapConfig.ForestGate.StartZ - MapConfig.ForestGate.Length, -- fin du couloir
+	FloorTop = MapConfig.RunEntrance.AvenueTop, -- même hauteur que l'allée
+	StartLineZ = MapConfig.StartLine.Z, -- bord nord de l'île (fin du couloir avant IMP-012)
 
 	-- Fenêtre de segments autour du coureur
 	SegmentsAhead = 4, -- 1 200 studs (40 s de course) toujours construits devant
 	SegmentsBehind = 1,
+	PreviewSegments = 3, -- dans le hub, segments affichés derrière la ligne (sans obstacle) : la forêt se voit loin (IMP-012)
 
 	-- Déplacement (cinématique, piloté par le client)
 	LaneChangeTime = 0.15,
@@ -46,8 +47,8 @@ local RunConfig = {
 	IntroClearMeters = 50, -- début du premier segment sans obstacle
 
 	-- Ligne de départ et retour au hub
-	StartHalfWidth = 30, -- largeur du couloir
-	StartApproach = 150, -- il faut venir du couloir pour déclencher le départ
+	StartHalfWidth = 30, -- demi-largeur du passage de la ligne (entre les flancs des collines)
+	StartApproach = 150, -- il faut venir de l'allée (côté île) pour déclencher le départ
 	RestartCooldown = 2,
 	HubReturnCFrame = CFrame.lookAt(Vector3.new(0, 4, -70), Vector3.new(0, 4, -200)),
 	GuardianClearance = 6, -- arbres proches écartés d'autant : couloir libre de ±31 studs (futur gardien)
