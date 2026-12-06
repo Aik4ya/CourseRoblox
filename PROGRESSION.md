@@ -499,3 +499,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the desert biome to the run »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire avant la partie 2
+
+#### IMP-015 — Voie centrale plus claire
+
+- Date : 2026-12-06
+- Description : La voie plus claire est désormais la voie centrale (la 3), et non plus la voie 2, reste de la version à 3 voies. Correction validée par le propriétaire ; elle s'applique à la forêt et au désert.
+- Fichiers créés : AUDITS/IMP-015.md
+- Fichiers modifiés : src/shared/Run/Biomes/Common.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés : Play, capture depuis la ligne de départ, console sans erreur
+- Résultat de l'audit : VALIDÉ
+- Commit : « fix: highlight the true center lane »
+- Push GitHub : voir historique Git
+- Statut : Terminé

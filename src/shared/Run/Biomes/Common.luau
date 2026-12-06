@@ -41,9 +41,9 @@ function Common.buildShell(c: ShellColors): Model
 				Name = "Lane",
 				Size = Vector3.new(RunConfig.LaneWidth, 4, strip),
 				CFrame = CFrame.new(RunConfig.laneX(lane), -2, z),
-				-- Voie 2 plus claire : héritage de la forêt à 3 voies (voie centrale = 2), conservé à
-				-- l'identique pour ne rien changer au rendu actuel (voir AUDITS/IMP-014.md).
-				Color = if lane == 2 then c.LaneCenter else c.Lane,
+				-- Voie centrale plus claire, dans l'axe du départ (voie 3 sur 5 ; c'était la voie 2,
+				-- reste de la version à 3 voies, corrigé en IMP-015).
+				Color = if lane == (RunConfig.LaneCount + 1) / 2 then c.LaneCenter else c.Lane,
 				Studs = true,
 			}, model)
 		end
