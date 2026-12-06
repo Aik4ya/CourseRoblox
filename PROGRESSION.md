@@ -52,6 +52,8 @@
 - [x] Ciel spectaculaire : créatures volantes (IMP-032).
 - [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
 - [x] Zone 1 de la course (forêt enchantée) en voxel : décor, obstacles, repères magiques (IMP-034).
+- [x] Effets visuels de la forêt : ambiance, effets du coureur, repères animés, obstacles vivants (IMP-036).
+- [ ] Forêt : détails plus riches à budget tenu (« détails malins », choix du propriétaire).
 
 ### Étapes suivantes
 
@@ -987,3 +989,23 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 
+#### IMP-036 — Effets visuels de la forêt (VFX)
+
+- Date : 2026-12-06
+- Description : Effets choisis par le propriétaire, faits avec des particules et les textures du LihFolk Asset Pack (importées en privé).
+  - Ambiance de la forêt : lucioles, pollen magique, feuilles et pétales qui tombent, rayons de soleil.
+  - Coureur : poussière au saut et à l'atterrissage, anneau au sol, traînée et étincelles de glissade, bouffée au changement de voie, étincelles et éclat aux collisions.
+  - Repères animés : lanternes de l'arche, tourbillon du portail, rune qui pulse, cristaux qui scintillent, lucioles et pétales des arbres magiques.
+  - Obstacles vivants : feuilles qui tombent des branches, poussière des rochers, épines qui luisent.
+- Fichiers créés : src/shared/Run/VfxPresets.luau, src/client/Run/RunVFX.luau, AUDITS/IMP-036.md
+- Fichiers modifiés : src/shared/Run/Biomes/Forest.luau, src/client/Run/RunController.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill VFX, textures du LihFolk Asset Pack)
+- Tests réalisés :
+  - Course réelle dans Studio : aucune erreur.
+  - Ambiance, glissade, collision et lanternes vérifiées par capture.
+  - Courbure : environ +0,3 ms avec les émetteurs des props.
+  - Relecture par l'agent checker, puis corrections.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (écran blanc observé une fois juste après l'import des textures, coût +0,3 ms, mobile non testé)
+- Commit : « feat: add forest run VFX: ambience, runner effects, animated landmarks and living obstacles »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

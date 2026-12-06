@@ -27,6 +27,7 @@ local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
+local RunVFX = require(script.Parent.RunVFX)
 local SegmentManager = require(script.Parent.SegmentManager)
 local TrackGenerator = require(script.Parent.TrackGenerator)
 local WorldBend = require(script.Parent.WorldBend)
@@ -44,6 +45,7 @@ type Current = {
 	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
 	CrossedAt: number?,
 	Ambience: ColorCorrectionEffect?, -- teinte du biome (IMP-014), propre à ce joueur, retirée en fin de course
+	Vfx: RunVFX.RunVFX?, -- ambiance et effets du coureur (IMP-036)
 }
 
 local segments: SegmentManager.SegmentManager
@@ -120,6 +122,9 @@ local function startLocal(runId: number, seed: number)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
 		end
+		if run.Vfx then
+			run.Vfx:update(dt, distance.Biome.Entry.Id)
+		end
 		RunController._updateGhosts(runner.Z)
 	end))
 	janitor:Add(humanoid.Died:Connect(endLocal))
@@ -194,6 +199,11 @@ function RunController._beginRun(run: Current)
 	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
 	local distance = DistanceManager.new()
 	run.Distance = distance
+	local vfx = RunVFX.new(runner)
+	run.Vfx = vfx
+	janitor:Add(function()
+		vfx:Destroy()
+	end)
 	local hud = RunHud.new()
 	janitor:Add(function()
 		hud:Destroy()

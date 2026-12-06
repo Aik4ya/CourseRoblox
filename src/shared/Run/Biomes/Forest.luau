@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunConfig = require(script.Parent.Parent.RunConfig)
+local VfxPresets = require(script.Parent.Parent.VfxPresets)
 local Common = require(script.Parent.Common)
 -- Props voxel de la forêt (IMP-034), générés par art/blender/forest_props.py.
 local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.ForestProps) :: any
@@ -245,6 +246,39 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
 end
 
+-- Effets vivants (IMP-036) : émetteurs de VfxPresets posés sur une pièce du prop (aucune pièce ajoutée, rien de
+-- plus à courber). `glow` : parmi les blocs lumineux (sous-modèle Glow) ou parmi les blocs ordinaires.
+local function propParts(model: Model, glow: boolean): { BasePart }
+	local list = {}
+	local holder = if glow then model:FindFirstChild("Glow") else model
+	if holder then
+		for _, child in holder:GetChildren() do
+			if child:IsA("BasePart") then
+				table.insert(list, child)
+			end
+		end
+	end
+	return list
+end
+
+local function largest(list: { BasePart }): BasePart?
+	local best, volume = nil, -1
+	for _, part in list do
+		local v = part.Size.X * part.Size.Y * part.Size.Z
+		if v > volume then
+			best, volume = part, v
+		end
+	end
+	return best
+end
+
+local function vfx(name: string, part: BasePart?, rateScale: number?)
+	if part then
+		local e = VfxPresets.emitter(name, part)
+		e.Rate *= rateScale or 1
+	end
+end
+
 -- Prop voxel de chaque obstacle (art/blender/forest_props.py) : mêmes dimensions que ObstacleTypes, à 2 briques
 -- par stud. Troncs, racines et branches existent pour 1 à 5 voies ; rochers et ronces en deux variantes.
 local function obstacleProp(typeName: string, span: number, rng: Random): string
@@ -269,7 +303,16 @@ function Forest.buildObstacle(typeName: string, span: number, rng: Random): Mode
 	model.Name = typeName
 	local t = Forest.ObstacleTypes[typeName]
 	local data = Props[obstacleProp(typeName, span, rng)]
-	VoxelModel.build(data, Forest.Voxel.ObstacleScale, CFrame.new(0, 0, -t.Depth / 2), model, { CanCollide = false, CastShadow = true })
+	local voxel = VoxelModel.build(data, Forest.Voxel.ObstacleScale, CFrame.new(0, 0, -t.Depth / 2), model, { CanCollide = false, CastShadow = true })
+	-- Obstacles vivants : feuilles qui tombent des branches, poussière des rochers, épines qui luisent.
+	local main = largest(propParts(voxel, false))
+	if typeName == "Branch" then
+		vfx("BranchLeaf", main, span)
+	elseif typeName == "Rock" then
+		vfx("RockDust", main)
+	elseif typeName == "Thorn" then
+		vfx("ThornGlint", main)
+	end
 	return finish(model, CFrame.new())
 end
 
@@ -291,7 +334,11 @@ local function tree(pos: Vector3, style: string, rng: Random, parent: Instance)
 	local v = Forest.Voxel
 	local range = if style == "far" then v.FarTreeScale else v.NearTreeScale
 	local yaw = CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0)
-	prop(pick(TREES[style] or TREES.round, rng), rng:NextNumber(range[1], range[2]), CFrame.new(pos) * yaw, parent)
+	local model = prop(pick(TREES[style] or TREES.round, rng), rng:NextNumber(range[1], range[2]), CFrame.new(pos) * yaw, parent)
+	if style == "magic" then -- lucioles autour du feuillage, pétales qui tombent
+		vfx("MagicFirefly", propParts(model, true)[1])
+		vfx("PinkPetal", largest(propParts(model, false)))
+	end
 end
 
 -- Arbres de la forêt réutilisés par le décor de transition vers le désert (IMP-014).
@@ -331,7 +378,25 @@ local function roots(pos: Vector3, side: number, rng: Random, parent: Instance)
 end
 
 local function crystal(pos: Vector3, rng: Random, parent: Instance)
-	prop("Crystal", rng:NextNumber(0.9, 1.3), yawed(pos, rng), parent)
+	local model = prop("Crystal", rng:NextNumber(0.9, 1.3), yawed(pos, rng), parent)
+	vfx("Glint", largest(propParts(model, true)))
+end
+
+-- Repères animés (IMP-036) : lanternes qui scintillent, portail qui tourbillonne, rune qui pulse.
+local function animateLandmark(name: string, model: Model)
+	local glow = propParts(model, true)
+	if name == "RootArch" then
+		for _, part in glow do
+			vfx("LanternTwinkle", part)
+		end
+	elseif name == "PortalTree" then
+		vfx("PortalSwirl", largest(glow))
+		vfx("Glint", glow[1])
+		vfx("PinkPetal", largest(propParts(model, false)), 2)
+	elseif name == "Ruins" then
+		vfx("RunePulse", glow[1])
+		vfx("Glint", glow[1])
+	end
 end
 
 -- Décor d'une variante (graine fixe par variante). Rien ne dépasse dans les voies : tout est
@@ -393,9 +458,10 @@ function Forest.buildDecor(variant: number): Model
 	if landmark then
 		if landmark.Side then
 			local pos = Vector3.new(landmark.Side * (off + landmark.X), 0, landmarkZ)
-			prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+			local m = prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+			animateLandmark(landmark.Prop, m)
 		else
-			prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model)
+			animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model))
 		end
 	end
 
