@@ -914,3 +914,27 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: bring the hub sky to life with voxel clouds, floating islands and flying creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-033 — Pièces de course
+
+- Date : 2026-12-06
+- Description : Pièces dorées à ramasser pendant la course.
+  - Apparence : liseré lumineux, « G » en relief fait de blocs, rotation continue, effet de ramassage, compteur à l'écran.
+  - Formations : lignes, zigzags, arcs au-dessus des obstacles à sauter, lignes sous les arches, files de risque jusqu'aux obstacles animés.
+  - Toujours atteignables (mêmes règles que la validation des obstacles), et une formation à la fois pour la lisibilité.
+  - Bifurcations : formations propres à chaque piste, quantité variable.
+  - Le serveur recalcule les pièces et valide chaque ramassage : existence, doublon, distance, passage réel sur la voie, rythme.
+  - Total en fin de course ; sauvegarde à l'étape 6 (décision 4a).
+- Fichiers créés : src/shared/Run/CoinConfig.luau, src/shared/Run/CoinGenerator.luau, src/client/Run/CoinManager.luau, AUDITS/IMP-033.md
+- Fichiers modifiés : src/client/Run/RunController.luau, src/client/Run/RunHud.luau, src/server/Run/RunSession.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, RateLimit, Signal)
+- Tests réalisés :
+  - 14 897 pièces générées, 0 dans un obstacle.
+  - Ramassage réel : 50 sur 50 validées par le serveur.
+  - Tentatives de triche toutes refusées.
+  - Course de 0 à 4 077 m : 272 pièces, dont 22 en bifurcation ; 65 à 70 FPS.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (latence réelle non testée ; pas de sauvegarde avant l'étape 6 ; densité à juger en jeu)
+- Commit : « feat: add collectible coins to the run with server validation »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+

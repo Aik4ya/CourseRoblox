@@ -20,6 +20,8 @@ export type RunHud = typeof(setmetatable(
 		_biome: TextLabel,
 		_toast: TextLabel,
 		_hits: TextLabel,
+		_coins: TextLabel,
+		_coinPulse: Tween?,
 		_toastId: number,
 	},
 	RunHud
@@ -50,6 +52,10 @@ function RunHud.new(): RunHud
 	local distance = text("Distance", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0.4, 0, 0, 56), Text = "0 m" })
 	local biome = text("Biome", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.new(0.4, 0, 0, 26), Text = "", TextColor3 = Color3.fromRGB(190, 255, 150) })
 	local toast = text("Toast", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.22, 0), Size = UDim2.new(0.8, 0, 0, 40), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, TextColor3 = Color3.fromRGB(255, 230, 90) })
+	-- Pièces ramassées (IMP-033) : sous le compteur de collisions, pulsation à chaque pièce.
+	local coins = text("Coins", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 42), Size = UDim2.new(0, 220, 0, 34), Text = "Pièces : 0", TextColor3 = Color3.fromRGB(255, 214, 60), TextXAlignment = Enum.TextXAlignment.Left })
+	local coinScale = Instance.new("UIScale")
+	coinScale.Parent = coins
 	local hits = text("Hits", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 220, 0, 26), Text = "Collisions : 0", TextXAlignment = Enum.TextXAlignment.Left })
 
 	local button = Instance.new("TextButton")
@@ -91,6 +97,8 @@ function RunHud.new(): RunHud
 		_biome = biome,
 		_toast = toast,
 		_hits = hits,
+		_coins = coins,
+		_coinPulse = nil,
 		_toastId = 0,
 	}, RunHud)
 	button.Activated:Connect(function()
@@ -110,6 +118,20 @@ end
 
 function RunHud.setHits(self: RunHud, count: number)
 	self._hits.Text = `Collisions : {count}`
+end
+
+function RunHud.setCoins(self: RunHud, count: number)
+	self._coins.Text = `Pièces : {count}`
+	local scale = self._coins:FindFirstChildOfClass("UIScale")
+	if scale then
+		if self._coinPulse then
+			self._coinPulse:Cancel()
+		end
+		scale.Scale = 1.25
+		local tween = TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+		self._coinPulse = tween
+		tween:Play()
+	end
 end
 
 function RunHud.toast(self: RunHud, message: string, duration: number?)

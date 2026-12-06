@@ -15,7 +15,17 @@
 --
 -- Attributs du joueur (lecture seule pour les clients, prêts pour checkpoints / statistiques) :
 --   RunState ("Idle" | "Preparing" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
---   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session).
+--   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session), RunCoins (pièces de la course
+--   en cours, validées), RunLastCoins.
+--
+-- Pièces (IMP-033) : le client envoie par lots les identifiants des pièces ramassées. Le serveur
+-- recalcule les pièces de la course (CoinGenerator, même graine) et n'en compte une que si elle
+-- existe, n'a pas déjà été comptée, se trouve près de la distance vue par le serveur (qui ne peut
+-- pas dépasser la vitesse de course), si le joueur est réellement passé sur sa voie (trace des
+-- positions observées à chaque image, CoinLateralTolerance) et si le rythme reste plausible
+-- (RateLimit). Une pièce annoncée avant que le serveur ait vu le joueur la dépasser (latence) est
+-- mise en attente CoinQueueTime secondes. Pas encore de
+-- sauvegarde : elle arrivera avec l'étape 6 (décision du propriétaire du 2026-12-06).
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -23,7 +33,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local RateLimit = require(ReplicatedStorage.LihFolk.RateLimit)
+local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
+local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
+local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
@@ -43,7 +57,18 @@ type Session = {
 	LastPos: Vector3?,
 	Flagged: boolean,
 	Best: number,
+	Coins: number, -- pièces validées de la course en cours (IMP-033)
+	CoinTaken: { [number]: boolean },
+	CoinCache: { [number]: { CoinGenerator.Coin } }, -- pièces par segment, calculées à la demande
+	CoinQueue: { QueuedCoin }, -- annoncées, en attente du passage du joueur vu par le serveur
+	TrailZ: { number }, -- trace circulaire des positions observées (z, x), une par image
+	TrailX: { number },
+	TrailHead: number,
 }
+
+type QueuedCoin = { Id: number, Z: number, X: number, Until: number }
+
+local TRAIL_SIZE = 300 -- ~5 s à 60 images/s
 
 local sessions: { [Player]: Session } = {}
 local rng = Random.new()
@@ -55,7 +80,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Coins = 0, CoinTaken = {}, CoinCache = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -108,11 +133,16 @@ function RunSession.endRun(player: Player, reason: string)
 	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
 	session.LastPos = nil
 	session.Best = math.max(session.Best, meters)
+	local coins = session.Coins
+	table.clear(session.CoinTaken)
+	table.clear(session.CoinCache)
+	table.clear(session.CoinQueue)
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
 	player:SetAttribute("RunLastDistance", meters)
 	player:SetAttribute("RunBestDistance", session.Best)
-	runEnded:Fire(player, session.RunId, meters, reason)
+	player:SetAttribute("RunLastCoins", coins)
+	runEnded:Fire(player, session.RunId, meters, reason, coins)
 	if reason == "Request" or reason == "Fell" then
 		-- Retour au hub, après que le client a rendu la main sur son personnage.
 		task.delay(0.25, function()
@@ -144,6 +174,14 @@ local function startRun(player: Player)
 	session.State = "Running"
 	session.StartTime = os.clock()
 	session.Flagged = false
+	session.Coins = 0
+	table.clear(session.CoinTaken)
+	table.clear(session.CoinCache)
+	table.clear(session.CoinQueue)
+	table.clear(session.TrailZ)
+	table.clear(session.TrailX)
+	session.TrailHead = 0
+	player:SetAttribute("RunCoins", 0)
 	local distance = DistanceManager.new()
 	session.Distance = distance
 	distance.HundredCrossed:Connect(function(meters: number)
@@ -221,6 +259,54 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	distance:setMeters(math.min(observed, allowed))
 end
 
+-- Position latérale du joueur quand il est passé à la hauteur `z` (trace observée), ou nil si le
+-- serveur ne l'a pas encore vu y passer. Gère les reculs (trace non monotone).
+local function trailXAt(session: Session, z: number): number?
+	local zs, xs = session.TrailZ, session.TrailX
+	local n = #zs
+	if n < 2 then
+		return nil
+	end
+	local head = session.TrailHead
+	for k = 0, n - 2 do
+		local i = (head - k - 1) % n + 1 -- du plus récent au plus ancien
+		local j = (head - k - 2) % n + 1
+		local z1, z2 = zs[i], zs[j]
+		if (z1 - z) * (z2 - z) <= 0 and z1 ~= z2 then
+			local t = (z - z2) / (z1 - z2)
+			return xs[j] + (xs[i] - xs[j]) * t
+		end
+	end
+	return nil
+end
+
+local coinRate: RateLimit.Limiter
+local function processCoins(player: Player, session: Session)
+	local queue = session.CoinQueue
+	if #queue == 0 then
+		return
+	end
+	local now = os.clock()
+	local added = 0
+	for i = #queue, 1, -1 do
+		local q = queue[i]
+		local x = trailXAt(session, q.Z)
+		if x then
+			table.remove(queue, i)
+			if math.abs(x - q.X) <= CoinConfig.CoinLateralTolerance and coinRate:Allow(player) then
+				session.CoinTaken[q.Id] = true
+				added += CoinConfig.Value
+			end
+		elseif now > q.Until then
+			table.remove(queue, i) -- jamais vu passer : refusée
+		end
+	end
+	if added > 0 then
+		session.Coins += added
+		player:SetAttribute("RunCoins", session.Coins)
+	end
+end
+
 function RunSession.start()
 	PhysicsService:RegisterCollisionGroup(RUNNER_GROUP)
 	PhysicsService:CollisionGroupSetCollidable(RUNNER_GROUP, "Default", false)
@@ -229,6 +315,51 @@ function RunSession.start()
 	runPrepare = Net.Push("RunPrepare")
 	runStarted = Net.Push("RunStarted")
 	runEnded = Net.Push("RunEnded")
+	-- Pièces ramassées (IMP-033) : identifiants par lots de 40 au plus.
+	coinRate = RateLimit.new(20, 12) -- pièces par seconde : ~1,5 × le rythme maximal des formations
+	Net.Listen("RunCoinPickup", {
+		rate = { burst = 8, perSecond = 6 },
+		args = { Net.T.array(Net.T.integer(1, 10_000_000), 40) },
+		handler = function(player: Player, ids: { number })
+			local session = sessions[player]
+			local distance = session and session.Distance
+			if not session or session.State ~= "Running" or not distance then
+				return
+			end
+			-- Position vue par le serveur (plafonnée par la vitesse de course), en studs depuis la ligne.
+			local progress = distance.Meters * RunConfig.StudsPerMeter
+			local L = RunConfig.segmentLength()
+			local queued: { [number]: boolean } = {}
+			for _, q in session.CoinQueue do
+				queued[q.Id] = true
+			end
+			for _, id in ids do
+				if session.CoinTaken[id] or queued[id] or #session.CoinQueue >= 120 then
+					continue
+				end
+				local coin = CoinGenerator.find(session.Seed, id, session.CoinCache)
+				if not coin then
+					continue
+				end
+				local index = id // 1000
+				local at = index * L + coin.Offset
+				if at > progress + CoinConfig.ServerAheadTolerance or at < progress - CoinConfig.ServerBehindTolerance then
+					continue
+				end
+				-- Position monde de la pièce (piste de bifurcation comprise), comme sur le client.
+				local x = RunConfig.laneX(coin.Lane)
+				if coin.Side then
+					local zone = Fork.zoneAt(at)
+					if zone then
+						x += coin.Side * Fork.offsetAt(zone, at)
+					end
+				end
+				queued[id] = true
+				table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime })
+			end
+			processCoins(player, session)
+		end,
+	})
 	Net.Listen("RunEndRequest", {
 		rate = { burst = 2, perSecond = 0.5 },
 		args = {},
@@ -280,6 +411,13 @@ function RunSession.start()
 			local root = rootOf(player)
 			if root and (session.State == "Idle" or session.State == "Preparing") then
 				checkStart(player, session, root) -- chaque image : aucun franchissement manqué
+			elseif root and session.State == "Running" then
+				-- Trace des positions (validation des pièces, IMP-033).
+				local head = session.TrailHead % TRAIL_SIZE + 1
+				session.TrailHead = head
+				session.TrailZ[head] = root.Position.Z
+				session.TrailX[head] = root.Position.X
+				processCoins(player, session)
 			end
 		end
 		accumulator += dt

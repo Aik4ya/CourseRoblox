@@ -1,0 +1,50 @@
+--!strict
+-- Réglages des pièces de course (IMP-033, validé par le propriétaire le 2026-12-06).
+-- Tout ce qui touche à la quantité, aux formes et à l'apparence des pièces se règle ici.
+
+local CoinConfig = {}
+
+-- Valeur et ramassage
+CoinConfig.Value = 1 -- pièces gagnées par pièce ramassée
+CoinConfig.PickupRadius = 1.6 -- studs, ajoutés à la boîte du personnage
+
+-- Disposition
+CoinConfig.Spacing = 7 -- studs entre deux pièces d'une formation
+CoinConfig.GroundHeight = 2.2 -- hauteur du centre d'une pièce au-dessus du sol
+CoinConfig.SlideHeight = 1.2 -- pièces sous une arche (glissade)
+CoinConfig.JumpApex = 6 -- sommet du saut (RunConfig : JumpVelocity² / 2 Gravity)
+CoinConfig.JumpTime = 0.8 -- durée du saut (s) : longueur de l'arc = JumpTime × vitesse
+CoinConfig.Margin = 6 -- studs laissés libres devant et derrière un obstacle sur la même voie
+CoinConfig.FormationChance = 0.75 -- chance qu'un espace libre reçoive une formation
+CoinConfig.ArcChance = 0.35 -- chance qu'un obstacle à sauter reçoive un arc
+CoinConfig.SlideChance = 0.35 -- chance qu'un obstacle à glisser reçoive une ligne au ras du sol
+CoinConfig.MaxPerTrack = 30 -- pièces au plus par segment et par piste (lisibilité)
+CoinConfig.FormationGap = 10 -- studs minimum entre deux formations
+CoinConfig.LineCount = { 5, 9 } -- pièces d'une ligne droite (min, max)
+CoinConfig.ZigzagCount = { 6, 10 }
+CoinConfig.ZigzagChangeTime = 0.45 -- s minimum entre deux changements de voie d'un zigzag
+CoinConfig.RiskCount = { 6, 10 } -- formation de risque : file qui mène jusqu'à un obstacle animé
+CoinConfig.RiskLeadTime = 0.35 -- s entre la dernière pièce de risque et l'obstacle (le temps d'en sortir)
+CoinConfig.RiskSpacing = 5.5 -- pièces plus serrées : plus de gains pour plus de risque
+-- Poids des formations dans un espace libre
+CoinConfig.Weights = { Line = 4, Zigzag = 3, Risk = 4 }
+
+-- Apparence et animation (client)
+CoinConfig.Diameter = 2.6
+CoinConfig.Thickness = 0.45
+CoinConfig.Color = Color3.fromRGB(255, 196, 40)
+CoinConfig.RimColor = Color3.fromRGB(255, 236, 120) -- liseré lumineux (Neon)
+CoinConfig.SymbolColor = Color3.fromRGB(214, 128, 18) -- « G » en relief
+CoinConfig.SpinSpeed = 3.2 -- rad/s
+CoinConfig.SpinRange = 220 -- studs devant : pièces animées chaque image
+CoinConfig.DrawRange = 1000 -- studs devant : au-delà, pièces rangées hors de vue
+CoinConfig.CollectTime = 0.25 -- s d'animation de ramassage (montée, rotation, disparition)
+CoinConfig.SendInterval = 0.25 -- s entre deux envois des pièces ramassées au serveur
+
+-- Validation serveur
+CoinConfig.ServerAheadTolerance = 80 -- studs : une pièce peut être déclarée un peu devant la position vue par le serveur (latence)
+CoinConfig.ServerBehindTolerance = 250 -- studs : ou derrière (envoi groupé, latence)
+CoinConfig.CoinLateralTolerance = 7 -- studs entre la pièce et la position du joueur vue par le serveur à sa hauteur
+CoinConfig.CoinQueueTime = 2 -- s d'attente au plus pour voir le joueur passer à la hauteur de la pièce
+
+return CoinConfig

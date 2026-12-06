@@ -21,6 +21,7 @@ local StarterGui = game:GetService("StarterGui")
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
+local CoinManager = require(script.Parent.CoinManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
@@ -46,6 +47,7 @@ type Current = {
 local segments: SegmentManager.SegmentManager
 local track: TrackGenerator.TrackGenerator
 local bend: WorldBend.WorldBend
+local coins: CoinManager.CoinManager -- pièces de course (IMP-033)
 local current: Current? = nil
 local ghostHidden: { [Player]: boolean } = {}
 local showAllGhosts: () -> () -- défini plus bas
@@ -94,7 +96,7 @@ local function startLocal(runId: number, seed: number)
 		RunController._beginRun(run)
 	end)
 
-	janitor:Add(RunService.Heartbeat:Connect(function()
+	janitor:Add(RunService.Heartbeat:Connect(function(dt: number)
 		local distance = run.Distance
 		if not distance or not run.CrossedAt then
 			return -- séquence de départ : rien n'est compté ni généré
@@ -107,6 +109,7 @@ local function startLocal(runId: number, seed: number)
 		end else nil
 		bend:update(runner.Z)
 		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
+		coins:update(dt, runner, bendCFrame)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
 		end
@@ -128,13 +131,17 @@ function RunController._beginRun(run: Current)
 	local janitor = run.Janitor
 	track.OnLoad = function(segment)
 		bend:add(segment)
+		coins:load(segment)
 	end
 	track.OnUnload = function(segment)
+		coins:unload(segment)
 		bend:remove(segment)
 	end
+	coins:startRun(run.Seed)
 	janitor:Add(function()
 		track.OnLoad = nil
 		track.OnUnload = nil
+		coins:finish() -- derniers ramassages envoyés, pièces rangées
 	end)
 	-- L'océan du hub est plat : il trahirait la courbure. Masqué pour ce joueur pendant la course.
 	local map = workspace:FindFirstChild("Map")
@@ -198,7 +205,11 @@ function RunController._beginRun(run: Current)
 	runner.Hit:Connect(function()
 		hud:setHits(runner.Hits)
 	end)
+	janitor:Add(coins.Collected:Connect(function(total: number)
+		hud:setCoins(total)
+	end))
 	hud.ReturnRequested:Connect(function()
+		coins:_send(true) -- pièces ramassées juste avant : comptées avant la fin
 		Net.Send("RunEndRequest")
 	end)
 end
@@ -308,6 +319,8 @@ local function installStudioTestHooks()
 			Speed = r._speed,
 			Hits = r.Hits,
 			FurthestZ = r.FurthestZ,
+			Coins = coins.Count,
+			ServerCoins = player:GetAttribute("RunCoins"),
 			Knockback = r._knockTime,
 			Slow = r._slowTime,
 			Invulnerable = r._invulnerable,
@@ -328,13 +341,14 @@ function RunController.start()
 	segments = SegmentManager.new(workspace)
 	track = TrackGenerator.new(segments)
 	bend = WorldBend.new()
+	coins = CoinManager.new(workspace)
 	track:showPreview()
 
 	Net.On("RunPrepare", startLocal)
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
 	end)
-	Net.On("RunEnded", function(runId: number, meters: number, reason: string?)
+	Net.On("RunEnded", function(runId: number, meters: number, reason: string?, coinCount: number?)
 		if current and current.RunId == runId then
 			endLocal()
 		end
@@ -342,7 +356,7 @@ function RunController.start()
 			return -- séquence de départ interrompue : pas de course à annoncer
 		end
 		pcall(function()
-			StarterGui:SetCore("SendNotification", { Title = "Course terminée", Text = `Distance : {meters} m`, Duration = 4 })
+			StarterGui:SetCore("SendNotification", { Title = "Course terminée", Text = `Distance : {meters} m · Pièces : {coinCount or 0}`, Duration = 4 })
 		end)
 	end)
 
