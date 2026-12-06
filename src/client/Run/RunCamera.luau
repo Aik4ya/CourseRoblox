@@ -23,6 +23,7 @@ export type RunCamera = typeof(setmetatable(
 		Transition: number, -- 0 = cadrage de préparation, 1 = cadrage de course
 		_intro: number,
 		_camX: number,
+		_last: number, -- idem, dernière chance (IMP-044)
 		_danger: number, -- recul de la caméra, 0 → 1 (gardien proche, IMP-043)
 		_startCFrame: CFrame,
 		_startFov: number,
@@ -39,6 +40,11 @@ end
 
 local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
+end
+
+-- Proximité du gardien, 0 → 1 quand `gap` passe de range[1] à range[2].
+local function nearness(gap: number, range: { number }): number
+	return smooth((range[1] - gap) / (range[1] - range[2]))
 end
 
 -- Bords d'écran assombris (4 bandes en dégradé, aucune image nécessaire).
@@ -80,6 +86,7 @@ function RunCamera.new(): RunCamera
 		Transition = 0,
 		_intro = 0,
 		_camX = 0,
+		_last = 0,
 		_danger = 0,
 		_startCFrame = camera.CFrame,
 		_startFov = camera.FieldOfView,
@@ -99,16 +106,18 @@ function RunCamera.update(self: RunCamera, dt: number, subject: Subject, transit
 
 	-- Position : orbite autour du personnage, de trois quarts face (préparation) à derrière (course).
 	local yaw = math.rad(RunConfig.CameraPrepYaw) * (1 - w)
-	local from, to = RunConfig.CameraDangerGap[1], RunConfig.CameraDangerGap[2]
-	local danger = smooth((from - (subject.GuardianGap or math.huge)) / (from - to))
-	self._danger += (danger - self._danger) * math.min(1, dt * 4)
+	local gap = subject.GuardianGap or math.huge
+	local follow = math.min(1, dt * 4)
+	self._danger += (nearness(gap, RunConfig.CameraDangerGap) - self._danger) * follow
+	self._last += (nearness(gap, RunConfig.CameraLastGap) - self._last) * follow
 	local runDistance = lerp(RunConfig.CameraRunDistance, RunConfig.CameraDangerDistance, self._danger)
+	runDistance = lerp(runDistance, RunConfig.CameraLastDistance, self._last)
 	local distance = lerp(RunConfig.CameraPrepDistance, runDistance, w)
 	-- Vol en Jetpack (IMP-035, validé par le propriétaire le 2026-12-06) : la caméra suit toute la
 	-- hauteur (même cadrage qu'au sol, décalé vers le haut). Au décollage et à l'atterrissage Y = 0 :
 	-- aucun à-coup. Le reste du temps (sauts), cadrage inchangé.
 	local flight = if subject.Flying then subject.Y else 0
-	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + subject.Y * 0.4 + flight * 0.6, w)
+	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + RunConfig.CameraLastRise * self._last + subject.Y * 0.4 + flight * 0.6, w)
 	local anchorX = lerp(subject.X, self._camX * RunConfig.CameraFollowEye, w)
 	local eye = Vector3.new(anchorX + distance * math.sin(yaw), floor + height, subject.Z + distance * math.cos(yaw))
 	-- Point visé : le buste (préparation) puis loin devant, un peu au-dessus de la tête (course).

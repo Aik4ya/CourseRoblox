@@ -67,7 +67,7 @@ local RunSession = {}
 
 local RUNNER_GROUP = "Runner"
 local CHECK_INTERVAL = 0.2
-local GUARDIAN_TOLERANCE = 60 -- studs au-delà de la capture avant de signaler
+local GUARDIAN_TOLERANCE = 100 -- studs au-delà de la capture avant de signaler (dernière chance comprise, IMP-044)
 
 type Session = {
 	State: string,

@@ -64,11 +64,13 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - À respecter :
   - Ne pas toucher à la poursuite (`GuardianPursuit.luau`) : distances et vitesses sont validées.
   - Le point le plus avancé (bout des mains) reste à z = 0 du modèle : c'est lui qui mesure la distance et la capture.
-  - Les mains et les bras sont ce que le joueur voit en course : les soigner en priorité. Ils restent sur les côtés (x = ±14 environ) et bas (moins de 4 studs), pour ne pas cacher les voies.
-  - Le corps reste au moins 26 studs derrière le bout des mains, sinon il passe devant la caméra. Il n'est visible qu'au départ, donc en forêt.
+  - Les mains, les avant-bras et la tête sont ce que le joueur voit en course : les soigner en priorité. Ils restent sur les côtés (x = ±14 environ) et bas (moins de 4 studs), pour ne pas cacher les voies.
+  - Le corps reste au moins 26 studs derrière le bout des mains, sinon il passe devant la caméra (limite stricte depuis IMP-044 : caméra à 27 studs). Il n'est visible qu'au départ, donc en forêt.
+  - Tête (IMP-044) : modèle séparé, environ 14 × 10 × 12 studs. Près du joueur, elle se penche d'un côté et se tourne vers lui : visage et yeux doivent se lire de trois quarts. Ne pas la descendre, elle cacherait les voies. Garder le cou, qui la relie au corps.
   - Hauteur totale sous 29 studs (arches), largeur dans le couloir libre de ±31 studs, déplacement latéral compris (±12).
   - Pièces sans collision, et le moins nombreuses possible (téléphone).
 - À vérifier : séquence de départ, gardien à moins de 4 m, bifurcation, checkpoint, changement de zone.
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
+  - 2026-12-07, Yaokiz : la tête est maintenant visible en course (IMP-044), contraintes mises à jour.
 - IMP / commit :

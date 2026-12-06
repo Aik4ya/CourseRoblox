@@ -72,6 +72,7 @@
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
   - [x] Poursuite du gardien (IMP-043).
+  - [x] Dernière chance : gardien à 1 m, mains et tête visibles (IMP-044).
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
@@ -1140,3 +1141,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: rebuild the desert run zone in voxel with landmarks and a painted floor »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-044 — Dernière chance
+
+- Date : 2026-12-07
+- Description : Une fois par zone, l'erreur qui devait entraîner la capture amène le gardien à 1 m au lieu de finir la course. Le joueur s'échappe en courant sans erreur ; sinon, capture. La caméra recule à 27 studs, les mains et la tête du gardien sont visibles, les murs et arches franchis deviennent transparents.
+- Fichiers créés : AUDITS/IMP-044.md
+- Fichiers modifiés : GuardianPursuit, GuardianView, RunCamera, RunConfig, RunController, RunnerController, TrackGenerator, RunSession, patch.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : déclenchement à 5, 15 et 25 studs, fuite, seconde erreur, obstacle au sol, checkpoint, bifurcation, images sur 3 voies. Détail dans AUDITS/IMP-044.md.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (4:3, téléphone, Jetpack et piste risquée non testés)
+- Commit : « feat: add a last chance when the guardian catches up »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'essai du propriétaire

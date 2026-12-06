@@ -8,6 +8,10 @@
 --   * après CleanDelay s sans collision, il perd Regain studs/s sur le joueur…
 --   * …jusqu'à un plafond de distance qui baisse avec le temps (CapStart → CapEnd en CapTime s) : même
 --     un joueur parfait le voit revenir, mais il n'est jamais rattrapé sans erreur ;
+--   * dernière chance (IMP-044, une par zone, rendue au checkpoint) : l'erreur qui devait le faire capturer
+--     l'amène à LastGap studs (1 m) et il y reste (Holding) ; le joueur s'échappe en regagnant du terrain
+--     normalement. Une autre erreur lève la retenue : capture s'il est encore trop proche. Pendant un
+--     recul, il recule avec le joueur au lieu de le traverser ;
 --   * checkpoint (hold) : capture impossible ; le gardien avance moins vite que le joueur jusqu'à être
 --     à StartGap, puis reprend sa poursuite normale (plafond remis à neuf).
 
@@ -24,13 +28,15 @@ GuardianPursuit.CleanDelay = 2
 GuardianPursuit.RegainFirst = 3 -- studs/s regagnés en zone 1…
 GuardianPursuit.RegainLast = 2 -- …et en zone 20
 GuardianPursuit.SafeFactor = 0.5 -- allure du gardien par rapport au joueur, tant qu'il est protégé
-GuardianPursuit.SafeMinGap = 2
+GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
 
 export type GuardianPursuit = typeof(setmetatable(
 	{} :: {
 		Z: number, -- avant du gardien (bout des mains)
 		Gap: number, -- studs entre lui et le joueur
 		Safe: boolean, -- capture impossible (checkpoint et retour à StartGap)
+		Charge: boolean, -- dernière chance disponible
+		Holding: boolean, -- retenu à LastGap par la dernière chance
 		_clean: number,
 		_clock: number,
 		_lastZ: number,
@@ -43,15 +49,18 @@ function GuardianPursuit.new(runnerZ: number): GuardianPursuit
 		Z = runnerZ + GuardianPursuit.StartGap,
 		Gap = GuardianPursuit.StartGap,
 		Safe = false,
+		Charge = true,
+		Holding = false,
 		_clean = 0,
 		_clock = 0,
 		_lastZ = runnerZ,
 	}, GuardianPursuit)
 end
 
--- Collision du joueur : il ne regagne plus de terrain pendant CleanDelay s.
+-- Collision du joueur : il ne regagne plus de terrain pendant CleanDelay s, et le gardien n'est plus retenu.
 function GuardianPursuit.hit(self: GuardianPursuit)
 	self._clean = 0
+	self.Holding = false
 end
 
 -- `speed` : vitesse de course normale ici (studs/s) ; `hold` : décision de checkpoint en cours.
@@ -66,9 +75,10 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 	end
 	if self.Safe then
 		self.Z -= moved * (if gap < G.StartGap then G.SafeFactor else 1)
-		self.Z = math.max(self.Z, runnerZ + G.SafeMinGap)
+		self.Z = math.max(self.Z, runnerZ + G.LastGap)
 		self.Gap = self.Z - runnerZ
 		self._clock, self._clean = 0, 0
+		self.Charge, self.Holding = true, false
 		if not hold and self.Gap >= G.StartGap - 0.5 then
 			self.Safe = false
 		end
@@ -85,6 +95,12 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 		advance -= math.clamp(cap - gap, -regain, regain)
 	end
 	self.Z -= advance
+	if self.Charge and self.Z - runnerZ <= G.LastGap then
+		self.Charge, self.Holding = false, true
+	end
+	if self.Holding then
+		self.Z = math.max(self.Z, runnerZ + G.LastGap)
+	end
 	self.Gap = self.Z - runnerZ
 	return self.Gap <= 0
 end

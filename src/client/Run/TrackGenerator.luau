@@ -30,12 +30,13 @@ export type TrackGenerator = typeof(setmetatable(
 		OnLoad: ((Segment) -> ())?,
 		OnUnload: ((Segment) -> ())?,
 		_seed: number?,
+		_faded: { [Model]: boolean }, -- obstacles franchis rendus transparents (IMP-044)
 	},
 	TrackGenerator
 ))
 
 function TrackGenerator.new(segments: SegmentManager.SegmentManager): TrackGenerator
-	return setmetatable({ Segments = segments, Active = {}, OnLoad = nil, OnUnload = nil, _seed = nil }, TrackGenerator)
+	return setmetatable({ Segments = segments, Active = {}, OnLoad = nil, OnUnload = nil, _seed = nil, _faded = {} }, TrackGenerator)
 end
 
 function TrackGenerator._load(self: TrackGenerator, index: number, seed: number, withObstacles: boolean)
@@ -46,8 +47,47 @@ function TrackGenerator._load(self: TrackGenerator, index: number, seed: number,
 	end
 end
 
+function TrackGenerator._fade(self: TrackGenerator, model: Model, on: boolean)
+	if (self._faded[model] == true) == on then
+		return
+	end
+	self._faded[model] = if on then true else nil
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if on then 0.85 else 0
+		end
+	end
+end
+
+-- Caméra reculée (gardien proche, IMP-044) : murs et arches déjà franchis presque transparents, pour ne
+-- pas cacher le joueur. Les obstacles à sauter ou au sol, sous la caméra, restent visibles. Visuel
+-- seulement. Obstacles et Hitboxes d'un segment sont dans le même ordre (SegmentManager.load).
+function TrackGenerator.fadePassed(self: TrackGenerator, z: number, active: boolean)
+	if not active then
+		for model in self._faded do
+			self:_fade(model, false)
+		end
+		return
+	end
+	local index = TrackGenerator.indexAt(z)
+	for i = index - 1, index do
+		local segment = self.Active[i]
+		if segment then
+			for k, model in segment.Obstacles do
+				local box = segment.Hitboxes[k]
+				if box and box.Kind ~= "Low" then
+					self:_fade(model, box.BackZ > z + 2)
+				end
+			end
+		end
+	end
+end
+
 function TrackGenerator._unload(self: TrackGenerator, index: number)
 	local segment = self.Active[index]
+	for _, model in segment.Obstacles do
+		self:_fade(model, false)
+	end
 	if self.OnUnload then
 		self.OnUnload(segment)
 	end

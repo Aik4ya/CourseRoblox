@@ -246,8 +246,14 @@ function RunController._beginRun(run: Current)
 		end
 		local meters = RunConfig.metersAt(runner.Z)
 		local speed = Difficulty.speedAt(meters) * runner.Pace * RunConfig.TestSpeedMultiplier
+		local hadCharge = pursuit.Charge
 		caught = pursuit:step(dt, runner.Z, (Difficulty.zoneAt(meters)), speed, runner.Locked)
+		if hadCharge and not pursuit.Charge then
+			runner:protect()
+			hud:toast("Dernière chance !", 2)
+		end
 		runner.GuardianGap = pursuit.Gap
+		track:fadePassed(runner.Z, pursuit.Gap < RunConfig.CameraDangerGap[1])
 		run.Guardian:update(dt, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
 		if caught then
@@ -258,6 +264,7 @@ function RunController._beginRun(run: Current)
 	end
 	janitor:Add(function()
 		runner.OnStep = nil
+		track:fadePassed(runner.Z, false)
 	end)
 
 	-- Checkpoints (IMP-042) : ralentissement et menu tout de suite ; le serveur détecte le passage de son
@@ -446,6 +453,8 @@ local function installStudioTestHooks()
 			Gap = if run.Pursuit then run.Pursuit.Gap else -1,
 			Safe = run.Pursuit ~= nil and run.Pursuit.Safe,
 			GuardianX = run.Guardian.X,
+			Charge = run.Pursuit ~= nil and run.Pursuit.Charge,
+			Holding = run.Pursuit ~= nil and run.Pursuit.Holding,
 			GuardianZ = if run.Pursuit then run.Pursuit.Z else 0,
 			Transition = r.Transition,
 			Bend = bend.Strength,
