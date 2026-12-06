@@ -43,10 +43,11 @@
 - [x] Chemins, allée et ligne de départ en voxel : tapis rouge, chevrons, étendards, grande arche de départ (IMP-023).
 - [x] Boutiques et panneaux de classement en voxel : échoppe à auvent rayé, kiosque à toit pyramidal, cadres lumineux et icônes animées (IMP-024).
 - [x] Nature en voxel : arbres ronds et en étages (île et collines), buissons, rochers, fleurs, champignons lumineux (IMP-026). Collines et falaise conservées (déjà cubiques).
-- [x] Décor lointain : îles des biomes de la course autour du hub (IMP-027).
+- [x] Décor lointain : îles des biomes de la course autour du hub (IMP-027), remplacées par le panorama (IMP-029).
+- [x] Décor lointain : panorama continu des six biomes de la course autour du hub (IMP-029).
 - [ ] Décor lointain : archipel d'îlots.
-- [ ] Décor lointain : ciel vivant (nuages, îles flottantes, créatures volantes).
-- [ ] Décor lointain : vie dans l'eau (bateaux, baleine, récifs).
+- [ ] Décor lointain : ciel spectaculaire (couleurs du ciel, nuages voxel, créatures volantes).
+- [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
 
 ### Étapes suivantes
 
@@ -830,3 +831,24 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 
+#### IMP-029 — Panorama des biomes autour du hub
+
+- Date : 2026-12-06
+- Description : Le propriétaire n'a pas aimé les îles d'IMP-027 (« trop simples », ciel vide) et a choisi un panorama de biomes et un ciel spectaculaire.
+  - Les cinq îles sont remplacées par un horizon continu de montagnes voxel, de 40° à 320° autour du hub (nord libre pour la piste).
+  - Six panneaux courbes raccordés : forêt enchantée, désert, volcans fumants, désert de cendres, Hautes Terres et leurs cascades, montagnes glacées.
+  - La « vie dans l'eau » est abandonnée (décision du propriétaire).
+- Fichiers créés : src/server/Map/VoxelProps/{PanoForest,PanoDesert,PanoVolcano,PanoAshDesert,PanoHighlands,PanoIce}.luau (générés), AUDITS/IMP-029.md
+- Fichiers modifiés : art/blender/biome_props.py (réécrit), src/server/Map/SceneryBuilder.luau, src/shared/MapConfig.luau (Scenery), PROGRESSION.md
+- Fichiers supprimés : src/server/Map/VoxelProps/{ForestIsle,DesertIsle,VolcanoIsle,HighlandsIsle,IceIsle}.luau
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur nouvelle, 3 289 pièces.
+  - Captures depuis le spawn et vues hautes.
+  - Masquage pendant une course.
+  - Relecture du diff : bug des cascades corrigé.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (mobile non testé)
+- Commit : « feat: replace the biome islands with a continuous biome panorama »
+- Push GitHub : voir historique Git
+- Statut : Terminé

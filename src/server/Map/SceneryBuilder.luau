@@ -1,9 +1,8 @@
 --!strict
 -- Décor lointain autour de l'île du hub (IMP-027), dans Map.Scenery. Purement visuel, inaccessible
 -- (barrière des collines) et sans collision.
--- Îles des biomes : une île voxel par biome de la course (art/blender/biome_props.py), en anneau sur la mer,
--- face au hub. Construites à grande échelle (1 brique = Scale studs) pour dépasser des collines vues du hub.
--- Rien au nord : la piste part vers -Z depuis la ligne de départ.
+-- Panorama des biomes : un horizon continu de montagnes voxel, un panneau courbe par biome de la course
+-- (art/blender/biome_props.py), posés bout à bout sur un anneau face au hub. Rien au nord : la piste part vers -Z.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,12 +11,13 @@ local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local VoxelModel = require(script.Parent.VoxelModel)
 local VoxelProps = script.Parent.VoxelProps
 
-local ISLES: { [string]: VoxelModel.VoxelData } = {
-	ForestIsle = require(VoxelProps.ForestIsle),
-	DesertIsle = require(VoxelProps.DesertIsle),
-	VolcanoIsle = require(VoxelProps.VolcanoIsle),
-	HighlandsIsle = require(VoxelProps.HighlandsIsle),
-	IceIsle = require(VoxelProps.IceIsle),
+local PANELS: { [string]: VoxelModel.VoxelData } = {
+	PanoForest = require(VoxelProps.PanoForest),
+	PanoDesert = require(VoxelProps.PanoDesert),
+	PanoVolcano = require(VoxelProps.PanoVolcano),
+	PanoAshDesert = require(VoxelProps.PanoAshDesert),
+	PanoHighlands = require(VoxelProps.PanoHighlands),
+	PanoIce = require(VoxelProps.PanoIce),
 }
 
 local SceneryBuilder = {}
@@ -34,18 +34,19 @@ local function addSmoke(model: Model, top: CFrame)
 	smoke.Parent = anchor
 end
 
-local function buildBiomeIsles(parent: Instance)
+local function buildPanorama(parent: Instance)
 	local cfg = MapConfig.Scenery
-	local water = MapConfig.Water.Level
-	for _, isle in cfg.BiomeIsles do
-		local data = ISLES[isle.Model]
-		local a = math.rad(isle.Angle) -- depuis le nord, sens horaire vu du dessus
-		local y = water - cfg.SinkBricks * isle.Scale
-		local pos = Vector3.new(math.sin(a) * isle.Radius, y, -math.cos(a) * isle.Radius)
+	local y = MapConfig.Water.Level - cfg.SinkBricks * cfg.Scale
+	local step = cfg.Span / #cfg.Panels
+	for i, name in cfg.Panels do
+		local a = math.rad(cfg.StartAngle + step * (i - 0.5)) -- depuis le nord, sens horaire vu du dessus
+		local pos = Vector3.new(math.sin(a) * cfg.Radius, y, -math.cos(a) * cfg.Radius)
 		local pivot = CFrame.lookAt(pos, Vector3.new(0, y, 0)) -- l'avant (-Z) regarde le hub
-		local model = VoxelModel.build(data, isle.Scale, pivot, parent, { CanCollide = false })
-		if isle.Model == "VolcanoIsle" then
-			addSmoke(model, pivot * CFrame.new(0, cfg.VolcanoSmoke.Y * isle.Scale, 0))
+		local model = VoxelModel.build(PANELS[name], cfg.Scale, pivot, parent, { CanCollide = false })
+		if name == cfg.VolcanoSmoke.Panel then
+			for _, c in cfg.VolcanoSmoke.Craters do
+				addSmoke(model, pivot * CFrame.new(c * cfg.Scale))
+			end
 		end
 	end
 end
@@ -53,7 +54,7 @@ end
 function SceneryBuilder.build(map: Instance): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = "Scenery"
-	buildBiomeIsles(folder)
+	buildPanorama(folder)
 	folder.Parent = map
 	return folder
 end

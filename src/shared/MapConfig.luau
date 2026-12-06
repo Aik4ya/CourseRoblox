@@ -347,19 +347,26 @@ local MapConfig = {
 
 	-- Décor lointain autour de l'île (IMP-027, SceneryBuilder) : visuel seulement, hors de portée, sans collision.
 	Scenery = {
-		-- Îles des biomes de la course (art/blender/biome_props.py), dans l'ordre du parcours, sens horaire.
-		-- Angle depuis le nord (0 = piste : rien entre -50° et 50°). Scale = studs par brique : assez haut pour dépasser
-		-- des collines (34 studs à r ≈ 300) vu depuis le hub. Le pied de l'île est sous l'eau (SinkBricks).
-		-- Radius ≤ 460 : au-delà de ~600 studs, Roblox ne dessine plus ces blocs (distance d'affichage, testé en Studio).
-		BiomeIsles = {
-			{ Model = "ForestIsle", Angle = 55, Radius = 450, Scale = 6 },
-			{ Model = "DesertIsle", Angle = 117, Radius = 460, Scale = 7 },
-			{ Model = "VolcanoIsle", Angle = 180, Radius = 450, Scale = 6 },
-			{ Model = "HighlandsIsle", Angle = 243, Radius = 450, Scale = 6 },
-			{ Model = "IceIsle", Angle = 305, Radius = 450, Scale = 6 },
-		},
+		-- Panorama des biomes (art/blender/biome_props.py) : six panneaux courbes posés bout à bout sur un anneau,
+		-- dans l'ordre du parcours, sens horaire depuis StartAngle (angles depuis le nord ; rien autour du nord : la piste).
+		-- Couplé au script voxel : Span = 280° et 6 panneaux (HALF), Radius = RM (93) * Scale. Ne changer qu'ensemble.
+		-- Bande de 400 à 550 studs du centre : derrière les collines (334) et en deçà de la distance où Roblox
+		-- cesse de dessiner les blocs (~600, testé en Studio). Pied sous l'eau de SinkBricks briques.
+		Panels = { "PanoForest", "PanoDesert", "PanoVolcano", "PanoAshDesert", "PanoHighlands", "PanoIce" },
+		StartAngle = 40,
+		Span = 280,
+		Radius = 465,
+		Scale = 5,
 		SinkBricks = 2,
-		VolcanoSmoke = { Y = 32, Color = Color3.fromRGB(120, 110, 110), Opacity = 0.5, Size = 100, RiseVelocity = 25 },
+		-- Fumée des cratères du panneau volcan, en briques dans le repère du panneau (sorties de biome_props.at()).
+		VolcanoSmoke = {
+			Panel = "PanoVolcano",
+			Craters = { Vector3.new(0, 37, 8.6), Vector3.new(-24.5, 21, 1.9), Vector3.new(24.9, 25, 3.6) },
+			Color = Color3.fromRGB(120, 110, 110),
+			Opacity = 0.5,
+			Size = 100,
+			RiseVelocity = 25,
+		},
 	},
 
 	Water = {
