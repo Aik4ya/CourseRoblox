@@ -41,6 +41,9 @@ WorldBend.__index = WorldBend
 export type WorldBend = typeof(setmetatable(
 	{} :: {
 		Strength: number, -- 0 = à plat, 1 = courbure complète
+		-- Centre latéral de la piste suivie à une hauteur z (bifurcation, IMP-016) : la piste du joueur
+		-- reste droite, l'autre plonge comme un bord. nil = x = 0.
+		CenterAt: ((number) -> number)?,
 		Moved: number, -- pièces déplacées à la dernière image (mesure)
 		Cost: number, -- durée de la dernière mise à jour, en secondes (mesure)
 		MoveCost: number, -- dont l'appel BulkMoveTo
@@ -53,7 +56,7 @@ export type WorldBend = typeof(setmetatable(
 ))
 
 function WorldBend.new(): WorldBend
-	return setmetatable({ Strength = 0, Moved = 0, Cost = 0, MoveCost = 0, _entries = {}, _frame = 0, _parts = {}, _cframes = {} }, WorldBend)
+	return setmetatable({ Strength = 0, CenterAt = nil, Moved = 0, Cost = 0, MoveCost = 0, _entries = {}, _frame = 0, _parts = {}, _cframes = {} }, WorldBend)
 end
 
 local function collect(model: Model, out: { BasePart })
@@ -132,15 +135,16 @@ end
 -- distance devant : les côtés plongent plus vite (horizon nettement arrondi, bords déformés) tout
 -- en gardant la vue loin devant. La pièce suit la pente de la surface (rotation autour du point du
 -- sol sous son centre). Derrière le joueur, seul l'écart sur les côtés compte.
-local function bendPart(x: number, z: number, rel: CFrame, z0: number, radius: number): CFrame?
+local function bendPart(x: number, z: number, rel: CFrame, z0: number, radius: number, cx: number): CFrame?
 	local k = RunConfig.BendSideFactor
 	local ahead = z0 - z
 	if ahead < 0 then
 		ahead = 0
 	end
 	-- Sur les côtés, la distance est comptée depuis x = ±BendSideOffset (les 5 voies restent droites).
-	local side = math.max(0, math.abs(x) - RunConfig.BendSideOffset)
-	local sx = (if x < 0 then -side else side) * k
+	local dx = x - cx
+	local side = math.max(0, math.abs(dx) - RunConfig.BendSideOffset)
+	local sx = (if dx < 0 then -side else side) * k
 	local r = math.sqrt(sx * sx + ahead * ahead)
 	local s = r - RunConfig.BendStart
 	if s <= 0 then
@@ -163,7 +167,8 @@ function WorldBend.bendCFrame(self: WorldBend, flat: CFrame, z0: number): CFrame
 	end
 	local p = flat.Position
 	local rel = CFrame.new(-p.X, -RunConfig.FloorTop, -p.Z) * flat
-	return bendPart(p.X, p.Z, rel, z0, RunConfig.BendRadius / self.Strength) or flat
+	local cx = if self.CenterAt then self.CenterAt(p.Z) else 0
+	return bendPart(p.X, p.Z, rel, z0, RunConfig.BendRadius / self.Strength, cx) or flat
 end
 
 -- À appeler à chaque image avec la position z du joueur.
@@ -180,7 +185,9 @@ function WorldBend.update(self: WorldBend, z0: number)
 		for k, bucket in entry.Buckets do
 			local ahead = z0 - bucket.Z
 			local far = math.max(0, ahead + RunConfig.BendStrip / 2)
-			local bent = strength > 0 and math.sqrt(far * far + bucket.MaxX * bucket.MaxX) > RunConfig.BendStart
+			local cx = if self.CenterAt then self.CenterAt(bucket.Z) else 0
+			local maxX = bucket.MaxX + math.abs(cx) -- majorant de |x - cx|
+			local bent = strength > 0 and math.sqrt(far * far + maxX * maxX) > RunConfig.BendStart
 			if not bent then
 				if not bucket.Flat then
 					bucket.Flat = true
@@ -210,7 +217,7 @@ function WorldBend.update(self: WorldBend, z0: number)
 			for i, part in bucket.Parts do
 				n += 1
 				parts[n] = part
-				cframes[n] = bendPart(xs[i], zs[i], rels[i], z0, radius) or bases[i]
+				cframes[n] = bendPart(xs[i], zs[i], rels[i], z0, radius, cx) or bases[i]
 			end
 		end
 	end

@@ -43,7 +43,7 @@
 
 - [x] Biome désert, partie 1 : parcours, obstacles, transition, difficulté (IMP-014).
 - [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
-- [ ] Bifurcations généralisées à partir de 1 650 m (en attente de validation du prototype).
+- [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
 - [ ] Étape 3 — Parcours et obstacles (déjà fait en IMP-008 : génération par segments, obstacles de la forêt, détection des collisions, difficulté progressive ; restent les pénalités).
 - [ ] Étape 4 — Créatures.
 - [ ] Étape 5 — Checkpoints et gardiens.
@@ -531,3 +531,24 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: prototype a desert fork in the Studio test zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de validation avant généralisation
+
+#### IMP-017 — Bifurcation en Y à deux pistes de 5 voies (désert)
+
+- Date : 2026-12-06
+- Description : Remplace le prototype à arête (IMP-016), non retenu par le propriétaire. Une seule bifurcation par biome.
+  - Désert : de 1 650 à 1 900 m ; volcan prévu de 2 650 à 2 900 m.
+  - À 1 650 m, la piste se sépare en Y : piste sûre à gauche (verte, niveau Adaptation), piste risquée à droite (rouge, niveau Maîtrise renforcé). Chacune a 5 voies, avec un ravin entre les deux. Réunion à 1 900 m.
+  - Le choix se fait par le côté où se trouve le joueur. Resté au centre : collision sur le nez du ravin, puis piste sûre.
+  - Monde courbé recentré sur la piste suivie ; caméra inchangée.
+- Fichiers créés : src/shared/Run/Fork.luau, AUDITS/IMP-017.md
+- Fichiers modifiés : src/shared/Run/Biomes/Common.luau, src/shared/Run/Biomes/Desert.luau, src/shared/Run/ObstacleGenerator.luau, src/shared/Run/RunConfig.luau, src/client/Run/SegmentManager.luau, src/client/Run/RunnerController.luau, src/client/Run/TrackGenerator.luau, src/client/Run/WorldBend.luau, src/client/Run/RunController.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Équité : 470 rangées, 0 échec.
+  - 3 courses en Play : piste sûre, centre (collision au nez), piste risquée.
+  - 60 FPS, courbure à 2,9 ms par image.
+  - Captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (réserves visuelles mineures : zone de recouvrement, coudes, ravin peu visible en course)
+- Commit : « feat: replace the spine prototype with a two-track Y fork »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire

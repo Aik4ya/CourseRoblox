@@ -56,10 +56,6 @@ Desert.Colors = {
 	PalmLeaves = { rgb(90, 185, 70), rgb(70, 160, 60) },
 	Water = rgb(80, 195, 235),
 	Bone = rgb(245, 240, 225),
-	ForkSafe = rgb(205, 222, 150), -- sol de la branche sûre (sable verdi)
-	ForkRisky = rgb(238, 158, 118), -- sol de la branche risquée (sable rougi)
-	ForkSafeText = rgb(150, 255, 120),
-	ForkRiskyText = rgb(255, 110, 90),
 	-- Arrière-plan : dunes proches (sable) et parois de canyon lointaines (grès).
 	BackSand = { rgb(232, 194, 118), rgb(218, 178, 102) },
 	BackSandCap = { rgb(248, 218, 150), rgb(240, 208, 138) },
@@ -116,9 +112,6 @@ Desert.ObstacleTypes = {
 	Arch = { Kind = "High", Bottom = 3.6, Depth = 3 } :: ObstacleType, -- arche rocheuse basse
 	Geyser = { Kind = "Wall", Height = 12, Depth = 5, Erupt = true } :: ObstacleType, -- geyser de sable
 	Boulder = { Kind = "Wall", Height = 7, Depth = 7, RollShift = 36, RollSpeed = 15 } :: ObstacleType, -- rocher roulant
-	-- Arête rocheuse d'une bifurcation (IMP-016) : jamais dans les configurations normales (aucun code).
-	-- Sa profondeur réelle est la longueur de la bifurcation (Desert.Forks).
-	Spine = { Kind = "Wall", Height = 10, Depth = 240 } :: ObstacleType,
 }
 
 Desert.EruptDistance = 100 -- studs : le jet jaillit 3,3 s avant l'arrivée du joueur
@@ -133,36 +126,17 @@ Desert.CodeTypes = {
 
 Desert.SingleLaneTypes = { Cactus = true, Rock = true, Geyser = true, Boulder = true }
 
----------------------------------------------------------------------------
--- Bifurcations (IMP-016, prototype — option A validée par le propriétaire le 2026-12-06).
--- Une arête rocheuse occupe la voie centrale de Split à Split + Length (studs depuis le début du
--- segment) : à gauche l'itinéraire sûr (voies 1-2), à droite l'itinéraire risqué (voies 4-5). Le
--- joueur choisit avec les changements de voie habituels ; il ne peut pas traverser l'arête. Les deux
--- branches sont parallèles : même longueur, même distance parcourue, réunion au même point.
--- Rangées : Z depuis le début de l'arête, Lanes = codes des 2 voies de la branche.
--- Prototype : activé seulement par RunConfig.ForkTestSegment (banc de test Studio).
----------------------------------------------------------------------------
-
-Desert.Forks = {
-	{
-		Name = "CanyonDouble",
-		Split = 30,
-		Length = 240,
-		SafeLanes = { 1, 2 },
-		RiskyLanes = { 4, 5 },
-		Safe = {
-			{ Z = 40, Lanes = { "W", "." } },
-			{ Z = 110, Lanes = { ".", "J" } },
-			{ Z = 180, Lanes = { "S", "S" } },
-		},
-		Risky = {
-			{ Z = 30, Lanes = { "W", "." } },
-			{ Z = 70, Lanes = { "J", "J" } },
-			{ Z = 110, Lanes = { ".", "G" } },
-			{ Z = 150, Lanes = { "S", "S" } },
-			{ Z = 190, Lanes = { "R", "." } },
-		},
-	},
+-- Bifurcation du biome (IMP-016, validée par le propriétaire le 2026-12-06) : de 1 650 à 1 900 m
+-- (650 à 900 m après le début du désert), deux pistes de 5 voies séparées par un ravin.
+-- Piste sûre (gauche) : niveau « Adaptation » ; piste risquée (droite) : « Maîtrise » renforcé.
+-- Le même stade sera repris au milieu du biome suivant (volcan : 2 650 à 2 900 m).
+Desert.Fork = {
+	StartMeters = 650,
+	EndMeters = 900,
+	Offset = 40, -- centres des pistes à ±40 studs : ravin de 28 studs entre les bordures
+	Ramp = 150, -- diagonales de 50 m (écart latéral de 8 studs/s à vitesse constante)
+	Safe = { Weights = { 0.3, 0.55, 0.15 }, GapMin = 70, GapMax = 95 },
+	Risky = { Weights = { 0.05, 0.4, 0.55 }, GapMin = 57, GapMax = 64 },
 }
 
 ---------------------------------------------------------------------------
@@ -424,8 +398,6 @@ function Desert.buildObstacle(typeName: string, span: number, rng: Random): Mode
 			obstaclePart({ Name = "Bump", Size = Vector3.new(2.2, 1.6, 2), CFrame = center * CFrame.Angles(a, 0, 0) * CFrame.new(rng:NextNumber(-1.5, 1.5), r - 0.3, 0), Color = c.Rock }, model)
 		end
 		return finish(model, center)
-	elseif typeName == "Spine" then
-		Desert.buildSpine(model, d, rng)
 	else
 		error(`Desert.buildObstacle : type inconnu {typeName}`)
 	end
@@ -451,78 +423,6 @@ local function cactus(pos: Vector3, rng: Random, parent: Instance)
 		makeDecor({ Name = "Barrel", Size = Vector3.new(3, 3.2, 3), CFrame = base * CFrame.new(0, 1.6, 0), Color = col, Studs = true }, parent)
 		makeDecor({ Name = "Barrel", Size = Vector3.new(2, 2, 2), CFrame = base * CFrame.new(2.4, 1, 0.8), Color = col, Studs = true }, parent)
 		makeDecor({ Name = "Flower", Size = Vector3.new(1, 0.6, 1), CFrame = base * CFrame.new(0, 3.5, 0), Color = pick(c.CactusFlower, rng) }, parent)
-	end
-end
-
--- Arête de bifurcation, longue de `length` studs, centrée sur la voie 3 (x = 0 dans le modèle).
--- Découpée en blocs de BendStrip studs pour suivre le monde courbé. Comprend aussi la teinte du sol
--- des deux branches (sûre : sable verdi, risquée : sable rougi) et le panneau de choix à l'entrée.
-function Desert.buildSpine(model: Model, length: number, rng: Random)
-	local c = Desert.Colors
-	local strip = RunConfig.BendStrip
-	local w = RunConfig.LaneWidth - 2
-	local h = Desert.ObstacleTypes.Spine.Height :: number
-	local laneW = RunConfig.LaneWidth
-	-- Entrée en gradins (l'arête « sort » du sol) puis crête.
-	for i, step in { 3, 6, 8.5 } do
-		obstaclePart({ Name = "SpineStep", Size = Vector3.new(w, step, 4), CFrame = CFrame.new(0, step / 2, -(i - 0.5) * 4), Color = c.Sandstone[(i % 3) + 1] }, model)
-	end
-	local z = 12
-	local k = 0
-	while z < length - 12 do
-		local l = math.min(strip, length - 12 - z)
-		obstaclePart({ Name = "SpineBlock", Size = Vector3.new(w, h - 2, l), CFrame = CFrame.new(0, (h - 2) / 2, -(z + l / 2)), Color = c.Sandstone[(k % 2) + 1] }, model)
-		obstaclePart({ Name = "SpineCap", Size = Vector3.new(w + 0.6, 2, l), CFrame = CFrame.new(0, h - 1, -(z + l / 2)), Color = c.BackSandCap[1], Studs = true }, model)
-		if rng:NextNumber() < 0.5 then
-			cactus(Vector3.new(rng:NextNumber(-1.5, 1.5), h, -(z + l / 2)), rng, model)
-		end
-		z += l
-		k += 1
-	end
-	for i, step in { 8.5, 6, 3 } do
-		obstaclePart({ Name = "SpineStep", Size = Vector3.new(w, step, 4), CFrame = CFrame.new(0, step / 2, -(length - 12 + (i - 0.5) * 4)), Color = c.Sandstone[(i % 3) + 1] }, model)
-	end
-	-- Sol des branches teinté, par tronçons (sous les séparations de voies).
-	z = 0
-	while z < length do
-		local l = math.min(strip, length - z)
-		for _, side in { -1, 1 } do
-			obstaclePart({
-				Name = if side < 0 then "SafeFloor" else "RiskyFloor",
-				Size = Vector3.new(laneW * 2 - 0.6, 0.06, l),
-				CFrame = CFrame.new(side * laneW * 1.5, 0.03, -(z + l / 2)),
-				Color = if side < 0 then c.ForkSafe else c.ForkRisky,
-			}, model)
-		end
-		z += l
-	end
-	-- Panneau de choix au-dessus de l'entrée, visible de loin (face +Z, vers le joueur).
-	local board = obstaclePart({ Name = "ForkSign", Size = Vector3.new(22, 4, 0.6), CFrame = CFrame.new(0, h + 4, -1), Color = c.PalmTrunk }, model)
-	for _, side in { -1, 1 } do
-		obstaclePart({ Name = "ForkSignPost", Size = Vector3.new(0.8, 4, 0.8), CFrame = CFrame.new(side * 4, h + 1, -1), Color = c.PalmTrunk }, model)
-	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "SignGui"
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.LightInfluence = 0
-	gui.Parent = board
-	for i, info in { { "◀ SÛR", c.ForkSafeText }, { "RISQUÉ ▶", c.ForkRiskyText } } do
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(0.5, 1)
-		label.Position = UDim2.fromScale((i - 1) * 0.5, 0)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
-		label.TextScaled = true
-		label.TextColor3 = info[2]
-		label.TextStrokeTransparency = 0
-		label.Text = info[1]
-		label.Parent = gui
-	end
-	-- Crânes le long de la branche risquée (décor, sur la bordure extérieure).
-	for _ = 1, 4 do
-		obstaclePart({ Name = "Skull", Size = Vector3.new(1.4, 1.2, 1.4), CFrame = CFrame.new(RunConfig.trackHalfWidth() + 1.5, 0.6, -rng:NextNumber(10, length - 10)), Color = c.Bone }, model)
 	end
 end
 

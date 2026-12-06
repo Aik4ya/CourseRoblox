@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunCamera = require(script.Parent.RunCamera)
 local SegmentManager = require(script.Parent.SegmentManager)
@@ -48,6 +49,7 @@ export type RunnerController = typeof(setmetatable(
 		X: number,
 		Y: number,
 		Lane: number,
+		ForkSide: number, -- bifurcation (IMP-016) : 0 tronc, -1 piste sûre, 1 piste risquée
 		Sliding: boolean,
 		Hits: number,
 		Phase: string, -- "Idle" | "Prep" | "Run"
@@ -64,6 +66,7 @@ export type RunnerController = typeof(setmetatable(
 		_slideQueued: boolean,
 		_fastFall: boolean,
 		_invulnerable: number,
+		_forkShift: number, -- décalage latéral appliqué à X (piste de bifurcation)
 		_rootOffset: number,
 		_camera: RunCamera.RunCamera?,
 		_pose: StartPose.StartPose?,
@@ -117,6 +120,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		X = 0,
 		Y = 0,
 		Lane = 2,
+		ForkSide = 0,
 		Sliding = false,
 		Hits = 0,
 		Phase = "Idle",
@@ -133,6 +137,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_slideQueued = false,
 		_fastFall = false,
 		_invulnerable = 0,
+		_forkShift = 0,
 		_rootOffset = rootOffset,
 		_camera = nil,
 		_pose = nil,
@@ -154,12 +159,10 @@ function RunnerController.action(self: RunnerController, name: string)
 	if self.Phase ~= "Run" then
 		return -- bloqué pendant la séquence de départ
 	end
-	if name == "RunLeft" or name == "RunRight" then
-		local lane = math.clamp(self.Lane + (if name == "RunLeft" then -1 else 1), 1, RunConfig.LaneCount)
-		-- Bifurcation (IMP-016) : impossible de traverser l'arête pendant qu'on la longe.
-		if not self._track:laneBlocked(lane, self.Z) then
-			self.Lane = lane
-		end
+	if name == "RunLeft" then
+		self.Lane = math.max(1, self.Lane - 1)
+	elseif name == "RunRight" then
+		self.Lane = math.min(RunConfig.LaneCount, self.Lane + 1)
 	elseif name == "RunJump" then
 		if self.Y <= 0 then
 			self._slideTime = 0
@@ -311,15 +314,37 @@ function RunnerController._step(self: RunnerController, dt: number)
 		-- Avance constante.
 		self.Z -= RunConfig.Speed * dt
 	end
-	-- Bifurcation (IMP-016) : arrivé dans la voie de l'arête (collision comptée sur sa face avant),
-	-- le coureur est écarté vers l'itinéraire sûr (voie 2), à gauche.
-	if self.Phase == "Run" and self._track:laneBlocked(self.Lane, self.Z) then
-		self.Lane -= 1
+	-- Voie : déplacement linéaire vers le centre de la voie visée, dans le repère de la piste suivie
+	-- (décalée sur le côté pendant une bifurcation).
+	local localX = self.X - self._forkShift
+	local shift = 0
+	local dist = RunConfig.StartLineZ - self.Z
+	local zone = if self.Phase == "Run" then Fork.zoneAt(dist) else nil
+	if zone then
+		local o = Fork.offsetAt(zone, dist)
+		local center = (RunConfig.LaneCount + 1) / 2
+		if self.ForkSide == 0 and dist >= zone.Start then
+			if dist >= zone.NoseIn then
+				-- Resté au centre jusqu'au nez du ravin (collision comptée par sa boîte) : écarté vers la
+				-- piste sûre, sur sa voie intérieure (au plus près de sa position).
+				self.ForkSide = Fork.SafeSide
+				localX = self.X - self.ForkSide * o
+				self.Lane = RunConfig.nearestLane(localX)
+			elseif self.Lane ~= center then
+				-- Choix : la piste du côté où il s'est déplacé ; même numéro de voie, sans saut de X.
+				self.ForkSide = if self.Lane < center then Fork.SafeSide else Fork.RiskySide
+				localX = self.X - self.ForkSide * o
+			end
+		end
+		shift = self.ForkSide * o
+	else
+		self.ForkSide = 0
 	end
-	-- Voie : déplacement linéaire vers le centre de la voie visée.
 	local targetX = RunConfig.laneX(self.Lane)
 	local maxStep = RunConfig.LaneWidth / RunConfig.LaneChangeTime * dt
-	self.X += math.clamp(targetX - self.X, -maxStep, maxStep)
+	localX += math.clamp(targetX - localX, -maxStep, maxStep)
+	self.X = localX + shift
+	self._forkShift = shift
 	-- Saut.
 	if self.Y > 0 or self._vy > 0 then
 		local gravity = RunConfig.Gravity * (if self._fastFall then RunConfig.FastFallMultiplier else 1)
@@ -361,11 +386,23 @@ end
 -- Prend le contrôle du personnage. Avec la séquence de départ (cas normal), le joueur s'arrête
 -- devant la ligne, prend la posture puis s'élance ; s'il a déjà (presque) franchi la ligne, la
 -- course commence directement.
+-- Centre latéral de la piste suivie à la hauteur z (monde courbé, IMP-016).
+function RunnerController.centerXAt(self: RunnerController, z: number): number
+	if self.ForkSide == 0 then
+		return 0
+	end
+	local dist = RunConfig.StartLineZ - z
+	local zone = Fork.zoneAt(dist)
+	return if zone then self.ForkSide * Fork.offsetAt(zone, dist) else 0
+end
+
 function RunnerController.start(self: RunnerController)
 	local position = self._root.Position
 	self.Z = position.Z
 	self.X = position.X
 	self.Lane = RunConfig.nearestLane(position.X)
+	self.ForkSide = 0
+	self._forkShift = 0
 	self._glideFrom = self._root.CFrame
 	if position.Z > RunConfig.StartLineZ + 2 then
 		self.Phase = "Prep"

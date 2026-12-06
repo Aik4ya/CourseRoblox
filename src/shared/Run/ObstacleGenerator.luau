@@ -14,6 +14,7 @@
 --     reste libre sur toute la course du rocher derrière ce point, et la course tient dans le segment.
 
 local BiomeManager = require(script.Parent.BiomeManager)
+local Fork = require(script.Parent.Fork)
 local RunConfig = require(script.Parent.RunConfig)
 
 type BiomeDef = BiomeManager.BiomeDef
@@ -30,6 +31,7 @@ export type Placement = {
 	RollShift: number?, -- rocher roulant : position de départ, en studs au-delà du point de rencontre
 	RollSpeed: number?,
 	Erupt: boolean?, -- geyser
+	Side: number?, -- bifurcation (IMP-016) : -1 piste sûre, 1 piste risquée, nil tronc commun
 }
 
 export type SegmentPlan = {
@@ -41,18 +43,7 @@ export type SegmentPlan = {
 	Calm: boolean,
 	Patterns: { string },
 	Obstacles: { Placement },
-	Fork: Fork?, -- bifurcation du segment (IMP-016), sinon nil
-}
-
--- Bifurcation : arête sur la voie centrale de Split à Split + Length (studs depuis le début du segment).
-export type Fork = {
-	Name: string,
-	Split: number,
-	Length: number,
-	SafeLanes: { number },
-	RiskyLanes: { number },
-	Safe: { Row },
-	Risky: { Row },
+	Fork: Fork.Zone?, -- zone de bifurcation recoupant le segment (IMP-016)
 }
 
 export type Row = { Z: number, Lanes: { string } }
@@ -209,44 +200,6 @@ function ObstacleGenerator.validateBiome(def: BiomeDef)
 	end
 end
 
--- Rangées d'une branche de bifurcation en 5 voies : les voies hors de la branche (arête, autre
--- branche) sont des murs, pour que la validation ne puisse jamais passer par elles.
-local function branchRows(rows: { Row }, lanes: { number }): { Row }
-	local out: { Row } = {}
-	for _, row in rows do
-		local full = table.create(RunConfig.LaneCount, "W")
-		for i, lane in lanes do
-			full[lane] = row.Lanes[i]
-		end
-		table.insert(out, { Z = row.Z, Lanes = full })
-	end
-	return out
-end
-
--- Valide une bifurcation : chaque branche est faisable depuis ses seules voies, ses obstacles (course
--- des rochers comprise) tiennent le long de l'arête, et l'arête laisse les marges de raccord.
-function ObstacleGenerator.validateFork(def: BiomeDef, fork: Fork)
-	local spine = (def.ObstacleTypes :: any).Spine
-	assert(spine and spine.Depth == fork.Length, `Bifurcation « {fork.Name} » : l'arête doit mesurer {fork.Length} studs`)
-	assert(fork.Split >= RunConfig.EdgeBuffer and fork.Split + fork.Length <= RunConfig.segmentLength() - RunConfig.EdgeBuffer, `Bifurcation « {fork.Name} » : arête hors des marges du segment`)
-	for name, branch in { Safe = { fork.Safe, fork.SafeLanes }, Risky = { fork.Risky, fork.RiskyLanes } } do
-		local rows = branchRows(branch[1], branch[2])
-		local entry: { [number]: boolean } = {}
-		for _, lane in branch[2] do
-			assert(lane ~= (RunConfig.LaneCount + 1) / 2, `Bifurcation « {fork.Name} » : la voie centrale est l'arête`)
-			entry[lane] = true
-		end
-		local ok, reason = ObstacleGenerator.checkRows(def, rows, entry)
-		assert(ok, `Bifurcation « {fork.Name} », branche {name} injouable : {reason}`)
-		ok, reason = checkRolls(def, rows)
-		assert(ok, `Bifurcation « {fork.Name} », branche {name} invalide : {reason}`)
-		for _, row in branch[1] do
-			local reach = math.max(row.Z + rowDepth(def, row), row.Z + rowRoll(def, row))
-			assert(reach <= fork.Length, `Bifurcation « {fork.Name} », branche {name} : obstacle au-delà de l'arête`)
-		end
-	end
-end
-
 -- Variante de décor : les segments pairs prennent les variantes impaires (1, 3, 5…), les segments
 -- impairs les variantes paires : jamais deux fois le même décor de suite, sans dépendre du voisin.
 local function decorFor(def: BiomeDef, seed: number, index: number): (number, boolean)
@@ -295,7 +248,7 @@ local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoi
 end
 
 -- Transforme une rangée de codes en obstacles (voies voisines de même code regroupées).
-local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, out: { Placement })
+local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, out: { Placement }, side: number?)
 	local lane = 1
 	while lane <= RunConfig.LaneCount do
 		local code = row.Lanes[lane]
@@ -326,36 +279,33 @@ local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, ou
 				RollShift = (t :: any).RollShift,
 				RollSpeed = (t :: any).RollSpeed,
 				Erupt = (t :: any).Erupt,
+				Side = side,
 			})
 		end
 		lane = last + 1
 	end
 end
 
--- Plan d'une bifurcation : l'arête, puis les obstacles des deux branches.
-local function placeFork(def: BiomeDef, fork: Fork, rng: Random, plan: SegmentPlan)
-	local spine = (def.ObstacleTypes :: any).Spine
-	local center = (RunConfig.LaneCount + 1) / 2
-	table.insert(plan.Obstacles, {
-		Type = "Spine",
-		Kind = spine.Kind,
-		LaneFrom = center,
-		LaneTo = center,
-		Offset = fork.Split,
-		Depth = fork.Length,
-		Height = spine.Height,
-	})
-	for _, branch in { { fork.Safe, fork.SafeLanes }, { fork.Risky, fork.RiskyLanes } } do
-		for _, row in branch[1] do
-			local full = table.create(RunConfig.LaneCount, ".")
-			for i, lane in branch[2] do
-				full[lane] = row.Lanes[i]
-			end
-			placeRow(def, { Z = row.Z, Lanes = full }, fork.Split + row.Z, rng, plan.Obstacles)
+-- Remplit [cursor, limit] (studs depuis le début du segment) de configurations, sur `side`.
+local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { number }, gapMin: number, gapMax: number, maxPatterns: number, cursor: number, limit: number, side: number?)
+	local lastName: string? = nil
+	local misses = 0
+	local count = 0
+	while count < maxPatterns and misses < 3 do
+		local pattern = pickPattern(def, weights, rng, lastName)
+		local len = patternLength(def, pattern)
+		if cursor + len > limit then
+			misses += 1 -- trop long pour la place restante : on essaie une autre configuration
+			continue
 		end
+		for _, row in pattern.Rows do
+			placeRow(def, row, cursor + row.Z, rng, plan.Obstacles, side)
+		end
+		table.insert(plan.Patterns, if side then `{pattern.Name}@{side}` else pattern.Name)
+		count += 1
+		lastName = pattern.Name
+		cursor += len + rng:NextNumber(gapMin, gapMax)
 	end
-	plan.Fork = fork
-	plan.Patterns = { "Bifurcation:" .. fork.Name }
 end
 
 -- Plan complet du segment `index` pour la course de graine `seed`.
@@ -393,41 +343,47 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 		Obstacles = {},
 		Fork = nil,
 	}
-	-- Segment de test de la bifurcation (IMP-016, prototype) : une bifurcation remplace les configurations.
-	local forks = (def :: any).Forks
-	if index == RunConfig.ForkTestSegment and forks then
-		placeFork(def, forks[rng:NextInteger(1, #forks)], rng, plan)
+	local cursor = if index == 0 then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter else RunConfig.EdgeBuffer
+	local zone = Fork.zoneForSegment(index)
+	if not zone then
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - RunConfig.EdgeBuffer, nil)
 		return plan
 	end
-	local cursor = if index == 0 then RunConfig.IntroClearMeters * RunConfig.StudsPerMeter else RunConfig.EdgeBuffer
-	local limit = L - RunConfig.EdgeBuffer
-	local lastName: string? = nil
-	local misses = 0
-	while #plan.Patterns < maxPatterns and misses < 3 do
-		local pattern = pickPattern(def, weights, rng, lastName)
-		local len = patternLength(def, pattern)
-		if cursor + len > limit then
-			misses += 1 -- trop long pour la place restante : on essaie une autre configuration
-			continue
+
+	-- Segment recoupant une bifurcation (IMP-016) : tronc commun hors de la zone, puis une suite de
+	-- configurations par piste sur leur portion parallèle. Pas d'obstacle dans les diagonales.
+	plan.Fork = zone
+	plan.Mirrored = false
+	local segStart = index * L
+	local zs, ze = zone.Start - segStart, zone.End - segStart
+	if zs > 0 then
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, math.min(zs, L) - RunConfig.EdgeBuffer, nil)
+	end
+	if ze < L then
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + RunConfig.EdgeBuffer, L - RunConfig.EdgeBuffer, nil)
+	end
+	local ps, pe = math.max(zs + zone.Def.Ramp, 0), math.min(ze - zone.Def.Ramp, L)
+	if pe > ps then
+		for _, branch in { { zone.Def.Safe, Fork.SafeSide }, { zone.Def.Risky, Fork.RiskySide } } do
+			local b = branch[1]
+			fill(def, plan, rng, b.Weights, math.max(b.GapMin, RunConfig.EntryGap), b.GapMax, math.huge, ps + RunConfig.EdgeBuffer, pe - RunConfig.EdgeBuffer, branch[2])
 		end
-		for _, row in pattern.Rows do
-			placeRow(def, row, cursor + row.Z, rng, plan.Obstacles)
-		end
-		table.insert(plan.Patterns, pattern.Name)
-		lastName = pattern.Name
-		cursor += len + rng:NextNumber(gapMin, gapMax)
 	end
 	return plan
 end
 
 -- Rangées (en distance absolue, studs depuis la ligne) d'une suite de plans : pour les tests
 -- d'équité sur des parcours entiers, raccords entre segments compris.
-function ObstacleGenerator.rowsOf(plans: { SegmentPlan }): { Row }
+-- `side` (bifurcation) : ne garde que le tronc commun et cette piste.
+function ObstacleGenerator.rowsOf(plans: { SegmentPlan }, side: number?): { Row }
 	local L = RunConfig.segmentLength()
 	local byZ: { [number]: Row } = {}
 	local list: { Row } = {}
 	for _, plan in plans do
 		for _, o in plan.Obstacles do
+			if o.Side and o.Side ~= side then
+				continue
+			end
 			local z = plan.Index * L + o.Offset
 			local row = byZ[z]
 			if not row then
@@ -450,8 +406,9 @@ end
 for _, entry in BiomeManager.Order do
 	if entry.Def then
 		ObstacleGenerator.validateBiome(entry.Def :: BiomeDef)
-		for _, fork in (entry.Def :: any).Forks or {} do
-			ObstacleGenerator.validateFork(entry.Def :: BiomeDef, fork)
+		local fork = (entry.Def :: any).Fork
+		if fork then
+			Fork.validate(entry.Id, fork)
 		end
 	end
 end

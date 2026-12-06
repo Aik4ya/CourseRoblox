@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
+local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local ObstacleGenerator = require(ReplicatedStorage.Shared.Run.ObstacleGenerator)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
@@ -110,14 +111,26 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 	local startZ = RunConfig.segmentStartZ(plan.Index)
 	local center = CFrame.new(0, RunConfig.FloorTop, startZ - L / 2)
 
-	local shell = self:_take(def.Id .. ":Shell", def.buildShell)
+	-- Bifurcation (IMP-016) : socle et décor propres à chaque segment de la zone.
+	local zone = plan.Fork
+	local shell = if zone
+		then self:_take(`{def.Id}:ForkShell{plan.Index}`, function()
+			return Fork.buildShell((def :: any).Colors, zone, plan.Index)
+		end)
+		else self:_take(def.Id .. ":Shell", def.buildShell)
 	shell:PivotTo(center)
 	-- Décor : celui du biome du segment, ou celui du biome qui arrive pour une transition (IMP-014).
 	local decorDef = if plan.DecorBiome then BiomeManager.getDef(plan.DecorBiome) else def
 	assert(decorDef, `SegmentManager : biome de décor « {plan.DecorBiome} » non construit`)
-	local decor = self:_take(decorDef.Id .. ":Decor" .. plan.Decor, function()
-		return decorDef.buildDecor(plan.Decor)
-	end)
+	local decor = if zone
+		then self:_take(`{decorDef.Id}:ForkDecor{plan.Index}`, function()
+			local model = decorDef.buildDecor(plan.Decor)
+			Fork.shiftDecor(model, zone, plan.Index)
+			return model
+		end)
+		else self:_take(decorDef.Id .. ":Decor" .. plan.Decor, function()
+			return decorDef.buildDecor(plan.Decor)
+		end)
 	-- Décor retourné de 180° une fois sur deux : deux fois plus de variété pour le même coût.
 	decor:PivotTo(if plan.Mirrored then center * CFrame.Angles(0, math.pi, 0) else center)
 
@@ -129,12 +142,14 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 			local model = self:_take(`{def.Id}:{o.Type}:{span}`, function()
 				return def.buildObstacle(o.Type, span, Random.new(plan.Index * 31 + o.LaneFrom))
 			end)
-			local x = (RunConfig.laneX(o.LaneFrom) + RunConfig.laneX(o.LaneTo)) / 2
+			-- Piste de bifurcation : décalée de son écart latéral (constant sur la portion parallèle).
+			local shift = if o.Side and zone then o.Side * Fork.offsetAt(zone, plan.Index * L + o.Offset) else 0
+			local x = (RunConfig.laneX(o.LaneFrom) + RunConfig.laneX(o.LaneTo)) / 2 + shift
 			local frontZ = startZ - o.Offset
 			local box: ActiveObstacle = {
 				Kind = o.Kind,
-				MinX = RunConfig.laneX(o.LaneFrom) - half + 0.5,
-				MaxX = RunConfig.laneX(o.LaneTo) + half - 0.5,
+				MinX = RunConfig.laneX(o.LaneFrom) - half + 0.5 + shift,
+				MaxX = RunConfig.laneX(o.LaneTo) + half - 0.5 + shift,
 				FrontZ = frontZ,
 				BackZ = frontZ - o.Depth,
 				Height = o.Height,
@@ -167,6 +182,12 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 			end
 			table.insert(segment.Obstacles, model)
 			table.insert(segment.Hitboxes, box)
+		end
+		-- Nez du ravin à la séparation : un mur sur la voie centrale du tronc (le modèle fait partie du
+		-- socle). Seul un joueur resté au centre peut le heurter : les autres suivent déjà leur piste.
+		if zone and zone.NoseIn >= plan.Index * L and zone.NoseIn < (plan.Index + 1) * L then
+			local front = startZ - (zone.NoseIn - plan.Index * L)
+			table.insert(segment.Hitboxes, { Kind = "Wall", MinX = -half + 0.5, MaxX = half - 0.5, FrontZ = front, BackZ = front - 12, Height = 6 })
 		end
 	end
 	return segment

@@ -25,6 +25,55 @@ export type ShellColors = {
 	Cliff: Color3,
 }
 
+export type StripOptions = {
+	Side: number?, -- branche de bifurcation : côté extérieur (-1 / 1) ; nil = piste complète
+	InnerCurb: boolean?, -- branche : bordure aussi côté intérieur (branches séparées)
+	Lane: Color3?,
+	LaneCenter: Color3?,
+}
+
+-- Un tronçon de socle de longueur `length`, posé en `cf` (centre de la piste, au niveau du sol, axe
+-- -Z dans le sens de la course) : voies, séparations, bordures, sol de chaque côté, fond.
+-- Pour une branche de bifurcation (IMP-016), le sol n'est posé que du côté extérieur.
+function Common.strip(c: ShellColors, parent: Instance, cf: CFrame, length: number, opts: StripOptions?)
+	local half = RunConfig.trackHalfWidth()
+	local side = opts and opts.Side
+	local laneColor = (opts and opts.Lane) or c.Lane
+	local centerColor = (opts and opts.LaneCenter) or c.LaneCenter
+	for lane = 1, RunConfig.LaneCount do
+		makePart({
+			Name = "Lane",
+			Size = Vector3.new(RunConfig.LaneWidth, 4, length),
+			CFrame = cf * CFrame.new(RunConfig.laneX(lane), -2, 0),
+			-- Voie centrale plus claire, dans l'axe du départ (voie 3 sur 5 ; c'était la voie 2,
+			-- reste de la version à 3 voies, corrigé en IMP-015).
+			Color = if lane == (RunConfig.LaneCount + 1) / 2 then centerColor else laneColor,
+			Studs = true,
+		}, parent)
+	end
+	for lane = 1, RunConfig.LaneCount - 1 do
+		makeDecor({
+			Name = "Divider",
+			Size = Vector3.new(0.4, 0.1, length),
+			CFrame = cf * CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, 0),
+			Color = c.Divider,
+		}, parent)
+	end
+	for _, s in { -1, 1 } do
+		local outer = side == nil or s == side
+		if outer or (opts and opts.InnerCurb) then
+			makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, length), CFrame = cf * CFrame.new(s * (half + 0.5), 0, 0), Color = c.Curb }, parent)
+		end
+		if outer then
+			-- Sol : bande proche (plus claire) puis sol lointain, jusque sous l'eau.
+			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, length), CFrame = cf * CFrame.new(s * (half + 1 + 12), -10, 0), Color = c.GroundNear, Studs = true }, parent)
+			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, length), CFrame = cf * CFrame.new(s * (half + 25 + 30), -10, 0), Color = c.GroundFar, Studs = true }, parent)
+		end
+	end
+	-- Fond sous les voies (masque l'eau entre le sol et les voies).
+	makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, length), CFrame = cf * CFrame.new(0, -12, 0), Color = c.Cliff }, parent)
+end
+
 -- Socle découpé en tronçons de BendStrip studs : chacun peut s'incliner séparément pour le
 -- « monde courbé » de la caméra (IMP-009). Tronçons jointifs, rendu identique à plat.
 -- Repère : y = 0 au sol du parcours, de z = 0 à z = -longueur ; pivot au centre du segment.
@@ -32,37 +81,9 @@ function Common.buildShell(c: ShellColors): Model
 	local L = RunConfig.segmentLength()
 	local model = Instance.new("Model")
 	model.Name = "Shell"
-	local half = RunConfig.trackHalfWidth()
 	local strip = RunConfig.BendStrip
 	for i = 0, math.floor(L / strip) - 1 do
-		local z = -(i + 0.5) * strip
-		for lane = 1, RunConfig.LaneCount do
-			makePart({
-				Name = "Lane",
-				Size = Vector3.new(RunConfig.LaneWidth, 4, strip),
-				CFrame = CFrame.new(RunConfig.laneX(lane), -2, z),
-				-- Voie centrale plus claire, dans l'axe du départ (voie 3 sur 5 ; c'était la voie 2,
-				-- reste de la version à 3 voies, corrigé en IMP-015).
-				Color = if lane == (RunConfig.LaneCount + 1) / 2 then c.LaneCenter else c.Lane,
-				Studs = true,
-			}, model)
-		end
-		for lane = 1, RunConfig.LaneCount - 1 do
-			makeDecor({
-				Name = "Divider",
-				Size = Vector3.new(0.4, 0.1, strip),
-				CFrame = CFrame.new(RunConfig.laneX(lane) + RunConfig.LaneWidth / 2, 0.05, z),
-				Color = c.Divider,
-			}, model)
-		end
-		for _, side in { -1, 1 } do
-			makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, strip), CFrame = CFrame.new(side * (half + 0.5), 0.6 - 0.6, z), Color = c.Curb }, model)
-			-- Sol : bande proche (plus claire) puis sol lointain, jusque sous l'eau.
-			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, strip), CFrame = CFrame.new(side * (half + 1 + 12), -10, z), Color = c.GroundNear, Studs = true }, model)
-			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, strip), CFrame = CFrame.new(side * (half + 25 + 30), -10, z), Color = c.GroundFar, Studs = true }, model)
-		end
-		-- Fond sous les voies (masque l'eau entre le sol et les voies).
-		makePart({ Name = "Underside", Size = Vector3.new(half * 2 + 2, 16, strip), CFrame = CFrame.new(0, -12, z), Color = c.Cliff }, model)
+		Common.strip(c, model, CFrame.new(0, 0, -(i + 0.5) * strip), strip)
 	end
 	model.WorldPivot = CFrame.new(0, 0, -L / 2)
 	return model

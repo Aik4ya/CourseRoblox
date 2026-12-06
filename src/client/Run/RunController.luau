@@ -102,6 +102,9 @@ local function startLocal(runId: number, seed: number)
 		track:update(runner.Z)
 		distance:updateFromZ(runner.Z)
 		bend.Strength = math.min(1, (os.clock() - run.CrossedAt) / RunConfig.BendRampTime) * testBendScale
+		bend.CenterAt = if runner.ForkSide ~= 0 then function(z: number): number
+			return runner:centerXAt(z)
+		end else nil
 		bend:update(runner.Z)
 		track:animate(runner.Z, bendCFrame)
 		if run.Ambience then
@@ -280,6 +283,7 @@ local function installStudioTestHooks()
 			X = r.X,
 			Y = r.Y,
 			Lane = r.Lane,
+			ForkSide = r.ForkSide,
 			Sliding = r.Sliding,
 			Hits = r.Hits,
 			Meters = if run.Distance then run.Distance.Meters else -1,
