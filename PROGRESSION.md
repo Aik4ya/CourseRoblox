@@ -41,7 +41,7 @@
 - [x] Place du spawn refaite en voxel « Portail-boussole » : rosace, totem lumineux, dalles au nord, lanternes, bancs, bacs (IMP-020).
 - [x] Terrains personnels en voxel : clôture, poteaux d'angle, arche du propriétaire, stands d'amélioration, icônes animées (IMP-021).
 - [x] Chemins, allée et ligne de départ en voxel : tapis rouge, chevrons, étendards, grande arche de départ (IMP-023).
-- [ ] Boutiques et panneaux de classement en voxel.
+- [x] Boutiques et panneaux de classement en voxel : échoppe à auvent rayé, kiosque à toit pyramidal, cadres lumineux et icônes animées (IMP-024).
 - [ ] Nature et bord d'île en voxel.
 
 ### Étapes suivantes
@@ -711,5 +711,26 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
   - Relecture par l'agent checker.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (synchronisation Studio à clarifier)
 - Commit : « feat: dress the run avenue and start line in stud voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-024 — Boutiques et panneaux de classement en voxel
+
+- Date : 2026-12-06
+- Description : Troisième élément de la refonte du hub.
+  - BOUTIQUE : échoppe à auvent rayé rouge et blanc, poteaux sucre d'orge, étagères de potions, lanternes.
+  - MARCHÉ : kiosque à toit pyramidal violet et or, gradins de gemmes, poteaux dorés, lanternes.
+  - Classements : cadre à piliers colorés, ampoules lumineuses et chapiteau, icônes voxel animées (drapeau à damier, pièce d'or).
+  - Enseignes, emplacements Display et contrat de nommage des classements conservés. L'étendard de l'allée qui masquait les boutiques est retiré.
+- Fichiers créés : art/blender/shop_props.py, src/server/Map/VoxelProps/{ShopStall,MarketKiosk,BoardFrame,FlagIcon,CoinIcon}.luau (générés), AUDITS/IMP-024.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/server/Map/ShopBuilder.luau, src/server/Map/LeaderboardBuilder.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel. Modules d'exécution LihFolk non concernés.
+- Tests réalisés :
+  - Conversion voxel.
+  - Play dans Studio : pas d'erreur, attribut Board présent, 19 modèles animés.
+  - Captures.
+  - Relecture par l'agent checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (cosmétique)
+- Commit : « feat: rebuild the shops and leaderboards in stud voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé

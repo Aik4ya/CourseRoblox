@@ -7,14 +7,24 @@
 --   * le panneau est la part « LeaderboardBoard », attribut « Board » = Id (convention LihFolk) ;
 --   * chaque ligne est un Frame « Row1 » … « Row10 » avec les TextLabels « Rank », « Name », « Value » ;
 --   * Row1 à Row3 forment le podium, Row4 à Row10 la liste ; le label « SampleNote » est à retirer.
+-- Cadre et icône en voxel à studs depuis IMP-024 (art/blender/shop_props.py) : piliers à la couleur du classement,
+-- ampoules lumineuses, icône (drapeau / pièce) qui tourne et flotte côté client (tag HubSpin, HubAmbience).
+
+local CollectionService = game:GetService("CollectionService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local VoxelModel = require(script.Parent.VoxelModel)
+local FrameData = require(script.Parent.VoxelProps.BoardFrame)
 
 local makePart = PartUtil.makePart
-local makeDecor = PartUtil.makeDecor
+
+local ICONS: { [string]: VoxelModel.VoxelData } = {
+	BestDistance = require(script.Parent.VoxelProps.FlagIcon), -- drapeau d'arrivée à damier
+	TopEarners = require(script.Parent.VoxelProps.CoinIcon), -- grosse pièce d'or
+}
 
 local LeaderboardBuilder = {}
 
@@ -113,44 +123,6 @@ local function buildGui(def: BoardDef, board: Part)
 	note.TextStrokeTransparency = 1
 end
 
--- Ornement 3D au sommet, dans le repère du panneau (X = largeur, -Z = face avant).
-local function buildIcon(def: BoardDef, top: CFrame, parent: Instance)
-	if def.Id == "BestDistance" then
-		-- Drapeau d'arrivée à damier.
-		makeDecor({ Name = "FlagPole", Size = Vector3.new(0.5, 7, 0.5), CFrame = top * CFrame.new(-2, 3.5, 0), Color = WHITE }, parent)
-		for cx = 0, 2 do
-			for cy = 0, 1 do
-				makeDecor({
-					Name = "FlagCell",
-					Size = Vector3.new(1.3, 1.3, 0.4),
-					CFrame = top * CFrame.new(-1.1 + cx * 1.3, 5.6 + cy * 1.3, 0),
-					Color = if (cx + cy) % 2 == 0 then Color3.fromRGB(30, 30, 35) else WHITE,
-				}, parent)
-			end
-		end
-	else
-		-- Grosse pièce dressée face avant + petite pile de pièces.
-		local gold = MapConfig.Leaderboards.Gold
-		makeDecor({
-			Name = "Coin",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.8, 5, 5),
-			CFrame = top * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(90), 0), -- axe X du cylindre → Z
-			Color = gold,
-			Material = Enum.Material.SmoothPlastic,
-		}, parent)
-		for k = 0, 2 do
-			makeDecor({
-				Name = "CoinStack",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(0.6, 2.6, 2.6),
-				CFrame = top * CFrame.new(3.6, 0.3 + k * 0.65, 0) * CFrame.Angles(0, 0, math.rad(90)), -- axe vertical
-				Color = gold:Lerp(Color3.new(1, 1, 1), 0.1 * k),
-			}, parent)
-		end
-	end
-end
-
 local function buildBoard(def: BoardDef, origin: CFrame, parent: Instance)
 	local cfg = MapConfig.Leaderboards
 	local model = Instance.new("Model")
@@ -158,23 +130,26 @@ local function buildBoard(def: BoardDef, origin: CFrame, parent: Instance)
 
 	local W, H = cfg.Width, cfg.Height
 	local boardMid = cfg.BaseY + H / 2
-	-- Socle à studs, piliers aux couleurs du classement, chapeau.
-	makePart({ Name = "Plinth", Size = Vector3.new(W + 5, cfg.BaseY, 4), CFrame = origin * CFrame.new(0, cfg.BaseY / 2, 0), Color = cfg.PlinthColor, Studs = true }, model)
-	for _, side in { -1, 1 } do
-		makePart({
-			Name = "Pillar",
-			Size = Vector3.new(1.5, H + 1.5, 1.5),
-			CFrame = origin * CFrame.new(side * (W / 2 + 0.75), cfg.BaseY + (H + 1.5) / 2, 0),
-			Color = def.Accent,
-		}, model)
-	end
-	makePart({ Name = "Cap", Size = Vector3.new(W + 5, 1.5, 2.2), CFrame = origin * CFrame.new(0, cfg.BaseY + H + 0.75, 0), Color = cfg.PillarColor }, model)
+	-- Cadre voxel (socle, piliers à la couleur du classement, chapiteau), dessiné pour un tableau 14 x 22 posé à y = 2.
+	local frameModel = VoxelModel.build(FrameData, 1, origin, model, { Accent = def.Accent })
+	frameModel.Name = "Frame"
 
 	local board = makePart({ Name = "LeaderboardBoard", Size = Vector3.new(W, H, 1), CFrame = origin * CFrame.new(0, boardMid, 0), Color = def.BoardColor }, model)
 	board:SetAttribute("Board", def.Id)
 	model.PrimaryPart = board
 	buildGui(def, board)
-	buildIcon(def, origin * CFrame.new(0, cfg.BaseY + H + 1.5, 0), model)
+
+	local iconData = ICONS[def.Id]
+	if iconData then
+		local icon = VoxelModel.build(iconData, cfg.IconScale, origin * CFrame.new(0, cfg.IconY, 0), model, { CanCollide = false })
+		icon.Name = "Icon"
+		icon.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		icon:SetAttribute("SpinSpeed", cfg.IconSpinSpeed)
+		icon:SetAttribute("BobHeight", cfg.IconBobHeight)
+		CollectionService:AddTag(icon, MapConfig.HubAmbience.Tag)
+	else
+		warn(`LeaderboardBuilder : pas d'icône voxel pour {def.Id}`)
+	end
 	model.Parent = parent
 end
 

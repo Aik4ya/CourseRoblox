@@ -96,7 +96,7 @@ local MapConfig = {
 		ChevronColor = Color3.fromRGB(235, 160, 25), -- or foncé : lisible sur le crème de l'allée
 		ChevronTop = 0.55,
 		PropX = 33, -- sur la pelouse, juste au bord de l'allée (x = ±30)
-		PropZ = { -70, -95, -120, -145, -170, -195, -220 }, -- lanterne et étendard en alternance
+		PropZ = { -70, -95, -120, -145, -170, -220 }, -- lanterne et étendard en alternance ; rien devant les boutiques (z -179 à -201)
 		LanternScale = 0.75,
 		BannerScale = 0.8,
 	},
@@ -230,19 +230,25 @@ local MapConfig = {
 		Width = 22, -- le long de l'allée
 		Depth = 14,
 		Clearance = 8, -- distance entre le bord de l'allée et la boutique
-		WoodColor = Color3.fromRGB(150, 100, 60),
-		PlatformColor = Color3.fromRGB(235, 205, 150),
-		Shop1 = { -- côté ouest
+		-- Modèles voxel (VoxelProps, IMP-024 : art/blender/shop_props.py, couleurs dans le script). Enseigne = pièce Roblox.
+		CounterTop = 5, -- dessus du plateau du comptoir voxel : emplacements « Display »
+		CounterZ = -5.5,
+		SignSize = Vector3.new(16, 3.6, 0.8),
+		Shop1 = { -- côté ouest : échoppe, enseigne au fond, au-dessus de l'auvent
+			Model = "ShopStall",
 			Sign = "BOUTIQUE",
-			StripeA = Color3.fromRGB(240, 70, 70),
-			StripeB = Color3.fromRGB(255, 255, 255),
-			Accent = Color3.fromRGB(255, 205, 60),
+			SignY = 15.2, -- liseré posé sur l'auvent (dessus à y = 13)
+			SignZ = 6,
+			SignColor = Color3.fromRGB(240, 70, 70),
+			SignTrim = Color3.fromRGB(255, 205, 60),
 		},
-		Shop2 = { -- côté est, identité distincte
+		Shop2 = { -- côté est : kiosque, enseigne en fronton devant le toit
+			Model = "MarketKiosk",
 			Sign = "MARCHÉ",
-			RoofA = Color3.fromRGB(140, 80, 220),
-			RoofB = Color3.fromRGB(255, 200, 60),
-			Accent = Color3.fromRGB(60, 190, 230),
+			SignY = 13,
+			SignZ = -10.8,
+			SignColor = Color3.fromRGB(140, 80, 220),
+			SignTrim = Color3.fromRGB(255, 200, 60),
 		},
 	},
 
@@ -286,12 +292,14 @@ local MapConfig = {
 	-- et chaque ligne « Row1 » … « Row10 » contient « Rank », « Name », « Value » à remplir plus tard.
 	Leaderboards = {
 		Radius = 125, -- distance au centre, dans l'axe sud (entre les chemins des Plot1 et Plot8)
-		Spacing = 23, -- entre les centres des deux panneaux (socles de 19 : 4 studs entre eux)
+		Spacing = 23, -- entre les centres des deux panneaux (cadres voxel de 22 : 1 stud entre eux)
 		Width = 14,
 		Height = 22,
-		BaseY = 2,
-		PillarColor = Color3.fromRGB(245, 240, 225),
-		PlinthColor = Color3.fromRGB(235, 205, 150),
+		BaseY = 2, -- Width, Height et BaseY sont ceux du cadre voxel (VoxelProps/BoardFrame, IMP-024) : ne pas changer seuls
+		IconY = 27.5, -- au-dessus du socle d'icône du cadre (y = 27)
+		IconScale = 0.8,
+		IconSpinSpeed = 0.8,
+		IconBobHeight = 0.6,
 		Gold = Color3.fromRGB(255, 200, 40),
 		Silver = Color3.fromRGB(200, 205, 215),
 		Bronze = Color3.fromRGB(215, 135, 70),
