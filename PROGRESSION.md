@@ -1154,3 +1154,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add a last chance when the guardian catches up »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'essai du propriétaire
+
+#### IMP-046 — Difficulté du gardien en zone 1
+
+- Date : 2026-12-07
+- Description : Terrain regagné sans erreur réduit de 3 à 2 studs/s en zone 1 (donc 2 dans toutes les zones).
+- Fichiers créés : AUDITS/IMP-046.md
+- Fichiers modifiés : src/shared/Run/GuardianPursuit.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : 4 courses d'un joueur inactif, capturé à 469 m en moyenne (755 m avant).
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (ressenti à confirmer)
+- Commit : « balance: make the guardian less forgiving in early zones »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'essai du propriétaire
