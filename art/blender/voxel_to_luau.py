@@ -1,5 +1,5 @@
 # Convertit les props voxel de spawn_props.py en données Luau (blocs Roblox), sans passer par un import de mesh.
-#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props)
+#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props) ; forest_props -> src/shared/Run/Biomes/ForestProps.luau (un seul module)
 # Même grille que le rendu Blender (bld.Grid, R=3). Les briques visibles de même couleur sont fusionnées en
 # grands blocs ; les briques cachées (6 voisins pleins) servent de joker pour agrandir les blocs et ne sont
 # jamais générées seules. Un auto-contrôle vérifie que le résultat reproduit exactement la surface visible.
@@ -7,7 +7,7 @@ import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props
+import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props
 from bld import Grid, _c
 
 OUT = os.path.join(HERE, '..', '..', 'src', 'server', 'Map', 'VoxelProps')
@@ -112,15 +112,36 @@ def to_luau(name, boxes, shape, source):
     return '\n'.join(lines)
 
 
+def write_bundle(path, parts, source):
+    """Un module qui renvoie { [nom] = données } : le corps de chaque prop (to_luau) devient une entrée."""
+    lines = ['--!strict',
+             '-- GÉNÉRÉ par art/blender/voxel_to_luau.py depuis art/blender/%s.py : ne pas modifier à la main.' % source,
+             '-- Un prop voxel par entrée (même format que les VoxelProps du hub) : x et z centrés, y depuis le sol, avant = -Z.',
+             'local Props = {}']
+    for name, text in parts:
+        body = text[text.index('return {') + len('return '):].rstrip()
+        lines.append('Props.%s = %s' % (name, body))
+    lines += ['return Props', '']
+    with open(path, 'w', encoding='utf8', newline='\n') as f:
+        f.write('\n'.join(lines))
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for module in (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props):
+    for module in (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props):
+        # BUNDLE : tous les props du module dans un seul fichier (props de la course, construits par le client).
+        out, bundle, parts = getattr(module, 'OUT', OUT), getattr(module, 'BUNDLE', None), []
         for name, (fn, size, glow) in module.PROPS.items():
             kind, rgb = voxels(fn, size, glow)
             boxes, visible, key = mesh(kind, rgb)
             check(boxes, visible, key, kind > 0)
-            path = os.path.join(OUT, name + '.luau')
-            with open(path, 'w', encoding='utf8', newline='\n') as f:
-                f.write(to_luau(name, boxes, kind.shape, module.__name__))
+            text = to_luau(name, boxes, kind.shape, module.__name__)
+            if bundle:
+                parts.append((name, text))
+            else:
+                with open(os.path.join(out, name + '.luau'), 'w', encoding='utf8', newline='\n') as f:
+                    f.write(text)
             print('LUAU_OK', name, 'briques', int((kind > 0).sum()), 'visibles', int(visible.sum()), 'blocs', len(boxes),
                   'glow', sum(1 for b in boxes if (b[6] >> 24) >= 2))
+        if bundle:
+            write_bundle(os.path.join(out, bundle + '.luau'), parts, module.__name__)

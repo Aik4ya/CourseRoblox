@@ -51,6 +51,7 @@
 - [x] Ciel spectaculaire : îles flottantes (IMP-032).
 - [x] Ciel spectaculaire : créatures volantes (IMP-032).
 - [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
+- [x] Zone 1 de la course (forêt enchantée) en voxel : décor, obstacles, repères magiques (IMP-034).
 
 ### Étapes suivantes
 
@@ -938,3 +939,24 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire
 
+#### IMP-034 — Forêt enchantée en voxel : décor, obstacles, repères magiques
+
+- Date : 2026-12-06
+- Description : Première zone de la course refaite avec le pipeline voxel du hub (choix du propriétaire : décor voxel, obstacles en voxel, repères magiques).
+  - Décor : arbres ronds, sapins, arbres magiques rose et violet à lucioles, arbres lointains, champignons, buissons, rochers, fleurs, cristaux. Collines d'arrière-plan conservées.
+  - Obstacles : tronc, racines et branche pour 1 à 5 voies, rocher et buisson épineux en deux variantes, aux dimensions exactes des boîtes de collision (gameplay inchangé).
+  - Repères rares : arche de racines au-dessus des voies, arbre-portail lumineux, ruines moussues.
+  - VoxelModel déplacé dans Shared (la course est construite par le client) ; raccourci côté serveur pour le hub.
+- Fichiers créés : art/blender/forest_props.py, src/shared/Run/Biomes/ForestProps.luau (généré), src/shared/VoxelModel.luau (déplacé depuis src/server/Map), AUDITS/IMP-034.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/shared/Run/Biomes/Forest.luau, src/server/Map/VoxelModel.luau (raccourci), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill stud-voxel)
+- Tests réalisés :
+  - Conversion : LUAU_OK pour les 70 props.
+  - Dimensions des obstacles mesurées en jeu.
+  - Course réelle : aucune erreur, arche et obstacles lisibles, transition vers le désert intacte.
+  - Coût de la courbure : 3,12 ms contre 2,89 ms avant.
+  - Relecture par l'agent checker, puis corrections.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (courbure +8 %, mobile non testé, arche à revoir avec la taille du gardien)
+- Commit : « feat: rebuild the enchanted forest run zone in voxel with magic landmarks »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
