@@ -7,6 +7,8 @@ Ce fichier sert à se confier des tâches et à voir où chacun en est. L'histor
 | N° | Tâche | Type | Priorité | Demandé par | Pour | Statut |
 |---|---|---|---|---|---|---|
 | P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
+| P-002 | Problèmes de texture aux transitions entre les zones | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
+| P-003 | Déplacer les arches de la forêt et du désert aux checkpoints | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 
 **Statuts :** 🔴 À faire · 🟡 En cours · 🔵 À vérifier · ⛔ Bloqué · ✅ Terminé
 
@@ -73,4 +75,45 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
   - 2026-12-07, Yaokiz : la tête est maintenant visible en course (IMP-045), contraintes mises à jour.
+- IMP / commit :
+
+### P-002 — Problèmes de texture aux transitions entre les zones
+
+- Demandé par / pour : Yaokiz / Aik4ya
+- Date : 2026-12-07
+- Où : chaque changement de zone (1 000 m, 2 000 m, 3 000 m, 4 000 m)
+- Problème ou besoin : les textures posent problème au passage d'une zone à l'autre.
+- Résultat attendu : un passage propre d'un biome à l'autre, sans défaut de texture visible.
+- Étapes :
+  - [ ] Relever les défauts à chaque transition (captures)
+  - [ ] Forêt → Désert (1 000 m)
+  - [ ] Désert → Terres volcaniques (2 000 m)
+  - [ ] Terres volcaniques → Désert de cendres (3 000 m)
+  - [ ] Désert de cendres → Hautes Terres (4 000 m)
+- Piste à vérifier : le sol peint (`Common.paintFloor`) n'existe qu'en forêt et dans le désert, et chaque segment garde le sol de son propre biome. Il change donc d'un coup à la limite.
+- À respecter : ne pas changer les limites des zones, les obstacles ni les 30 m dégagés après chaque checkpoint.
+- Suivi :
+  - 2026-12-07, Yaokiz : tâche créée.
+- IMP / commit :
+
+### P-003 — Déplacer les arches de la forêt et du désert aux checkpoints
+
+- Demandé par / pour : Yaokiz / Aik4ya
+- Date : 2026-12-07
+- Où : `Forest.luau` (repère `RootArch`), `Desert.luau` (repère `SandArch`), `src/client/Run/CheckpointGate.luau`
+- Problème ou besoin : les grandes arches au-dessus des voies apparaissent en plein milieu des zones.
+- Résultat attendu : plus aucune grande arche au milieu de la zone. Elles servent de portique de checkpoint, à la place du portique blanc provisoire.
+- Étapes :
+  - [ ] Confirmer avec Yaokiz : arche de racines à la fin de la forêt (1 000 m), arche de grès à la fin du désert (2 000 m)
+  - [ ] Retirer les deux arches du décor des zones
+  - [ ] Arche de racines au checkpoint
+  - [ ] Arche de grès au checkpoint
+- À respecter :
+  - Ne concerne pas les petites arches à passer en glissade : ce sont des obstacles.
+  - L'arche se place à la limite exacte de la zone, là où la décision se déclenche, et suit la courbure du monde comme le portique actuel.
+  - Rien sous 28 studs au-dessus des voies (Jetpack), piliers hors du couloir libre de ±31 studs.
+  - Garder le portique provisoire pour les zones sans arche.
+- À vérifier : passage à pied et en Jetpack, gardien à 1 m, menu de décision lisible.
+- Suivi :
+  - 2026-12-07, Yaokiz : tâche créée.
 - IMP / commit :
