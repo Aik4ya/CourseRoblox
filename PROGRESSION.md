@@ -19,7 +19,7 @@
 ### Étape 2 — Système de course
 
 - [x] Déplacement automatique (vitesse constante, 1 m = 3 studs, 10 m/s).
-- [x] Trois voies.
+- [x] Voies (3, puis 5 depuis IMP-011).
 - [x] Changement de voie.
 - [x] Saut.
 - [x] Glissade.
@@ -29,7 +29,8 @@
 - [x] Séquence de départ animée, caméra basse en contre-plongée et monde courbé (IMP-009).
 - [x] Horizon légèrement plus haut par rapport à la tête (IMP-010).
 - [x] Passage de 3 à 5 voies, avec couloir libre élargi pour le futur gardien (IMP-011).
-- [ ] Audit de fin d'étape (AUDITS/ETAPE-02.md).
+- [x] Audit de fin d'étape (AUDITS/ETAPE-02.md) : validé avec réserves.
+- [ ] Validation du propriétaire avant l'étape 3.
 
 ### Étapes suivantes
 
@@ -379,4 +380,21 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: switch the run to five lanes »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### ETAPE-02 — Audit de fin d'étape 2 (système de course)
+
+- Date : 2026-12-06
+- Description : Audit général de l'étape 2 (IMP-008 à IMP-011).
+  - Fonctionnalités prévues présentes.
+  - Test d'intégration en Play sur la version finale : hub intact, départ, 5 voies, actions, monde courbé, fin de course.
+  - Non-régression, performances, multijoueur, documentation et GitHub vérifiés.
+- Fichiers créés : AUDITS/ETAPE-02.md
+- Fichiers modifiés : PROGRESSION.md
+- Résultat de l'audit : ÉTAPE 2 VALIDÉE AVEC RÉSERVES
+  - Mobile et tablette non testés sur appareil.
+  - Multijoueur réel non testé.
+  - Collisions sans pénalité (étape 3).
+- Commit : « docs: add end of stage 2 audit »
+- Push GitHub : voir historique Git
+- Statut : En attente de la validation du propriétaire avant l'étape 3
 
