@@ -26,6 +26,7 @@ STONE, STONED = hx('c9c2b0'), hx('a59d8a')
 MOSS = hx('5cae3c')
 STEM, WHITE, RED, YELLOW = hx('f5ebd2'), hx('ffffff'), hx('e8423a'), hx('ffe65a')
 THORN = hx('d8283c')
+ORANGE = hx('f39a3c')
 ACCENT = hx('ff00ff')                                            # couleur choisie en jeu (Forest.Colors)
 
 
@@ -53,6 +54,8 @@ def tree_round(main, dark, light):
         canopy(g, 8, 6, 5, main, dark, light)
         canopy(g, 13, 3, 3, main, dark, light, cross=False)
         g.fbox(-7, -6, 10, 11, -2, -1, RED); g.fbox(6, 7, 11, 12, 2, 3, RED)   # fruits posés hors du feuillage
+        g.fbox(3, 4, 0, 1, 2, 3, STEM); g.fbox(2, 5, 1, 2, 1, 4, RED)         # champignon au pied (IMP-038)
+        g.fbox(3, 4, 2, 3, 2, 3, WHITE)
     return build
 
 
@@ -62,6 +65,7 @@ def tree_tall(g):
         g.fbox(-r, r, y0, y0 + 3, -r, r, F)
         g.fbox(-r + 1, r - 1, y0 + 3, y0 + 4, -r + 1, r - 1, FL)
     g.fbox(-1, 1, 16, 18, -1, 1, FL)
+    g.fbox(-5, -4, 4, 5, 2, 3, WOODL); g.fbox(4, 5, 8, 9, -3, -2, WOODL)      # pommes de pin (IMP-038)
 
 
 def tree_magic(main, dark, light):
@@ -91,6 +95,7 @@ def mushrooms(g):
         g.fbox(x - 1, x + 1, 0, h, z - 1, z + 1, STEM)
         g.fbox(x - r, x + r, h, h + 2, z - r, z + r, ACCENT)
         g.fbox(x - r + 1, x + r - 1, h + 2, h + 3, z - r + 1, z + r - 1, ACCENT)
+        if r > 2: g.fbox(x, x + 1, h + 3, h + 4, z - 1, z, WHITE)               # point blanc (IMP-038)
 
 
 def bush(g):
@@ -98,6 +103,7 @@ def bush(g):
     g.fbox(-2, 2, 3, 5, -2, 2, ACCENT)
     for (x, y, z) in ((-3, 2, -3), (2, 3, -3), (3, 1, 2)):
         g.fbox(x, x + 1, y, y + 1, z, z + 1, RED)
+    g.fbox(-1, 0, 5, 6, 0, 1, YELLOW); g.fbox(1, 2, 5, 6, -2, -1, WHITE)        # fleurs sur le dessus (IMP-038)
 
 
 def rock(g):
@@ -106,6 +112,8 @@ def rock(g):
     g.fbox(-2, 1, 4, 5, -2, 1, ROCKL)
     g.fbox(-3, 0, 4, 5, 0, 2, MOSS); g.fbox(0, 3, 2, 3, -4, -3, MOSS)
     g.fbox(4, 6, 0, 2, 1, 3, ROCK)
+    g.fbox(5, 6, 2, 3, 2, 3, STEM); g.fbox(4, 7, 3, 4, 1, 4, GLOW, k=2)        # champignon lumineux (IMP-038)
+    g.fbox(-6, -5, 0, 1, -1, 0, STEM); g.fbox(-7, -4, 1, 2, -2, 1, GLOW, k=2)
 
 
 def flowers(g):
@@ -113,6 +121,16 @@ def flowers(g):
         g.fbox(x, x + 1, 0, h, z, z + 1, MOSS)
         g.fbox(x - 1, x + 2, h, h + 1, z - 1, z + 2, ACCENT)
         g.fbox(x, x + 1, h + 1, h + 2, z, z + 1, YELLOW)
+
+
+def stump(g):
+    """Souche moussue (IMP-038) : cernes sur le dessus, champignons en console, petit champignon lumineux."""
+    g.fbox(-4, 4, 0, 1, -4, 4, WOODD)
+    g.fbox(-3, 3, 1, 4, -3, 3, WOOD)
+    g.fbox(-2, 2, 4, 5, -2, 2, WOODL); g.fbox(-1, 1, 4, 5, -1, 1, CREAM)
+    g.fbox(-3, -1, 4, 5, 1, 3, MOSS); g.fbox(-4, -3, 1, 3, -2, 1, MOSS)
+    g.fbox(3, 5, 2, 3, -2, 0, ORANGE); g.fbox(3, 4, 3, 4, 1, 2, ORANGE)
+    g.fbox(-6, -5, 0, 1, 3, 4, STEM); g.fbox(-7, -4, 1, 2, 2, 5, GLOW, k=2)
 
 
 def crystal(g):
@@ -265,9 +283,10 @@ PROPS = {
     'TreeFarB': (tree_far(F, FL), (4, 6, 4), None),
     'Mushrooms': (mushrooms, (5, 3, 4), None),
     'Bush': (bush, (3, 2, 3), None),
-    'Rock': (rock, (4, 2, 3), None),
+    'Rock': (rock, (5, 2, 3), DECOR_GLOW),
     'Flowers': (flowers, (3, 2, 3), None),
     'Crystal': (crystal, (2, 2, 2), DECOR_GLOW),
+    'Stump': (stump, (5, 2, 5), DECOR_GLOW),
     'RootArch': (root_arch, (28, 16, 3), DECOR_GLOW),
     'PortalTree': (portal_tree, (10, 13, 10), DECOR_GLOW),
     'Ruins': (ruins, (9, 7, 7), DECOR_GLOW),

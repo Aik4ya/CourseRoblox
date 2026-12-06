@@ -12,11 +12,16 @@ Props.TreeRoundA = {
 		Color3.fromRGB(125, 85, 50),
 		Color3.fromRGB(142, 224, 74),
 		Color3.fromRGB(232, 66, 58),
+		Color3.fromRGB(245, 235, 210),
+		Color3.fromRGB(255, 255, 255),
 	},
 	Glow = {} :: { number }, -- indices de palette en Neon
 	Boxes = {
 		-2, 0, -2, 4, 1, 4, 3,
+		3, 0, 2, 1, 2, 1, 7,
 		-1, 1, -1, 2, 15, 2, 4,
+		2, 1, 1, 3, 1, 3, 6,
+		3, 2, 2, 1, 1, 1, 8,
 		1, 6, -1, 3, 1, 1, 4,
 		-4, 7, -4, 8, 6, 8, 1,
 		-4, 8, -6, 8, 5, 12, 2,
@@ -38,11 +43,16 @@ Props.TreeRoundB = {
 		Color3.fromRGB(94, 61, 34),
 		Color3.fromRGB(125, 85, 50),
 		Color3.fromRGB(232, 66, 58),
+		Color3.fromRGB(245, 235, 210),
+		Color3.fromRGB(255, 255, 255),
 	},
 	Glow = {} :: { number }, -- indices de palette en Neon
 	Boxes = {
 		-2, 0, -2, 4, 1, 4, 4,
+		3, 0, 2, 1, 2, 1, 7,
 		-1, 1, -1, 2, 15, 2, 5,
+		2, 1, 1, 3, 1, 3, 6,
+		3, 2, 2, 1, 1, 1, 8,
 		1, 6, -1, 3, 1, 1, 5,
 		-4, 7, -4, 8, 6, 8, 1,
 		-4, 8, -6, 8, 5, 12, 2,
@@ -62,13 +72,18 @@ Props.TreeTall = {
 		Color3.fromRGB(92, 191, 90),
 		Color3.fromRGB(94, 61, 34),
 		Color3.fromRGB(125, 85, 50),
+		Color3.fromRGB(154, 107, 64),
 	},
 	Glow = {} :: { number }, -- indices de palette en Neon
 	Boxes = {
 		-2, 0, -2, 4, 1, 4, 3,
 		-1, 1, -1, 2, 15, 2, 4,
+		-5, 4, 2, 1, 4, 1, 5,
 		-6, 5, -6, 12, 3, 12, 1,
-		-5, 8, -5, 10, 1, 10, 2,
+		-5, 8, -5, 10, 1, 2, 2,
+		-5, 8, -3, 9, 1, 8, 2,
+		4, 8, -3, 1, 1, 1, 5,
+		4, 8, -2, 1, 1, 7, 2,
 		-5, 9, -5, 10, 3, 10, 1,
 		-4, 12, -4, 8, 1, 8, 2,
 		-3, 13, -3, 6, 2, 6, 1,
@@ -182,6 +197,7 @@ Props.Mushrooms = {
 	Palette = {
 		Color3.fromRGB(245, 235, 210),
 		Color3.fromRGB(255, 0, 255),
+		Color3.fromRGB(255, 255, 255),
 	},
 	Glow = {} :: { number }, -- indices de palette en Neon
 	Boxes = {
@@ -194,6 +210,7 @@ Props.Mushrooms = {
 		-3, 5, -3, 6, 2, 6, 2,
 		-5, 5, 2, 2, 1, 2, 2,
 		-2, 7, -2, 4, 1, 4, 2,
+		0, 8, -1, 1, 1, 1, 3,
 	},
 }
 Props.Bush = {
@@ -202,6 +219,8 @@ Props.Bush = {
 	Palette = {
 		Color3.fromRGB(232, 66, 58),
 		Color3.fromRGB(255, 0, 255),
+		Color3.fromRGB(255, 230, 90),
+		Color3.fromRGB(255, 255, 255),
 	},
 	Glow = {} :: { number }, -- indices de palette en Neon
 	Boxes = {
@@ -212,23 +231,31 @@ Props.Bush = {
 		-3, 2, -3, 1, 1, 1, 1,
 		2, 3, -3, 1, 1, 1, 1,
 		-2, 3, -2, 4, 2, 4, 2,
+		1, 5, -2, 1, 1, 1, 4,
+		-1, 5, 0, 1, 1, 1, 3,
 	},
 }
 Props.Rock = {
 	Name = "Rock",
-	Size = Vector3.new(12, 6, 9),
+	Size = Vector3.new(15, 6, 9),
 	Palette = {
 		Color3.fromRGB(92, 174, 60),
 		Color3.fromRGB(118, 122, 134),
 		Color3.fromRGB(150, 154, 166),
 		Color3.fromRGB(185, 188, 198),
+		Color3.fromRGB(245, 235, 210),
+		Color3.fromRGB(255, 240, 120),
 	},
-	Glow = {} :: { number }, -- indices de palette en Neon
+	Glow = { 6 }, -- indices de palette en Neon
 	Boxes = {
 		-4, 0, -3, 8, 2, 6, 2,
+		-6, 0, -1, 1, 1, 1, 5,
 		4, 0, 1, 2, 2, 2, 3,
+		-7, 1, -2, 3, 1, 3, 6,
 		0, 2, -4, 3, 1, 1, 1,
 		-3, 2, -3, 6, 2, 5, 3,
+		5, 2, 2, 1, 1, 1, 5,
+		4, 3, 1, 3, 1, 3, 6,
 		-2, 4, -2, 3, 1, 2, 4,
 		-3, 4, 0, 3, 1, 2, 1,
 		0, 4, 0, 1, 1, 1, 4,
@@ -269,6 +296,36 @@ Props.Crystal = {
 		0, 1, 1, 3, 3, 1, 2,
 		0, 3, 0, 2, 3, 1, 2,
 		0, 4, 1, 2, 2, 1, 2,
+	},
+}
+Props.Stump = {
+	Name = "Stump",
+	Size = Vector3.new(15, 6, 15),
+	Palette = {
+		Color3.fromRGB(92, 174, 60),
+		Color3.fromRGB(94, 61, 34),
+		Color3.fromRGB(125, 85, 50),
+		Color3.fromRGB(154, 107, 64),
+		Color3.fromRGB(225, 190, 130),
+		Color3.fromRGB(243, 154, 60),
+		Color3.fromRGB(245, 235, 210),
+		Color3.fromRGB(255, 240, 120),
+	},
+	Glow = { 8 }, -- indices de palette en Neon
+	Boxes = {
+		-4, 0, -4, 8, 1, 8, 2,
+		-6, 0, 3, 1, 1, 1, 7,
+		-3, 1, -3, 6, 3, 6, 3,
+		-4, 1, -2, 6, 2, 3, 1,
+		-7, 1, 2, 3, 1, 3, 8,
+		3, 2, -2, 2, 1, 2, 6,
+		3, 3, 1, 1, 1, 1, 6,
+		-2, 4, -2, 4, 1, 1, 4,
+		-2, 4, -1, 1, 1, 2, 4,
+		-1, 4, -1, 2, 1, 2, 5,
+		1, 4, -1, 1, 1, 3, 4,
+		-3, 4, 1, 2, 1, 2, 1,
+		-1, 4, 1, 2, 1, 1, 4,
 	},
 }
 Props.RootArch = {

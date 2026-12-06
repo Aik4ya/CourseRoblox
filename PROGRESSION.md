@@ -53,7 +53,7 @@
 - [ ] ~~Décor lointain : vie dans l'eau~~ : abandonné par le propriétaire (la mer ne se voit pas depuis le spawn).
 - [x] Zone 1 de la course (forêt enchantée) en voxel : décor, obstacles, repères magiques (IMP-034).
 - [x] Effets visuels de la forêt : ambiance, effets du coureur, repères animés, obstacles vivants (IMP-036).
-- [ ] Forêt : détails plus riches à budget tenu (« détails malins », choix du propriétaire).
+- [x] Forêt : détails plus riches à budget tenu (« détails malins », choix du propriétaire) (IMP-038).
 
 ### Étapes suivantes
 
@@ -1021,5 +1021,26 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : vol sous l'arche (capture) ; course accélérée jusqu'à 5 158 m (10 202 instances à 5 007 m au lieu de 28 590, 5 279 au hub au lieu de 29 395) ; retour au hub et nouvelle course.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (une pièce sur 39 non comptée avec Studio bridé à 15 FPS, cause non établie ; ForestProps.luau à régénérer avec bld.py pour confirmer)
 - Commit : « fix: clear jetpack path, free past zones and reject far coin ids early »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-038 — Forêt : détails malins
+
+- Date : 2026-12-06
+- Description : Forêt plus riche à coût de courbure constant.
+  - Sol peint (Texture, aucune pièce) : touffes d'herbe, fleurs, trèfles, cailloux, motif aligné sur les bandes du sol.
+  - Props enrichis : champignon au pied des arbres ronds, pommes de pin, fleurs sur les buissons, champignons lumineux sur les rochers, point blanc sur les champignons.
+  - Nouvelle souche moussue (à la place des racines plates le long de la bordure).
+- Fichiers créés : AUDITS/IMP-038.md
+- Fichiers modifiés : art/blender/forest_props.py, src/shared/Run/Biomes/ForestProps.luau (généré), src/shared/Run/Biomes/Forest.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill stud-voxel)
+- Tests réalisés :
+  - Convertisseur : LUAU_OK pour les 71 props.
+  - Course réelle dans Studio : décor et sol visibles.
+  - Décor : 405 pièces par segment au lieu de 362 ; courbure 4,03 ms contre 3,99 à 4,31 ms avant.
+  - Relecture par l'agent checker, puis correction de la couture de la texture.
+  - Fusionné avec l'arche relevée d'IMP-037.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (écran blanc intermittent dans Studio, sans lien avec cette implémentation ; doublon ForestProps dans Studio ; mobile non testé)
+- Commit : « feat: enrich the forest with a painted floor, stumps and detailed props at a stable bend cost »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire

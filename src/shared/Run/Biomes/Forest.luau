@@ -10,7 +10,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunConfig = require(script.Parent.Parent.RunConfig)
 local VfxPresets = require(script.Parent.Parent.VfxPresets)
@@ -18,7 +17,6 @@ local Common = require(script.Parent.Common)
 -- Props voxel de la forêt (IMP-034), générés par art/blender/forest_props.py.
 local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.ForestProps) :: any
 
-local makeDecor = PartUtil.makeDecor
 
 local rgb = Color3.fromRGB
 
@@ -318,8 +316,25 @@ end
 
 -- Socle du segment : 5 voies, séparations, bordures en rondins, sol de forêt de chaque côté.
 -- Construction commune à tous les biomes (Common.buildShell, IMP-014), avec les couleurs de la forêt.
+-- Sol de forêt peint (IMP-038) : touffes, fleurs, trèfles et cailloux en Texture, aucune pièce de plus à courber.
+local FLOOR_TEXTURE = "rbxassetid://123114754879894"
+-- Motif aligné sur les bandes du sol (Common.buildShell) pour ne pas laisser de couture : 25 studs dans la longueur
+-- (= RunConfig.BendStrip, une bande), largeur divisant celle de la bande (24 ou 60). Plus petit : invisible en course.
+local FLOOR_TILE = { GroundNear = 24, GroundFar = 30 }
+
 function Forest.buildShell(): Model
-	return Common.buildShell(Forest.Colors)
+	local shell = Common.buildShell(Forest.Colors)
+	for _, part in shell:GetDescendants() do
+		if part:IsA("BasePart") and FLOOR_TILE[part.Name] then
+			local texture = Instance.new("Texture")
+			texture.Texture = FLOOR_TEXTURE
+			texture.Face = Enum.NormalId.Top
+			texture.StudsPerTileU = FLOOR_TILE[part.Name]
+			texture.StudsPerTileV = RunConfig.BendStrip
+			texture.Parent = part
+		end
+	end
+	return shell
 end
 
 -- Arbre voxel. style : « round », « tall », « magic » (proches), « far » (rangée lointaine et collines, 3 blocs).
@@ -364,17 +379,9 @@ local function flowers(pos: Vector3, rng: Random, parent: Instance)
 	prop("Flowers", 1, yawed(pos, rng), parent, pick(Forest.Colors.Flowers, rng))
 end
 
-local function roots(pos: Vector3, side: number, rng: Random, parent: Instance)
-	local c = Forest.Colors
-	-- Racine décorative qui serpente le long de la bordure, hors des voies.
-	for i = 0, 2 do
-		makeDecor({
-			Name = "Root",
-			Size = Vector3.new(1.2, rng:NextNumber(0.8, 1.6), 3.5),
-			CFrame = CFrame.new(pos + Vector3.new(side * i * 0.9, 0.5, -i * 3)) * CFrame.Angles(0, side * 0.35, 0),
-			Color = c.TrunkDark,
-		}, parent)
-	end
+-- Souche moussue (IMP-038), à la place des racines plates le long de la bordure.
+local function stump(pos: Vector3, rng: Random, parent: Instance)
+	prop("Stump", rng:NextNumber(0.9, 1.2), yawed(pos, rng), parent)
 end
 
 local function crystal(pos: Vector3, rng: Random, parent: Instance)
@@ -500,12 +507,7 @@ function Forest.buildDecor(variant: number): Model
 		end
 		scatter(side, 26, 42, 5, rock)
 		scatter(side, 22, 36, 5, flowers)
-		for _ = 1, 2 do
-			local rz = -rng:NextNumber(10, L - 20)
-			if free(side, rz) then
-				roots(Vector3.new(side * (edge + 2.5), 0, rz), side, rng, model)
-			end
-		end
+		scatter(side, 26, 40, 8, stump)
 		scatter(side, 30, 44, 10, crystal)
 	end
 	-- Arrière-plan (IMP-012), avec son propre générateur.
