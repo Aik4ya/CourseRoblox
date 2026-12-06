@@ -29,7 +29,7 @@ Difficulty.ZoneCount = 20
 Difficulty.DefaultZoneMeters = 1000 -- zones au-delà de celles déclarées dans BiomeManager
 Difficulty.MaxSpeed = 40.5 -- studs/s en zone 20 (+35 %)
 Difficulty.SpeedExponent = 1.5 -- > 1 : montée très lente au début
-Difficulty.EntryDip = 0.6 -- niveaux retirés au début d'une nouvelle zone…
+Difficulty.EntryDip = 0.25 -- niveaux retirés au début d'une nouvelle zone (0,6 avant IMP-028)…
 Difficulty.EntryDipLength = 0.3 -- …qui s'estompent sur 30 % de la zone
 Difficulty.RiskyBonus = 5 -- chemin risqué : niveau d'environ 5 zones plus loin
 
@@ -41,10 +41,14 @@ local WEIGHTS: { { number } } = {
 	{ 0.5, 0.6, 0.4, 0, 0, 0 },
 	{ 1, 0.45, 0.45, 0.1, 0, 0 },
 	{ 2, 0.35, 0.5, 0.15, 0, 0 },
-	{ 3, 0.25, 0.5, 0.25, 0, 0 },
-	{ 5, 0.15, 0.45, 0.35, 0.05, 0 },
-	{ 10, 0.05, 0.3, 0.4, 0.2, 0.05 },
-	{ 15, 0, 0.15, 0.35, 0.35, 0.15 },
+	-- Montée accélérée à partir de la zone 3 (IMP-028, validé le 2026-12-06 : la difficulté ne se
+	-- sentait pas entre le volcan et le désert de cendres). Zones 1-2 et 15-20 inchangées.
+	{ 3, 0.18, 0.47, 0.32, 0.03, 0 },
+	{ 4, 0.1, 0.4, 0.38, 0.12, 0 },
+	{ 5, 0.06, 0.34, 0.4, 0.17, 0.03 },
+	{ 7, 0.03, 0.27, 0.4, 0.24, 0.06 },
+	{ 10, 0.02, 0.2, 0.38, 0.3, 0.1 },
+	{ 15, 0, 0.12, 0.33, 0.37, 0.18 },
 	{ 20, 0, 0.05, 0.25, 0.4, 0.3 },
 }
 
@@ -55,8 +59,10 @@ local GAPS: { { number } } = {
 	{ 0.3, 2.85, 3.65 },
 	{ 0.5, 2.15, 3.0 },
 	{ 1, 1.9, 2.5 },
-	{ 3, 1.9, 2.3 },
-	{ 10, 1.9, 2.1 },
+	{ 2, 1.9, 2.35 },
+	{ 3, 1.9, 2.2 }, -- IMP-028 : écarts resserrés plus tôt
+	{ 5, 1.9, 2.08 },
+	{ 10, 1.9, 2.0 },
 	{ 20, 1.9, 1.95 },
 }
 
@@ -161,7 +167,7 @@ function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?): Params
 		Weights = weights,
 		GapMin = interpolate(GAPS, level, 2) * speed,
 		GapMax = interpolate(GAPS, level, 3) * speed,
-		CalmEvery = if risky then nil elseif level < 5 then 4 elseif level < 12 then 5 else 6,
+		CalmEvery = if risky then nil elseif level < 2.5 then 4 elseif level < 8 then 5 else 6, -- IMP-028
 		Scale = speed / RunConfig.Speed,
 		Speed = speed,
 	}

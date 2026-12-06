@@ -808,3 +808,25 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add distant biome islands around the hub »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-028 — Montée de difficulté plus marquée à partir de la zone 3
+
+- Date : 2026-12-06
+- Description : Correction demandée par le propriétaire : la difficulté ne se sentait pas à partir du désert de cendres.
+  - Courbe des poids des configurations accélérée à partir du niveau 3.
+  - Creux de début de zone réduit de 0,6 à 0,25.
+  - Écarts entre configurations resserrés plus tôt.
+  - Segments calmes : 1 sur 5 dès le niveau 2,5, puis 1 sur 6 dès le niveau 8.
+  - Zones 1-2 et 15-20, vitesse et chemin risqué inchangés.
+- Fichiers créés : AUDITS/IMP-028.md
+- Fichiers modifiés : src/shared/Run/Difficulty.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée
+- Tests réalisés :
+  - Part de piste en configurations de niveau 3 ou plus : 6 / 21 / 37 / 45 / 61 % (zones 1 à 5).
+  - Niveau pondéré : 1,49 / 1,82 / 2,18 / 2,34 / 2,70.
+  - Équité : 12 666 rangées, 0 échec.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (ressenti à confirmer ; zone 5 un peu moins dense que la zone 4 mais plus complexe)
+- Commit : « fix: make the difficulty climb noticeably from zone 3 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+
