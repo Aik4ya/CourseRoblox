@@ -61,6 +61,19 @@ function TrackGenerator._clear(self: TrackGenerator)
 	end
 end
 
+-- Libère la mémoire des biomes quittés (IMP-037). Le premier biome est toujours gardé : il sert à
+-- l'aperçu du hub et à chaque nouveau départ.
+function TrackGenerator._trim(self: TrackGenerator)
+	local keep = { [BiomeManager.Order[1].Id] = true }
+	for _, segment in self.Active do
+		keep[segment.Plan.BiomeId] = true
+		if segment.Plan.DecorBiome then
+			keep[segment.Plan.DecorBiome] = true
+		end
+	end
+	self.Segments:trim(keep)
+end
+
 -- Mode hub : premiers segments, sans obstacle.
 function TrackGenerator.showPreview(self: TrackGenerator)
 	self:_clear()
@@ -68,6 +81,7 @@ function TrackGenerator.showPreview(self: TrackGenerator)
 	for index = 0, RunConfig.PreviewSegments - 1 do
 		self:_load(index, 0, false)
 	end
+	self:_trim()
 end
 
 -- Nouvelle course : le parcours de cette graine remplace l'aperçu.
@@ -90,10 +104,15 @@ function TrackGenerator.update(self: TrackGenerator, z: number): boolean
 	local current = TrackGenerator.indexAt(z)
 	local first = math.max(0, current - RunConfig.SegmentsBehind)
 	local last = current + RunConfig.SegmentsAhead
+	local removed = false
 	for index in self.Active do
 		if index < first or index > last then
 			self:_unload(index)
+			removed = true
 		end
+	end
+	if removed then
+		self:_trim()
 	end
 	for index = current, last do
 		if not self.Active[index] then

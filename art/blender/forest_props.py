@@ -123,23 +123,24 @@ def crystal(g):
 
 # --- repères magiques ----------------------------------------------------------------------------------------------
 def root_arch(g):
-    # Arche de racines au-dessus de la piste : piliers hors du couloir du gardien (|x| >= 33), dessous à 26 studs.
+    # Arche de racines au-dessus de la piste : piliers hors du couloir du gardien (|x| >= 33). Lanternes à 29 studs ou plus :
+    # au-dessus du Jetpack et de sa caméra (vers 26, IMP-037).
     for s in (-1, 1):
         x0 = 33 if s > 0 else -40
         g.fbox(x0 - 1, x0 + 8, 0, 4, -4, 4, WOODD)                    # pied évasé
-        g.fbox(x0, x0 + 7, 4, 26, -3, 3, WOOD)
-        g.fbox(x0 + 2, x0 + 4, 6, 24, -4, -3, WOODD)                 # racine torse en façade
-        g.fbox(x0 + (0 if s > 0 else 5), x0 + (2 if s > 0 else 7), 26, 30, -3, 3, WOOD)
+        g.fbox(x0, x0 + 7, 4, 34, -3, 3, WOOD)
+        g.fbox(x0 + 2, x0 + 4, 6, 32, -4, -3, WOODD)                 # racine torse en façade
+        g.fbox(x0 + (0 if s > 0 else 5), x0 + (2 if s > 0 else 7), 34, 38, -3, 3, WOOD)
         g.fbox(x0 - 1, x0 + 8, 10, 12, -4, 4, MOSS)                  # anneau de mousse
-    g.fbox(-38, 38, 30, 34, -3, 3, WOOD)                              # linteau
-    g.fbox(-31, 31, 28, 30, -3, 3, WOOD)
-    g.fbox(-36, 36, 34, 35, -3, 3, MOSS)
+    g.fbox(-38, 38, 38, 42, -3, 3, WOOD)                              # linteau
+    g.fbox(-31, 31, 36, 38, -3, 3, WOOD)
+    g.fbox(-36, 36, 42, 43, -3, 3, MOSS)
     for (x, n) in ((-18, 3), (0, 4), (18, 3)):                         # lanternes suspendues
-        g.fbox(x, x + 1, 28 - n, 28, 0, 1, WOODD)
-        g.fbox(x - 1, x + 2, 25 - n, 28 - n, -1, 2, GLOW, k=2)
+        g.fbox(x, x + 1, 36 - n, 36, 0, 1, WOODD)
+        g.fbox(x - 1, x + 2, 33 - n, 36 - n, -1, 2, GLOW, k=2)
     for (x, z) in ((-30, -2), (-10, 0), (12, -1), (28, 0)):            # touffes roses sur le dessus
-        g.fbox(x - 3, x + 3, 35, 37, z - 2, z + 2, PINK)
-        g.fbox(x - 2, x + 2, 37, 38, z - 1, z + 1, PINKL)
+        g.fbox(x - 3, x + 3, 43, 45, z - 2, z + 2, PINK)
+        g.fbox(x - 2, x + 2, 45, 46, z - 1, z + 1, PINKL)
 
 
 def portal_tree(g):
@@ -267,7 +268,7 @@ PROPS = {
     'Rock': (rock, (4, 2, 3), None),
     'Flowers': (flowers, (3, 2, 3), None),
     'Crystal': (crystal, (2, 2, 2), DECOR_GLOW),
-    'RootArch': (root_arch, (28, 13, 3), DECOR_GLOW),
+    'RootArch': (root_arch, (28, 16, 3), DECOR_GLOW),
     'PortalTree': (portal_tree, (10, 13, 10), DECOR_GLOW),
     'Ruins': (ruins, (9, 7, 7), DECOR_GLOW),
     'Boulder1': (boulder(0), (6, 6, 4), None),

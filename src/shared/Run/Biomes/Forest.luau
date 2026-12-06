@@ -219,7 +219,7 @@ Forest.Voxel = {
 	-- Repères magiques, un par variante concernée (z en fraction de la longueur du segment) ; les arbres et
 	-- petits éléments s'écartent de Clearance studs autour.
 	Landmarks = {
-		[2] = { Prop = "RootArch", Z = 0.5 }, -- arche de racines au-dessus des voies (dessous à 26 studs)
+		[2] = { Prop = "RootArch", Z = 0.5 }, -- arche de racines au-dessus des voies (lanternes à 29 studs ou plus : au-dessus du vol en Jetpack)
 		[4] = { Prop = "PortalTree", Z = 0.4, Side = 1, X = 40 }, -- X depuis le bord du décor à 3 voies
 		[6] = { Prop = "Ruins", Z = 0.6, Side = -1, X = 34 },
 	},

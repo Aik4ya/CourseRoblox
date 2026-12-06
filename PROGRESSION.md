@@ -61,7 +61,8 @@
 - [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
 - [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
 - [x] Étape 3 — Parcours et obstacles (génération, obstacles, collisions, pénalités IMP-030, difficulté). Audit de fin d'étape (AUDITS/ETAPE-03.md) : validé avec réserves.
-- [ ] Étape 3 : validation du propriétaire, et décision sur les problèmes P1 à P3 de l'audit.
+- [x] Étape 3 : problèmes P1 à P3 de l'audit corrigés (IMP-037).
+- [ ] Étape 3 : validation du propriétaire.
 - [ ] Étape 4 — Checkpoints et gardiens.
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
@@ -1007,5 +1008,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
   - Relecture par l'agent checker, puis corrections.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (écran blanc observé une fois juste après l'import des textures, coût +0,3 ms, mobile non testé)
 - Commit : « feat: add forest run VFX: ambience, runner effects, animated landmarks and living obstacles »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de la validation du propriétaire
+
+#### IMP-037 — Corrections de l'audit d'étape 3 : arche, mémoire, message forgé
+
+- Date : 2026-12-06
+- Description : Arche de racines de la forêt relevée de 8 studs (vue dégagée en Jetpack). Modèles des zones quittées détruits petit à petit. Le serveur écarte les pièces et bonus lointains avant tout calcul.
+- Fichiers créés : AUDITS/IMP-037.md
+- Fichiers modifiés : src/client/Run/SegmentManager.luau, src/client/Run/TrackGenerator.luau, src/server/Run/RunSession.luau, src/shared/Run/Biomes/Forest.luau, src/shared/Run/Biomes/ForestProps.luau, art/blender/forest_props.py, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : vol sous l'arche (capture) ; course accélérée jusqu'à 5 158 m (10 202 instances à 5 007 m au lieu de 28 590, 5 279 au hub au lieu de 29 395) ; retour au hub et nouvelle course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (une pièce sur 39 non comptée avec Studio bridé à 15 FPS, cause non établie ; ForestProps.luau à régénérer avec bld.py pour confirmer)
+- Commit : « fix: clear jetpack path, free past zones and reject far coin ids early »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de la validation du propriétaire

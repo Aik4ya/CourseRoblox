@@ -3,10 +3,13 @@
 --
 -- Tout est réutilisé : socles, décors et obstacles sont rangés dans des réserves (pools) par
 -- biome, variante et type. Un segment retiré n'est pas détruit : ses modèles retournent dans
--- leur réserve, déplacés hors de vue (RunConfig.ParkingCFrame). Une fois les réserves remplies
--- (premiers segments), la course ne crée plus aucune instance.
+-- leur réserve, déplacés hors de vue (RunConfig.ParkingCFrame).
+--
+-- Mémoire (IMP-037) : les réserves des biomes quittés (trim) et les modèles de bifurcation, qui ne
+-- servent qu'une fois par course, sont détruits petit à petit (DESTROY_BATCH instances par image).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
@@ -58,6 +61,8 @@ export type Segment = {
 	Dynamics: { Dynamic },
 }
 
+local DESTROY_BATCH = 40 -- instances détruites par image (IMP-037)
+
 local SegmentManager = {}
 SegmentManager.__index = SegmentManager
 
@@ -65,6 +70,8 @@ export type SegmentManager = typeof(setmetatable(
 	{} :: {
 		Container: Folder,
 		_pools: { [string]: { Model } },
+		_trash: { Model }, -- modèles à détruire petit à petit
+		_emptying: boolean,
 		_created: number,
 	},
 	SegmentManager
@@ -74,7 +81,7 @@ function SegmentManager.new(parent: Instance): SegmentManager
 	local container = Instance.new("Folder")
 	container.Name = "RunTrack"
 	container.Parent = parent
-	return setmetatable({ Container = container, _pools = {}, _created = 0 }, SegmentManager)
+	return setmetatable({ Container = container, _pools = {}, _trash = {}, _emptying = false, _created = 0 }, SegmentManager)
 end
 
 -- Prend un modèle dans la réserve `key`, ou le construit si la réserve est vide.
@@ -90,9 +97,46 @@ function SegmentManager._take(self: SegmentManager, key: string, build: () -> Mo
 	return model
 end
 
+-- Détruit les modèles en attente, par lots : un gros décor détruit d'un coup coûte jusqu'à 10 ms.
+function SegmentManager._emptyTrash(self: SegmentManager)
+	if self._emptying or #self._trash == 0 then
+		return
+	end
+	self._emptying = true
+	task.spawn(function()
+		while #self._trash > 0 do
+			local model = table.remove(self._trash) :: Model
+			for i, d in model:GetDescendants() do
+				if i % DESTROY_BATCH == 1 then
+					RunService.Heartbeat:Wait()
+				end
+				d:Destroy()
+			end
+			model:Destroy()
+		end
+		self._emptying = false
+	end)
+end
+
+-- Libère les réserves des biomes absents de `keep` (identifiants de biome).
+function SegmentManager.trim(self: SegmentManager, keep: { [string]: boolean })
+	for key, pool in self._pools do
+		if not keep[string.split(key, ":")[1]] then
+			table.move(pool, 1, #pool, #self._trash + 1, self._trash)
+			self._pools[key] = nil
+		end
+	end
+	self:_emptyTrash()
+end
+
 function SegmentManager._give(self: SegmentManager, model: Model)
 	local key = model:GetAttribute("PoolKey") :: string
 	model:PivotTo(RunConfig.ParkingCFrame)
+	if string.find(key, ":Fork", 1, true) then
+		table.insert(self._trash, model) -- propre à un seul segment de la course
+		self:_emptyTrash()
+		return
+	end
 	local pool = self._pools[key]
 	if not pool then
 		pool = {}
@@ -264,6 +308,7 @@ end
 function SegmentManager.Destroy(self: SegmentManager)
 	self.Container:Destroy()
 	table.clear(self._pools)
+	table.clear(self._trash)
 end
 
 return SegmentManager

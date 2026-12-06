@@ -293,6 +293,14 @@ local function trailXAt(session: Session, z: number): number?
 	return nil
 end
 
+-- Le segment de l'objet `id` recoupe-t-il la fenêtre acceptée autour du joueur ? À vérifier AVANT de
+-- générer le segment : un message forgé ne coûte ni calcul ni mémoire (IMP-037).
+local function segmentInWindow(id: number, progress: number): boolean
+	local L = RunConfig.segmentLength()
+	local start = (id // 1000) * L
+	return start <= progress + CoinConfig.ServerAheadTolerance and start + L >= progress - CoinConfig.ServerBehindTolerance
+end
+
 local coinRate: RateLimit.Limiter
 local function processCoins(player: Player, session: Session)
 	local queue = session.CoinQueue
@@ -388,7 +396,7 @@ function RunSession.start()
 				queued[q.Id] = true
 			end
 			for _, id in ids do
-				if session.CoinTaken[id] or queued[id] or #session.CoinQueue >= 120 then
+				if session.CoinTaken[id] or queued[id] or #session.CoinQueue >= 120 or not segmentInWindow(id, progress) then
 					continue
 				end
 				local coin = CoinGenerator.find(session.Seed, id, session.CoinCache)
@@ -429,11 +437,14 @@ function RunSession.start()
 					return
 				end
 			end
+			local progress = distance.Meters * RunConfig.StudsPerMeter
+			if not segmentInWindow(id, progress) then
+				return
+			end
 			local bonus = CoinGenerator.findBonus(session.Seed, id, session.CoinCache)
 			if not bonus then
 				return
 			end
-			local progress = distance.Meters * RunConfig.StudsPerMeter
 			local at = (id // 1000) * RunConfig.segmentLength() + bonus.Offset
 			if at > progress + CoinConfig.ServerAheadTolerance or at < progress - CoinConfig.ServerBehindTolerance then
 				return
