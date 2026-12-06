@@ -99,11 +99,11 @@ function RunCamera.update(self: RunCamera, dt: number, subject: Subject, transit
 	local yaw = math.rad(RunConfig.CameraPrepYaw) * (1 - w)
 	local distance = lerp(RunConfig.CameraPrepDistance, RunConfig.CameraRunDistance, w)
 	local height = lerp(RunConfig.CameraPrepHeight, RunConfig.CameraRunHeight + subject.Y * 0.4, w)
-	local anchorX = lerp(subject.X, self._camX * 0.7, w)
+	local anchorX = lerp(subject.X, self._camX * RunConfig.CameraFollowEye, w)
 	local eye = Vector3.new(anchorX + distance * math.sin(yaw), floor + height, subject.Z + distance * math.cos(yaw))
 	-- Point visé : le buste (préparation) puis loin devant, un peu au-dessus de la tête (course).
 	local chest = Vector3.new(subject.X, floor + 3.2 + subject.Y, subject.Z)
-	local ahead = Vector3.new(self._camX * 0.8, floor + RunConfig.CameraRunLookHeight + subject.Y * 0.3, subject.Z - 40)
+	local ahead = Vector3.new(self._camX * RunConfig.CameraFollowLook, floor + RunConfig.CameraRunLookHeight + subject.Y * 0.3, subject.Z - 40)
 	local target = CFrame.lookAt(eye, chest:Lerp(ahead, w))
 
 	local camera = workspace.CurrentCamera

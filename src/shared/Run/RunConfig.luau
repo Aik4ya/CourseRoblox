@@ -2,7 +2,8 @@
 -- Réglages du système de course (IMP-008). Partagé client / serveur.
 -- Échelle validée : 1 m de jeu = 3 studs ; vitesse constante 30 studs/s (10 m/s).
 -- Le parcours part de la ligne de départ (fin du couloir de la forêt) et file vers -Z.
--- Vu par le coureur (il regarde vers -Z), la voie 1 (gauche) est en -X, la voie 3 (droite) en +X.
+-- Vu par le coureur (il regarde vers -Z), la voie 1 (gauche) est en -X, la voie 5 (droite) en +X ;
+-- la voie 3 (centrale) est en x = 0, dans l'axe du couloir et du départ.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,7 +15,7 @@ local RunConfig = {
 	SegmentLengthMeters = 100,
 
 	-- Voies
-	LaneCount = 3,
+	LaneCount = 5, -- 1 voie centrale, 2 à gauche, 2 à droite (IMP-011)
 	LaneWidth = 10,
 	FloorTop = MapConfig.RunEntrance.AvenueTop, -- même hauteur que l'allée et le couloir
 	StartLineZ = MapConfig.ForestGate.StartZ - MapConfig.ForestGate.Length, -- fin du couloir
@@ -40,7 +41,7 @@ local RunConfig = {
 	LaneChangeComfort = 0.3, -- temps « confortable » par changement de voie
 	MinRowGap = 24, -- écart minimal entre deux rangées d'obstacles (studs)
 	MinActionGap = 33, -- écart minimal entre deux sauts / glissades (saut = 24 studs)
-	EntryGap = 45, -- écart minimal entre deux configurations : 2 voies de décalage possibles
+	EntryGap = 57, -- écart minimal entre deux configurations : 4 voies de décalage possibles (IMP-011)
 	EdgeBuffer = 30, -- début et fin de chaque segment sans obstacle (raccord)
 	IntroClearMeters = 50, -- début du premier segment sans obstacle
 
@@ -49,6 +50,7 @@ local RunConfig = {
 	StartApproach = 150, -- il faut venir du couloir pour déclencher le départ
 	RestartCooldown = 2,
 	HubReturnCFrame = CFrame.lookAt(Vector3.new(0, 4, -70), Vector3.new(0, 4, -200)),
+	GuardianClearance = 6, -- arbres proches écartés d'autant : couloir libre de ±31 studs (futur gardien)
 	FallLimitY = -30, -- sous cette hauteur, la course s'arrête (filet de sécurité)
 
 	-- Séquence de départ (IMP-009) : zone devant la ligne → arrêt, posture, élan, franchissement.
@@ -68,6 +70,8 @@ local RunConfig = {
 	CameraRunHeight = 9, -- au-dessus du sol (11 avant IMP-009, 7,5 avant IMP-010) : horizon nettement au-dessus de la tête
 	CameraRunLookHeight = 5, -- hauteur du point visé à 40 studs devant (8,5 avant IMP-010 : regard abaissé d'environ 4°, le personnage garde sa place à l'écran)
 	CameraRunFov = 80,
+	CameraFollowEye = 0.85, -- part du décalage latéral du joueur suivie par la caméra (0,7 avant IMP-011)
+	CameraFollowLook = 0.9, -- idem pour le point visé (0,8 avant IMP-011)
 	CameraIntroTime = 0.6, -- caméra du hub → caméra de préparation
 	CameraTransitionTime = 1.4, -- préparation → course (commence avec l'élan)
 
@@ -76,6 +80,8 @@ local RunConfig = {
 	BendStart = 40, -- studs devant le joueur sans aucune courbure
 	BendRadius = 500, -- rayon de la courbure devant (plus petit = horizon plus proche)
 	BendSideFactor = 2, -- les côtés se courbent 2 fois plus vite : horizon arrondi
+	BendSideOffset = 10, -- sur les côtés, distance comptée depuis x = ±10 : les 5 voies restent droites près
+	-- du joueur et le décor (décalé d'autant) se courbe comme avec 3 voies (IMP-011)
 	BendStrip = 25, -- longueur des tronçons rigides (segment = 12 tronçons)
 	BendRampTime = 1.0, -- montée progressive de la courbure après la ligne
 	BendMidRange = 120, -- au-delà, mise à jour une image sur 2

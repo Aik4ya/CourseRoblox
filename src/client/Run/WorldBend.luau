@@ -135,7 +135,9 @@ local function bendPart(x: number, z: number, rel: CFrame, z0: number, radius: n
 	if ahead < 0 then
 		ahead = 0
 	end
-	local sx = x * k
+	-- Sur les côtés, la distance est comptée depuis x = ±BendSideOffset (les 5 voies restent droites).
+	local side = math.max(0, math.abs(x) - RunConfig.BendSideOffset)
+	local sx = (if x < 0 then -side else side) * k
 	local r = math.sqrt(sx * sx + ahead * ahead)
 	local s = r - RunConfig.BendStart
 	if s <= 0 then

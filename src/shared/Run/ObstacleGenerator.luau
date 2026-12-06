@@ -8,7 +8,7 @@
 --   * entre deux rangées, la voie praticable suivante est atteignable avec le temps disponible
 --     (temps de réaction + changements de voie « confortables », RunConfig) ;
 --   * deux rangées sont espacées d'au moins MinRowGap, deux sauts / glissades de MinActionGap ;
---   * deux configurations sont séparées d'au moins EntryGap (2 voies de décalage possibles),
+--   * deux configurations sont séparées d'au moins EntryGap (assez pour traverser toutes les voies),
 --     et chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments).
 
 local BiomeManager = require(script.Parent.BiomeManager)

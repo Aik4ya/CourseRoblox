@@ -80,58 +80,107 @@ Forest.CodeTypes = {
 Forest.SingleLaneTypes = { Rock = true, Thorn = true }
 
 ---------------------------------------------------------------------------
--- Configurations préconstruites (voie gauche, centre, droite). Z = début de rangée (studs).
--- Toutes sont validées au chargement par ObstacleGenerator (solution garantie, écarts suffisants).
+-- Configurations préconstruites sur 5 voies (IMP-011), de la voie 1 (gauche) à la voie 5
+-- (droite). Z = début de rangée (studs). Toutes sont validées au chargement par
+-- ObstacleGenerator (passage garanti, temps de déplacement suffisant, écarts suffisants).
 ---------------------------------------------------------------------------
 
 Forest.Patterns = {
-	-- Difficulté 1 : une action simple
-	{ Name = "RocherGauche", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", ".", "." } } } },
-	{ Name = "RocherDroite", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", ".", "W" } } } },
-	{ Name = "TroncCentral", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", "J", "." } } } },
-	{ Name = "DeuxRochers", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", ".", "W" } } } },
-	{ Name = "TroncLarge", Difficulty = 1, Rows = { { Z = 0, Lanes = { "J", "J", "J" } } } },
-	{ Name = "BrancheBasse", Difficulty = 1, Rows = { { Z = 0, Lanes = { "S", "S", "S" } } } },
+	-- Difficulté 1 (0-300 m) : une action simple, plusieurs passages
+	{ Name = "RocherCentral", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", ".", "W", ".", "." } } } },
+	{ Name = "DeuxRochers", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", ".", ".", ".", "W" } } } },
+	{ Name = "RochersAlternes", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", "W", ".", "W", "." } } } },
+	{ Name = "TroncCentral", Difficulty = 1, Rows = { { Z = 0, Lanes = { ".", "J", "J", "J", "." } } } },
+	{ Name = "TroncLarge", Difficulty = 1, Rows = { { Z = 0, Lanes = { "J", "J", "J", "J", "J" } } } },
+	{ Name = "BrancheBasse", Difficulty = 1, Rows = { { Z = 0, Lanes = { "S", "S", "S", "S", "S" } } } },
+	{ Name = "PorteCentrale", Difficulty = 1, Rows = { { Z = 0, Lanes = { "W", "W", ".", "W", "W" } } } },
 	{
 		Name = "Slalom",
 		Difficulty = 1,
-		Rows = { { Z = 0, Lanes = { "W", ".", "." } }, { Z = 70, Lanes = { ".", ".", "W" } } },
+		Rows = {
+			{ Z = 0, Lanes = { "W", "W", ".", ".", "." } },
+			{ Z = 70, Lanes = { ".", ".", ".", "W", "W" } },
+		},
 	},
-	-- Difficulté 2 : deux actions ou un choix
-	{ Name = "MurEtSaut", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "J", "W" } } } },
-	{ Name = "BrancheEtRocher", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "S", "." } } } },
+	-- Difficulté 2 (dès 300 m) : deux actions ou un choix
+	{ Name = "MurEtSaut", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "W", "J", "W", "W" } } } },
+	{ Name = "BrancheEtRochers", Difficulty = 2, Rows = { { Z = 0, Lanes = { "W", "S", "W", ".", "W" } } } },
+	{
+		Name = "PorteDecalee",
+		Difficulty = 2,
+		Rows = {
+			{ Z = 0, Lanes = { "W", ".", "W", "W", "W" } },
+			{ Z = 55, Lanes = { "W", "W", "W", ".", "W" } },
+		},
+	},
 	{
 		Name = "Couloir",
 		Difficulty = 2,
-		Rows = { { Z = 0, Lanes = { "W", ".", "W" } }, { Z = 50, Lanes = { "W", "J", "W" } } },
+		Rows = {
+			{ Z = 0, Lanes = { "W", ".", ".", ".", "W" } },
+			{ Z = 50, Lanes = { "W", "W", "J", "W", "W" } },
+		},
+	},
+	{
+		Name = "Entonnoir",
+		Difficulty = 2,
+		Rows = {
+			{ Z = 0, Lanes = { "W", ".", ".", ".", "W" } },
+			{ Z = 45, Lanes = { "W", "W", ".", "W", "W" } },
+		},
 	},
 	{
 		Name = "SautPuisGlisse",
 		Difficulty = 2,
-		Rows = { { Z = 0, Lanes = { "J", "J", "J" } }, { Z = 50, Lanes = { "S", "S", "S" } } },
+		Rows = {
+			{ Z = 0, Lanes = { "J", "J", "J", "J", "J" } },
+			{ Z = 50, Lanes = { "S", "S", "S", "S", "S" } },
+		},
 	},
-	{
-		Name = "Zigzag",
-		Difficulty = 2,
-		Rows = { { Z = 0, Lanes = { ".", "W", "W" } }, { Z = 55, Lanes = { "W", "W", "." } } },
-	},
-	-- Difficulté 3 : enchaînements (rares, réservés à la fin de la forêt)
+	-- Difficulté 3 (dès 700 m) : enchaînements, passages éloignés (jusqu'à 4 voies)
 	{
 		Name = "Gauntlet",
 		Difficulty = 3,
 		Rows = {
-			{ Z = 0, Lanes = { "W", "J", "W" } },
-			{ Z = 50, Lanes = { "S", "W", "W" } },
-			{ Z = 100, Lanes = { "W", ".", "J" } },
+			{ Z = 0, Lanes = { "W", "W", "J", "W", "W" } },
+			{ Z = 50, Lanes = { "S", "W", "W", "W", "." } },
+			{ Z = 100, Lanes = { "W", ".", "J", "W", "W" } },
 		},
 	},
 	{
 		Name = "TripleAction",
 		Difficulty = 3,
 		Rows = {
-			{ Z = 0, Lanes = { "J", "J", "J" } },
-			{ Z = 45, Lanes = { "W", "S", "W" } },
-			{ Z = 90, Lanes = { ".", "W", "." } },
+			{ Z = 0, Lanes = { "J", "J", "J", "J", "J" } },
+			{ Z = 45, Lanes = { "W", "S", "W", "S", "W" } },
+			{ Z = 90, Lanes = { ".", "W", "W", "W", "." } },
+		},
+	},
+	{
+		Name = "Zigzag",
+		Difficulty = 3,
+		Rows = {
+			{ Z = 0, Lanes = { ".", "W", "W", "W", "W" } },
+			{ Z = 60, Lanes = { "W", "W", "W", "W", "." } },
+		},
+	},
+	{
+		Name = "MursGeants",
+		Difficulty = 3,
+		Rows = {
+			{ Z = 0, Lanes = { "W", "W", "W", "W", "." } },
+			{ Z = 60, Lanes = { ".", "W", "W", "W", "W" } },
+			{ Z = 120, Lanes = { "W", "W", ".", "W", "W" } },
+		},
+	},
+	{
+		Name = "Labyrinthe",
+		Difficulty = 3,
+		Rows = {
+			{ Z = 0, Lanes = { ".", "W", "W", "W", "." } },
+			{ Z = 50, Lanes = { "W", "W", ".", "W", "W" } },
+			{ Z = 100, Lanes = { "W", ".", "W", ".", "W" } },
+			{ Z = 150, Lanes = { "J", "J", "J", "J", "J" } },
 		},
 	},
 }
@@ -368,8 +417,10 @@ local function crystal(pos: Vector3, rng: Random, parent: Instance)
 	makeDecor({ Name = "Crystal", Size = Vector3.new(1, rng:NextNumber(2.5, 4), 1), CFrame = CFrame.new(pos + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, 0.6, 0.2), Color = c.Glow, Material = Enum.Material.Neon }, parent)
 end
 
--- Décor d'une variante (graine fixe par variante). Rien ne dépasse dans les voies :
--- les troncs proches sont à |x| ≥ 22, leur feuillage (≤ 13,5 de large) reste à |x| > 15.
+-- Décor d'une variante (graine fixe par variante). Rien ne dépasse dans les voies : tout est
+-- placé à partir du bord du parcours (même écart qu'avec 3 voies, décalé de `off`). Les arbres
+-- proches sont écartés de GuardianClearance en plus : leur feuillage (≤ 13,5 de large) laisse un
+-- couloir libre de ±31 studs pour le futur gardien (IMP-011).
 function Forest.buildDecor(variant: number): Model
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(7000 + variant)
@@ -379,36 +430,38 @@ function Forest.buildDecor(variant: number): Model
 	local magicChance = if variant % 2 == 0 then 0.35 else 0.12
 	local mushroomCount = if variant % 3 == 0 then 4 else 2
 	local edge = RunConfig.trackHalfWidth()
+	local off = edge - 15 -- décalage depuis la largeur à 3 voies (15 studs de demi-largeur)
+	local treeOff = off + RunConfig.GuardianClearance
 	for _, side in { -1, 1 } do
 		-- Rangée proche.
 		local z = -rng:NextNumber(4, 18)
 		while z > -L + 6 do
 			local style = if rng:NextNumber() < magicChance then "magic" elseif rng:NextNumber() < 0.35 then "tall" else "round"
-			tree(Vector3.new(side * rng:NextNumber(22, 30), 0, z), style, rng, model)
+			tree(Vector3.new(side * (treeOff + rng:NextNumber(22, 30)), 0, z), style, rng, model)
 			z -= rng:NextNumber(24, 34)
 		end
 		-- Rangée lointaine (silhouette de forêt).
 		z = -rng:NextNumber(10, 30)
 		while z > -L + 10 do
-			tree(Vector3.new(side * rng:NextNumber(46, 78), 0, z), if rng:NextNumber() < 0.5 then "tall" else "round", rng, model)
+			tree(Vector3.new(side * (off + rng:NextNumber(46, 78)), 0, z), if rng:NextNumber() < 0.5 then "tall" else "round", rng, model)
 			z -= rng:NextNumber(36, 50)
 		end
 		for _ = 1, mushroomCount do
-			mushroom(Vector3.new(side * rng:NextNumber(34, 44), 0, -rng:NextNumber(10, L - 10)), rng, model)
+			mushroom(Vector3.new(side * (off + rng:NextNumber(34, 44)), 0, -rng:NextNumber(10, L - 10)), rng, model)
 		end
 		for _ = 1, 4 do
-			bush(Vector3.new(side * rng:NextNumber(19, 40), 0, -rng:NextNumber(5, L - 5)), rng, model)
+			bush(Vector3.new(side * (off + rng:NextNumber(19, 40)), 0, -rng:NextNumber(5, L - 5)), rng, model)
 		end
 		for _ = 1, 2 do
-			rock(Vector3.new(side * rng:NextNumber(20, 42), 0, -rng:NextNumber(5, L - 5)), rng, model)
+			rock(Vector3.new(side * (off + rng:NextNumber(20, 42)), 0, -rng:NextNumber(5, L - 5)), rng, model)
 		end
 		for _ = 1, 3 do
-			flowers(Vector3.new(side * rng:NextNumber(18, 36), 0, -rng:NextNumber(5, L - 5)), rng, model)
+			flowers(Vector3.new(side * (off + rng:NextNumber(18, 36)), 0, -rng:NextNumber(5, L - 5)), rng, model)
 		end
 		for _ = 1, 2 do
 			roots(Vector3.new(side * (edge + 2.5), 0, -rng:NextNumber(10, L - 20)), side, rng, model)
 		end
-		crystal(Vector3.new(side * rng:NextNumber(30, 44), 0, -rng:NextNumber(10, L - 10)), rng, model)
+		crystal(Vector3.new(side * (off + rng:NextNumber(30, 44)), 0, -rng:NextNumber(10, L - 10)), rng, model)
 	end
 	return finish(model, CFrame.new(0, 0, -L / 2))
 end

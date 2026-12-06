@@ -68,7 +68,8 @@ local function arch(lineZ: number, floorTop: number, parent: Instance)
 		makeDecor({ Name = "ArchLeaves", Size = Vector3.new(s + 4, 4, s + 4), CFrame = CFrame.new(x, floorTop + cfg.ArchHeight + 1, z), Color = cfg.LeafColor, Studs = true, CastShadow = true }, parent)
 		makeDecor({ Name = "ArchLeaves", Size = Vector3.new(s + 1, 3, s + 1), CFrame = CFrame.new(x + side * 1, floorTop + cfg.ArchHeight - 2.5, z - 1), Color = cfg.LeafColor, Studs = true }, parent)
 		flag(CFrame.new(x - side * 1.5, floorTop + cfg.ArchHeight + 3, z), parent)
-		mushroomLantern(Vector3.new(side * (cfg.ArchPillarX - 5), floorTop, lineZ + 6), cfg.CapColors[if side < 0 then 1 else 2], parent)
+		-- Champignons lanternes contre les piliers, côté couloir, hors des 5 voies (IMP-011).
+		mushroomLantern(Vector3.new(x, floorTop, lineZ + s + 3), cfg.CapColors[if side < 0 then 1 else 2], parent)
 	end
 	-- Poutre en rondin.
 	makeDecor({

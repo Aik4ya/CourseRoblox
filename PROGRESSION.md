@@ -28,7 +28,7 @@
 - [x] Ligne de départ fonctionnelle (IMP-008).
 - [x] Séquence de départ animée, caméra basse en contre-plongée et monde courbé (IMP-009).
 - [x] Horizon légèrement plus haut par rapport à la tête (IMP-010).
-- [ ] Passage de 3 à 5 voies, avec couloir libre élargi pour le futur gardien (IMP-011).
+- [x] Passage de 3 à 5 voies, avec couloir libre élargi pour le futur gardien (IMP-011).
 - [ ] Audit de fin d'étape (AUDITS/ETAPE-02.md).
 
 ### Étapes suivantes
@@ -345,4 +345,38 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - un couloir libre de ±31 studs sera prévu en IMP-011 ;
 - le monstre devra entrer dans l'image par le haut et les côtés, car la caméra est 14 studs derrière le joueur ;
 - le cadrage du gardien sera décidé à l'étape 5.
+
+#### IMP-011 — Passage de 3 à 5 voies
+
+- Date : 2026-12-06
+- Description : 5 voies jouables de 10 studs (x = −20 à 20), symétriques. La voie centrale est dans l'axe du départ.
+  - 19 configurations d'obstacles à 5 voies (8 / 6 / 5 par niveau), validées par le propriétaire.
+  - Écart minimal entre configurations : 57 studs.
+  - Décor décalé vers l'extérieur ; arbres proches écartés de 6 studs de plus, d'où un couloir libre d'environ ±30 studs pour le futur gardien.
+  - Monde courbé : distance sur les côtés comptée depuis x = ±10 (5 voies droites près du joueur, même rendu du décor).
+  - Caméra : suivi latéral un peu plus fort.
+  - Ligne de départ : piliers contre les murs, champignons lanternes déplacés.
+- Fichiers créés : AUDITS/IMP-011.md
+- Fichiers modifiés :
+  - src/shared/Run/RunConfig.luau
+  - src/shared/Run/Biomes/Forest.luau
+  - src/shared/Run/ObstacleGenerator.luau (commentaire)
+  - src/client/Run/WorldBend.luau
+  - src/client/Run/RunCamera.luau
+  - src/shared/MapConfig.luau
+  - src/server/Map/StartLineBuilder.luau
+  - PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune nouvelle API ; checker 32 fichiers, 0 erreur)
+- Tests réalisés :
+  - Équité sur 5 graines × 401 segments (7 315 rangées faisables).
+  - Refus des configurations injouables (3 / 3), déterminisme.
+  - Robot joueur : 0 collision sur 53 rangées et 1 562 m.
+  - Passage des 1 000 m détecté.
+  - Décor hors des voies.
+  - Captures : course, ligne de départ.
+  - Coût de la courbure : 3,1 ms par image.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (mobile et tablette non testés ; coût de la courbure à surveiller sur mobile)
+- Commit : « feat: switch the run to five lanes »
+- Push GitHub : voir historique Git
+- Statut : Terminé
 
