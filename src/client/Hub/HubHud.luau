@@ -36,9 +36,18 @@ function HubHud.start()
 	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.lime[1], UI.COLOR.lime[2]) }, coins)
 	local bump = UI.new("UIScale", { Name = "Bump" }, coins)
 	-- Gemmes : juste après le nombre de pièces, qui pousse le compteur en grandissant.
-	local gemBox = UI.new("Frame", { Name = "GemBox", BackgroundTransparency = 1, Size = UDim2.fromOffset(120, 80) }, stage)
-	GemModel.icon(gemBox, "Icon", 30, 40, 60, 5)
-	local gems = UI.text(gemBox, "Gems", "0", 66, 38, 40, 6, UI.WHITE, "left")
+	-- Même taille que les pièces (deux compteurs voisins), dégradé violet comme la gemme.
+	local gemBox = UI.new("Frame", { Name = "GemBox", BackgroundTransparency = 1, Size = UDim2.fromOffset(160, 80) }, stage)
+	GemModel.icon(gemBox, "Icon", 36, 40, 64, 5)
+	local gems = UI.text(gemBox, "Gems", "0", 76, 38, 54, 6, UI.WHITE, "left")
+	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.pink[1], UI.COLOR.purple[1]) }, gems)
+	local function placeGems()
+		-- TextBounds est en pixels d'écran (après les UIScale) : on revient aux unités du HUD.
+		local scale = coins.AbsoluteSize.Y / coins.Size.Y.Offset
+		gemBox.Position = UDim2.fromOffset(84 + coins.TextBounds.X / math.max(scale, 0.01) + 22, 0)
+	end
+	coins:GetPropertyChangedSignal("TextBounds"):Connect(placeGems)
+	coins:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGems)
 	local function showGems()
 		UI.setText(gems, UI.number((player:GetAttribute("Gems") :: number?) or 0))
 	end
@@ -48,7 +57,6 @@ function HubHud.start()
 	local function showCoins()
 		local n = (player:GetAttribute("Coins") :: number?) or 0
 		UI.setText(coins, UI.number(n))
-		gemBox.Position = UDim2.fromOffset(106 + #coins.Text * 31, 0)
 		if shown >= 0 and n > shown and UI.motion() then
 			bump.Scale = 1.2
 			TweenService:Create(bump, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -57,6 +65,7 @@ function HubHud.start()
 	end
 	player:GetAttributeChangedSignal("Coins"):Connect(showCoins)
 	showCoins()
+	placeGems()
 
 	-- Réglages : valeurs publiées par le serveur en attributs « Set<Nom> ».
 	local settings = UI.settings(playerGui, "Paramètres", Assets.Settings, SETTINGS)

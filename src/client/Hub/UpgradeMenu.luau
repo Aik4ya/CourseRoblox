@@ -74,7 +74,7 @@ local ROWS: { Row } = {
 		},
 	},
 	{
-		Id = "Shield", Title = "Résistance du bouclier", Desc = "Chocs encaissés", Icon = Assets.Shield, Color = UI.COLOR.blue,
+		Id = "Shield", Title = "Résistance du bouclier", Desc = "Chocs encaissés", Icon = Assets.Shield, Color = UI.COLOR.red,
 		Upgrade = {
 			Action = "UpgradeShield", Level = "ShieldLevel", Cost = BonusConfig.shieldCost,
 			Effect = function(level: number): string
@@ -83,7 +83,7 @@ local ROWS: { Row } = {
 		},
 	},
 	{
-		Id = "Gem", Title = "Chance de gemmes", Desc = "Par 100 m", Icon = nil, Color = UI.COLOR.purple,
+		Id = "Gem", Title = "Chance de gemmes", Desc = "Par 100 m", Icon = nil, Color = UI.COLOR.pink,
 		Upgrade = {
 			Action = "UpgradeGem", Level = "GemLevel", Cost = GemConfig.cost,
 			Effect = function(level: number): string

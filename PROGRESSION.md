@@ -1648,3 +1648,21 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « balance: make gems slightly more common than legendaries »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-080 — Retouches des nouvelles interfaces (gemmes, Améliorations, Sanctuaire)
+
+- Date : 2026-12-07
+- Description : Les écrans ajoutés depuis IMP-063 sont mis au style Folk Stud.
+  - L'icône de gemme a le contour noir et l'ombre des autres icônes.
+  - Le compteur de gemmes a la même taille que les pièces et se place juste après elles, au hub comme en course.
+  - Dans Améliorations, le bouclier passe en rouge et les gemmes en rose : plus de lignes de même couleur.
+  - L'encart Enclos du Sanctuaire ne passe plus sous le X.
+  - Le fonctionnement est inchangé.
+- Fichiers créés : AUDITS/IMP-080.md
+- Fichiers modifiés : GemModel, HubHud, RunHud, UpgradeMenu, SanctuaryMenu, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Stud)
+- Tests réalisés : captures avant et après dans Studio ; positions mesurées en jeu ; luau-lsp ; checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « fix: polish the gem counters and upgrades window »
+- Push GitHub : voir historique Git
+- Statut : Terminé

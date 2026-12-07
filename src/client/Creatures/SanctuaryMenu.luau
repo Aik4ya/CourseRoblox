@@ -69,7 +69,7 @@ function SanctuaryMenu.start()
 	UI.text(collect, "Label", "RÉCUPÉRER", 100, 24, 24, 6, UI.WHITE, "left")
 	local amount = UI.text(collect, "Amount", "0", 100, 56, 32, 6, UI.GOLD, "left")
 	local rate = UI.text(collect, "Rate", "", 536, 41, 22, 6, UI.WHITE, "right")
-	local pen = UI.plate(win, "Pen", 602, 40, W - 626, 88, 16, UI.COLOR.purple, 3)
+	local pen = UI.plate(win, "Pen", 602, 40, W - 662, 88, 16, UI.COLOR.purple, 3) -- s'arrête avant le X, qui déborde du coin
 	UI.sticker(pen, "Icon", Assets.Pen, 50, 42, 62, 5)
 	UI.text(pen, "Label", "ENCLOS", 96, 26, 22, 6, UI.WHITE, "left")
 	local places = UI.text(pen, "Places", "", 96, 58, 32, 6, UI.WHITE, "left")

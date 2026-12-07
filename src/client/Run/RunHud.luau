@@ -37,7 +37,7 @@ export type RunHud = typeof(setmetatable(
 		_coinPulse: Tween?,
 		_bag: TextLabel,
 		_gems: TextLabel, -- IMP-075 : masqué sans gemme
-		_gemIcon: ViewportFrame,
+		_gemIcon: Frame,
 		_bonus: Frame,
 		_bonusRows: { [string]: Frame }, -- IMP-035 : une ligne par bonus actif
 	},
@@ -73,9 +73,28 @@ function RunHud.new(): RunHud
 	UI.new("UIScale", { Name = "Bump" }, coins)
 	local bag = counter(left, "Bag", Assets.Bag, 100, 56, UI.WHITE)
 	local hits = counter(left, "Hits", Assets.Heart, 160, 44, UI.WHITE)
-	local gemIcon = GemModel.icon(left, "GemsIcon", 160, 160, 50, 5)
-	local gems = UI.text(left, "Gems", "0", 192, 160, 30, 6, UI.WHITE, "left")
+	-- Gemmes : sur la ligne des pièces, juste après leur nombre (comme au hub), même taille de texte.
+	local gemIcon = GemModel.icon(left, "GemsIcon", 0, 34, 52, 5)
+	local gems = UI.text(left, "Gems", "0", 0, 34, coins.TextSize, 6, UI.WHITE, "left")
+	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.pink[1], UI.COLOR.purple[1]) }, gems)
+	local gemsDrop = left:FindFirstChild("GemsDrop") :: TextLabel?
+	local function placeGems()
+		-- TextBounds est en pixels d'écran (après les UIScale) : on revient aux unités du HUD.
+		local scale = coins.AbsoluteSize.Y / coins.Size.Y.Offset
+		local x = 72 + coins.TextBounds.X / math.max(scale, 0.01) + 40
+		gemIcon.Position = UDim2.fromOffset(x, 34)
+		gems.Position = UDim2.fromOffset(x + 34, 34)
+		if gemsDrop then
+			gemsDrop.Position = UDim2.fromOffset(x + 34, 38)
+		end
+	end
+	coins:GetPropertyChangedSignal("TextBounds"):Connect(placeGems)
+	coins:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGems)
+	placeGems()
 	gemIcon.Visible, gems.Visible = false, false
+	if gemsDrop then
+		gemsDrop.Visible = false
+	end
 	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 200), Size = UDim2.fromOffset(260, 220) }, left)
 
 	-- Droite : bouton du hub, puis distance du gardien.
@@ -204,6 +223,10 @@ function RunHud.setGems(self: RunHud, count: number)
 	UI.setText(self._gems, tostring(count))
 	self._gems.Visible = count > 0
 	self._gemIcon.Visible = count > 0
+	local drop = self._gems.Parent and self._gems.Parent:FindFirstChild("GemsDrop")
+	if drop then
+		(drop :: TextLabel).Visible = count > 0
+	end
 end
 
 function RunHud.setCoins(self: RunHud, count: number)
