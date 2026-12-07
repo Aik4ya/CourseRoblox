@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local TS = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 
 local Assets = require(script.Parent.UiAssets)
@@ -227,7 +228,7 @@ function M.screen(parent: Instance, name: string, w: number, h: number, order: n
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, Enabled = false,
 	}, parent)
 	gui:SetAttribute("NeedW", w + 64)
-	gui:SetAttribute("NeedH", h + 90)
+	gui:SetAttribute("NeedH", h + 60) -- titre et icône débordent en haut : fenêtre un peu décalée vers le bas (M.live)
 	local root = new("Frame", { Name = "Root", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h) }, gui)
 	new("UIScale", { Name = "Fit" }, root)
 	local s = new("Frame", { Name = "Stage", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1) }, root)
@@ -349,14 +350,21 @@ function M.live(gui: ScreenGui, on: { [string]: (any) -> () }?, fitHeight: numbe
 	end
 	local function fit()
 		local v = workspace.CurrentCamera.ViewportSize
-		local k = if fitHeight
-			then math.clamp(v.Y / fitHeight, 0.55, 1)
-			else math.max(0.3, math.min(1, v.Y / gui:GetAttribute("NeedH"), (v.X - 16) / gui:GetAttribute("NeedW")))
+		local k: number
+		if fitHeight then
+			k = math.clamp(v.Y / fitHeight, 0.55, 1)
+		else
+			-- Zone vraiment visible (sans barre du haut ni encoche) : sur téléphone, le bas était coupé (IMP-096).
+			local area = if gui.AbsoluteSize.Y > 50 then gui.AbsoluteSize else v
+			k = math.max(0.3, math.min(1, area.Y / gui:GetAttribute("NeedH"), (area.X - 16) / gui:GetAttribute("NeedW")));
+			(gui :: any).Root.Position = UDim2.new(0.5, 0, 0.5, if k < 1 then 16 * k else 0)
+		end
 		for _, f in scales do
 			f.Scale = k
 		end
 	end
 	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local conn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	gui.Destroying:Once(function()
 		conn:Disconnect()
@@ -491,6 +499,26 @@ function M.rail(parent: Instance, name: string, buttons: { { [string]: any } }):
 		art(b, "Icon", d.icon, TILE / 2, 40, 80, b.ZIndex + 1)
 		text(b, "Label", d.label, TILE / 2, 85, 19, b.ZIndex + 2) -- même taille sur chaque carré
 	end
+	-- Téléphone (IMP-096) : boutons en ligne sous les pièces, sinon ils passent sur le joystick tactile.
+	local tiles: { { any } } = {}
+	for i, d in buttons do
+		for _, suffix in { "", "Shadow" } do
+			local o = s:FindFirstChild("Tile" .. d.label .. suffix) :: GuiObject?
+			if o then
+				table.insert(tiles, { o, o.Position, (i - 1) * STEP })
+			end
+		end
+	end
+	local function place()
+		local inline = UserInputService.TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 500
+		root.AnchorPoint = Vector2.new(0, if inline then 0 else 0.5)
+		root.Position = if inline then UDim2.fromOffset(18, 56) else UDim2.new(0, 18, 0.5, 0)
+		for _, t in tiles do
+			t[1].Position = t[2] + (if inline then UDim2.fromOffset(t[3], -t[3]) else UDim2.new())
+		end
+	end
+	place()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	return gui
 end
 

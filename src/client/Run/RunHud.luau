@@ -186,6 +186,15 @@ function RunHud.new(oneLife: boolean): RunHud
 		end)
 	end }, UI.HUD_HEIGHT)
 
+	-- Colonnes de gauche et de droite remontées sur les petits écrans : le bonus stocké cachait la jauge de fuite (IMP-096).
+	local fit = (right :: any).Fit :: UIScale
+	local function placeColumns()
+		local y = math.floor(60 * fit.Scale)
+		left.Position, right.Position = UDim2.new(0, 12, 0, y), UDim2.new(1, -12, 0, y)
+	end
+	fit:GetPropertyChangedSignal("Scale"):Connect(placeColumns)
+	placeColumns()
+
 	-- Rappel des contrôles (réglage « Aide aux contrôles », activé par défaut).
 	local player = Players.LocalPlayer
 	if player:GetAttribute("SetHints") ~= false then

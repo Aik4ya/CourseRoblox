@@ -126,6 +126,7 @@
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
     - [x] Survol des rangées sans débordement, créatures plus grandes dans les vignettes (IMP-064).
     - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
+  - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
   - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée.
 - [ ] Étape 10 — Animations.
@@ -1893,5 +1894,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : course réelle complète, éclat vert et NO MERCY vérifiés à part, captures.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, mode calme et checkpoint en danger non testés)
 - Commit : « feat: show danger and escape after a last chance »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-096 — Affichage sur téléphone
+
+- Date : 2026-12-07
+- Description : Fenêtres entières sur téléphone, boutons du hub en ligne sous les pièces (joystick dégagé), jauge de fuite visible à côté du bonus.
+- Fichiers créés : AUDITS/IMP-096.md
+- Fichiers modifiés : FolkStud, RunHud, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Stud existant
+- Tests réalisés : simulateur de Studio : Galaxy A06 et iPhone 17 Pro, puis PC, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (aucun vrai téléphone, glissements du doigt et fluidité non testés)
+- Commit : « fix: fit menus and HUD on phones »
 - Push GitHub : voir historique Git
 - Statut : Terminé
