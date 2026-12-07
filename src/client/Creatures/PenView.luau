@@ -17,11 +17,12 @@ local PenView = {}
 local SHOW_DISTANCE = 420 -- studs entre la caméra et le centre de l'enclos
 local MOVE_DISTANCE = 220
 local LABEL_DISTANCE = 45
+local DETAIL_DISTANCE = 12 -- studs : la créature la plus proche du joueur montre rareté, taille et revenu (IMP-082)
 local WALK_SPEED = 3 -- studs/s
 local FLOOR_Y = 0.5 -- dessus du damier, au-dessus de l'origine du terrain
 local MOVE_INTERVAL = 1 / 20
 
-type Walker = { Key: string, Model: Model, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
+type Walker = { Key: string, Model: Model, Label: BillboardGui?, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
 type Pen = { Walkers: { [string]: Walker }, Dirty: boolean }
 
 local pens: { [Player]: Pen } = {}
@@ -62,12 +63,12 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 		if not pen.Walkers[id] then
 			local height = CreatureModel.heightOf(c.Species, c.Size)
 			local model = CreatureModel.new(c.Species, height)
-			CreatureModel.label(model, c.Species, c.Size, height, LABEL_DISTANCE)
+			local label = CreatureModel.label(model, c.Species, c.Size, height, LABEL_DISTANCE, true)
 			local _, size = model:GetBoundingBox()
 			local margin = Vector2.new(size.X, size.Z).Magnitude / 2 + 0.5
 			local limit = half - margin
 			local x, z = rng:NextNumber(-limit, limit), rng:NextNumber(-limit, limit)
-			local w = { Key = key, Model = model, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
+			local w = { Key = key, Model = model, Label = label, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
 			place(w, origin)
 			model.Parent = container
 			pen.Walkers[id] = w
@@ -127,6 +128,33 @@ function PenView.start()
 		end
 	end)
 
+	-- Une seule étiquette détaillée à la fois : sinon, dans un enclos plein, elles se recouvrent toutes.
+	local detailed: Walker? = nil
+	local function showNearest()
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local best: Walker?, bestDistance = nil, DETAIL_DISTANCE
+		if root then
+			for _, pen in pens do
+				for _, w in pen.Walkers do
+					local d = (w.Model:GetPivot().Position - root.Position).Magnitude
+					if d < bestDistance then
+						best, bestDistance = w, d
+					end
+				end
+			end
+		end
+		if best ~= detailed then
+			if detailed and detailed.Model.Parent then
+				CreatureModel.showDetail(detailed.Label, false)
+			end
+			detailed = best
+			if best then
+				CreatureModel.showDetail(best.Label, true)
+			end
+		end
+	end
+
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
@@ -156,6 +184,7 @@ function PenView.start()
 				end
 			end
 		end
+		showNearest()
 	end)
 end
 

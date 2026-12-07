@@ -17,7 +17,7 @@ local UpgradeMenu = require(script.Parent.UpgradeMenu)
 local HubHud = {}
 
 local SETTINGS = {
-	{ id = "Calm", title = "Animations calmes", desc = "Moins de mouvements dans les menus", icon = Assets.Clock, color = UI.COLOR.blue, value = false },
+	{ id = "Calm", title = "Animations calmes", desc = "Moins de mouvements dans les menus", icon = Assets.Calm, color = UI.COLOR.blue, value = false },
 	{ id = "Hints", title = "Aide aux contrôles", desc = "Rappel des touches au départ d'une course", icon = Assets.Shoe, color = UI.COLOR.orange, value = true },
 }
 

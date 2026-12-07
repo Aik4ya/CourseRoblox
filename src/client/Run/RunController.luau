@@ -292,6 +292,7 @@ function RunController._beginRun(run: Current)
 			run.Menu = nil
 		end
 	end)
+	local coinTotal = 0 -- pièces de la course, pour la rangée « En jeu » du checkpoint (IMP-082)
 	CheckpointConfig.watch(distance, function(zone: number)
 		if run.Menu or caught or current ~= run then
 			return
@@ -315,7 +316,11 @@ function RunController._beginRun(run: Current)
 					end
 				end)
 			end
-		end)
+		end, {
+			Creatures = #CreatureConfig.decodeBag(player:GetAttribute("RunBag")),
+			Coins = coinTotal,
+			Gems = (player:GetAttribute("RunGems") :: number?) or 0,
+		})
 		run.Menu = menu
 	end)
 
@@ -336,6 +341,7 @@ function RunController._beginRun(run: Current)
 		hud:setHits(runner.Hits)
 	end)
 	janitor:Add(coins.Collected:Connect(function(total: number)
+		coinTotal = total
 		hud:setCoins(total)
 	end))
 	janitor:Add(bonuses.Changed:Connect(function(kind: string, remaining: number?, total: number?)

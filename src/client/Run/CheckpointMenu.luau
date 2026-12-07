@@ -25,9 +25,12 @@ export type CheckpointMenu = typeof(setmetatable(
 	CheckpointMenu
 ))
 
-local W, H = 780, 400
+local W, H = 780, 440
 
-function CheckpointMenu.new(zone: number, onChoice: (string) -> ()): CheckpointMenu
+-- Ce que le joueur risque s'il continue (IMP-082) : créatures du sac, pièces et gemmes de la course.
+export type Stakes = { Creatures: number, Coins: number, Gems: number }
+
+function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?): CheckpointMenu
 	local gui, s = UI.screen(Players.LocalPlayer:WaitForChild("PlayerGui"), "CheckpointMenu", W, H, 30)
 	local win = UI.window(s, W, H, "Checkpoint !", Assets.Check, false)
 
@@ -50,7 +53,22 @@ function CheckpointMenu.new(zone: number, onChoice: (string) -> ()): CheckpointM
 	end
 	choice("Secure", 40, UI.COLOR.lime, Assets.House, "SÉCURISER", "Je garde tout et je rentre")
 	choice("Continue", W - 370, UI.COLOR.purple, Assets.Shoe, "CONTINUER", `En route vers la zone {zone + 1} !`)
-	self._note = UI.text(win, "Note", "Attention : si le gardien t'attrape, tu perds tout !", W / 2, H - 50, 22, 6, UI.WARN)
+	if stakes then
+		-- Rangée « En jeu » centrée : chaque élément fait 150 px de large.
+		local items: { { Icon: string, Value: number } } = {
+			{ Icon = Assets.Paw, Value = stakes.Creatures },
+			{ Icon = Assets.Coin, Value = stakes.Coins },
+			{ Icon = Assets.Gem, Value = stakes.Gems },
+		}
+		local row = UI.new("Frame", { Name = "Stakes", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 312), Size = UDim2.fromOffset(W, 50) }, win)
+		UI.text(row, "Title", "EN JEU :", W / 2 - 250, 25, 24, 6, UI.WHITE, "right")
+		for i, item in items do
+			local x = W / 2 - 220 + (i - 1) * 160
+			UI.sticker(row, "Icon" .. i, item.Icon, x + 22, 25, 44, 6)
+			UI.text(row, "Value" .. i, UI.number(item.Value), x + 50, 25, 30, 6, UI.GOLD, "left")
+		end
+	end
+	self._note = UI.text(win, "Note", "Attention : si le gardien t'attrape, tu perds tout !", W / 2, H - 46, 22, 6, UI.WARN)
 
 	UI.live(gui, {
 		choose = function(name: string)

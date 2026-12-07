@@ -63,37 +63,66 @@ function CreatureModel.outline(model: Model, species: string)
 	highlight.Parent = model
 end
 
--- Nom, rareté, taille et revenu au-dessus du modèle (provisoire). Accroché au sommet réel : la position d'une
--- pièce fusionnée est celle de son premier bloc.
-function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number)
+-- Étiquette au-dessus du modèle, accrochée au sommet réel (la position d'une pièce fusionnée est celle de son
+-- premier bloc) : nom en couleur de rareté, puis « Detail » (rareté, taille, revenu). `compact` : Detail masqué au
+-- départ (enclos, IMP-082), le montrer avec CreatureModel.showDetail. Police et contour du style Folk Stud.
+local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+local function line(parent: Instance, name: string, text: string, height: number, order: number, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Name = name
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, height)
+	l.LayoutOrder = order
+	l.FontFace = FONT
+	l.TextScaled = true
+	l.RichText = true
+	l.TextColor3 = color
+	l.Text = text
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "UIStroke"
+	stroke.Thickness = 2
+	stroke.LineJoinMode = Enum.LineJoinMode.Bevel
+	stroke.Parent = l
+	l.Parent = parent
+	return l
+end
+
+function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number, compact: boolean?): BillboardGui?
 	local def = CreatureConfig.Species[species]
 	local rarity = CreatureConfig.Rarities[def.Rarity]
 	local body = model:FindFirstChildWhichIsA("BasePart")
 	if not body then
-		return
+		return nil
 	end
 	local top = Instance.new("Attachment")
 	top.Name = "LabelTop"
 	top.CFrame = body.CFrame:ToObjectSpace(model:GetPivot() * CFrame.new(0, height, 0))
 	top.Parent = body
 	local gui = Instance.new("BillboardGui")
+	gui.Name = "Label"
 	gui.Size = UDim2.fromScale(9, 3.3)
 	gui.SizeOffset = Vector2.new(0, 0.5) -- le bas du texte reste au-dessus de la tête
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 0.4, 0)
 	gui.MaxDistance = maxDistance
 	gui.Adornee = top
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Size = UDim2.fromScale(1, 1)
-	text.Font = Enum.Font.FredokaOne
-	text.TextScaled = true
-	text.RichText = true
-	text.TextColor3 = rarity.Color
-	text.TextStrokeTransparency = 0
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Parent = gui
+	line(gui, "Name", def.Name, 0.36, 1, rarity.Color)
 	local income = string.gsub(string.format("%g", CreatureConfig.income(species, size)), "%.", ",")
-	text.Text = `{def.Name}\n{rarity.Name} · {CreatureConfig.Sizes[size].Name}\n<font color="#FFD63C">{income} pièces/min</font>`
-	text.Parent = gui
+	local detail = line(gui, "Detail", `{rarity.Name} · {CreatureConfig.Sizes[size].Name}\n<font color="#FFD63C">{income} pièces/min</font>`, 0.56, 2, Color3.new(1, 1, 1))
+	detail.Visible = not compact
 	gui.Parent = model
+	return gui
+end
+
+function CreatureModel.showDetail(gui: BillboardGui?, on: boolean)
+	local detail = gui and gui:FindFirstChild("Detail")
+	if detail then
+		(detail :: TextLabel).Visible = on
+	end
 end
 
 return CreatureModel

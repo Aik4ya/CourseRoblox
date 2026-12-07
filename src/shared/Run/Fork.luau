@@ -135,7 +135,7 @@ local function sign(zone: Zone, localZ: number, signs: { { string } }, parent: I
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- police des menus (IMP-082)
 		label.TextSize = 60
 		label.TextColor3 = if i == 1 then Color3.fromRGB(150, 255, 120) else Color3.fromRGB(255, 110, 90)
 		label.TextStrokeTransparency = 0

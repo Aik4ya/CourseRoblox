@@ -72,7 +72,7 @@ function RunHud.new(): RunHud
 	local coins = counter(left, "Coins", Assets.Coin, 34, 58, UI.GOLD)
 	UI.new("UIScale", { Name = "Bump" }, coins)
 	local bag = counter(left, "Bag", Assets.Bag, 100, 56, UI.WHITE)
-	local hits = counter(left, "Hits", Assets.Heart, 160, 44, UI.WHITE)
+	local hits = counter(left, "Hits", Assets.Heart, 162, 56, UI.WHITE) -- même taille que le sac (IMP-082)
 	-- Gemmes : sur la ligne des pièces, juste après leur nombre (comme au hub), même taille de texte.
 	local gemIcon = GemModel.icon(left, "GemsIcon", 0, 34, 52, 5)
 	local gems = UI.text(left, "Gems", "0", 0, 34, coins.TextSize, 6, UI.WHITE, "left")
@@ -112,6 +112,11 @@ function RunHud.new(): RunHud
 	local corner = UI.corner(gui, "BonusSlot", Vector2.new(1, 1), UDim2.new(1, -24, 1, -24), 150, 150)
 	local empty = UI.rect(corner, "Empty", 0, 0, 150, 150, 26, 2, Color3.new(0, 0, 0))
 	empty.BackgroundTransparency = 0.65
+	-- Vide (IMP-082) : contour blanc et « ? », pour qu'on comprenne que c'est un emplacement à remplir.
+	UI.new("UIStroke", { Name = "UIStroke", Thickness = 4, Color = Color3.new(1, 1, 1), Transparency = 0.35 }, empty)
+	UI.text(empty, "Mark", "?", 75, 66, 64, 3, UI.WHITE).TextTransparency = 0.35;
+	(empty :: any).MarkDrop.TextTransparency = 0.7
+	UI.text(empty, "Label", "BONUS", 75, 122, 20, 3, UI.WHITE).TextTransparency = 0.35
 	local slot = UI.button(corner, "Use", 0, 0, 150, 150, 26, UI.COLOR.gold, 3, { lip = 8, studs = 0.72, action = "bonus" })
 	slot.Visible = false
 	for kind, icon in BONUS_ICONS do
@@ -211,7 +216,7 @@ function RunHud.setBiome(self: RunHud, name: string)
 end
 
 function RunHud.setHits(self: RunHud, count: number)
-	self._hits.Text = tostring(count)
+	UI.setText(self._hits, tostring(count))
 end
 
 function RunHud.setBag(self: RunHud, used: number, capacity: number)

@@ -10,8 +10,6 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 
-local GemModel = require(script.Parent.GemModel)
-
 local RunResult = {}
 
 export type Summary = {
@@ -34,7 +32,8 @@ local TITLES = {
 	Caught = { "Attrapé !", Assets.Skull },
 }
 
-local W, H = 780, 540
+local W, H = 780, 600
+local BONUS_ICONS = { Magnet = Assets.Magnet, Shield = Assets.Shield, Jetpack = Assets.Rocket }
 local gui: ScreenGui? = nil
 
 function RunResult.close()
@@ -76,9 +75,28 @@ function RunResult.show(summary: Summary)
 	stat(win, "Creatures", W - 376, 172, if summary.Kept then UI.COLOR.purple else UI.COLOR.red, Assets.Paw,
 		if summary.Kept then "CRÉATURES SAUVÉES" else "CRÉATURES PERDUES", `×{count}`)
 
-	-- Détails en petit : zone, créatures, bonus.
+	-- Troisième rangée (IMP-082) : gemmes, puis les bonus ramassés en icônes.
+	stat(win, "Gems", 36, 288, if summary.Kept then UI.COLOR.pink else UI.COLOR.red, Assets.Gem,
+		if summary.Kept then "GEMMES GAGNÉES" else "GEMMES PERDUES", `×{summary.Gems}`)
+	UI.shadow(win, "Bonuses", W - 376, 288, 340, 100, 16, 2)
+	local bonusCard = UI.plate(win, "Bonuses", W - 376, 288, 340, 100, 16, UI.COLOR.sky, 3)
+	UI.text(bonusCard, "Title", "BONUS RAMASSÉS", 20, 28, 18, 6, UI.WHITE, "left")
+	local x = 46
+	for _, kind in BonusConfig.Types do
+		local n = summary.Bonuses[kind]
+		if n then
+			UI.sticker(bonusCard, "Icon" .. kind, BONUS_ICONS[kind] or Assets.Clock, x, 64, 48, 5)
+			UI.text(bonusCard, "Count" .. kind, `×{n}`, x + 30, 66, 28, 6, UI.WHITE, "left")
+			x += 100
+		end
+	end
+	if x == 46 then
+		UI.text(bonusCard, "None", "Aucun", 20, 64, 28, 6, UI.WHITE, "left")
+	end
+
+	-- Détails en petit : zone, créatures.
 	local zone = `Zone {summary.Zone}` .. (if summary.ZoneName then ` : {summary.ZoneName}` else "")
-	UI.text(win, "Zone", zone, W / 2, 304, 24, 5)
+	UI.text(win, "Zone", zone, W / 2, 420, 24, 5)
 	if count > 0 then
 		local names = {}
 		for i, c in creatures do
@@ -88,25 +106,8 @@ function RunResult.show(summary: Summary)
 			end
 			table.insert(names, CreatureConfig.Species[c.Species].Name)
 		end
-		UI.text(win, "Names", table.concat(names, ", "), W / 2, 336, 18, 5, if summary.Kept then UI.LIME else UI.WARN)
+		UI.text(win, "Names", table.concat(names, ", "), W / 2, 452, 18, 5, if summary.Kept then UI.LIME else UI.WARN)
 	end
-	local bonuses = {}
-	for _, kind in BonusConfig.Types do
-		local n = summary.Bonuses[kind]
-		if n then
-			table.insert(bonuses, `{BonusConfig.Names[kind]} ×{n}`)
-		end
-	end
-	if #bonuses > 0 then
-		UI.text(win, "Bonuses", "Bonus : " .. table.concat(bonuses, ", "), W / 2, 366, 18, 5)
-	end
-
-	if summary.Gems > 0 then
-		GemModel.icon(win, "GemIcon", W / 2 - 110, 396, 40, 6)
-		local s = if summary.Gems > 1 then "s" else ""
-		UI.text(win, "Gems", `{summary.Gems} gemme{s} {if summary.Kept then "gagnée" else "perdue"}{s}`, W / 2 - 82, 396, 24, 6, if summary.Kept then UI.LIME else UI.WARN, "left")
-	end
-
 	local ok = UI.button(win, "Ok", W / 2 - 150, H - 118, 300, 88, 18, UI.COLOR.lime, 4, { lip = 6, action = "close" })
 	UI.text(ok, "Label", if summary.Kept then "SUPER !" else "OK", 150, 40, 40, 5)
 

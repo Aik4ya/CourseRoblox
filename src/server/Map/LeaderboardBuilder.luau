@@ -38,7 +38,7 @@ local function label(name: string, text: string, pos: UDim2, size: UDim2, parent
 	l.Position = pos
 	l.Size = size
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- police des menus (IMP-082)
 	l.TextScaled = true
 	l.TextColor3 = WHITE
 	l.TextStrokeTransparency = 0.2

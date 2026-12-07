@@ -1679,3 +1679,27 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: use the purple gem icon for gems »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-082 — Retouches de design (8 points)
+
+- Date : 2026-12-07
+- Description : Huit retouches proposées par Claude et acceptées par le propriétaire.
+  - Enclos : le nom seul au-dessus des créatures, le détail (rareté, taille, revenu) pour la plus proche du joueur.
+  - Bilan de course : cartes Gemmes et Bonus (icônes).
+  - Textes du monde : passage en Montserrat.
+  - Améliorations : bande vide retirée et niveau « actuel/max ».
+  - HUD de course : compteur de chocs à la taille des autres ; emplacement de bonus vide avec « ? ».
+  - Checkpoint : rangée « En jeu » (créatures, pièces, gemmes).
+  - Paramètres : icône nuage pour « Animations calmes ».
+  - Vérification sur téléphone.
+- Fichiers créés : AUDITS/IMP-082.md
+- Fichiers modifiés :
+  - CreatureModel, PenView, RunResult, UpgradeMenu, RunHud, CheckpointMenu, RunController, HubHud, UiAssets
+  - LeaderboardBuilder, PlotBuilder, ShopBuilder, StartLineBuilder, Fork
+  - PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Stud, pack FOLK Icon)
+- Tests réalisés : injection dans Studio contrôlée par empreinte ; captures en jeu sur PC et sur le simulateur Galaxy A06 ; luau-lsp ; checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: polish pens, run result, checkpoint, HUD and upgrades UI »
+- Push GitHub : voir historique Git
+- Statut : Terminé

@@ -16,6 +16,7 @@ return {
 	Shield = "rbxassetid://116423128250718",
 	Rocket = "rbxassetid://137356687126588",
 	Clock = "rbxassetid://108694792123240",
+	Calm = "rbxassetid://92134522805696", -- FOLK Icon Pack : Cloud 1st Outline (IMP-082)
 	Skull = "rbxassetid://78952812321431",
 	Heart = "rbxassetid://124957114340386",
 	Check = "rbxassetid://135369551589123",

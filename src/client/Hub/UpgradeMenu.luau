@@ -111,10 +111,11 @@ end
 -- Crée la fenêtre (fermée). `onReady(true)` : au moins un achat possible.
 function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 	local player = Players.LocalPlayer
-	local H = 96 + VISIBLE_ROWS * STEP
+	-- Pas de bande vide sous la liste (IMP-082) : le message d'achat s'affiche par-dessus le bas de la liste.
+	local H = 60 + VISIBLE_ROWS * STEP
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
 	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
-	local message = UI.text(win, "Message", "", W / 2, H - 26, 22, 6, UI.WARN)
+	local message = UI.text(win, "Message", "", W / 2, H - 34, 30, 9, UI.WARN)
 
 	local scroll = UI.new("ScrollingFrame", {
 		Name = "Scroll", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 44), Size = UDim2.fromOffset(W - 24, VISIBLE_ROWS * STEP), ZIndex = 2,
@@ -144,6 +145,19 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 		rows[r.Id] = f
 	end
 
+	-- Niveau maximal de chaque amélioration : le premier niveau sans prix. On part de 1, car certaines commencent
+	-- au niveau 1 (bouclier) et n'ont pas de prix au niveau 0.
+	local maxLevel: { [string]: number } = {}
+	for _, r in ROWS do
+		if r.Upgrade then
+			local level = 1
+			while r.Upgrade.Cost(level) ~= nil and level < 1000 do
+				level += 1
+			end
+			maxLevel[r.Id] = level
+		end
+	end
+
 	local function refresh()
 		local coins = player:GetAttribute("Coins")
 		local ready = false
@@ -157,7 +171,7 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 			local cost = upgrade.Cost(level)
 			local payable = cost ~= nil and type(coins) == "number" and coins >= cost
 			ready = ready or payable
-			f.Title.Text = `{r.Title} · niv. {level}`
+			f.Title.Text = `{r.Title} · {level}/{maxLevel[r.Id]}`
 			f.Desc.Text = `{r.Desc} : {upgrade.Effect(level)}` .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
 			f.Buy.Coin.Visible = cost ~= nil
 			f.Buy.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
@@ -186,13 +200,13 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 					busy = true
 					local result = Net.Request("Sanctuary", r.Upgrade.Action)
 					busy = false
-					message.Text = if result.ok then `{r.Title} : amélioré !` else MESSAGES[result.code] or "Action impossible, réessaie."
+					UI.setText(message, if result.ok then `{r.Title} : amélioré !` else MESSAGES[result.code] or "Action impossible, réessaie.")
 					message.TextColor3 = if result.ok then UI.LIME else UI.WARN
 					turn += 1
 					local mine = turn
 					task.delay(2, function()
 						if turn == mine then
-							message.Text = ""
+							UI.setText(message, "")
 						end
 					end)
 				end
