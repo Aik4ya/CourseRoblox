@@ -68,12 +68,13 @@
 - [x] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
   - [x] Effets visuels : ambiance, tornades, coureur couleur sable, obstacles vivants, repères animés (IMP-047).
-- [ ] Étape 4 — Checkpoints et gardiens : audit de fin d'étape fait (`AUDITS/ETAPE-04.md`, VALIDÉ AVEC RÉSERVES), validation du propriétaire attendue.
+- [x] Étape 4 — Checkpoints et gardiens : validée par le propriétaire le 2026-12-07 (`AUDITS/ETAPE-04.md`).
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
   - [x] Poursuite du gardien (IMP-043).
   - [x] Dernière chance : gardien à 1 m, mains et tête visibles (IMP-045).
   - [x] Difficulté du gardien ajustée (IMP-046).
+  - [x] Téléphone : contrôles Roblox masqués en course, paysage imposé (IMP-048).
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
@@ -1181,3 +1182,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add desert run VFX: blowing sand, dust devils, living obstacles and animated landmarks »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'essai du propriétaire
+
+#### IMP-048 — Contrôles et orientation sur téléphone
+
+- Date : 2026-12-07
+- Description : Joystick et bouton de saut Roblox masqués en course, jeu en paysage sur téléphone (P1 et P2 de l'audit d'étape 4).
+- Fichiers créés : AUDITS/IMP-048.md
+- Fichiers modifiés : default.project.json, src/client/Run/RunnerController.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Janitor, déjà en place)
+- Tests réalisés : téléphone simulé, 3 courses, fin demandée et mort.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone à tester)
+- Commit : « fix: hide Roblox touch controls during runs and lock landscape »
+- Push GitHub : voir historique Git
+- Statut : Terminé

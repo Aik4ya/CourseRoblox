@@ -41,6 +41,7 @@
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -749,6 +750,12 @@ function RunnerController.start(self: RunnerController)
 			controls:Enable()
 		end)
 	end
+
+	-- Téléphone : joystick et bouton de saut Roblox masqués en course, ils captaient une partie des balayages.
+	GuiService.TouchControlsEnabled = false
+	self._janitor:Add(function()
+		GuiService.TouchControlsEnabled = true
+	end)
 
 	local humanoid = self._humanoid
 	humanoid.PlatformStand = true
