@@ -9,6 +9,7 @@ Ce fichier sert à se confier des tâches et à voir où chacun en est. L'histor
 | P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Yaokiz (Claude) | 🟡 En cours |
 | P-002 | Problèmes de texture aux transitions entre les zones | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 | P-003 | Déplacer les arches de la forêt et du désert aux checkpoints | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
+| P-004 | Rééquilibrer la progression : zone 10 en 15 h de jeu environ | Correction | À définir | Yaokiz | À définir | 🔴 À faire |
 
 **Statuts :** 🔴 À faire · 🟡 En cours · 🔵 À vérifier · ⛔ Bloqué · ✅ Terminé
 
@@ -75,7 +76,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
   - 2026-12-07, Yaokiz : la tête est maintenant visible en course (IMP-045), contraintes mises à jour.
-  - 2026-12-07, Yaokiz : repris avec Claude. Méthode : les créatures de la zone d'abord, puis son gardien. Apparences dans `GuardianSkins.luau`. Zone 2 en cours.
+  - 2026-12-07, Yaokiz : repris avec Claude. Méthode : les créatures de la zone d'abord, puis son gardien. Apparences dans `GuardianSkins.luau`.
 - IMP / commit :
 
 ### P-002 — Problèmes de texture aux transitions entre les zones
@@ -114,6 +115,42 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - Rien sous 28 studs au-dessus des voies (Jetpack), piliers hors du couloir libre de ±31 studs.
   - Garder le portique provisoire pour les zones sans arche.
 - À vérifier : passage à pied et en Jetpack, gardien à 1 m, menu de décision lisible.
+- Suivi :
+  - 2026-12-07, Yaokiz : tâche créée.
+- IMP / commit :
+
+### P-004 — Rééquilibrer la progression : zone 10 en 15 h de jeu environ
+
+- Demandé par / pour : Yaokiz / à définir
+- Date : 2026-12-07
+- Où : tout l'équilibrage (prix, revenus, améliorations, difficulté)
+- Problème ou besoin : le rythme de progression n'est pas réglé sur un temps de jeu précis.
+- Résultat attendu :
+  - Un joueur qui joue environ 3 h par jour arrive à la zone 10 après environ 15 h de jeu, soit 5 jours.
+  - La progression n'est pas une ligne droite : plus le joueur avance, plus la zone suivante est longue à atteindre.
+- Exemple de courbe (proposition de Claude, à valider) :
+
+| Pour atteindre | Temps depuis la zone d'avant | Temps de jeu total |
+|---|---|---|
+| Zone 2 | 15 min | 15 min |
+| Zone 3 | 24 min | 39 min |
+| Zone 4 | 36 min | 1 h 15 |
+| Zone 5 | 54 min | 2 h 09 |
+| Zone 6 | 1 h 15 | 3 h 24 |
+| Zone 7 | 1 h 42 | 5 h 06 |
+| Zone 8 | 2 h 18 | 7 h 24 |
+| Zone 9 | 3 h 12 | 10 h 36 |
+| Zone 10 | 4 h 24 | 15 h |
+
+- Difficulté à régler d'abord : aujourd'hui, seule l'habileté du joueur décide jusqu'où il va. La zone 10 commence à 9 000 m, soit environ un quart d'heure de course sans se faire attraper. Changer seulement les prix et les revenus ne suffira donc pas à garantir 15 h.
+- Étapes :
+  - [ ] Choisir avec Yaokiz ce qui ralentit l'arrivée dans les zones suivantes
+  - [ ] Valider la courbe
+  - [ ] Mesurer la progression actuelle (revenus, prix, distance moyenne)
+  - [ ] Proposer les nouvelles valeurs et les faire valider
+  - [ ] Les appliquer, puis vérifier avec de vrais joueurs
+- À respecter : aucune valeur déjà validée ne change sans l'accord de Yaokiz. L'habileté reste déterminante et aucune amélioration de vitesse n'est vendue (`CLAUDE.md`).
+- À savoir : seules les zones 1 à 5 sont construites. Le réglage des zones 6 à 10 restera théorique jusque-là.
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
 - IMP / commit :
