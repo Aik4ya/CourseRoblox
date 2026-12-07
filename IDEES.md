@@ -9,13 +9,34 @@ Pour noter une idée dès qu'elle arrive, même en une phrase. Le tri se fait pl
 
 Copier cette ligne dans « À trier », avec le numéro suivant :
 
-`- [ ] **I-001** — L'idée en une phrase. (prénom, AAAA-MM-JJ)`
+`- [ ] **I-XXX** — L'idée en une phrase. (prénom, AAAA-MM-JJ)`
 
 Ou dire à Claude : « Ajoute cette idée : … ».
 
 ## À trier
 
-_Aucune idée pour l'instant._
+### Modes de jeu
+
+- [ ] **I-001** — Modes de jeu avec handicap, normal, x2, aléatoire. (Yaokiz, 2026-12-07)
+- [ ] **I-002** — Mode PvP : les joueurs s'affrontent dans une course beaucoup plus difficile, où celui qui va le plus loin récupère le loot de l'autre, comme Hellcase. (Yaokiz, 2026-12-07)
+
+### Nom et miniature
+
+- [ ] **I-003** — Nom du jeu : Carry Pets to Your Sanctuary. (Yaokiz, 2026-12-07)
+- [ ] **I-004** — Miniature : on voit le perso sur sa run, avec le monstre qui le poursuit juste derrière et les créatures au-dessus de lui. (Yaokiz, 2026-12-07)
+
+### Bonus et sac
+
+- [ ] **I-005** — Bonus : ralentissement du temps. (Yaokiz, 2026-12-07)
+- [ ] **I-006** — Voir pour changer la pile de créatures dans le dos. (Yaokiz, 2026-12-07)
+
+### Animations
+
+- [ ] **I-007** — Quand le joueur est en phase dernière chance, il jette un coup d'œil en arrière. (Yaokiz, 2026-12-07)
+
+### Créatures et parcours
+
+- [ ] **I-009** — Happening pour les créatures de rareté secrète, dans les niveaux un peu plus avancés : si l'une d'elles doit apparaître, le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir la créature secrète. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
 
 ## Retenues, à faire un jour
 
@@ -23,7 +44,8 @@ _Aucune idée pour l'instant._
 
 ## Réalisées
 
-_Aucune idée pour l'instant._
+- [x] **I-008** — Animation : pendant les courses, le gardien se déplace comme s'il rampait, en s'aidant de ses bras pour avancer. (Yaokiz, 2026-12-07)
+  - Réalisée : IMP-097.
 
 ## Abandonnées
 
