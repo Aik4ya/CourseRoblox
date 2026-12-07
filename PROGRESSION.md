@@ -91,14 +91,23 @@
   - [x] Revenu affiché sous le nom (IMP-057).
   - [x] Correctifs avant validation : étiquettes, pile au hub, cadre sur téléphone (IMP-058).
   - [x] Audit général.
-- [ ] Étape 6 — Sanctuaires et économie.
+- [x] Étape 6 — Sanctuaires et économie (validée par le propriétaire le 2026-12-07).
   - [x] Panneau « Capacité » cliquable (IMP-059).
   - [x] Panneau allumé à portée de clic (IMP-060).
   - [x] Enclos qui évolue tous les 5 niveaux (IMP-061).
   - [x] Panneau « Enclos », surbrillance quand l'achat est possible (IMP-062).
-  - [x] Audit général (`AUDITS/ETAPE-06.md`), en attente de validation du propriétaire.
-  - [ ] Ajustement des prix après de vraies parties.
+  - [x] Audit général (`AUDITS/ETAPE-06.md`).
+  - [ ] Ajustement des prix après de vraies parties (reporté par le propriétaire).
 - [ ] Étape 7 — Progression et bonus.
+  - [x] Bonus stocké, activation manuelle, bouclier plus rare (IMP-067).
+  - [x] Fenêtre « Améliorations » à la place des panneaux, durée des bonus (IMP-069, IMP-070).
+  - [x] Chance (IMP-071).
+  - [x] Pièces comme l'icône du hub, multiplicateur de Gold, Gold par zone (IMP-072, IMP-073).
+  - [x] Résistance du bouclier (IMP-074).
+  - [x] Gemmes et chance de gemmes (IMP-075, IMP-079).
+  - [x] Créature garantie sur la piste risquée (IMP-078).
+  - [x] Audit général (`AUDITS/ETAPE-07.md`), en attente de validation du propriétaire.
+  - [ ] Bonus Ruée, Super saut et pièces ×2 (reportés par le propriétaire).
 - [ ] Étape 8 — Multijoueur.
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
