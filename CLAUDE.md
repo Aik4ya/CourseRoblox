@@ -110,6 +110,8 @@ Elles doivent mélanger différents éléments :
 
 Chaque créature doit posséder une silhouette reconnaissable et un élément distinctif mémorable.
 
+Dans toutes les zones, les créatures épiques et légendaires doivent être nettement plus impressionnantes que les autres (décision du propriétaire du 2026-12-07).
+
 ---
 
 # 4. ARCHITECTURE DE LA MAP

@@ -19,10 +19,15 @@ local BACK = 1.35 -- studs derrière le centre du personnage
 local BAG_SIZE = Vector3.new(1.7, 1.8, 1)
 local BAG_Y = 0.2
 local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
+local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
 local MAX_HEIGHT = 10
 
 local bagColor = Color3.fromRGB(125, 70, 190)
 local flapColor = Color3.fromRGB(255, 200, 60)
+
+local function carriedHeight(c: CreatureConfig.Carried): number
+	return CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale * (CARRIED_RARITY[CreatureConfig.Species[c.Species].Rarity] or 1)
+end
 
 -- Accessoire attaché au dos ou au bas du dos.
 local function isBack(accessory: Accessory): boolean
@@ -89,12 +94,12 @@ local function refresh(player: Player)
 	local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
 	local total = 0
 	for _, c in bag do
-		total += CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale
+		total += carriedHeight(c)
 	end
 	local shrink = math.min(1, MAX_HEIGHT / math.max(total, 0.01))
 	local top = BAG_Y + BAG_SIZE.Y / 2 + 0.2
 	for i, c in bag do
-		local model = CreatureModel.new(c.Species, CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale * shrink)
+		local model = CreatureModel.new(c.Species, carriedHeight(c) * shrink)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local box, size = model:GetBoundingBox()
 		local base = CFrame.new(0, top - (box.Y - size.Y / 2), BACK) * CFrame.Angles(0, math.pi, 0)

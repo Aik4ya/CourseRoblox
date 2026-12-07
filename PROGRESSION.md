@@ -80,10 +80,12 @@
   - [x] Apparition, capture, sac magique et pile 3D (IMP-050).
   - [x] Collection, enclos, revenus et améliorations (IMP-051).
   - [x] Modèles voxel des cinq créatures (IMP-052).
+  - [x] Épique et légendaire plus impressionnantes (IMP-053).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
 - [ ] Étape 9 — ATH.
+  - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
 - [ ] Étape 10 — Animations.
 - [ ] Étape 11 — Polissages.
 
@@ -1251,3 +1253,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add voxel models for the five forest creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé (quatre modèles à valider par le propriétaire)
+
+#### IMP-053 — Créatures épique et légendaire plus impressionnantes
+
+- Date : 2026-12-07
+- Description : Ancien sylvestre et Colosse oublié refaits, agrandis et plus grands dans la pile. Règle ajoutée à CLAUDE.md pour toutes les zones. Les trois autres modèles sont validés.
+- Fichiers créés : AUDITS/IMP-053.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, BagView, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : fusion, fluidité, visibilité sur la piste, pile.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: make epic and legendary creatures more impressive »
+- Push GitHub : voir historique Git
+- Statut : Terminé (deux modèles à valider par le propriétaire)

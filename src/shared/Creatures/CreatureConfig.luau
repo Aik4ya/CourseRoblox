@@ -26,8 +26,8 @@ CreatureConfig.Species = {
 	HollowGuardian = { Name = "Gardien creux", Rarity = "Common", Zone = 1, Height = 3 },
 	WanderingSeed = { Name = "Graine errante", Rarity = "Uncommon", Zone = 1, Height = 3 },
 	Fragment = { Name = "Fragment", Rarity = "Rare", Zone = 1, Height = 4 },
-	SylvanElder = { Name = "Ancien sylvestre", Rarity = "Epic", Zone = 1, Height = 5.5 },
-	ForgottenColossus = { Name = "Colosse oublié", Rarity = "Legendary", Zone = 1, Height = 7 },
+	SylvanElder = { Name = "Ancien sylvestre", Rarity = "Epic", Zone = 1, Height = 7.5 },
+	ForgottenColossus = { Name = "Colosse oublié", Rarity = "Legendary", Zone = 1, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
