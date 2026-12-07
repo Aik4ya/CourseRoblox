@@ -6,7 +6,7 @@ Ce fichier sert à se confier des tâches et à voir où chacun en est. L'histor
 
 | N° | Tâche | Type | Priorité | Demandé par | Pour | Statut |
 |---|---|---|---|---|---|---|
-| P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
+| P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Yaokiz (Claude) | 🟡 En cours |
 | P-002 | Problèmes de texture aux transitions entre les zones | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 | P-003 | Déplacer les arches de la forêt et du désert aux checkpoints | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 
@@ -48,15 +48,15 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 
 ### P-001 — Apparence du gardien de chaque zone
 
-- Demandé par / pour : Yaokiz / Aik4ya
+- Demandé par / pour : Yaokiz / Yaokiz (Claude), repris à Aik4ya le 2026-12-07
 - Date : 2026-12-07
 - Où : `src/client/Run/GuardianView.luau` (apparence seulement)
 - Problème ou besoin : le gardien est un assemblage de blocs provisoire, identique dans toutes les zones.
 - Résultat attendu : un gardien gigantesque propre à chaque zone, reconnaissable tout de suite, qui change avec le biome. Style cubique, low-poly et coloré, sans contours ni cel shading.
 - Étapes (une zone = une implémentation, avec son audit) :
   - [ ] Choisir avec Yaokiz le concept des gardiens marqués « à définir »
-  - [ ] Choisir avec Yaokiz comment un gardien remplace l'autre au changement de zone
-  - [ ] Zone 1, Forêt enchantée : Gardien des racines
+  - [x] Choisir avec Yaokiz comment un gardien remplace l'autre au changement de zone
+  - [x] Zone 1, Forêt verdoyante : Gardien des racines (IMP-098, IMP-099)
   - [ ] Zone 2, Désert : Dévoreur des sables
   - [ ] Zone 3, Terres volcaniques : Colosse incandescent
   - [ ] Zone 4, Désert de cendres : à définir
@@ -75,6 +75,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
   - 2026-12-07, Yaokiz : la tête est maintenant visible en course (IMP-045), contraintes mises à jour.
+  - 2026-12-07, Yaokiz : repris avec Claude. Méthode : les créatures de la zone d'abord, puis son gardien. Apparences dans `GuardianSkins.luau`. Zone 2 en cours.
 - IMP / commit :
 
 ### P-002 — Problèmes de texture aux transitions entre les zones

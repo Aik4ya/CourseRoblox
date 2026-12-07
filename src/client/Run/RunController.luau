@@ -405,7 +405,7 @@ function RunController._beginRun(run: Current)
 		local capacity = player:GetAttribute("BagCapacity")
 		hud:setBag(CreatureConfig.usedSlots(bag), if type(capacity) == "number" then capacity else CreatureConfig.BagBase)
 		if #bag > carried then
-			hud:toast(`{CreatureConfig.Species[bag[#bag].Species].Name} sauvé !`, 1.5)
+			hud:toast(`{CreatureConfig.Species[bag[#bag].Species].Name} dans le sac !`, 1.5)
 		elseif #bag < carried then
 			hud:toast(if carried - #bag > 1 then `{carried - #bag} créatures perdues !` else "1 créature perdue !", 1.5)
 		end
