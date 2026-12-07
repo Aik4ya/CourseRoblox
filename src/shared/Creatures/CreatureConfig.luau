@@ -3,7 +3,7 @@
 -- Toutes les valeurs viennent du propriétaire (2026-12-07).
 --
 -- Ajouter une créature : une entrée dans Species, avec la zone d'où elle vient. Une zone sans créature
--- utilise celles de la zone 1 ; dès qu'une espèce lui est déclarée, la zone n'utilise plus que les siennes.
+-- utilise celles de la dernière zone précédente qui en a (IMP-100) ; dès qu'une espèce lui est déclarée, la zone n'utilise plus que les siennes.
 -- Le tirage choisit d'abord la rareté, puis une espèce de cette rareté.
 -- Les identifiants (espèces, tailles 1 à 3) sont sauvegardés : ne jamais les renommer.
 
@@ -28,6 +28,11 @@ CreatureConfig.Species = {
 	Fragment = { Name = "Fragment", Rarity = "Rare", Zone = 1, Height = 4 },
 	SylvanElder = { Name = "Ancien sylvestre", Rarity = "Epic", Zone = 1, Height = 7.5 },
 	ForgottenColossus = { Name = "Colosse oublié", Rarity = "Legendary", Zone = 1, Height = 10 },
+	DuneFennec = { Name = "Fennépine", Rarity = "Common", Zone = 2, Height = 3 },
+	JarScarab = { Name = "Scarajarre", Rarity = "Uncommon", Zone = 2, Height = 3 },
+	MirageRay = { Name = "Raie des mirages", Rarity = "Rare", Zone = 2, Height = 4 },
+	SolarCobra = { Name = "Naja solaire", Rarity = "Epic", Zone = 2, Height = 7.5 },
+	LastOasis = { Name = "Dernière Oasis", Rarity = "Legendary", Zone = 2, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
@@ -137,7 +142,11 @@ end
 -- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce et taille, indépendantes.
 -- `boost` et `sizeChances` (vide : chances normales) viennent des règles de la course.
 function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }): (string, number)
-	local pool = byZone[zone] or byZone[1]
+	local from = zone
+	while from > 1 and not byZone[from] do
+		from -= 1
+	end
+	local pool = byZone[from]
 	local total = 0
 	for rank, rarity in CreatureConfig.RarityOrder do
 		total += if pool[rarity] then CreatureConfig.rarityWeight(rank, luck, boost) else 0

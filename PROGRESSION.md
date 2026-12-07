@@ -128,7 +128,7 @@
     - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
   - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
-  - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée.
+  - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée. Non reproduit le 2026-12-07, même avec un très mauvais réseau simulé (IMP-100) : à surveiller.
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
@@ -1954,5 +1954,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : vraie course à 1 m : voie centrale, voie du bord, bifurcation, captures.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (tête en partie coupée côté ravin, vrai téléphone non testé)
 - Commit : « fix: make the guardian head readable »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-100 — Créatures du Désert (zone 2)
+
+- Date : 2026-12-07
+- Description : Fennépine, Scarajarre, Raie des mirages, Naja solaire et Dernière Oasis, avec le contour de rareté en course. Une zone sans créatures utilise celles de la dernière zone précédente qui en a. Concepts et images validés par le propriétaire.
+- Fichiers créés : AUDITS/IMP-100.md
+- Fichiers modifiés : src/shared/Creatures/CreatureProps.luau, src/shared/Creatures/CreatureConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : tirages par zone, course réelle avec capture en zone 2, checkpoint, dépôt, sauvegarde, enclos, menu, revenus, pile
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés ; Graine errante invisible non reproduite)
+- Commit : « feat: add desert creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé
