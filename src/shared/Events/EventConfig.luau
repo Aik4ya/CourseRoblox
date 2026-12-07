@@ -8,6 +8,7 @@
 -- RunRules et dans le système concerné ; EventService et EventBanner ne changent pas.
 -- Mettre un événement en pause : Enabled = false dans son fichier.
 
+local CreatureConfig = require(script.Parent.Parent.Creatures.CreatureConfig)
 local RunRules = require(script.Parent.Parent.Run.RunRules)
 
 local EventConfig = {}
@@ -34,7 +35,15 @@ for _, entry in EventConfig.Rotation do
 	local event = entry.Event
 	assert(event.PrepTime > 0 and event.Duration > 0, `EventConfig : durées de {entry.Id}`)
 	events[entry.Id] = event
-	rules[entry.Id] = RunRules.with(entry.Id, event.Rules)
+	local made = RunRules.with(entry.Id, event.Rules)
+	rules[entry.Id] = made
+	if #made.SizeChances > 0 then
+		local total = 0
+		for _, chance in made.SizeChances do
+			total += chance
+		end
+		assert(total == 100 and #made.SizeChances == #CreatureConfig.Sizes, `EventConfig : tailles de {entry.Id}`)
+	end
 end
 
 function EventConfig.get(id: any): Event?

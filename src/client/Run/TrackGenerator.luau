@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local ObstacleGenerator = require(ReplicatedStorage.Shared.Run.ObstacleGenerator)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local RunRules = require(ReplicatedStorage.Shared.Run.RunRules)
 local SegmentManager = require(script.Parent.SegmentManager)
 
 type Segment = SegmentManager.Segment
@@ -30,17 +31,18 @@ export type TrackGenerator = typeof(setmetatable(
 		OnLoad: ((Segment) -> ())?,
 		OnUnload: ((Segment) -> ())?,
 		_seed: number?,
+		_rules: RunRules.Rules,
 		_faded: { [Model]: boolean }, -- obstacles franchis rendus transparents (IMP-045)
 	},
 	TrackGenerator
 ))
 
 function TrackGenerator.new(segments: SegmentManager.SegmentManager): TrackGenerator
-	return setmetatable({ Segments = segments, Active = {}, OnLoad = nil, OnUnload = nil, _seed = nil, _faded = {} }, TrackGenerator)
+	return setmetatable({ Segments = segments, Active = {}, OnLoad = nil, OnUnload = nil, _seed = nil, _rules = RunRules.Normal, _faded = {} }, TrackGenerator)
 end
 
 function TrackGenerator._load(self: TrackGenerator, index: number, seed: number, withObstacles: boolean)
-	local segment = self.Segments:load(ObstacleGenerator.planSegment(seed, index), withObstacles)
+	local segment = self.Segments:load(ObstacleGenerator.planSegment(seed, index, self._rules), withObstacles)
 	self.Active[index] = segment
 	if self.OnLoad then
 		self.OnLoad(segment)
@@ -118,6 +120,7 @@ end
 function TrackGenerator.showPreview(self: TrackGenerator)
 	self:_clear()
 	self._seed = nil
+	self._rules = RunRules.Normal
 	for index = 0, RunConfig.PreviewSegments - 1 do
 		self:_load(index, 0, false)
 	end
@@ -125,9 +128,10 @@ function TrackGenerator.showPreview(self: TrackGenerator)
 end
 
 -- Nouvelle course : le parcours de cette graine remplace l'aperçu.
-function TrackGenerator.startRun(self: TrackGenerator, seed: number)
+function TrackGenerator.startRun(self: TrackGenerator, seed: number, rules: RunRules.Rules)
 	self:_clear()
 	self._seed = seed
+	self._rules = rules
 end
 
 function TrackGenerator.indexAt(z: number): number

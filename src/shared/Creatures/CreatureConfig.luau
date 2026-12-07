@@ -115,6 +115,12 @@ function CreatureConfig.rarityChance(rarity: string, luck: number): number
 	return CreatureConfig.Rarities[rarity].Chance + CreatureConfig.LuckPerLevel[rarity] * level
 end
 
+-- Poids d'une rareté dans le tirage. `boost` (événement, RunRules.RarityBoost) favorise chaque rareté par rapport à
+-- la précédente de RarityOrder, donc aussi une rareté ajoutée plus tard. Le tirage ramène le total à 100 %.
+function CreatureConfig.rarityWeight(rank: number, luck: number, boost: number): number
+	return CreatureConfig.rarityChance(CreatureConfig.RarityOrder[rank], luck) * boost ^ (rank - 1)
+end
+
 local byZone: { [number]: { [string]: { string } } } = {}
 for id, def in CreatureConfig.Species do
 	assert(CreatureConfig.Rarities[def.Rarity] and CreatureConfig.ZoneIncome[def.Zone], `CreatureConfig : {id} mal déclarée`)
@@ -129,19 +135,20 @@ for _, rarities in byZone do
 end
 
 -- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce et taille, indépendantes.
-function CreatureConfig.roll(rng: Random, zone: number, luck: number): (string, number)
+-- `boost` et `sizeChances` (vide : chances normales) viennent des règles de la course.
+function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }): (string, number)
 	local pool = byZone[zone] or byZone[1]
 	local total = 0
-	for _, rarity in CreatureConfig.RarityOrder do
-		total += if pool[rarity] then CreatureConfig.rarityChance(rarity, luck) else 0
+	for rank, rarity in CreatureConfig.RarityOrder do
+		total += if pool[rarity] then CreatureConfig.rarityWeight(rank, luck, boost) else 0
 	end
 	local species = ""
 	local r = rng:NextNumber() * total
-	for _, rarity in CreatureConfig.RarityOrder do
+	for rank, rarity in CreatureConfig.RarityOrder do
 		local list = pool[rarity]
 		if list then
 			species = list[rng:NextInteger(1, #list)]
-			r -= CreatureConfig.rarityChance(rarity, luck)
+			r -= CreatureConfig.rarityWeight(rank, luck, boost)
 			if r < 0 then
 				break
 			end
@@ -149,7 +156,7 @@ function CreatureConfig.roll(rng: Random, zone: number, luck: number): (string, 
 	end
 	local s = rng:NextNumber() * 100
 	for size, def in CreatureConfig.Sizes do
-		s -= def.Chance
+		s -= sizeChances[size] or def.Chance
 		if s < 0 then
 			return species, size
 		end

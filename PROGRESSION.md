@@ -110,7 +110,7 @@
   - [ ] Bonus Ruée, Super saut et pièces ×2 (reportés par le propriétaire).
 - [ ] Étape 8 — Multijoueur.
   - [x] Événements serveur : gestionnaire et bandeau (IMP-083).
-  - [ ] Événement Dernière Chance.
+  - [x] Événement Dernière Chance (IMP-084).
   - [ ] Événement Ruée vers l'or.
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
@@ -1717,5 +1717,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : cycle accéléré, durées réelles au démarrage, règles gardées après la fin, captures.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
 - Commit : « feat: add server events manager and banner »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-084 — Événement Dernière Chance
+
+- Date : 2026-12-07
+- Description : Plus d'obstacles, une seule vie, bouclier désactivé, créatures plus fréquentes, plus rares et plus souvent Big. Valeurs dans l'audit.
+- Fichiers créés : AUDITS/IMP-084.md
+- Fichiers modifiés : RunRules, LastChance, EventConfig, Difficulty, ObstacleGenerator, CoinGenerator, CreatureSpawns, CreatureConfig, RunSession, RunController, RunnerController, TrackGenerator, RunHud, RunResult, CheckpointMenu, PROGRESSION.md
+- Bibliothèque utilisée : aucune API nouvelle
+- Tests réalisés : courses normales identiques, 2 400 trajets faisables, tirages, courses réelles.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (triche sur les collisions : étape 12 ; téléphone non testé)
+- Commit : « feat: add the Last Chance event »
 - Push GitHub : voir historique Git
 - Statut : Terminé

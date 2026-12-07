@@ -94,6 +94,7 @@ export type RunnerController = typeof(setmetatable(
 		_paceTo: number,
 		_paceTime: number,
 		_paceDuration: number,
+		OneLife: boolean, -- une seule vie (RunRules, IMP-084) : le bouclier n'absorbe rien
 		Shield: number, -- charges du bouclier, 0 sans bouclier (IMP-035, IMP-074)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
 		ShieldHit: Signal.Signal, -- (charges restantes)
@@ -196,6 +197,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_paceTo = 1,
 		_paceTime = 0,
 		_paceDuration = 1,
+		OneLife = false,
 		Shield = 0,
 		Flying = false,
 		ShieldHit = Signal.new(),
@@ -362,7 +364,7 @@ end
 -- Conséquence d'une collision (IMP-030) : recul (physique) ou ralentissement (sol).
 function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	local category = box.Category or "Physical"
-	if self.Shield > 0 then
+	if self.Shield > 0 and not self.OneLife then
 		-- Bouclier (IMP-035) : collision entièrement absorbée, une charge consommée.
 		self.Shield -= 1
 		self._invulnerable = math.max(self._invulnerable, BonusConfig.ShieldProtection)
@@ -503,7 +505,7 @@ function RunnerController.protect(self: RunnerController)
 	end
 end
 
--- Capturé par le gardien : arrêt rapide, en attendant la fin de course du serveur.
+-- Capturé par le gardien, ou obstacle touché avec une seule vie : arrêt rapide, en attendant la fin de course du serveur.
 function RunnerController.halt(self: RunnerController)
 	self.Locked = true
 	self:_setPace(self:_speedFactor(), 0, 0.2)

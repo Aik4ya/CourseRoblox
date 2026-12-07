@@ -8,6 +8,7 @@ local CreatureConfig = require(script.Parent.CreatureConfig)
 local Difficulty = require(script.Parent.Parent.Run.Difficulty)
 local Fork = require(script.Parent.Parent.Run.Fork)
 local RunConfig = require(script.Parent.Parent.Run.RunConfig)
+local RunRules = require(script.Parent.Parent.Run.RunRules)
 
 local CreatureSpawns = {}
 
@@ -89,20 +90,25 @@ local function addRisky(schedule: Schedule)
 end
 
 local CACHE_SIZE = 32
-local cache: { [number]: Schedule } = {}
-local order: { number } = {}
+local cache: { [string]: Schedule } = {}
+local order: { string } = {}
 
-function CreatureSpawns.schedule(seed: number): Schedule
-	local known = cache[seed]
+function CreatureSpawns.schedule(seed: number, runRules: RunRules.Rules?): Schedule
+	local rules = runRules or RunRules.Normal
+	local key = seed .. rules.Id
+	local known = cache[key]
 	if known then
 		return known
 	end
+	local pace = rules.Encounters
+	local first, last = pace.Start or CreatureConfig.IntervalStart, pace.End or CreatureConfig.IntervalEnd
+	local jitter = pace.Jitter or CreatureConfig.IntervalJitter
 	local rng = Random.new((seed * 31 + 17) % 2147483647)
 	local schedule: Schedule = { List = {}, BySegment = {} }
 	local L = RunConfig.segmentLength()
 	local t = rng:NextNumber(CreatureConfig.FirstEncounter[1], CreatureConfig.FirstEncounter[2])
 	local previous: number? = nil
-	for _ = 1, CreatureConfig.MaxEncounters do
+	for _ = 1, pace.Max or CreatureConfig.MaxEncounters do
 		local at = adjust(Difficulty.distanceAfter(t), previous)
 		t = Difficulty.timeToReach(at)
 		previous = t
@@ -112,14 +118,14 @@ function CreatureSpawns.schedule(seed: number): Schedule
 		table.insert(schedule.List, encounter)
 		schedule.BySegment[encounter.Segment] = encounter
 		local u = (meters - start) / (finish - start)
-		t += CreatureConfig.IntervalStart + (CreatureConfig.IntervalEnd - CreatureConfig.IntervalStart) * u
-		t += rng:NextNumber(-CreatureConfig.IntervalJitter, CreatureConfig.IntervalJitter)
+		t += first + (last - first) * u
+		t += rng:NextNumber(-jitter, jitter)
 	end
 	addRisky(schedule)
-	cache[seed] = schedule
-	table.insert(order, seed)
+	cache[key] = schedule
+	table.insert(order, key)
 	if #order > CACHE_SIZE then
-		cache[table.remove(order, 1) :: number] = nil
+		cache[table.remove(order, 1) :: string] = nil
 	end
 	return schedule
 end

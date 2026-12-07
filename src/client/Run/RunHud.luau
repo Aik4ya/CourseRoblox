@@ -55,7 +55,8 @@ local function counter(parent: Frame, name: string, icon: string, y: number, siz
 	return UI.text(parent, name, "0", 72, y, math.floor(size * 0.66), 6, col, "left")
 end
 
-function RunHud.new(): RunHud
+-- `oneLife` : « 1 VIE » à la place du compteur de chocs (IMP-084).
+function RunHud.new(oneLife: boolean): RunHud
 	local gui = UI.new("ScreenGui", {
 		Name = "RunHud", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
@@ -73,6 +74,10 @@ function RunHud.new(): RunHud
 	UI.new("UIScale", { Name = "Bump" }, coins)
 	local bag = counter(left, "Bag", Assets.Bag, 100, 56, UI.WHITE)
 	local hits = counter(left, "Hits", Assets.Heart, 162, 56, UI.WHITE) -- même taille que le sac (IMP-082)
+	if oneLife then
+		UI.setText(hits, "1 VIE")
+		hits.TextColor3 = UI.WARN
+	end
 	-- Gemmes : sur la ligne des pièces, juste après leur nombre (comme au hub), même taille de texte.
 	local gemIcon = GemModel.icon(left, "GemsIcon", 0, 34, 52, 5)
 	local gems = UI.text(left, "Gems", "0", 0, 34, coins.TextSize, 6, UI.WHITE, "left")

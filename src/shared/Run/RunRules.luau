@@ -9,10 +9,24 @@ local RunRules = {}
 
 export type Rules = {
 	Id: string, -- identifiant de l'événement, "" pour une course normale
+	LevelBonus: number, -- niveaux de difficulté ajoutés partout (1 = une zone plus loin, Difficulty)
+	Calm: boolean, -- segments calmes
+	OneLife: boolean, -- le premier obstacle touché termine la course, sans bouclier possible
+	BlockedBonus: { [string]: boolean }, -- bonus qui n'apparaissent pas (non remplacés)
+	Encounters: { Start: number?, End: number?, Jitter: number?, Max: number? }, -- rythme des créatures (CreatureConfig)
+	RarityBoost: number, -- chaque rareté est favorisée d'autant par rapport à la précédente (CreatureConfig.rarityWeight)
+	SizeChances: { number }, -- % par taille, total 100 ; vide : chances normales
 }
 
 RunRules.Normal = table.freeze({
 	Id = "",
+	LevelBonus = 0,
+	Calm = true,
+	OneLife = false,
+	BlockedBonus = {},
+	Encounters = {},
+	RarityBoost = 1,
+	SizeChances = {},
 }) :: Rules
 
 -- Règles normales avec les changements d'un événement.

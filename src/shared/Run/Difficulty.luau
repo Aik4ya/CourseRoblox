@@ -122,8 +122,8 @@ function Difficulty.speedAt(meters: number): number
 	return Difficulty.zoneSpeed(zone)
 end
 
--- Niveau ℓ à la distance `meters` (chemin risqué : + RiskyBonus).
-function Difficulty.levelAt(meters: number, risky: boolean?): number
+-- Niveau ℓ à la distance `meters` (chemin risqué : + RiskyBonus ; événement : + `bonus`, RunRules.LevelBonus).
+function Difficulty.levelAt(meters: number, risky: boolean?, bonus: number?): number
 	local zone, start, finish = Difficulty.zoneAt(meters)
 	local u = math.clamp((meters - start) / (finish - start), 0, 1)
 	local level = zone - 1 + u
@@ -137,7 +137,7 @@ function Difficulty.levelAt(meters: number, risky: boolean?): number
 	if risky then
 		level += (override and override.RiskyBonus) or Difficulty.RiskyBonus
 	end
-	return math.max(0, level)
+	return math.max(0, level + (bonus or 0))
 end
 
 export type Params = {
@@ -152,8 +152,8 @@ export type Params = {
 
 -- Réglages d'un segment de [m0, m1] mètres. La vitesse retenue est la plus haute du segment (fin),
 -- pour que les temps de réaction ne soient jamais inférieurs à ceux validés.
-function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?): Params
-	local level = Difficulty.levelAt(m0, risky)
+function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?, bonus: number?): Params
+	local level = Difficulty.levelAt(m0, risky, bonus)
 	local speed = Difficulty.speedAt(m1)
 	local weights = table.create(5, 0)
 	for k = 1, 5 do

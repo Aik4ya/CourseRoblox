@@ -29,6 +29,7 @@ local Fork = require(script.Parent.Fork)
 local CreatureSpawns = require(script.Parent.Parent.Creatures.CreatureSpawns)
 local ObstacleGenerator = require(script.Parent.ObstacleGenerator)
 local RunConfig = require(script.Parent.RunConfig)
+local RunRules = require(script.Parent.RunRules)
 
 type SegmentPlan = ObstacleGenerator.SegmentPlan
 type Placement = ObstacleGenerator.Placement
@@ -544,7 +545,7 @@ local function creatureSpot(track: Track, rng: Random, target: number, avoid: { 
 end
 
 local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }, reservedFor: { [Track]: { { number } } }): { CreatureSpot }
-	local encounter = CreatureSpawns.schedule(seed).BySegment[plan.Index]
+	local encounter = CreatureSpawns.schedule(seed, plan.Rules).BySegment[plan.Index]
 	if not encounter then
 		return {}
 	end
@@ -635,7 +636,7 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 		-- Bouclier plus rare dans les zones avancées (IMP-067), tirage à part : les autres ne changent pas.
 		local zoneNumber = Difficulty.zoneAt(plan.Index * RunConfig.SegmentLengthMeters)
 		local keep = kind ~= "Shield" or Random.new(mix(seed, plan.Index, 17)):NextNumber() < BonusConfig.shieldShare(zoneNumber, Difficulty.ZoneCount)
-		if bonus and range and keep then
+		if bonus and range and keep and not plan.Rules.BlockedBonus[kind] then
 			bonus.Id = plan.Index * 1000 + 900 + 1
 			table.insert(bonuses, bonus)
 			reservedFor[t] = { range }
@@ -651,10 +652,10 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	return { Coins = coins, Bonuses = bonuses, Creatures = creatures }
 end
 
-local function cachedLayout(seed: number, index: number, cache: { [number]: Layout }?): Layout
+local function cachedLayout(seed: number, index: number, rules: RunRules.Rules, cache: { [number]: Layout }?): Layout
 	local layout = cache and cache[index]
 	if not layout then
-		layout = CoinGenerator.layout(seed, ObstacleGenerator.planSegment(seed, index))
+		layout = CoinGenerator.layout(seed, ObstacleGenerator.planSegment(seed, index, rules))
 		if cache then
 			cache[index] = layout
 		end
@@ -665,8 +666,8 @@ end
 -- Place d'une gemme dans le segment `index` (IMP-075) : voie libre atteignable, à l'écart des pièces, bonus et
 -- créatures de cette voie. nil dans une bifurcation ou si rien ne convient. Pour le serveur.
 local GEM_MARGIN = 14
-function CoinGenerator.gemSpot(seed: number, index: number, cache: { [number]: Layout }?): (number?, number?)
-	local plan = ObstacleGenerator.planSegment(seed, index)
+function CoinGenerator.gemSpot(seed: number, index: number, rules: RunRules.Rules, cache: { [number]: Layout }?): (number?, number?)
+	local plan = ObstacleGenerator.planSegment(seed, index, rules)
 	if plan.Fork then
 		return nil, nil
 	end
@@ -675,7 +676,7 @@ function CoinGenerator.gemSpot(seed: number, index: number, cache: { [number]: L
 	if not track or track.Hi - track.Lo < 30 then
 		return nil, nil
 	end
-	local layout = cachedLayout(seed, index, cache)
+	local layout = cachedLayout(seed, index, rules, cache)
 	local rng = Random.new(mix(seed, index, 19))
 	for _ = 1, 60 do
 		local z, lane = rng:NextNumber(track.Lo + 10, track.Hi - 10), rng:NextInteger(1, LANES)
@@ -697,31 +698,31 @@ function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
 end
 
 -- Pièce d'identifiant `id` pour la course `seed` (nil si elle n'existe pas). Pour le serveur.
-function CoinGenerator.find(seed: number, id: number, cache: { [number]: Layout }?): Coin?
+function CoinGenerator.find(seed: number, id: number, rules: RunRules.Rules, cache: { [number]: Layout }?): Coin?
 	local index = id // 1000
 	local k = id % 1000
 	if index < 0 or k < 1 or k >= 900 then
 		return nil
 	end
-	return cachedLayout(seed, index, cache).Coins[k]
+	return cachedLayout(seed, index, rules, cache).Coins[k]
 end
 
 -- Bonus d'identifiant `id` (nil s'il n'existe pas). Pour le serveur.
-function CoinGenerator.findBonus(seed: number, id: number, cache: { [number]: Layout }?): Bonus?
+function CoinGenerator.findBonus(seed: number, id: number, rules: RunRules.Rules, cache: { [number]: Layout }?): Bonus?
 	local index = id // 1000
 	local k = id % 1000 - 900
 	if index < 0 or k < 1 then
 		return nil
 	end
-	return cachedLayout(seed, index, cache).Bonuses[k]
+	return cachedLayout(seed, index, rules, cache).Bonuses[k]
 end
 
 -- Créature d'identifiant `id` (nil si elle n'existe pas). Pour le serveur.
-function CoinGenerator.findCreature(seed: number, id: number, cache: { [number]: Layout }?): CreatureSpot?
+function CoinGenerator.findCreature(seed: number, id: number, rules: RunRules.Rules, cache: { [number]: Layout }?): CreatureSpot?
 	if id < 0 or id % 1000 < 990 then
 		return nil
 	end
-	for _, c in cachedLayout(seed, id // 1000, cache).Creatures do
+	for _, c in cachedLayout(seed, id // 1000, rules, cache).Creatures do
 		if c.Id == id then
 			return c
 		end

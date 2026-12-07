@@ -18,6 +18,7 @@ local BiomeManager = require(script.Parent.BiomeManager)
 local Difficulty = require(script.Parent.Difficulty)
 local Fork = require(script.Parent.Fork)
 local RunConfig = require(script.Parent.RunConfig)
+local RunRules = require(script.Parent.RunRules)
 
 type BiomeDef = BiomeManager.BiomeDef
 
@@ -40,6 +41,7 @@ export type Placement = {
 
 export type SegmentPlan = {
 	Index: number,
+	Rules: RunRules.Rules, -- règles de la course (IMP-083), lues aussi par CoinGenerator
 	BiomeId: string,
 	ClearStart: number, -- studs sans obstacle au début du segment (plus longs après un checkpoint, IMP-042)
 	DecorBiome: string?, -- biome qui fournit le décor, s'il diffère (transition, IMP-014)
@@ -332,8 +334,9 @@ local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { nu
 	end
 end
 
--- Plan complet du segment `index` pour la course de graine `seed`.
-function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
+-- Plan complet du segment `index` pour la course de graine `seed` (`rules` : course normale si absentes).
+function ObstacleGenerator.planSegment(seed: number, index: number, runRules: RunRules.Rules?): SegmentPlan
+	local rules = runRules or RunRules.Normal
 	local L = RunConfig.segmentLength()
 	local startMeters = index * RunConfig.SegmentLengthMeters
 	local rng = Random.new(mix(seed, index, 1))
@@ -341,9 +344,9 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 	local decor, mirrored = decorFor(def, seed, index)
 
 	-- Difficulté et vitesse du segment (IMP-019, Difficulty.luau).
-	local params = Difficulty.paramsAt(startMeters, startMeters + RunConfig.SegmentLengthMeters)
+	local params = Difficulty.paramsAt(startMeters, startMeters + RunConfig.SegmentLengthMeters, false, rules.LevelBonus)
 	local every = params.CalmEvery :: number
-	local calm = index > 0 and index % every == every - 1
+	local calm = rules.Calm and index > 0 and index % every == every - 1
 	local weights, gapMin, gapMax = params.Weights, params.GapMin, params.GapMax
 	local maxPatterns = math.huge
 	if calm then
@@ -369,6 +372,7 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 		else edge
 	local plan: SegmentPlan = {
 		Index = index,
+		Rules = rules,
 		ClearStart = cursor,
 		BiomeId = def.Id,
 		DecorBiome = decorBiome,
@@ -405,7 +409,7 @@ function ObstacleGenerator.planSegment(seed: number, index: number): SegmentPlan
 	if pe > ps then
 		local m1 = startMeters + RunConfig.SegmentLengthMeters
 		for _, branch in { { false, Fork.SafeSide }, { true, Fork.RiskySide } } do
-			local b = Difficulty.paramsAt(startMeters, m1, branch[1])
+			local b = Difficulty.paramsAt(startMeters, m1, branch[1], rules.LevelBonus)
 			local bMin = math.max(b.GapMin, RunConfig.EntryGap * scale)
 			fill(def, plan, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, branch[2])
 		end

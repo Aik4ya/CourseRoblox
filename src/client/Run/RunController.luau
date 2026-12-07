@@ -106,6 +106,7 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 
 	local janitor = Janitor.new()
 	local runner = RunnerController.new(character, track)
+	runner.OneLife = rules.OneLife
 	janitor:Add(function()
 		runner:stop()
 	end)
@@ -233,7 +234,7 @@ function RunController._beginRun(run: Current)
 	ambience.Parent = game:GetService("Lighting")
 	run.Ambience = ambience
 	janitor:Add(ambience)
-	track:startRun(run.Seed)
+	track:startRun(run.Seed, run.Rules)
 	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
 	local distance = DistanceManager.new()
 	run.Distance = distance
@@ -242,7 +243,7 @@ function RunController._beginRun(run: Current)
 	janitor:Add(function()
 		vfx:Destroy()
 	end)
-	local hud = RunHud.new()
+	local hud = RunHud.new(run.Rules.OneLife)
 	janitor:Add(function()
 		hud:Destroy()
 		distance:Destroy()
@@ -254,7 +255,14 @@ function RunController._beginRun(run: Current)
 	run.Pursuit = pursuit
 	local caught = false
 	runner.Hit:Connect(function(_box, category: string)
-		Net.Send("RunHit", category) -- créatures perdues (IMP-050)
+		if caught then
+			return
+		end
+		Net.Send("RunHit", category) -- créatures perdues (IMP-050) ; une seule vie : fin de course (IMP-084)
+		if run.Rules.OneLife then
+			caught = true
+			runner:halt()
+		end
 		pursuit:hit()
 	end)
 	runner.OnStep = function(dt: number)
@@ -267,7 +275,7 @@ function RunController._beginRun(run: Current)
 		caught = pursuit:step(dt, runner.Z, (Difficulty.zoneAt(meters)), speed, runner.Locked)
 		if hadCharge and not pursuit.Charge then
 			runner:protect()
-			hud:toast("Dernière chance !", 2)
+			hud:toast("Il est juste derrière toi !", 2)
 		end
 		runner.GuardianGap = pursuit.Gap
 		track:fadePassed(runner.Z, pursuit.Gap < RunConfig.CameraDangerGap[1])
@@ -323,7 +331,7 @@ function RunController._beginRun(run: Current)
 			Creatures = #CreatureConfig.decodeBag(player:GetAttribute("RunBag")),
 			Coins = coinTotal,
 			Gems = (player:GetAttribute("RunGems") :: number?) or 0,
-		})
+		}, run.Rules.OneLife)
 		run.Menu = menu
 	end)
 
@@ -341,7 +349,9 @@ function RunController._beginRun(run: Current)
 		hud:toast(`Prochain biome : {entry.DisplayName} (en construction)`, 4)
 	end)
 	runner.Hit:Connect(function()
-		hud:setHits(runner.Hits)
+		if not run.Rules.OneLife then
+			hud:setHits(runner.Hits)
+		end
 	end)
 	janitor:Add(coins.Collected:Connect(function(total: number)
 		coinTotal = total

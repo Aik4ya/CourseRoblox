@@ -30,7 +30,7 @@ local W, H = 780, 440
 -- Ce que le joueur risque s'il continue (IMP-082) : créatures du sac, pièces et gemmes de la course.
 export type Stakes = { Creatures: number, Coins: number, Gems: number }
 
-function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?): CheckpointMenu
+function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?, oneLife: boolean?): CheckpointMenu
 	local gui, s = UI.screen(Players.LocalPlayer:WaitForChild("PlayerGui"), "CheckpointMenu", W, H, 30)
 	local win = UI.window(s, W, H, "Checkpoint !", Assets.Check, false)
 
@@ -68,7 +68,7 @@ function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stak
 			UI.text(row, "Value" .. i, UI.number(item.Value), x + 50, 25, 30, 6, UI.GOLD, "left")
 		end
 	end
-	self._note = UI.text(win, "Note", "Attention : si le gardien t'attrape, tu perds tout !", W / 2, H - 46, 22, 6, UI.WARN)
+	self._note = UI.text(win, "Note", if oneLife then "Attention : au moindre choc, tu perds tout !" else "Attention : si le gardien t'attrape, tu perds tout !", W / 2, H - 46, 22, 6, UI.WARN)
 
 	UI.live(gui, {
 		choose = function(name: string)

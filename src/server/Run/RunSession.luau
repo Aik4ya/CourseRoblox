@@ -224,9 +224,9 @@ local function cancelPrepare(player: Player, session: Session)
 end
 
 -- Fins de course qui ramènent le joueur au hub (mort et départ : Roblox s'en charge).
-local TELEPORT = { Secured = true, Caught = true, Request = true, Fell = true }
+local TELEPORT = { Secured = true, Caught = true, Hit = true, Request = true, Fell = true }
 
--- `reason` : "Secured" | "Caught" | "Request" | "Fell" | "Died" | "Left".
+-- `reason` : "Secured" | "Caught" | "Hit" (une seule vie, IMP-084) | "Request" | "Fell" | "Died" | "Left".
 function RunSession.endRun(player: Player, reason: string)
 	local session = sessions[player]
 	if session and session.State == "Preparing" then
@@ -249,7 +249,7 @@ function RunSession.endRun(player: Player, reason: string)
 	local coins = session.Coins
 	local gems = session.Gems
 	session.Coins, session.Gems = 0, 0 -- versées ci-dessous ou perdues : jamais deux fois
-	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught")
+	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught" and reason ~= "Hit")
 	session.Decision, session.EarlyChoice = nil, nil
 	local creatures = RunBag.finish(player, kept)
 	if kept then
@@ -347,11 +347,11 @@ end
 
 -- Tire et annonce les rencontres proches (espèce et taille inconnues du client avant).
 local function announceCreatures(player: Player, session: Session, studs: number)
-	local list = CreatureSpawns.schedule(session.Seed).List
+	local list = CreatureSpawns.schedule(session.Seed, session.Rules).List
 	while session.CreatureNext <= #list and list[session.CreatureNext].At <= studs + CREATURE_AHEAD do
 		local encounter = list[session.CreatureNext]
 		session.CreatureNext += 1
-		local species, size = CreatureConfig.roll(rng, encounter.Zone, CreatureStore.luck(player))
+		local species, size = CreatureConfig.roll(rng, encounter.Zone, CreatureStore.luck(player), session.Rules.RarityBoost, session.Rules.SizeChances)
 		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size }
 		runCreature:Fire(player, session.RunId, encounter.Segment, species, size)
 	end
@@ -368,7 +368,7 @@ local function announceGems(player: Player, session: Session, studs: number)
 			chance = (workspace:GetAttribute("TestGemChance") :: number?) or chance -- banc de test
 		end
 		if session.GemPending or rng:NextNumber(0, 100) < chance then
-			local lane, offset = CoinGenerator.gemSpot(session.Seed, index, session.CoinCache)
+			local lane, offset = CoinGenerator.gemSpot(session.Seed, index, session.Rules, session.CoinCache)
 			session.GemPending = lane == nil
 			if lane and offset then
 				local spot = { X = RunConfig.laneX(lane), Z = RunConfig.segmentStartZ(index) - offset }
@@ -636,7 +636,7 @@ local function useBonus(player: Player, session: Session, id: number)
 	local slot = session.Slot
 	local root = rootOf(player)
 	local now = os.clock()
-	if not slot or slot.Id ~= id or now >= slot.Until or session.Decision or not root then
+	if not slot or slot.Id ~= id or now >= slot.Until or session.Decision or not root or session.Rules.BlockedBonus[slot.Kind] then
 		sendSlot(player, session)
 		return
 	end
@@ -696,7 +696,7 @@ function RunSession.start()
 					continue
 				end
 				local air = session.AirCoins[id]
-				local coin = if air then nil else CoinGenerator.find(session.Seed, id, session.CoinCache)
+				local coin = if air then nil else CoinGenerator.find(session.Seed, id, session.Rules, session.CoinCache)
 				if not coin and not air then
 					continue
 				end
@@ -737,7 +737,7 @@ function RunSession.start()
 			if not segmentInWindow(id, progress) then
 				return
 			end
-			local bonus = CoinGenerator.findBonus(session.Seed, id, session.CoinCache)
+			local bonus = CoinGenerator.findBonus(session.Seed, id, session.Rules, session.CoinCache)
 			if not bonus then
 				return
 			end
@@ -802,7 +802,7 @@ function RunSession.start()
 			if not segmentInWindow(id, progress) then
 				return
 			end
-			local spot = CoinGenerator.findCreature(session.Seed, id, session.CoinCache)
+			local spot = CoinGenerator.findCreature(session.Seed, id, session.Rules, session.CoinCache)
 			if not spot then
 				return
 			end
@@ -845,7 +845,9 @@ function RunSession.start()
 		args = { Net.T.key(CreatureConfig.LossByCategory) },
 		handler = function(player: Player, category: string)
 			local session = sessions[player]
-			if session and session.State == "Running" and not session.Decision then
+			if session and session.State == "Running" and session.Rules.OneLife then
+				RunSession.endRun(player, "Hit") -- une seule vie (IMP-084)
+			elseif session and session.State == "Running" and not session.Decision then
 				RunBag.lose(player, CreatureConfig.LossByCategory[category])
 			end
 		end,
