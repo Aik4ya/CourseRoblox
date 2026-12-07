@@ -21,11 +21,13 @@ local MESSAGES = {
 local GREEN, ORANGE, BLUE, GREY = Color3.fromRGB(70, 180, 90), Color3.fromRGB(255, 120, 60), Color3.fromRGB(70, 130, 230), Color3.fromRGB(90, 95, 115)
 
 -- 1234567 → « 1 234 567 »
-local function number(n: number): string
+function SanctuaryMenu.number(n: number): string
 	local text = string.format("%.0f", math.floor(n))
 	local grouped = string.gsub(string.reverse(text), "(%d%d%d)", "%1 ")
 	return (string.gsub(string.reverse(grouped), "^ ", ""))
 end
+
+local number = SanctuaryMenu.number
 
 local function make(class: string, parent: Instance, props: { [string]: any }): any
 	local gui = Instance.new(class) :: any

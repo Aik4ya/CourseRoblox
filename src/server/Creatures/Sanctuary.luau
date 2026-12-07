@@ -6,7 +6,7 @@
 -- Retour de course (IMP-056) : le joueur porte au hub les créatures qu'il vient de sécuriser (carry). Elles sont
 -- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
 -- libres de l'enclos ; les autres restent dans la collection.
--- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity.
+-- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -62,6 +62,7 @@ local function publish(player: Player, data: Data)
 	table.sort(out)
 	player:SetAttribute("Pen", table.concat(out, ","))
 	player:SetAttribute("BagCapacity", CreatureConfig.bagCapacity(data.BagLevel))
+	player:SetAttribute("BagLevel", data.BagLevel)
 end
 
 -- État envoyé au menu du joueur.

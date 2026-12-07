@@ -88,6 +88,9 @@
   - [x] Correctifs avant validation : étiquettes, pile au hub, cadre sur téléphone (IMP-058).
   - [x] Audit général.
 - [ ] Étape 6 — Sanctuaires et économie.
+  - [x] Panneau « Capacité » cliquable (IMP-059).
+  - [ ] Enclos qui évolue visuellement avec son niveau.
+  - [ ] Ajustement des prix après de vraies parties.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
 - [ ] Étape 9 — ATH.
@@ -1335,5 +1338,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : course sécurisée sur téléphone simulé, pile de 6 et 48 créatures.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « fix: restore run labels, keep full hub pile and cover phone notch »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-059 — Panneau « Capacité » cliquable
+
+- Date : 2026-12-07
+- Description : Le panneau du terrain affiche le niveau, les places et le prix du sac, et sert de bouton d'achat.
+- Fichiers créés : src/client/Hub/UpgradePanels.luau, AUDITS/IMP-059.md
+- Fichiers modifiés : Main.client, SanctuaryMenu, Sanctuary, UpgradePanelBuilder (commentaire), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : clic sans assez de pièces, achat, clic de trop loin.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: buy bag upgrades from the capacity panel »
 - Push GitHub : voir historique Git
 - Statut : Terminé

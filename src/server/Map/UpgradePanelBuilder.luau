@@ -1,6 +1,6 @@
 --!strict
 -- Panneaux d'amélioration Capacité / Chance (IMP-004, déplacés devant l'enclos en IMP-005), un jeu par terrain.
--- Purement visuels : aucun ClickDetector, aucun ProximityPrompt, aucune logique.
+-- Purement visuels ici : le panneau Capacité est rempli et rendu cliquable côté client (UpgradePanels, IMP-059).
 -- Chaque panneau garde des TextLabels nommés « Level » et « Cost » pour afficher plus tard
 -- le niveau actuel et le coût de la prochaine amélioration (étape 7).
 -- Stand et icônes en voxel à studs depuis IMP-021 (art/blender/plot_props.py).
