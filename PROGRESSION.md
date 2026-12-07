@@ -109,6 +109,9 @@
   - [x] Audit général (`AUDITS/ETAPE-07.md`).
   - [ ] Bonus Ruée, Super saut et pièces ×2 (reportés par le propriétaire).
 - [ ] Étape 8 — Multijoueur.
+  - [x] Événements serveur : gestionnaire et bandeau (IMP-083).
+  - [ ] Événement Dernière Chance.
+  - [ ] Événement Ruée vers l'or.
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -1701,5 +1704,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : injection dans Studio contrôlée par empreinte ; captures en jeu sur PC et sur le simulateur Galaxy A06 ; luau-lsp ; checker.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: polish pens, run result, checkpoint, HUD and upgrades UI »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-083 — Gestionnaire d'événements serveur et bandeau
+
+- Date : 2026-12-07
+- Description : Cycle d'événements propre à chaque serveur (20 min d'attente, 5 min d'événement), règles fixées au départ de chaque course, bandeau commun. Ajouter un événement : voir l'audit.
+- Fichiers créés : EventService, EventConfig, LastChance, GoldRush, RunRules, EventBanner, AUDITS/IMP-083.md
+- Fichiers modifiés : RunSession, RunController, Main (client et serveur), PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, kit Folk Stud)
+- Tests réalisés : cycle accéléré, durées réelles au démarrage, règles gardées après la fin, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
+- Commit : « feat: add server events manager and banner »
 - Push GitHub : voir historique Git
 - Statut : Terminé

@@ -13,6 +13,9 @@
 -- Pendant la course : distance serveur (DistanceManager) bornée par le temps écoulé × vitesse
 -- (un client trop rapide est plafonné et signalé), seuils de 100 m et de biome en attributs.
 --
+-- Événements (IMP-083) : l'événement en cours à l'entrée dans la zone de départ fixe les règles de toute la course
+-- (RunRules), envoyées au client avec la graine. Une course commencée avant ou après l'événement reste normale.
+--
 -- Attributs du joueur (lecture seule pour les clients, prêts pour checkpoints / statistiques) :
 --   RunState ("Idle" | "Preparing" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
 --   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session), RunCoins (pièces de la course
@@ -73,6 +76,9 @@ local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local RunRules = require(ReplicatedStorage.Shared.Run.RunRules)
+local EventConfig = require(ReplicatedStorage.Shared.Events.EventConfig)
+local EventService = require(script.Parent.Parent.Events.EventService)
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
@@ -90,6 +96,7 @@ type Session = {
 	State: string,
 	RunId: number,
 	Seed: number,
+	Rules: RunRules.Rules, -- fixées avec la graine, normales hors course (IMP-083)
 	StartTime: number,
 	PrepUntil: number,
 	Distance: DistanceManager.DistanceManager?,
@@ -154,7 +161,7 @@ local runBonusUsed: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -209,6 +216,7 @@ end
 -- Annule une séquence de départ (aucune distance, aucune course enregistrée).
 local function cancelPrepare(player: Player, session: Session)
 	session.State = "Idle"
+	session.Rules = RunRules.Normal
 	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
@@ -268,6 +276,7 @@ function RunSession.endRun(player: Player, reason: string)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
 	clearBonuses(session)
+	session.Rules = RunRules.Normal
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
 	player:SetAttribute("RunLastDistance", meters)
@@ -328,11 +337,12 @@ local function startPrepare(player: Player)
 	session.State = "Preparing"
 	session.RunId = nextRunId
 	session.Seed = rng:NextInteger(1, 2147483646)
+	session.Rules = EventConfig.rulesFor(EventService.current())
 	session.PrepUntil = os.clock() + RunConfig.PrepTimeout
 	setGroup(player.Character, RUNNER_GROUP) -- l'élan n'est pas gêné par les autres joueurs
 	player:SetAttribute("RunId", session.RunId)
 	player:SetAttribute("RunState", "Preparing")
-	runPrepare:Fire(player, session.RunId, session.Seed)
+	runPrepare:Fire(player, session.RunId, session.Seed, session.Rules.Id)
 end
 
 -- Tire et annonce les rencontres proches (espèce et taille inconnues du client avant).

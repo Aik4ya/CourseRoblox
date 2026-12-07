@@ -42,6 +42,8 @@ local SegmentManager = require(script.Parent.SegmentManager)
 local TrackGenerator = require(script.Parent.TrackGenerator)
 local WorldBend = require(script.Parent.WorldBend)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local RunRules = require(ReplicatedStorage.Shared.Run.RunRules)
+local EventConfig = require(ReplicatedStorage.Shared.Events.EventConfig)
 
 local player = Players.LocalPlayer
 
@@ -50,6 +52,7 @@ local RunController = {}
 type Current = {
 	RunId: number,
 	Seed: number,
+	Rules: RunRules.Rules, -- choisies par le serveur (IMP-083)
 	Janitor: Janitor.Janitor,
 	Runner: RunnerController.RunnerController,
 	Distance: DistanceManager.DistanceManager?, -- créée au franchissement de la ligne
@@ -93,7 +96,7 @@ local function endLocal()
 	track:showPreview()
 end
 
-local function startLocal(runId: number, seed: number)
+local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 	endLocal()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -112,7 +115,7 @@ local function startLocal(runId: number, seed: number)
 	janitor:Add(function()
 		guardian:Destroy()
 	end)
-	local run: Current = { Guardian = guardian, Pursuit = nil, RunId = runId, Seed = seed, Janitor = janitor, Runner = runner, Distance = nil, CrossedAt = nil }
+	local run: Current = { Guardian = guardian, Pursuit = nil, RunId = runId, Seed = seed, Rules = rules, Janitor = janitor, Runner = runner, Distance = nil, CrossedAt = nil }
 	current = run
 
 	runner.LineCrossed:Connect(function()
@@ -521,6 +524,7 @@ local function installStudioTestHooks()
 			Fov = workspace.CurrentCamera.FieldOfView,
 			RunId = run.RunId,
 			Seed = run.Seed,
+			Event = run.Rules.Id,
 			Z = r.Z,
 			X = r.X,
 			Y = r.Y,
@@ -563,9 +567,9 @@ function RunController.start()
 	gems = GemManager.new(workspace)
 	track:showPreview()
 
-	Net.On("RunPrepare", function(runId: number, seed: number)
+	Net.On("RunPrepare", function(runId: number, seed: number, eventId: string)
 		RunResult.close() -- le bilan précédent ne gêne pas la nouvelle course
-		startLocal(runId, seed)
+		startLocal(runId, seed, EventConfig.rulesFor(eventId))
 	end)
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
