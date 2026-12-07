@@ -14,11 +14,11 @@ local CreatureStore = {}
 
 -- Reserve, Accrued, Since : voir PenIncome. BonusLevel : durée des bonus de course, à partir de 0 (IMP-069).
 -- LuckLevel : chance, à partir de 0 (IMP-071). GoldLevel : Gold des pièces de course, à partir de 0 (IMP-073).
--- ShieldLevel : charges du bouclier, à partir de 1 (IMP-074).
-export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number, GoldLevel: number, ShieldLevel: number }
+-- ShieldLevel : charges du bouclier, à partir de 1 (IMP-074). GemLevel : chance de gemmes, à partir de 0 (IMP-075).
+export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number, GoldLevel: number, ShieldLevel: number, GemLevel: number }
 
 PlayerStore.registerSlice("Creatures", function(): Data
-	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, GoldLevel = 0, ShieldLevel = 1, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
+	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, GoldLevel = 0, ShieldLevel = 1, GemLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
 end)
 
 function CreatureStore.data(player: Player): Data?
@@ -38,6 +38,11 @@ end
 function CreatureStore.gold(player: Player): number
 	local data = CreatureStore.data(player)
 	return if data then data.GoldLevel else 0
+end
+
+function CreatureStore.gem(player: Player): number
+	local data = CreatureStore.data(player)
+	return if data then data.GemLevel else 0
 end
 
 -- Ajoute les créatures sécurisées à la collection et renvoie leurs numéros (vide si la sauvegarde n'est pas prête).

@@ -1,6 +1,6 @@
 --!strict
 -- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
--- bonus, chance (IMP-071), Gold (IMP-073), bouclier (IMP-074). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
+-- bonus, chance (IMP-071), Gold (IMP-073), bouclier (IMP-074), gemmes (IMP-075). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
 -- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
 -- Ajouter une amélioration : une entrée dans ROWS.
 
@@ -10,9 +10,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
+
+local GemModel = require(script.Parent.Parent.Run.GemModel)
 
 local UpgradeMenu = {}
 
@@ -22,7 +25,7 @@ type Upgrade = {
 	Cost: (level: number) -> number?,
 	Effect: (level: number) -> string,
 }
-type Row = { Id: string, Title: string, Desc: string, Icon: string, Color: { Color3 }, Upgrade: Upgrade? } -- sans Upgrade : bientôt
+type Row = { Id: string, Title: string, Desc: string, Icon: string?, Color: { Color3 }, Upgrade: Upgrade? } -- sans Icon : gemme ; sans Upgrade : bientôt
 
 local ROWS: { Row } = {
 	{
@@ -79,6 +82,15 @@ local ROWS: { Row } = {
 			end,
 		},
 	},
+	{
+		Id = "Gem", Title = "Chance de gemmes", Desc = "Par 100 m", Icon = nil, Color = UI.COLOR.purple,
+		Upgrade = {
+			Action = "UpgradeGem", Level = "GemLevel", Cost = GemConfig.cost,
+			Effect = function(level: number): string
+				return (string.gsub(string.format("%.2f %%", GemConfig.chance(level)), "%.", ","))
+			end,
+		},
+	},
 }
 
 local MESSAGES = {
@@ -119,7 +131,11 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 		local face = UI.rect(f, "Face", 0, 0, w, ROW_H - 6, 15, 2)
 		UI.grad(face, r.Color[1], r.Color[2])
 		UI.studs(face, Vector2.new(48, 48), 0.72, 15)
-		UI.sticker(f, "Icon", r.Icon, 50, 42, 64, 4)
+		if r.Icon then
+			UI.sticker(f, "Icon", r.Icon, 50, 42, 64, 4)
+		else
+			GemModel.icon(f, "Icon", 50, 42, 70, 4)
+		end
 		UI.text(f, "Title", r.Title, 100, 28, 26, 5, UI.WHITE, "left")
 		UI.text(f, "Desc", r.Desc, 100, 60, 20, 5, UI.WHITE, "left")
 		local buy = UI.button(f, "Buy", w - BUY_W - 18, 12, BUY_W, 64, 14, GREY, 4, if r.Upgrade then { action = "buy", arg = r.Id } else nil)

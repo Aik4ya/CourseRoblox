@@ -1561,3 +1561,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the shield resistance upgrade »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-075 — Gemmes (monnaie Premium)
+
+- Date : 2026-12-07
+- Description : Des gemmes très rares apparaissent sur le parcours (0,30 à 1 % par 100 m selon une nouvelle amélioration, 10 niveaux, 756 100 pièces au total). Versées si le butin est sécurisé, sauvegardées, affichées au hub. Réservées aux futurs skins Premium.
+- Fichiers créés : GemConfig, GemModel, GemManager, AUDITS/IMP-075.md
+- Fichiers modifiés : RunSession, CoinGenerator, PlayerStore, CreatureStore, Sanctuary, RunController, RunHud, RunResult, HubHud, UpgradeMenu, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Currency, Net, PlayerData par PlayerStore)
+- Tests réalisés : chances simulées, achats, ancienne sauvegarde, ramassage, doublons, Jetpack, capture, deux joueurs.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et vraie sauvegarde en ligne non testés)
+- Commit : « feat: add gems and the gem chance upgrade »
+- Push GitHub : voir historique Git
+- Statut : Terminé

@@ -14,6 +14,8 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 
+local GemModel = require(script.Parent.GemModel)
+
 local RunHud = {}
 RunHud.__index = RunHud
 
@@ -34,6 +36,8 @@ export type RunHud = typeof(setmetatable(
 		_coins: TextLabel,
 		_coinPulse: Tween?,
 		_bag: TextLabel,
+		_gems: TextLabel, -- IMP-075 : masqué sans gemme
+		_gemIcon: ViewportFrame,
 		_bonus: Frame,
 		_bonusRows: { [string]: Frame }, -- IMP-035 : une ligne par bonus actif
 	},
@@ -69,6 +73,9 @@ function RunHud.new(): RunHud
 	UI.new("UIScale", { Name = "Bump" }, coins)
 	local bag = counter(left, "Bag", Assets.Bag, 100, 56, UI.WHITE)
 	local hits = counter(left, "Hits", Assets.Heart, 160, 44, UI.WHITE)
+	local gemIcon = GemModel.icon(left, "GemsIcon", 160, 160, 50, 5)
+	local gems = UI.text(left, "Gems", "0", 192, 160, 30, 6, UI.WHITE, "left")
+	gemIcon.Visible, gems.Visible = false, false
 	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 200), Size = UDim2.fromOffset(260, 220) }, left)
 
 	-- Droite : bouton du hub, puis distance du gardien.
@@ -114,6 +121,8 @@ function RunHud.new(): RunHud
 		_hits = hits,
 		_coins = coins,
 		_bag = bag,
+		_gems = gems,
+		_gemIcon = gemIcon,
 		_bonus = bonus,
 		_coinPulse = nil,
 		_bonusRows = {},
@@ -189,6 +198,12 @@ end
 function RunHud.setBag(self: RunHud, used: number, capacity: number)
 	UI.setText(self._bag, `{used}/{capacity}`)
 	self._bag.TextColor3 = if used >= capacity then UI.WARN else UI.WHITE
+end
+
+function RunHud.setGems(self: RunHud, count: number)
+	UI.setText(self._gems, tostring(count))
+	self._gems.Visible = count > 0
+	self._gemIcon.Visible = count > 0
 end
 
 function RunHud.setCoins(self: RunHud, count: number)

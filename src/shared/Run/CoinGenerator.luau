@@ -642,10 +642,6 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	return { Coins = coins, Bonuses = bonuses, Creatures = creatures }
 end
 
-function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
-	return CoinGenerator.layout(seed, plan).Coins
-end
-
 local function cachedLayout(seed: number, index: number, cache: { [number]: Layout }?): Layout
 	local layout = cache and cache[index]
 	if not layout then
@@ -655,6 +651,40 @@ local function cachedLayout(seed: number, index: number, cache: { [number]: Layo
 		end
 	end
 	return layout :: Layout
+end
+
+-- Place d'une gemme dans le segment `index` (IMP-075) : voie libre atteignable, à l'écart des pièces, bonus et
+-- créatures de cette voie. nil dans une bifurcation ou si rien ne convient. Pour le serveur.
+local GEM_MARGIN = 14
+function CoinGenerator.gemSpot(seed: number, index: number, cache: { [number]: Layout }?): (number?, number?)
+	local plan = ObstacleGenerator.planSegment(seed, index)
+	if plan.Fork then
+		return nil, nil
+	end
+	local edge = RunConfig.EdgeBuffer * plan.Scale
+	local track = buildTrack(plan, nil, if index == 0 then 40 else plan.ClearStart, RunConfig.segmentLength() - edge)
+	if not track or track.Hi - track.Lo < 30 then
+		return nil, nil
+	end
+	local layout = cachedLayout(seed, index, cache)
+	local rng = Random.new(mix(seed, index, 19))
+	for _ = 1, 60 do
+		local z, lane = rng:NextNumber(track.Lo + 10, track.Hi - 10), rng:NextInteger(1, LANES)
+		local ok = reachable(track, lane, z) and reachable(track, lane, z - 8) and reachable(track, lane, z + 8)
+		for _, list in { layout.Coins, layout.Bonuses, layout.Creatures } :: { { any } } do
+			for _, item in list do
+				ok = ok and not (item.Lane == lane and math.abs(item.Offset - z) < GEM_MARGIN)
+			end
+		end
+		if ok then
+			return lane, z
+		end
+	end
+	return nil, nil
+end
+
+function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
+	return CoinGenerator.layout(seed, plan).Coins
 end
 
 -- Pièce d'identifiant `id` pour la course `seed` (nil si elle n'existe pas). Pour le serveur.

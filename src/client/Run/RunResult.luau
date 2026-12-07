@@ -10,6 +10,8 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 
+local GemModel = require(script.Parent.GemModel)
+
 local RunResult = {}
 
 export type Summary = {
@@ -19,6 +21,7 @@ export type Summary = {
 	Zone: number,
 	ZoneName: string?,
 	Coins: number,
+	Gems: number, -- IMP-075
 	Creatures: string, -- sac en fin de course (CreatureConfig.encodeBag)
 	Secured: number, -- portefeuille après la course
 	Bonuses: { [string]: number },
@@ -96,6 +99,12 @@ function RunResult.show(summary: Summary)
 	end
 	if #bonuses > 0 then
 		UI.text(win, "Bonuses", "Bonus : " .. table.concat(bonuses, ", "), W / 2, 366, 18, 5)
+	end
+
+	if summary.Gems > 0 then
+		GemModel.icon(win, "GemIcon", W / 2 - 110, 396, 40, 6)
+		local s = if summary.Gems > 1 then "s" else ""
+		UI.text(win, "Gems", `{summary.Gems} gemme{s} {if summary.Kept then "gagnée" else "perdue"}{s}`, W / 2 - 82, 396, 24, 6, if summary.Kept then UI.LIME else UI.WARN, "left")
 	end
 
 	local ok = UI.button(win, "Ok", W / 2 - 150, H - 118, 300, 88, 18, UI.COLOR.lime, 4, { lip = 6, action = "close" })

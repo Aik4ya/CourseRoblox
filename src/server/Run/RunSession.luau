@@ -50,6 +50,10 @@
 -- l'approche (RunCreature). RunCreaturePickup est validé comme un bonus, puis la place du sac est vérifiée
 -- (RunBag). RunHit annonce une collision et ne peut que faire perdre des créatures ; un client modifié
 -- pourrait la taire, à durcir avec la poursuite du gardien.
+--
+-- Gemmes (IMP-075) : une chance par segment, tirée à l'approche (niveau sauvegardé, lu au départ de la course).
+-- Le client ne reçoit que la place (RunGem). RunGemPickup est validé comme une créature, une fois par gemme.
+-- Versées avec les pièces, seulement si le butin est gardé (attribut RunGems pendant la course).
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -66,6 +70,7 @@ local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
+local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
@@ -111,6 +116,11 @@ type Session = {
 	AirSerial: number,
 	CreatureNext: number, -- prochaine rencontre à annoncer (IMP-050)
 	CreatureRolls: { [number]: CreatureConfig.Carried }, -- par segment, retirée une fois capturée ou refusée
+	GemNext: number, -- prochain segment à tirer (IMP-075)
+	GemLevel: number,
+	GemPending: boolean, -- tirage gagné dans un segment sans place libre : reporté au suivant
+	GemSpots: { [number]: { X: number, Z: number } }, -- par segment, retirée une fois ramassée
+	Gems: number, -- ramassées pendant la course
 	CoinQueue: { QueuedCoin }, -- annoncées, en attente du passage du joueur vu par le serveur
 	TrailZ: { number }, -- trace circulaire des positions observées (z, x), une par image
 	TrailX: { number },
@@ -122,7 +132,7 @@ type Slot = { Id: number, Kind: string, StoredAt: number, Until: number }
 
 type Decision = { Zone: number, OpenedAt: number, Until: number, Choice: string? }
 
-type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean, Creature: boolean? }
+type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean, Creature: boolean?, Gem: boolean? }
 
 local CREATURE_AHEAD = 1100 -- studs : rencontre annoncée au client avant d'être visible (900)
 local CREATURE_REACH = 6 -- studs dans l'axe (capture à CaptureDepth)
@@ -137,13 +147,14 @@ local runPrepare: Net.Push
 local runStarted: Net.Push
 local runEnded: Net.Push
 local runCreature: Net.Push
+local runGem: Net.Push
 local runBonusSlot: Net.Push
 local runBonusUsed: Net.Push
 
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -228,12 +239,14 @@ function RunSession.endRun(player: Player, reason: string)
 	local newBest = meters > session.Best
 	session.Best = math.max(session.Best, meters)
 	local coins = session.Coins
-	session.Coins = 0 -- versées ci-dessous ou perdues : jamais deux fois
+	local gems = session.Gems
+	session.Coins, session.Gems = 0, 0 -- versées ci-dessous ou perdues : jamais deux fois
 	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught")
 	session.Decision, session.EarlyChoice = nil, nil
 	local creatures = RunBag.finish(player, kept)
 	if kept then
 		PlayerStore.earn(player, coins, "Run")
+		PlayerStore.earnGems(player, gems)
 		PlayerStore.saveSoon(player)
 	end
 	local info = BiomeManager.getInfo(meters)
@@ -244,6 +257,7 @@ function RunSession.endRun(player: Player, reason: string)
 		Zone = (Difficulty.zoneAt(meters)),
 		ZoneName = if info.NextExpected then nil else info.Entry.DisplayName,
 		Coins = coins,
+		Gems = gems,
 		Creatures = CreatureConfig.encodeBag(creatures),
 		Secured = PlayerStore.coins(player),
 		Bonuses = table.clone(session.BonusCount),
@@ -333,6 +347,28 @@ local function announceCreatures(player: Player, session: Session, studs: number
 	end
 end
 
+-- Tire les gemmes des segments proches et annonce la place de celles qui apparaissent.
+local function announceGems(player: Player, session: Session, studs: number)
+	local L = RunConfig.segmentLength()
+	while session.GemNext * L <= studs + CREATURE_AHEAD do
+		local index = session.GemNext
+		session.GemNext += 1
+		local chance = GemConfig.chance(session.GemLevel)
+		if RunService:IsStudio() then
+			chance = (workspace:GetAttribute("TestGemChance") :: number?) or chance -- banc de test
+		end
+		if session.GemPending or rng:NextNumber(0, 100) < chance then
+			local lane, offset = CoinGenerator.gemSpot(session.Seed, index, session.CoinCache)
+			session.GemPending = lane == nil
+			if lane and offset then
+				local spot = { X = RunConfig.laneX(lane), Z = RunConfig.segmentStartZ(index) - offset }
+				session.GemSpots[index] = spot
+				runGem:Fire(player, session.RunId, index, spot.X, spot.Z)
+			end
+		end
+	end
+end
+
 -- Franchissement de la ligne : lancement officiel, la distance part de 0.
 local function startRun(player: Player)
 	local session = getSession(player)
@@ -356,8 +392,14 @@ local function startRun(player: Player)
 	session.TrailHead = 0
 	session.CreatureNext = 1
 	table.clear(session.CreatureRolls)
+	session.GemNext = GemConfig.FirstSegment
+	session.GemLevel = CreatureStore.gem(player)
+	session.GemPending = false
+	session.Gems = 0
+	table.clear(session.GemSpots)
 	RunBag.reset(player)
 	player:SetAttribute("RunCoins", 0)
+	player:SetAttribute("RunGems", 0)
 	local distance = DistanceManager.new()
 	session.Distance = distance
 	distance.HundredCrossed:Connect(function(meters: number)
@@ -380,6 +422,7 @@ local function startRun(player: Player)
 	player:SetAttribute("RunState", "Running")
 	runStarted:Fire(player, session.RunId)
 	announceCreatures(player, session, 0)
+	announceGems(player, session, 0)
 end
 
 -- Franchissement du plan z = `planeZ` entre deux images, en venant de l'allée, dans la largeur de la ligne.
@@ -461,6 +504,7 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	end
 	distance:setMeters(math.min(observed, allowed))
 	announceCreatures(player, session, distance.Meters * RunConfig.StudsPerMeter)
+	announceGems(player, session, distance.Meters * RunConfig.StudsPerMeter)
 end
 
 -- Le joueur est-il passé près de l'objet (x, z) ? Cherche dans la trace observée un point à `reach` studs
@@ -510,7 +554,7 @@ local function processCoins(player: Player, session: Session)
 		return
 	end
 	local now = os.clock()
-	-- Bonus et créatures d'abord.
+	-- Bonus, créatures et gemmes d'abord.
 	for i = #queue, 1, -1 do
 		local q = queue[i]
 		local kind = q.Bonus
@@ -523,6 +567,17 @@ local function processCoins(player: Player, session: Session)
 				if near and roll then
 					session.CreatureRolls[segment] = nil -- une seule tentative par rencontre
 					RunBag.tryAdd(player, roll.Species, roll.Size)
+				end
+			end
+		elseif q.Gem then
+			local near = passedNear(session, q.X, q.Z, CREATURE_REACH, CoinConfig.CoinLateralTolerance)
+			if near ~= nil or now > q.Until then
+				table.remove(queue, i)
+				local segment = q.Id // 1000
+				if near and session.GemSpots[segment] then
+					session.GemSpots[segment] = nil -- comptée une seule fois
+					session.Gems += 1
+					player:SetAttribute("RunGems", session.Gems)
 				end
 			end
 		elseif kind then
@@ -543,7 +598,7 @@ local function processCoins(player: Player, session: Session)
 	local added = 0
 	for i = #queue, 1, -1 do
 		local q = queue[i]
-		if q.Bonus or q.Creature then
+		if q.Bonus or q.Creature or q.Gem then
 			continue
 		end
 		local extra = if magnet then BonusConfig.MagnetRadius else 0
@@ -605,6 +660,7 @@ function RunSession.start()
 	runStarted = Net.Push("RunStarted")
 	runEnded = Net.Push("RunEnded")
 	runCreature = Net.Push("RunCreature")
+	runGem = Net.Push("RunGem")
 	runBonusSlot = Net.Push("RunBonusSlot")
 	runBonusUsed = Net.Push("RunBonusUsed")
 	-- Pièces ramassées (IMP-033) : identifiants par lots de 40 au plus.
@@ -750,6 +806,26 @@ function RunSession.start()
 				x += spot.Side * Fork.offsetAt(zone, at)
 			end
 			table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = false, Creature = true })
+			processCoins(player, session)
+		end,
+	})
+	-- Gemme touchée (IMP-075).
+	Net.Listen("RunGemPickup", {
+		rate = { burst = 2, perSecond = 0.5 },
+		args = { Net.T.integer(0, 10_000) },
+		handler = function(player: Player, segment: number)
+			local session = sessions[player]
+			local root = rootOf(player)
+			local spot = session and session.GemSpots[segment]
+			if not session or session.State ~= "Running" or not root or not spot or root.Position.Y - RunConfig.FloorTop > CREATURE_MAX_HEIGHT then
+				return
+			end
+			for _, q in session.CoinQueue do
+				if q.Gem then
+					return
+				end
+			end
+			table.insert(session.CoinQueue, { Id = segment * 1000 + 999, Z = spot.Z, X = spot.X, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = false, Gem = true })
 			processCoins(player, session)
 		end,
 	})

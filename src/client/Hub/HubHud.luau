@@ -1,5 +1,5 @@
 --!strict
--- Interface du hub (IMP-063, style Folk Stud) : gros compteur de pièces en haut à gauche, rangée de boutons à
+-- Interface du hub (IMP-063, style Folk Stud) : compteurs de pièces et de gemmes (IMP-075) en haut à gauche, rangée de boutons à
 -- gauche (Sanctuaire, Améliorations, Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
 -- Rien n'est affiché pendant une course.
 
@@ -11,6 +11,7 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
+local GemModel = require(script.Parent.Parent.Run.GemModel)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
 
 local HubHud = {}
@@ -26,7 +27,7 @@ function HubHud.start()
 
 	-- Pièces : gros chiffre en haut à gauche (au centre, il touchait le titre des fenêtres).
 	local top = UI.new("ScreenGui", { Name = "HubCoins", ResetOnSpawn = false, DisplayOrder = 9, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }, playerGui)
-	local root = UI.new("Frame", { Name = "Root", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 14, 0, 6), Size = UDim2.fromOffset(360, 80) }, top)
+	local root = UI.new("Frame", { Name = "Root", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 14, 0, 6), Size = UDim2.fromOffset(520, 80) }, top)
 	UI.new("UIScale", { Name = "Fit" }, root)
 	local stage = UI.new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, root)
 	UI.new("UIScale", { Name = "Pop" }, stage)
@@ -34,10 +35,20 @@ function HubHud.start()
 	local coins = UI.text(stage, "Coins", "0", 84, 38, 54, 6, UI.WHITE, "left")
 	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.lime[1], UI.COLOR.lime[2]) }, coins)
 	local bump = UI.new("UIScale", { Name = "Bump" }, coins)
+	-- Gemmes : juste après le nombre de pièces, qui pousse le compteur en grandissant.
+	local gemBox = UI.new("Frame", { Name = "GemBox", BackgroundTransparency = 1, Size = UDim2.fromOffset(120, 80) }, stage)
+	GemModel.icon(gemBox, "Icon", 30, 40, 60, 5)
+	local gems = UI.text(gemBox, "Gems", "0", 66, 38, 40, 6, UI.WHITE, "left")
+	local function showGems()
+		UI.setText(gems, UI.number((player:GetAttribute("Gems") :: number?) or 0))
+	end
+	player:GetAttributeChangedSignal("Gems"):Connect(showGems)
+	showGems()
 	local shown = -1
 	local function showCoins()
 		local n = (player:GetAttribute("Coins") :: number?) or 0
 		UI.setText(coins, UI.number(n))
+		gemBox.Position = UDim2.fromOffset(106 + #coins.Text * 31, 0)
 		if shown >= 0 and n > shown and UI.motion() then
 			bump.Scale = 1.2
 			TweenService:Create(bump, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()

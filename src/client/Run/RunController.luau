@@ -33,6 +33,7 @@ local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local GuardianView = require(script.Parent.GuardianView)
+local GemManager = require(script.Parent.GemManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
 local RunResult = require(script.Parent.RunResult)
@@ -67,6 +68,7 @@ local bend: WorldBend.WorldBend
 local coins: CoinManager.CoinManager -- pièces de course (IMP-033)
 local bonuses: BonusManager.BonusManager -- bonus temporaires (IMP-035)
 local creatures: CreatureManager.CreatureManager -- créatures du parcours (IMP-050)
+local gems: GemManager.GemManager -- gemmes du parcours (IMP-075)
 local current: Current? = nil
 local ghostHidden: { [Player]: boolean } = {}
 local showAllGhosts: () -> () -- défini plus bas
@@ -146,6 +148,7 @@ local function startLocal(runId: number, seed: number)
 		end
 		coins:update(dt, runner, bendCFrame)
 		creatures:update(runner, bendCFrame)
+		gems:update(runner, bendCFrame)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
 		end
@@ -189,6 +192,7 @@ function RunController._beginRun(run: Current)
 		coins:finish() -- derniers ramassages envoyés, pièces rangées
 		bonuses:finish(runner)
 		creatures:startRun(nil)
+		gems:clear()
 	end)
 	-- L'océan du hub est plat : il trahirait la courbure. Masqué pour ce joueur pendant la course.
 	local map = workspace:FindFirstChild("Map")
@@ -365,6 +369,16 @@ function RunController._beginRun(run: Current)
 	janitor:Add(creatures.Full:Connect(function()
 		hud:toast("Sac magique plein !", 1.5)
 	end))
+	-- Gemmes de la course (IMP-075), comptées par le serveur.
+	janitor:Add(player:GetAttributeChangedSignal("RunGems"):Connect(function()
+		local count = player:GetAttribute("RunGems")
+		if type(count) == "number" then
+			hud:setGems(count)
+			if count > 0 then
+				hud:toast("Gemme trouvée !", 2)
+			end
+		end
+	end))
 	runner.ShieldHit:Connect(function(charges: number)
 		hud:toast(if charges > 0 then `Bouclier ! Encore {charges}` else "Bouclier détruit !", 1)
 	end)
@@ -540,6 +554,7 @@ function RunController.start()
 	coins = CoinManager.new(workspace)
 	bonuses = BonusManager.new(workspace)
 	creatures = CreatureManager.new(workspace)
+	gems = GemManager.new(workspace)
 	track:showPreview()
 
 	Net.On("RunPrepare", function(runId: number, seed: number)
@@ -552,6 +567,11 @@ function RunController.start()
 	Net.On("RunCreature", function(runId: number, segment: number, species: string, size: number)
 		if current and current.RunId == runId then
 			creatures:announce(segment, species, size)
+		end
+	end)
+	Net.On("RunGem", function(runId: number, segment: number, x: number, z: number)
+		if current and current.RunId == runId then
+			gems:announce(segment, x, z)
 		end
 	end)
 	-- Bonus stocké (IMP-067) : `expiresAt` est une heure serveur (GetServerTimeNow).
