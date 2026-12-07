@@ -78,6 +78,8 @@
 - [ ] Étape 5 — Créatures (avec l'enclos, les revenus et la sauvegarde prévus en étape 6).
   - [x] Sauvegarde et portefeuille (IMP-049).
   - [x] Apparition, capture, sac magique et pile 3D (IMP-050).
+  - [x] Collection, enclos, revenus et améliorations (IMP-051).
+  - [ ] Modèles voxel définitifs des cinq créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1223,3 +1225,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add forest creatures, capture and stacked magic bag »
 - Push GitHub : voir historique Git
 - Statut : Terminé (modèles provisoires)
+
+#### IMP-051 — Sanctuaire : collection, enclos, revenus et améliorations
+
+- Date : 2026-12-07
+- Description : Collection par espèce, enclos où les créatures se promènent, revenus accumulés jusqu'à 24 h même hors ligne, bouton de récupération, niveaux de sac et d'enclos.
+- Fichiers créés : src/shared/Creatures/PenIncome.luau, src/server/Creatures/Sanctuary.luau, src/client/Creatures (PenView, SanctuaryMenu), AUDITS/IMP-051.md
+- Fichiers modifiés : CreatureStore, points d'entrée, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData, Currency)
+- Tests réalisés : calcul des revenus, absence de 48 h, récupérations simultanées, enclos plein, 840 créatures, capture par le gardien, sauvegarde.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add sanctuary pen, income and upgrades »
+- Push GitHub : voir historique Git
+- Statut : Terminé (menu et modèles provisoires)

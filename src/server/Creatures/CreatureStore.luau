@@ -7,15 +7,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 
 local CreatureStore = {}
 
-export type Owned = { S: string, Z: number, P: boolean? }
-export type Data = { NextId: number, BagLevel: number, Owned: { [string]: Owned } }
+-- Reserve, Accrued, Since : voir PenIncome.
+export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number }
 
 PlayerStore.registerSlice("Creatures", function(): Data
-	return { NextId = 1, BagLevel = 1, Owned = {} }
+	return { NextId = 1, BagLevel = 1, PenLevel = 1, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
 end)
 
 function CreatureStore.data(player: Player): Data?
@@ -39,12 +40,6 @@ function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): boo
 	end
 	PlayerStore.markDirty(player)
 	return true
-end
-
-function CreatureStore.start()
-	PlayerStore.onLoaded(function(player: Player)
-		player:SetAttribute("BagCapacity", CreatureStore.bagCapacity(player))
-	end)
 end
 
 return CreatureStore
