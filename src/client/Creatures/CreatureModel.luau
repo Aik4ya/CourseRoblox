@@ -26,6 +26,26 @@ function CreatureModel.new(species: string, height: number): Model
 	return model
 end
 
+local extentsCache: { [string]: { Width: number, Bottom: number } } = {}
+
+-- Largeur du modèle et vide sous ses pieds (la Graine errante flotte), pour 1 stud de haut. Calculés depuis les
+-- blocs : la position d'une pièce fusionnée est celle de son premier bloc, GetBoundingBox serait décalé.
+function CreatureModel.extents(species: string): { Width: number, Bottom: number }
+	local cached = extentsCache[species]
+	if cached then
+		return cached
+	end
+	local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
+	local side, bottom = 0, math.huge
+	for b = 1, #data.Boxes, 7 do
+		side = math.max(side, -data.Boxes[b], data.Boxes[b] + data.Boxes[b + 3])
+		bottom = math.min(bottom, data.Boxes[b + 1])
+	end
+	local extents = { Width = side * 2 / data.Size.Y, Bottom = bottom / data.Size.Y }
+	extentsCache[species] = extents
+	return extents
+end
+
 -- Hauteur réelle d'un exemplaire, sur le parcours et dans l'enclos.
 function CreatureModel.heightOf(species: string, size: number): number
 	return CreatureConfig.Species[species].Height * CreatureConfig.Sizes[size].Scale

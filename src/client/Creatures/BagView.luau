@@ -4,7 +4,8 @@
 --
 -- La pile est entièrement reconstruite à chaque changement, dans l'ordre des captures (la plus ancienne en
 -- bas). Chaque créature est posée sur le sommet réel de la précédente. Les pièces sont soudées au personnage,
--- sans masse ni collision : elles suivent tous ses mouvements. Au-delà de MAX_HEIGHT, toute la pile rétrécit.
+-- sans masse ni collision : elles suivent tous ses mouvements. Au-delà de MAX_HEIGHT, les créatures rétrécissent ;
+-- elles se rangent en plusieurs piles côte à côte, sur la largeur du sac, dès qu'elles y sont plus grandes (arrange).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
 local Players = game:GetService("Players")
@@ -20,6 +21,7 @@ local BAG_SIZE = Vector3.new(1.7, 1.8, 1)
 local BAG_Y = 0.2
 local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
 local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
+local MAX_COLUMNS = 6
 local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
 
 local bagColor = Color3.fromRGB(125, 70, 190)
@@ -27,6 +29,30 @@ local flapColor = Color3.fromRGB(255, 200, 60)
 
 local function carriedHeight(c: CreatureConfig.Carried): number
 	return CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale * (CARRIED_RARITY[CreatureConfig.Species[c.Species].Rarity] or 1)
+end
+
+-- Nombre de piles et réduction commune qui laissent les créatures les plus grandes possible.
+-- Rangement par lignes : la créature i va dans la pile (i - 1) % piles, les plus anciennes en bas.
+local function arrange(sizes: { Vector2 }): (number, number)
+	local widest = 0.01
+	for _, size in sizes do
+		widest = math.max(widest, size.X)
+	end
+	local bestColumns, bestShrink = 1, 0
+	for columns = 1, math.clamp(#sizes, 1, MAX_COLUMNS) do
+		local heights = table.create(columns, 0)
+		for i, size in sizes do
+			heights[(i - 1) % columns + 1] += size.Y
+		end
+		local shrink = math.min(1, MAX_HEIGHT / math.max(0.01, table.unpack(heights)))
+		if columns > 1 then
+			shrink = math.min(shrink, BAG_SIZE.X / columns / widest)
+		end
+		if shrink > bestShrink + 1e-3 then
+			bestColumns, bestShrink = columns, shrink
+		end
+	end
+	return bestColumns, bestShrink
 end
 
 -- Accessoire attaché au dos ou au bas du dos.
@@ -92,18 +118,21 @@ local function refresh(player: Player)
 		attach(p, root, CFrame.new(0, piece[2] :: any, BACK), holder)
 	end
 	local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
-	local total = 0
-	for _, c in bag do
-		total += carriedHeight(c)
-	end
-	local shrink = math.min(1, MAX_HEIGHT / math.max(total, 0.01))
-	local top = BAG_Y + BAG_SIZE.Y / 2 + 0.2
+	local sizes: { Vector2 } = {}
 	for i, c in bag do
-		local model = CreatureModel.new(c.Species, carriedHeight(c) * shrink)
+		local e = CreatureModel.extents(c.Species)
+		sizes[i] = Vector2.new(e.Width, 1 - e.Bottom) * carriedHeight(c)
+	end
+	local columns, shrink = arrange(sizes)
+	local tops = table.create(columns, BAG_Y + BAG_SIZE.Y / 2 + 0.2)
+	for i, c in bag do
+		local height = carriedHeight(c) * shrink
+		local model = CreatureModel.new(c.Species, height)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
-		local box, size = model:GetBoundingBox()
-		local base = CFrame.new(0, top - (box.Y - size.Y / 2), BACK) * CFrame.Angles(0, math.pi, 0)
-		top += size.Y
+		local column = (i - 1) % columns + 1
+		local x = (column - (columns + 1) / 2) * BAG_SIZE.X / columns
+		local base = CFrame.new(x, tops[column] - CreatureModel.extents(c.Species).Bottom * height, BACK) * CFrame.Angles(0, math.pi, 0)
+		tops[column] += sizes[i].Y * shrink
 		local group = Instance.new("Model")
 		group.Name = `{i}_{c.Species}_{c.Size}`
 		for _, p in model:GetDescendants() do

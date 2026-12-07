@@ -82,6 +82,7 @@
   - [x] Modèles voxel des cinq créatures (IMP-052).
   - [x] Épique et légendaire plus impressionnantes (IMP-053).
   - [x] Pile limitée à 5 studs, contour de rareté, modèles détaillés (IMP-054).
+  - [x] Piles côte à côte sur la largeur du sac (IMP-055).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1280,3 +1281,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: cap creature pile, add rarity outlines and model details »
 - Push GitHub : voir historique Git
 - Statut : Terminé (à valider par le propriétaire)
+
+#### IMP-055 — Piles côte à côte
+
+- Date : 2026-12-07
+- Description : Les gros sacs se rangent en plusieurs piles sur la largeur du sac. Décalage d'empilement des modèles fusionnés corrigé.
+- Fichiers créés : AUDITS/IMP-055.md
+- Fichiers modifiés : BagView, CreatureModel, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : sacs simulés de 1 à 48 créatures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: arrange carried creatures in side-by-side piles »
+- Push GitHub : voir historique Git
+- Statut : Terminé
