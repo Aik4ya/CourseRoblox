@@ -1496,3 +1496,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: replace upgrade panels with an upgrades window »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-070 — Sanctuaire sans boutons d'amélioration
+
+- Date : 2026-12-07
+- Description : Les achats du sac et de l'enclos quittent la fenêtre « Sanctuaire » : tout est dans « Améliorations ». Les places occupées de l'enclos restent affichées et la liste des créatures gagne de la place.
+- Fichiers créés : AUDITS/IMP-070.md
+- Fichiers modifiés : SanctuaryMenu, Sanctuary, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : affichage et récupération des pièces au clic.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et enclos plein non testés)
+- Commit : « feat: move all upgrades out of the sanctuary window »
+- Push GitHub : voir historique Git
+- Statut : Terminé

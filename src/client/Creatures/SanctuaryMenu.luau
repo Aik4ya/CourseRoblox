@@ -1,6 +1,6 @@
 --!strict
--- Menu du sanctuaire (IMP-051, style Folk Stud en IMP-063) : réserve de pièces, améliorations du sac
--- et de l'enclos, collection. Tout vient du serveur (commande « Sanctuary »), qui renvoie l'état
+-- Menu du sanctuaire (IMP-051, style Folk Stud en IMP-063) : réserve de pièces, places de l'enclos,
+-- collection (améliorations : UpgradeMenu, IMP-070). Tout vient du serveur (commande « Sanctuary »), qui renvoie l'état
 -- complet après chaque action. S'ouvre depuis la rangée de boutons du hub (HubHud).
 
 local Players = game:GetService("Players")
@@ -17,8 +17,6 @@ SanctuaryMenu.gui = nil :: ScreenGui?
 
 local MESSAGES = {
 	PenFull = "Enclos plein : choisis la créature à remplacer.",
-	NotEnough = "Pas assez de pièces !",
-	MaxLevel = "Niveau maximal atteint.",
 	Empty = "Rien à récupérer pour l'instant.",
 	NotReady = "Chargement de ta sauvegarde…",
 }
@@ -64,31 +62,22 @@ function SanctuaryMenu.start()
 	SanctuaryMenu.gui = gui
 	local win = UI.window(s, W, H, "Sanctuaire", Assets.Paw)
 
-	-- Réserve : un gros bouton vert.
-	local collect = UI.button(win, "Collect", 24, 40, 320, 108, 16, UI.COLOR.lime, 3, { action = "collect" })
-	UI.rays(collect, 58, 50, 120, 4, UI.GOLD)
-	UI.sticker(collect, "Icon", Assets.Coin, 58, 50, 70, 5, true)
-	UI.text(collect, "Label", "RÉCUPÉRER", 106, 24, 24, 6, UI.WHITE, "left")
-	local amount = UI.text(collect, "Amount", "0", 106, 56, 32, 6, UI.GOLD, "left")
-	local rate = UI.text(collect, "Rate", "", 106, 88, 17, 6, UI.WHITE, "left")
+	-- Réserve : un gros bouton vert. À droite, places de l'enclos.
+	local collect = UI.button(win, "Collect", 24, 40, 560, 88, 16, UI.COLOR.lime, 3, { action = "collect" })
+	UI.rays(collect, 52, 41, 104, 4, UI.GOLD)
+	UI.sticker(collect, "Icon", Assets.Coin, 52, 41, 62, 5, true)
+	UI.text(collect, "Label", "RÉCUPÉRER", 100, 24, 24, 6, UI.WHITE, "left")
+	local amount = UI.text(collect, "Amount", "0", 100, 56, 32, 6, UI.GOLD, "left")
+	local rate = UI.text(collect, "Rate", "", 536, 41, 22, 6, UI.WHITE, "right")
+	local pen = UI.plate(win, "Pen", 602, 40, W - 626, 88, 16, UI.COLOR.purple, 3)
+	UI.sticker(pen, "Icon", Assets.Pen, 50, 42, 62, 5)
+	UI.text(pen, "Label", "ENCLOS", 96, 26, 22, 6, UI.WHITE, "left")
+	local places = UI.text(pen, "Places", "", 96, 58, 32, 6, UI.WHITE, "left")
 
-	-- Améliorations : un bouton chacune, prix en jaune.
-	local function upgrade(name: string, x: number, w: number, pal: { Color3 }, icon: string)
-		local b = UI.button(win, name, x, 40, w, 108, 16, pal, 3, { action = name })
-		UI.sticker(b, "Icon", icon, 50, 50, 66, 5)
-		UI.text(b, "Title", "", 94, 24, 22, 6, UI.WHITE, "left")
-		UI.text(b, "Detail", "", 94, 52, 18, 6, UI.WHITE, "left")
-		UI.art(b, "Coin", Assets.Coin, 108, 84, 26, 6)
-		UI.text(b, "Price", "", 126, 84, 24, 6, UI.GOLD, "left")
-		return b
-	end
-	local bagButton = upgrade("UpgradeBag", 362, 250, UI.COLOR.blue, Assets.Bag)
-	local penButton = upgrade("UpgradePen", 630, 246, UI.COLOR.purple, Assets.Pen)
-
-	local message = UI.text(win, "Message", "", W / 2, 172, 22, 6, UI.WARN)
+	local message = UI.text(win, "Message", "", W / 2, 150, 22, 6, UI.WARN)
 
 	local scroll = UI.new("ScrollingFrame", {
-		Name = "Scroll", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 192), Size = UDim2.fromOffset(W - 32, H - 204), ZIndex = 2,
+		Name = "Scroll", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 168), Size = UDim2.fromOffset(W - 32, H - 180), ZIndex = 2,
 		ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
 		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
 	}, win)
@@ -127,23 +116,14 @@ function SanctuaryMenu.start()
 		rate.TextColor3 = if full then UI.WARN else UI.WHITE
 	end
 
-	local function setUpgrade(b: any, title: string, detail: string, cost: number?)
-		b.Title.Text = title
-		b.Detail.Text = detail
-		b.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
-		b.Coin.Visible = cost ~= nil
-		b.Price.Position = UDim2.fromOffset(if cost then 126 else 94, 84)
-	end
-
 	function render()
 		if not state then
 			return
 		end
 		showReserve()
-		local bagCost = CreatureConfig.upgradeCost(CreatureConfig.BagCosts, state.BagLevel)
-		local penCost = CreatureConfig.upgradeCost(CreatureConfig.PenCosts, state.PenLevel)
-		setUpgrade(bagButton, `SAC niv. {state.BagLevel}`, `{CreatureConfig.bagCapacity(state.BagLevel)} places`, bagCost)
-		setUpgrade(penButton, `ENCLOS niv. {state.PenLevel}`, `{state.Placed}/{CreatureConfig.penCapacity(state.PenLevel)} créatures`, penCost)
+		local capacity = CreatureConfig.penCapacity(state.PenLevel)
+		UI.setText(places, `{state.Placed}/{capacity}`)
+		places.TextColor3 = if state.Placed >= capacity then UI.WARN else UI.WHITE
 
 		content:ClearAllChildren()
 		local species = {}
@@ -230,12 +210,6 @@ function SanctuaryMenu.start()
 		end,
 		collect = function()
 			request("Collect")
-		end,
-		UpgradeBag = function()
-			request("UpgradeBag")
-		end,
-		UpgradePen = function()
-			request("UpgradePen")
 		end,
 	})
 

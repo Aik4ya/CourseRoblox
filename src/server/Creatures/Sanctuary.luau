@@ -102,7 +102,6 @@ local function snapshot(player: Player, data: Data): { [string]: any }
 		SecondsLeft = PenIncome.MaxSeconds - data.Accrued,
 		Rate = rate,
 		Placed = placed,
-		BagLevel = data.BagLevel,
 		PenLevel = data.PenLevel,
 		Counts = counts,
 		List = list,
