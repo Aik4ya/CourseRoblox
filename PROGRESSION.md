@@ -143,6 +143,10 @@
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
 - [ ] Étape 13 — Polissages.
 - [ ] Étape 14 — Phase de test avec joueurs.
+  - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
+    - [ ] Glissements du doigt : gauche, droite, saut, glissade.
+    - [ ] Fluidité, surtout pendant la Ruée vers l'or et en zone 5.
+    - [ ] Boutons d'achat assez grands sur un petit écran.
 - [ ] Étape 15 — Lancement en bêta test.
 
 
