@@ -85,6 +85,7 @@
   - [x] Piles côte à côte sur la largeur du sac (IMP-055).
   - [x] Pile portée au hub jusqu'à l'enclos, peaux détaillées (IMP-056).
   - [x] Revenu affiché sous le nom (IMP-057).
+  - [x] Audit général (`AUDITS/ETAPE-05.md`), en attente de validation du propriétaire.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
