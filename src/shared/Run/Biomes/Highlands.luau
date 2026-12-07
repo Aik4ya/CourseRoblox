@@ -807,17 +807,14 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	local off = edge - 15
 	local half = edge + 1
 	for _, side in { -1, 1 } do
-		local z = 0
+		-- Restes de cendre (sol peint de la cendre, IMP-076) qui s'amenuisent. Plus de bande pleine au début : la fin du
+		-- segment précédent est déjà couverte de pierre, le sol ne repasse plus à la cendre juste après la limite.
+		local z = -rng:NextNumber(2, 8)
 		while z > -L * 0.55 do
 			local u = -z / L
-			if u < 0.12 then
-				patch(side * (half + 42), z - 6, 84, 13, AshDesert.Colors.GroundNear, model)
-				z -= 12
-			else
-				local w = math.max(4, 40 - u * 70)
-				patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 20 - u * 25), pick({ AshDesert.Colors.GroundNear, AshDesert.Colors.GroundFar }, rng), model)
-				z -= rng:NextNumber(14, 22)
-			end
+			local w = math.max(4, 34 - u * 55)
+			patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 18 - u * 22), pick({ AshDesert.Colors.GroundNear, AshDesert.Colors.GroundFar }, rng), model)
+			z -= rng:NextNumber(14, 22)
 		end
 		A.deadTree(Vector3.new(side * (off + rng:NextNumber(46, 70)), 0, -rng:NextNumber(10, L * 0.3)), rng, model)
 		highlandSide(side, 0.2, 1, 1, 0.7, rng, model)

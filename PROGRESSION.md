@@ -1574,3 +1574,20 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add gems and the gem chance upgrade »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-076 — Désert de cendres (zone 4) en voxel
+
+- Date : 2026-12-07
+- Description : La zone 4 est refaite comme le désert et le volcan, avec des obstacles, un décor et des repères en voxel.
+  - Six repères alternent : une cage thoracique de titan au-dessus des voies, des tours de guet, des nids de phénix, un colosse agenouillé à la lanterne bleue et un phénix de pierre.
+  - Le sol de cendre est peint, y compris dans la bifurcation.
+  - À 4 000 m, la limite avec les hautes terres ne repasse plus à la cendre.
+  - Le gameplay est inchangé (dimensions, types et pièces animées).
+- Fichiers créés : art/blender/ash_props.py, src/shared/Run/Biomes/AshProps.luau, AUDITS/IMP-076.md
+- Fichiers modifiés : AshDesert, Highlands, voxel_to_luau.py, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill stud-voxel)
+- Tests réalisés : aperçu de tous les obstacles, variantes et repères ; course réelle jusqu'à 4 030 m ; checker (rojo, luau-lsp, revue du diff).
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés)
+- Commit : « feat: rebuild the ash desert in voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
