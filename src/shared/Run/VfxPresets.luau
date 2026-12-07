@@ -269,6 +269,81 @@ VfxPresets.List = {
 		SpreadAngle = Vector2.new(22, 22), Acceleration = Vector3.new(0, -24, 0), RotSpeed = NR(-200, 200), Locked = true,
 	},
 
+	-- Désert de cendres (IMP-077). Ambiance : flocons de cendre qui tombent en tourbillonnant, voile gris au ras du
+	-- sol, feux follets bleus qui montent (le feu d'esprit, seule magie de la zone), rayons pâles, deux colonnes de
+	-- cendre sur les côtés (ancres de RunVFX).
+	AshFlake = {
+		Texture = "Square", Color = CS(rgb(235, 228, 220), rgb(170, 160, 152)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.35, 0.25), Transparency = nsk({ { 0, 1 }, { 0.1, 0.15 }, { 0.85, 0.25 }, { 1, 1 } }), Lifetime = NR(5, 7),
+		Rate = 18, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.8, Acceleration = Vector3.new(1.6, -1.1, 0),
+		RotSpeed = NR(-180, 180), Rotation = NR(0, 360),
+	},
+	AshHaze = {
+		Texture = "Glow", Color = CS(rgb(190, 182, 176)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(6, 9), Transparency = nsk({ { 0, 1 }, { 0.3, 0.84 }, { 0.7, 0.86 }, { 1, 1 } }), Lifetime = NR(3, 4.5), Rate = 4,
+		Speed = NR(2, 4), SpreadAngle = Vector2.new(10, 10), Direction = Enum.NormalId.Right, ZOffset = -1,
+	},
+	SpiritWisp = {
+		Texture = "Glow", Color = CS(rgb(190, 250, 255), rgb(80, 200, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.2, 0.5 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(3, 5), Rate = 3,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.8, Acceleration = Vector3.new(0, 1.2, 0),
+	},
+	AshShaft = {
+		Texture = "Glow", Color = CS(rgb(235, 228, 215)), LightEmission = 0.6, LightInfluence = 0,
+		Size = NS(9, 12), Squash = NS(-2.2), Transparency = nsk({ { 0, 1 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 0.5, Speed = NR(0, 0), Rotation = NR(-28, -18), ZOffset = -2,
+	},
+	AshColumn = { -- colonnes de cendre au loin (ancres des côtés), panaches des volcans éteints
+		Texture = "Glow", Color = CS(rgb(170, 162, 158), rgb(110, 104, 104)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 2 }, { 1, 8 } }), Transparency = nsk({ { 0, 1 }, { 0.12, 0.45 }, { 1, 1 } }), Lifetime = NR(4, 6),
+		Rate = 5, Speed = NR(5, 8), SpreadAngle = Vector2.new(10, 10), Acceleration = Vector3.new(1.5, 0.5, 0), Drag = 0.3,
+		RotSpeed = NR(-60, 60), Rotation = NR(0, 360), Locked = true,
+	},
+	-- Obstacles vivants du désert de cendres.
+	EmberRise = { -- braises qui s'échappent des rochers calcinés, troncs, colonnes ; quelques-unes, de loin
+		Texture = "Glow", Color = CS(rgb(255, 210, 90), rgb(255, 100, 40)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.35 }, { 1, 0 } }), Transparency = nsk({ { 0, 0.1 }, { 0.8, 0.3 }, { 1, 1 } }), Lifetime = NR(1, 1.8),
+		Rate = 3, Speed = NR(1.5, 3), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0.5, 1.5, 0), Locked = true,
+	},
+	CrackSmoke = { -- filets de fumée qui sortent des crevasses
+		Texture = "Glow", Color = CS(rgb(150, 140, 138), rgb(100, 94, 96)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.6 }, { 1, 2.6 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.55 }, { 1, 1 } }), Lifetime = NR(1.4, 2),
+		Rate = 3, Speed = NR(2, 3.5), SpreadAngle = Vector2.new(12, 12), Drag = 0.4, Locked = true,
+	},
+	AshSwirl = { -- tourbillon de cendre : allumé avec la colonne (TrackGenerator), au sommet
+		Texture = "Glow", Color = CS(rgb(200, 192, 184), rgb(140, 132, 128)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.2 }, { 1, 3.5 } }), Transparency = nsk({ { 0, 0.4 }, { 1, 1 } }), Lifetime = NR(0.8, 1.3), Rate = 26,
+		Speed = NR(5, 8), SpreadAngle = Vector2.new(70, 70), Acceleration = Vector3.new(0, -4, 0), RotSpeed = NR(-300, 300),
+		Rotation = NR(0, 360), Locked = true,
+	},
+	AshBurst = { -- effondrement de dune : nuage de cendre qui jaillit du trou (allumé avec la fosse)
+		Texture = "Glow", Color = CS(rgb(190, 182, 174), rgb(120, 112, 110)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.35 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 18,
+		Speed = NR(3, 6), SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -3, 0), Drag = 1, Locked = true,
+	},
+	AshTrail = { -- traînée de poussière des pierres qui tombent
+		Texture = "Glow", Color = CS(rgb(200, 190, 182), rgb(120, 112, 110)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 3.5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.5, 0.8), Rate = 20,
+		Speed = NR(0.5, 2), SpreadAngle = Vector2.new(180, 180), Drag = 2,
+	},
+	-- Repères du désert de cendres.
+	SpiritFlame = { -- lanternes du colosse et du pont, flamme bleue
+		Texture = "Glow", Color = CS({ ColorSequenceKeypoint.new(0, rgb(230, 255, 255)), ColorSequenceKeypoint.new(0.5, rgb(90, 210, 255)), ColorSequenceKeypoint.new(1, rgb(40, 90, 220)) }),
+		LightEmission = 1, LightInfluence = 0, Size = nsk({ { 0, 2 }, { 1, 0.2 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }),
+		Lifetime = NR(0.6, 1), Rate = 16, Speed = NR(2.5, 5), SpreadAngle = Vector2.new(12, 12), Locked = true,
+	},
+	SpiritPulse = { -- yeux du crâne et du colosse : halo bleu qui bat
+		Texture = "Glow", Color = CS(rgb(120, 230, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 4.5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(1.4, 1.4), Rate = 0.8,
+		Locked = true, Speed = NR(0, 0),
+	},
+	PhoenixSpark = { -- œufs et aigrette du phénix : étincelles dorées qui montent en spirale
+		Texture = "Glint", Color = CS(rgb(255, 245, 170), rgb(255, 150, 50)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.8 }, { 1, 0 } }), Transparency = NS(0.1), Lifetime = NR(1.2, 2), Rate = 5,
+		Speed = NR(1.5, 3), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, 2, 0), RotSpeed = NR(-120, 120),
+		Rotation = NR(0, 90), Locked = true,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -324,6 +399,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(150, 140, 140), rgb(95, 88, 92)),
 		SlideTrail = CS(rgb(140, 130, 130), rgb(90, 82, 86)),
 		HitDebris = CS(rgb(90, 80, 90), rgb(255, 110, 30)),
+	},
+	AshDesert = { -- cendre pâle et éclats de charbon (IMP-077)
+		Dust = CS(rgb(205, 198, 190), rgb(150, 142, 136)),
+		SlideTrail = CS(rgb(200, 192, 184), rgb(140, 132, 128)),
+		HitDebris = CS(rgb(60, 56, 58), rgb(190, 182, 174)),
 	},
 } :: { [string]: { [string]: ColorSequence } }
 

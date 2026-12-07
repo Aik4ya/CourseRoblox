@@ -8,6 +8,8 @@
 --     tornades de sable sur les côtés ; poussière du coureur couleur sable (VfxPresets.RunnerTint).
 --   * ambiance du volcan (IMP-066) : braises, cendre, brume chaude, rayons rougeoyants, deux panaches de fumée sur les
 --     côtés (ancres des tornades) ; poussière du coureur couleur cendre.
+--   * ambiance du désert de cendres (IMP-077) : flocons de cendre, voile gris, feux follets bleus, rayons pâles, deux
+--     colonnes de cendre sur les côtés ; poussière du coureur cendre pâle.
 -- Tout est local (sous la caméra), rafales par Emit ; l'ambiance d'un biome s'éteint dès qu'on le quitte.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,7 @@ local AMBIENT: { [string]: { [string]: { string } } } = {
 	Forest = { Ambient = { "Firefly", "Pollen", "Leaf", "PinkPetal" }, Shafts = { "Shaft" } },
 	Desert = { Ambient = { "BlownSand", "SandMist", "GoldDust" }, Shafts = { "HeatShaft" }, DevilL = { "DustDevil" }, DevilR = { "DustDevil" } },
 	Volcano = { Ambient = { "Ember", "AshFall", "HeatMist" }, Shafts = { "LavaShaft" }, DevilL = { "VentSmoke" }, DevilR = { "VentSmoke" } },
+	AshDesert = { Ambient = { "AshFlake", "AshHaze", "SpiritWisp" }, Shafts = { "AshShaft" }, DevilL = { "AshColumn" }, DevilR = { "AshColumn" } },
 }
 local TINTED = { "Dust", "SlideTrail", "HitDebris" } -- effets du coureur recolorés selon le biome
 local DEVIL_X, DEVIL_AHEAD = 62, 90 -- tornades : de chaque côté, au-delà du couloir du gardien, devant le coureur

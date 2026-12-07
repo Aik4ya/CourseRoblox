@@ -1591,3 +1591,22 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: rebuild the ash desert in voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-077 — Effets visuels du désert de cendres (zone 4)
+
+- Date : 2026-12-07
+- Description : Les effets visuels de la zone 4, sur le modèle du désert et du volcan.
+  - Ambiance : flocons de cendre, voile au sol, feux follets bleus, rayons pâles, colonnes de cendre au loin.
+  - Poussière du coureur à la couleur de la cendre.
+  - Obstacles vivants : braises, fumée des crevasses, tourbillon et effondrement qui projettent de la cendre pendant leur animation, traînée des pierres qui tombent.
+  - Repères animés : yeux du crâne et du colosse, lanterne bleue, brasiers, étincelles des nids, aigrette du phénix.
+  - La fumée en cubes est remplacée par des particules.
+  - Le gameplay est inchangé.
+- Fichiers créés : AUDITS/IMP-077.md
+- Fichiers modifiés : VfxPresets, RunVFX, AshDesert, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (textures du pack VFX)
+- Tests réalisés : aperçu des 6 variantes et des 11 obstacles (47 émetteurs placés et vérifiés) ; course réelle jusqu'à 3 245 m sans erreur ; checker (rojo, luau-lsp, revue du diff).
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu des particules non vu à l'écran ; téléphone et multijoueur non testés)
+- Commit : « feat: add ash desert visual effects »
+- Push GitHub : voir historique Git
+- Statut : Terminé

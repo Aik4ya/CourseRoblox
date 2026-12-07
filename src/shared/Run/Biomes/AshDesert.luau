@@ -19,6 +19,9 @@
 -- (art/blender/ash_props.py -> AshProps.luau), sol peint, limites de zone raccordées. Repères : une cage thoracique
 -- de titan au-dessus des voies et un colosse agenouillé (uniques), trois tours de guet et trois nids de phénix qui
 -- alternent.
+-- Effets (IMP-077) : obstacles vivants (braises, fumée des crevasses, cendre du tourbillon et de l'effondrement,
+-- poussière des pierres), repères animés (yeux et lanternes d'esprit, étincelles d'or des phénix), panaches de cendre
+-- en particules à la place des cubes gris. Ambiance et poussière du coureur dans RunVFX et VfxPresets.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +30,7 @@ local RunConfig = require(script.Parent.Parent.RunConfig)
 local Common = require(script.Parent.Common)
 local Volcano = require(script.Parent.Volcano)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
+local VfxPresets = require(script.Parent.Parent.VfxPresets)
 
 local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.AshProps) :: any
 
@@ -374,6 +378,21 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
 end
 
+local propParts = VfxPresets.propParts
+local largest = VfxPresets.largest
+local byColor = VfxPresets.byColor
+local extreme = VfxPresets.extreme
+local vfx = VfxPresets.attach
+
+-- Lueurs des props (DECOR_GLOW de ash_props.py) : braise, or, feu d'esprit, fissure.
+local EMBER, GOLD, SPIRIT, CRACK = "ff8232", "ffd040", "6fe0ff", "962618"
+
+-- Bloc lumineux le plus grand d'une couleur, sinon le plus grand bloc lumineux.
+local function glowOf(model: Model, hex: string): BasePart?
+	local glow = propParts(model, true)
+	return largest(byColor(glow, hex)) or largest(glow)
+end
+
 -- Prop voxel de chaque obstacle (art/blender/ash_props.py), aux dimensions des ObstacleTypes. Les obstacles larges
 -- existent pour 1 à 5 voies ; le rocher calciné en deux variantes.
 local function obstacleProp(typeName: string, span: number, rng: Random): string
@@ -400,6 +419,11 @@ local function rockModel(name: string, d: number, r: number, parent: Instance): 
 	local rock = VoxelModel.build(Props[name], AshDesert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), parent, { CanCollide = false, CastShadow = true })
 	rock.Name = "Rock"
 	rock.WorldPivot = CFrame.new(0, r, -d / 2)
+	if name == "FallStones" then
+		vfx("AshTrail", largest(propParts(rock, false))) -- traînée de poussière pendant la chute (IMP-077)
+	else
+		vfx("EmberRise", glowOf(rock, EMBER)) -- le cœur du rocher qui émerge rougeoie (IMP-077)
+	end
 	return rock
 end
 
@@ -414,8 +438,16 @@ function AshDesert.buildObstacle(typeName: string, span: number, rng: Random): M
 	local t = AshDesert.ObstacleTypes[typeName]
 	local d = t.Depth
 	local name = obstacleProp(typeName, span, rng)
-	if name ~= "" then
-		VoxelModel.build(Props[name], AshDesert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	local voxel = if name ~= "" then VoxelModel.build(Props[name], AshDesert.Voxel.ObstacleScale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true }) else nil
+	-- Obstacles vivants (IMP-077) : braises qui s'échappent, fumée des crevasses ; on les repère mieux de loin.
+	if voxel then
+		if typeName == "CharredRock" or typeName == "FallenPillar" then
+			vfx("EmberRise", glowOf(voxel, EMBER))
+		elseif typeName == "BurntLog" or typeName == "BlackArch" then
+			vfx("EmberRise", glowOf(voxel, EMBER), math.min(span, 3) * 0.6)
+		elseif typeName == "Crevasse" then
+			vfx("CrackSmoke", glowOf(voxel, CRACK), math.min(span, 3))
+		end
 	end
 
 	if typeName == "DuneCollapse" then
@@ -424,7 +456,11 @@ function AshDesert.buildObstacle(typeName: string, span: number, rng: Random): M
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.4, 0.26, 1.6), CFrame = CFrame.new(rng:NextNumber(-2, 2), 0.6, -i * d / 4), Color = c.Brown[2] }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.3, d - 1.6), CFrame = CFrame.new(0, 0.6, -d / 2), Color = rgb(18, 16, 18) }, model)
+		local hole = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.3, d - 1.6), CFrame = CFrame.new(0, 0.6, -d / 2), Color = rgb(18, 16, 18) }, model)
+		local burst = vfx("AshBurst", hole, math.min(span, 3)) -- nuage de cendre (IMP-077)
+		if burst then
+			burst.Enabled = false -- TrackGenerator l'allume avec la fosse
+		end
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 0.9, 1), CFrame = CFrame.new(0, 0.45, z), Color = c.AshSand[2] }, model)
 		end
@@ -436,7 +472,13 @@ function AshDesert.buildObstacle(typeName: string, span: number, rng: Random): M
 		local h = t.Height :: number
 		for i = 1, 5 do
 			local s = 2 + i * 0.75
-			hidden({ Name = "Jet", Size = Vector3.new(s, h / 5 + 0.3, s), CFrame = CFrame.new(math.sin(i) * 0.5, (i - 0.5) * h / 5, -d / 2) * CFrame.Angles(0, math.rad(i * 23), 0), Color = c.Dust[(i % 3) + 1] }, model)
+			local jet = hidden({ Name = "Jet", Size = Vector3.new(s, h / 5 + 0.3, s), CFrame = CFrame.new(math.sin(i) * 0.5, (i - 0.5) * h / 5, -d / 2) * CFrame.Angles(0, math.rad(i * 23), 0), Color = c.Dust[(i % 3) + 1] }, model)
+			if i == 5 then
+				local swirl = vfx("AshSwirl", jet) -- cendre qui tourbillonne au sommet (IMP-077)
+				if swirl then
+					swirl.Enabled = false -- TrackGenerator l'allume avec la colonne
+				end
+			end
 		end
 	elseif typeName == "StoneFall" then
 		-- Cercle d'alerte orange au sol (toujours visible), ombre au centre ; les pierres tombent (TrackGenerator).
@@ -532,11 +574,53 @@ local function ruin(pos: Vector3, rng: Random, parent: Instance, scale: number?)
 	prop("Ruin", (scale or 1) * rng:NextNumber(0.85, 1.1), yawed(pos, rng), parent)
 end
 
--- Lys de cendre au cœur de feu d'esprit, en petites touffes (rare touche de magie).
+-- Lys de cendre au cœur de feu d'esprit, en petites touffes (rare touche de magie) ; un feu follet monte de la touffe.
 local LILY = { rgb(226, 220, 212), rgb(200, 220, 236), rgb(236, 214, 200) }
 local function ashLilies(pos: Vector3, rng: Random, parent: Instance)
-	for _ = 1, rng:NextInteger(2, 4) do
-		prop("AshLily", rng:NextNumber(0.6, 0.9), yawed(pos + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)), rng), parent, pick(LILY, rng))
+	for i = 1, rng:NextInteger(2, 4) do
+		local lily = prop("AshLily", rng:NextNumber(0.6, 0.9), yawed(pos + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)), rng), parent, pick(LILY, rng))
+		if i == 1 then
+			vfx("SpiritWisp", glowOf(lily, SPIRIT), 0.25)
+		end
+	end
+end
+
+-- Repères animés (IMP-077) : yeux d'esprit qui battent, lanternes bleues, braises des tours, étincelles d'or des
+-- œufs de phénix, aigrette de feu du phénix de pierre.
+local function animateLandmark(name: string, model: Model)
+	local glow = propParts(model, true)
+	local ember, gold, spirit = byColor(glow, EMBER), byColor(glow, GOLD), byColor(glow, SPIRIT)
+	table.sort(spirit, function(a, b)
+		return a.Position.Y > b.Position.Y
+	end)
+	if name == "TitanRibs" then
+		vfx("SpiritPulse", spirit[1]) -- les deux yeux du crâne
+		vfx("SpiritPulse", spirit[2])
+		vfx("EmberRise", extreme(ember, true), 0.5) -- braises de la colonne vertébrale
+	elseif name == "AshColossus" then
+		vfx("SpiritFlame", spirit[1]) -- lanterne levée
+		vfx("SpiritPulse", spirit[2]) -- yeux
+		vfx("SpiritPulse", spirit[3])
+		vfx("EmberRise", largest(ember), 0.6) -- fissure du torse
+	elseif name == "AshTower1" then
+		vfx("EmberRise", extreme(ember, true), 1.5) -- brasier de la couronne
+		vfx("PhoenixSpark", largest(gold), 0.4) -- fenêtre dorée
+	elseif name == "AshTower2" then
+		vfx("SpiritFlame", spirit[1], 0.6) -- lanterne du pont
+		vfx("EmberRise", largest(ember), 0.5)
+	elseif name == "AshTower3" then
+		vfx("PhoenixSpark", largest(gold), 0.5) -- cloche
+		vfx("EmberRise", largest(ember), 0.5) -- bannière
+	elseif name == "PhoenixNest1" then
+		vfx("PhoenixSpark", largest(gold)) -- grand œuf d'or
+	elseif name == "PhoenixNest2" then
+		vfx("PhoenixSpark", largest(gold))
+		vfx("EmberRise", largest(ember), 0.8)
+		vfx("SpiritWisp", spirit[1], 0.6)
+	elseif name == "PhoenixNest3" then
+		vfx("Flame", extreme(ember, true), 0.6) -- aigrette de feu
+		vfx("EmberRise", extreme(ember, false), 1.2) -- brasier
+		vfx("PhoenixSpark", largest(gold), 0.6)
 	end
 end
 
@@ -560,6 +644,16 @@ local function hotCrack(x: number, z: number, length: number, rng: Random, paren
 end
 
 -- Volcan éteint au loin : cône noir en gradins, sommet de cendre, mince filet de fumée.
+-- Panache de cendre en particules (IMP-077), sur une pièce invisible : remplace les cubes gris.
+local function plume(pos: Vector3, scale: number, parent: Instance)
+	local anchor = makeDecor({ Name = "SmokeAnchor", Size = Vector3.one, CFrame = CFrame.new(pos), Color = AshDesert.Colors.Charcoal[1], Transparency = 1 }, parent)
+	anchor.CastShadow = false
+	local e = vfx("AshColumn", anchor, scale * 0.25)
+	if e then
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2 * scale / 2), NumberSequenceKeypoint.new(1, 8 * scale / 2) })
+	end
+end
+
 local function extinctVolcano(pos: Vector3, rng: Random, parent: Instance)
 	local c = AshDesert.Colors
 	local base = rng:NextNumber(70, 95)
@@ -570,7 +664,7 @@ local function extinctVolcano(pos: Vector3, rng: Random, parent: Instance)
 		makeDecor({ Name = "ExtinctCone", Size = Vector3.new(base * k, h, base * k), CFrame = CFrame.new(pos + Vector3.new(0, y + h / 2, 0)) * CFrame.Angles(0, math.rad(i * 8), 0), Color = if i == 5 then c.AshSand[2] else c.Charcoal[(i % 2) + 1], Studs = i == 5 }, parent)
 		y += h
 	end
-	V.smoke(pos + Vector3.new(0, y + 1, 0), 2.5, rng, parent)
+	plume(pos + Vector3.new(0, y + 1, 0), 2.5, parent)
 end
 
 -- Tempête de cendres à l'horizon : grands blocs bruns translucides, loin derrière les montagnes.
@@ -588,7 +682,7 @@ end
 -- Colonne de fumée lointaine.
 local function smokeColumn(side: number, rng: Random, parent: Instance)
 	local off = RunConfig.trackHalfWidth() - 15
-	V.smoke(Vector3.new(side * (off + rng:NextNumber(150, 190)), 10, -rng:NextNumber(40, RunConfig.segmentLength() - 40)), 3.5, rng, parent)
+	plume(Vector3.new(side * (off + rng:NextNumber(150, 190)), 10, -rng:NextNumber(40, RunConfig.segmentLength() - 40)), 3.5, parent)
 end
 
 -- Les plaques de roche volcanique reçoivent le sol peint du volcan (IMP-065), celles de la couleur du sol de cendre
@@ -635,13 +729,13 @@ local function backRow(side: number, off: number, inner: { number }, depth: { nu
 			if palette.Deco == "deadtree" then
 				deadTree(p, rng, parent)
 			elseif palette.Deco == "smoke" then
-				V.smoke(p, 1.8, rng, parent)
+				plume(p, 1.8, parent)
 			elseif palette.Deco == "spire" then
 				V.spire(p, rng, parent)
 			else
 				-- Montagne encore active (transition) : coulée lumineuse sur la crête et fumée.
 				makeDecor({ Name = "RidgeLava", Size = Vector3.new(3, 0.6, len * 0.4), CFrame = CFrame.new(p + Vector3.new(0, 0.3, 0)), Color = Volcano.Colors.Lava, Material = NEON }, parent)
-				V.smoke(p, 2, rng, parent)
+				plume(p, 2, parent)
 			end
 		end
 		z -= len
@@ -893,9 +987,9 @@ function AshDesert.buildDecor(variant: number): Model
 			local z = -landmark.Z * L
 			if landmark.Side then
 				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + (landmark.X or 0)), 0, z)
-				prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model)) -- l'avant regarde la piste
 			else
-				prop(landmark.Prop, 1, CFrame.new(0, 0, z), model)
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, z), model))
 			end
 		end
 		local function free(side: number, z: number): boolean
