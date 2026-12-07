@@ -129,7 +129,7 @@
   - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
   - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée. Non reproduit le 2026-12-07, même avec un très mauvais réseau simulé (IMP-100) : à surveiller.
-  - [ ] Playtest « buggé, impossible de jouer » signalé par le propriétaire le 2026-12-08, symptôme non précisé. Non reproduit : hub et départ de course normaux dans son Studio, sans erreur de script. Piste non confirmée : mémoire du PC presque pleine (559 Mo libres) et 15 images/s.
+  - [x] Playtest « buggé, impossible de jouer » signalé le 2026-12-08 : cause très probable, Studio était lancé en mode « Run » (aucun joueur) et non en mode « Play » (F5). Aucun bug du jeu trouvé.
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
