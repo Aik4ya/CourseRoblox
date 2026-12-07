@@ -8,8 +8,8 @@ local CreatureConfig = require(script.Parent.Parent.Creatures.CreatureConfig)
 
 local GemConfig = {}
 
-GemConfig.BaseChance = 0.3 -- % par 100 m au niveau 0
-GemConfig.ChancePerLevel = 0.07 -- 10 niveaux : 1 % au maximum
+GemConfig.BaseChance = 0.4 -- % par 100 m au niveau 0
+GemConfig.ChancePerLevel = 0.08 -- 10 niveaux : 1,2 % au maximum
 GemConfig.Costs = CreatureConfig.LuckCosts -- mêmes prix que « Chance » (756 100 pièces, 40 h)
 GemConfig.FirstSegment = 2 -- rien dans les 200 premiers mètres, comme les bonus
 GemConfig.Height = 2.8 -- centre de la gemme au-dessus du sol

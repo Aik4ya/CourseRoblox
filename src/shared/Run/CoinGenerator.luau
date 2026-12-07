@@ -53,6 +53,7 @@ export type Bonus = {
 
 -- Créature du segment (IMP-050). Identifiant : segment × 1000 + 990 (tronc), 991 (piste sûre) ou 992 (piste
 -- risquée). Dans une bifurcation, la même rencontre est posée sur les deux pistes : une seule est capturable.
+-- La créature garantie (Encounter.Risky, IMP-078) n'est posée que sur la piste risquée.
 export type CreatureSpot = { Id: number, Lane: number, Offset: number, Side: number? }
 
 -- Pièce de la traînée du Jetpack (IMP-067), créée à l'activation : visible et ramassable seulement en vol.
@@ -520,7 +521,7 @@ end
 -- Place atteignable de la piste la plus proche de `target`, hors de l'étendue `avoid` (bonus).
 local CREATURE_MARGIN = 10
 local function creatureSpot(track: Track, rng: Random, target: number, avoid: { number }?): (number?, number?)
-	for _, room in { 8, 3 } do -- espace libre devant et derrière ; réduit seulement si la piste est trop chargée
+	for _, room in { 8, 3, 0 } do -- espace libre devant et derrière ; réduit seulement si la piste est trop chargée
 		for step = 0, 60 do
 			for _, sign in { 1, -1 } do
 				local z = target + sign * step * 5
@@ -552,7 +553,13 @@ local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }
 	local trunk: { Track: Track, Z: number, Lane: number }? = nil
 	local sides: { { Track: Track, Z: number, Lane: number } } = {}
 	for _, t in tracks do
+		if encounter.Risky and t.Side ~= Fork.RiskySide then
+			continue
+		end
 		local z, lane = creatureSpot(t, rng, target, if reservedFor[t] then reservedFor[t][1] else nil)
+		if not z and encounter.Risky then
+			z, lane = creatureSpot(t, rng, target, nil) -- garantie : au besoin, près d'un bonus
+		end
 		if z and lane then
 			local found = { Track = t, Z = z, Lane = lane }
 			if t.Side then
@@ -563,7 +570,9 @@ local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }
 		end
 	end
 	local chosen = if trunk then { trunk } else {}
-	if #sides == 2 and (not trunk or math.abs(sides[1].Z - target) < math.abs(trunk.Z - target)) then
+	if encounter.Risky then
+		chosen = sides
+	elseif #sides == 2 and (not trunk or math.abs(sides[1].Z - target) < math.abs(trunk.Z - target)) then
 		chosen = sides
 	end
 	local out: { CreatureSpot } = {}

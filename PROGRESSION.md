@@ -1610,3 +1610,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add ash desert visual effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-078 — Créature garantie sur la piste risquée
+
+- Date : 2026-12-07
+- Description : Chaque bifurcation a une créature garantie, sur la piste risquée seulement, en plus des rencontres normales. Gemmes un peu moins rares : 0,40 à 1,20 % par 100 m.
+- Fichiers créés : AUDITS/IMP-078.md
+- Fichiers modifiés : CreatureSpawns, CoinGenerator, GemConfig, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune API nouvelle
+- Tests réalisés : 24 000 bifurcations simulées, capture en course réelle.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: guarantee a creature on the risky path »
+- Push GitHub : voir historique Git
+- Statut : Terminé

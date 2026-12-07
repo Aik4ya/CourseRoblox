@@ -2,6 +2,7 @@
 -- Rythme des rencontres avec les créatures (IMP-050). Partagé, déterministe : déduit de la graine.
 -- Donne pour chaque rencontre la distance visée (studs depuis la ligne) ; CoinGenerator choisit la place
 -- exacte (atteignable) dans le segment, et le serveur tire l'espèce et la taille.
+-- S'y ajoute une créature garantie par bifurcation, sur la piste risquée seulement (IMP-078).
 
 local CreatureConfig = require(script.Parent.CreatureConfig)
 local Difficulty = require(script.Parent.Parent.Run.Difficulty)
@@ -10,7 +11,7 @@ local RunConfig = require(script.Parent.Parent.Run.RunConfig)
 
 local CreatureSpawns = {}
 
-export type Encounter = { At: number, Segment: number, Zone: number }
+export type Encounter = { At: number, Segment: number, Zone: number, Risky: boolean? } -- Risky : piste risquée seulement
 export type Schedule = { List: { Encounter }, BySegment: { [number]: Encounter } }
 
 -- Rien ne peut être posé sur les diagonales d'une bifurcation ni juste après un checkpoint : la rencontre
@@ -46,6 +47,47 @@ local function adjust(at: number, previous: number?): number
 	return if at - from < to - at then from else to
 end
 
+-- Bifurcations du parcours, calculées une fois.
+local forks: { Fork.Zone }? = nil
+local function allForks(): { Fork.Zone }
+	local list = forks
+	if not list then
+		list = {}
+		for index = 0, Difficulty.ZoneCount * Difficulty.DefaultZoneMeters // RunConfig.SegmentLengthMeters do
+			local zone = Fork.zoneForSegment(index)
+			if zone and list[#list] ~= zone then
+				table.insert(list, zone)
+			end
+		end
+		forks = list
+	end
+	return list
+end
+
+-- Créature garantie de chaque piste risquée : au milieu de la plus longue portion parallèle comprise dans un segment
+-- sans rencontre normale (une seule rencontre par segment).
+local function addRisky(schedule: Schedule)
+	local L = RunConfig.segmentLength()
+	for _, fork in allForks() do
+		local from, to = fork.Start + fork.Def.Ramp, fork.End - fork.Def.Ramp
+		local best, at = 0, 0
+		for segment = from // L, to // L do
+			local a, b = math.max(from, segment * L), math.min(to, (segment + 1) * L)
+			if b - a > best and not schedule.BySegment[segment] then
+				best, at = b - a, (a + b) / 2
+			end
+		end
+		if best > 0 then
+			local encounter: Encounter = { At = at, Segment = at // L, Zone = (Difficulty.zoneAt(at / RunConfig.StudsPerMeter)), Risky = true }
+			table.insert(schedule.List, encounter)
+			schedule.BySegment[encounter.Segment] = encounter
+		end
+	end
+	table.sort(schedule.List, function(a, b)
+		return a.At < b.At
+	end)
+end
+
 local CACHE_SIZE = 32
 local cache: { [number]: Schedule } = {}
 local order: { number } = {}
@@ -66,13 +108,14 @@ function CreatureSpawns.schedule(seed: number): Schedule
 		previous = t
 		local meters = at / RunConfig.StudsPerMeter
 		local zone, start, finish = Difficulty.zoneAt(meters)
-		local encounter = { At = at, Segment = math.floor(at / L), Zone = zone }
+		local encounter: Encounter = { At = at, Segment = math.floor(at / L), Zone = zone }
 		table.insert(schedule.List, encounter)
 		schedule.BySegment[encounter.Segment] = encounter
 		local u = (meters - start) / (finish - start)
 		t += CreatureConfig.IntervalStart + (CreatureConfig.IntervalEnd - CreatureConfig.IntervalStart) * u
 		t += rng:NextNumber(-CreatureConfig.IntervalJitter, CreatureConfig.IntervalJitter)
 	end
+	addRisky(schedule)
 	cache[seed] = schedule
 	table.insert(order, seed)
 	if #order > CACHE_SIZE then
