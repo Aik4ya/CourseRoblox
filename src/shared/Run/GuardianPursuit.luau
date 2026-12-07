@@ -46,6 +46,7 @@ GuardianPursuit.RushTime = 2.5 -- s au plus
 GuardianPursuit.SafeFactor = 0.5 -- allure du gardien par rapport au joueur, tant qu'il est protégé
 GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
 
+GuardianPursuit.EscapeGap = 45 -- studs (15 m) : hors de danger après une dernière chance (affichage seulement, IMP-095)
 GuardianPursuit.CloseSpeed = 45 -- studs/s gagnés sur le joueur au départ : collé en 2 s environ
 
 export type GuardianPursuit = typeof(setmetatable(
@@ -90,6 +91,15 @@ function GuardianPursuit.hit(self: GuardianPursuit, noSurge: boolean?)
 	end
 	self._clean = 0
 	self.Holding = false
+end
+
+-- Dernière chance utilisée et gardien encore proche : avancement de la fuite, 0 → 1. nil hors danger.
+function GuardianPursuit.escape(self: GuardianPursuit): number?
+	local G = GuardianPursuit
+	if self.Close or self.Safe or self.Charge or self.Gap >= G.EscapeGap then
+		return nil
+	end
+	return math.clamp((self.Gap - G.LastGap) / (G.EscapeGap - G.LastGap), 0, 1)
 end
 
 -- `speed` : vitesse de course normale ici (studs/s) ; `hold` : décision de checkpoint en cours.

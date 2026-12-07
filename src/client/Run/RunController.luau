@@ -33,6 +33,7 @@ local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local GuardianView = require(script.Parent.GuardianView)
+local DangerView = require(script.Parent.DangerView)
 local GemManager = require(script.Parent.GemManager)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
@@ -44,6 +45,7 @@ local WorldBend = require(script.Parent.WorldBend)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunRules = require(ReplicatedStorage.Shared.Run.RunRules)
 local EventConfig = require(ReplicatedStorage.Shared.Events.EventConfig)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local player = Players.LocalPlayer
 
@@ -265,6 +267,24 @@ function RunController._beginRun(run: Current)
 		end
 		pursuit:hit()
 	end)
+	-- Après une dernière chance (IMP-095) : bords rouges et jauge jusqu'à EscapeGap, puis « Tu l'as semé ! ».
+	local danger = DangerView.new()
+	janitor:Add(function()
+		danger:Destroy()
+	end)
+	local wasDanger = false
+	local escapedUntil = 0
+	local function showDanger(dt: number)
+		local progress = pursuit:escape()
+		if wasDanger and not progress and not pursuit.Safe then
+			escapedUntil = os.clock() + 1.5
+			danger:escaped()
+			hud:toast("Tu l'as semé !", 1.5, UI.LIME)
+		end
+		wasDanger = progress ~= nil
+		danger:update(dt, progress)
+		hud:setEscape(progress or if os.clock() < escapedUntil and not pursuit.Safe then 1 else nil)
+	end
 	runner.OnStep = function(dt: number)
 		if caught then
 			return
@@ -281,6 +301,7 @@ function RunController._beginRun(run: Current)
 		track:fadePassed(runner.Z, pursuit.Gap < RunConfig.CameraDangerGap[1])
 		run.Guardian:update(dt, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
+		showDanger(dt)
 		if caught then
 			runner:halt()
 			coins:_send(true)
@@ -340,7 +361,9 @@ function RunController._beginRun(run: Current)
 		hud:setDistance(meters)
 	end)
 	distance.HundredCrossed:Connect(function(meters: number)
-		hud:toast(`{meters} m !`, 1.2)
+		if os.clock() >= escapedUntil then -- ne remplace pas « Tu l'as semé ! »
+			hud:toast(`{meters} m !`, 1.2)
+		end
 	end)
 	distance.BiomeChanged:Connect(function(info)
 		hud:setBiome(if info.NextExpected then `{info.Entry.DisplayName} (bientôt)` else info.Entry.DisplayName)

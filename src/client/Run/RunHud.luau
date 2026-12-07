@@ -29,6 +29,7 @@ export type RunHud = typeof(setmetatable(
 		_return: TextButton,
 		_guardian: Frame,
 		_gap: TextLabel,
+		_escape: Frame, -- jauge de fuite (IMP-095)
 		_distance: TextLabel,
 		_biome: TextLabel,
 		_toast: Frame,
@@ -111,6 +112,8 @@ function RunHud.new(oneLife: boolean): RunHud
 	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(86, 160), Size = UDim2.fromOffset(150, 60), Visible = false }, right)
 	UI.sticker(guardian, "Icon", Assets.Skull, 30, 30, 50, 5)
 	local gap = UI.text(guardian, "Gap", "", 62, 30, 30, 6, UI.WHITE, "left")
+	local escape = UI.bar(guardian, "Escape", 10, 62, 124, 18, UI.COLOR.lime, 5)
+	escape.Visible = false
 
 	-- Bas, à droite : emplacement du bonus stocké (IMP-067), bouton tactile et rappel de la touche.
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -145,6 +148,7 @@ function RunHud.new(oneLife: boolean): RunHud
 		_return = button,
 		_guardian = guardian,
 		_gap = gap,
+		_escape = escape,
 		_distance = distance,
 		_biome = biome,
 		_toast = toast,
@@ -201,6 +205,14 @@ function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean)
 	if (self._guardian:GetAttribute("Beat") == true) ~= danger then
 		self._gap.TextColor3 = if danger then UI.WARN else UI.WHITE
 		UI.beat(self._guardian, danger)
+	end
+end
+
+-- Jauge de fuite après une dernière chance (0 → 1, pleine : hors de danger), nil : masquée.
+function RunHud.setEscape(self: RunHud, progress: number?)
+	self._escape.Visible = progress ~= nil
+	if progress then
+		UI.setBar(self._escape, progress)
 	end
 end
 
@@ -304,11 +316,11 @@ function RunHud.setSlot(self: RunHud, kind: string?, remaining: number)
 	end
 end
 
-function RunHud.toast(self: RunHud, message: string, duration: number?)
+function RunHud.toast(self: RunHud, message: string, duration: number?, color: Color3?)
 	-- Petit écran : toujours sous le bandeau des événements, annonce comprise (EventBanner, IMP-088).
 	local y = math.max(0.3 * self.Gui.AbsoluteSize.Y, 4 + 205 * (self._toast :: any).Fit.Scale)
 	self._toast.Position = UDim2.new(0.5, 0, 0, y)
-	UI.flash(self._toast, message, duration or 2)
+	UI.flash(self._toast, message, duration or 2, color)
 end
 
 function RunHud.Destroy(self: RunHud)

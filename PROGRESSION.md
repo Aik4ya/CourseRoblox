@@ -120,6 +120,7 @@
   - [x] Plus de lignes de pièces (IMP-092).
   - [x] Gardien plus rapide après une erreur (IMP-093).
   - [x] Ruée du gardien à partir de la zone 3 (IMP-094).
+  - [x] Danger et « Tu l'as semé ! » après une dernière chance (IMP-095).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -1879,5 +1880,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : 144 cas calculés, course réelle en zone 3, capture.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et bifurcation non testés, difficulté à juger en jeu)
 - Commit : « feat: rush the guardian after a long clean streak »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-095 — Danger et « Tu l'as semé ! »
+
+- Date : 2026-12-07
+- Description : Après une dernière chance : bords rouges qui battent et jauge de fuite. À 15 m d'avance : éclat vert et « Tu l'as semé ! ». Toujours une seule dernière chance par zone.
+- Fichiers créés : AUDITS/IMP-095.md
+- Fichiers modifiés : DangerView (nouveau), GuardianPursuit, RunHud, RunController, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Stud existant
+- Tests réalisés : course réelle complète, éclat vert et NO MERCY vérifiés à part, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, mode calme et checkpoint en danger non testés)
+- Commit : « feat: show danger and escape after a last chance »
 - Push GitHub : voir historique Git
 - Statut : Terminé
