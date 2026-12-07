@@ -1773,3 +1773,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: keep the guardian head aside in forks »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-088 — NO MERCY et annonce de début d'événement
+
+- Date : 2026-12-07
+- Description : L'événement « Dernière Chance » devient « NO MERCY ». Au début d'un événement, son nom seul s'affiche 3 s, une fois. Les messages de course ne touchent plus le bandeau.
+- Fichiers créés : AUDITS/IMP-088.md
+- Fichiers modifiés : NoMercy (ancien LastChance), EventConfig, EventBanner, RunHud, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Stud existant
+- Tests réalisés : cycle suivi image par image, arrivée pendant l'événement, courses normale et NO MERCY, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: rename Last Chance to NO MERCY and announce events once »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-089 — Difficulté décalée de 4 zones
+
+- Date : 2026-12-07
+- Description : La zone 1 a la difficulté de l'ancienne zone 5, la zone 16 celle de l'ancienne zone 20. La montée continue en zones 17 à 20. Vitesse et gardien inchangés.
+- Fichiers créés : AUDITS/IMP-089.md
+- Fichiers modifiés : Difficulty, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : niveaux comparés tous les 10 m, 240 parcours de 20 km sans passage impossible, pièces et créatures mesurées.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (moins de pièces dans les premières zones, difficulté à juger en jeu)
+- Commit : « feat: shift course difficulty by four zones »
+- Push GitHub : voir historique Git
+- Statut : Terminé
