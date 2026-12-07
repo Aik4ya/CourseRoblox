@@ -11,6 +11,7 @@ local SpawnPlazaBuilder = require(script.Parent.Map.SpawnPlazaBuilder)
 local AvenueBuilder = require(script.Parent.Map.AvenueBuilder)
 local SceneryBuilder = require(script.Parent.Map.SceneryBuilder)
 local RunSession = require(script.Parent.Run.RunSession)
+local PlayerStore = require(script.Parent.Data.PlayerStore)
 
 local map = IslandBuilder.build()
 SpawnPlazaBuilder.build(map)
@@ -24,3 +25,4 @@ LeaderboardBuilder.build(map)
 SceneryBuilder.build(map)
 PlotService.start(plots)
 RunSession.start()
+PlayerStore.start() -- en dernier : toutes les parties de la sauvegarde sont déclarées

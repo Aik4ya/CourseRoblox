@@ -23,7 +23,7 @@ local rgb = Color3.fromRGB
 local Forest = {}
 
 Forest.Id = "Forest"
-Forest.DisplayName = "Forêt enchantée"
+Forest.DisplayName = "Forêt verdoyante"
 Forest.LengthMeters = 1000
 
 Forest.Colors = {

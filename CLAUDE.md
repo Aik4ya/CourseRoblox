@@ -193,21 +193,36 @@ Il ne doit pas y avoir de téléportation entre les biomes pendant une course.
 
 ## Biomes prévus
 
-Ordre provisoire :
+Liste des 20 zones et multiplicateur de revenu de leurs créatures (décision du propriétaire du 2026-12-07) :
 
-1. Forêt enchantée.
-2. Désert.
-3. Terres volcaniques.
-4. Désert de cendres (ajouté par le propriétaire le 2026-12-06).
-5. Hautes Terres Rocheuses (ajoutées par le propriétaire le 2026-12-06).
-6. Montagnes glacées.
-7. Monde des titans.
+1. Forêt verdoyante (×1).
+2. Désert (×1,5).
+3. Terres volcaniques (×2,25).
+4. Désert de cendres (×3,4).
+5. Hautes terres rocheuses (×5).
+6. Forêt montagneuse (×7,5).
+7. Montagnes enneigées (×11).
+8. Royaume de glace (×16).
+9. Ruines dégelées (×23).
+10. Jungle antique (×33).
+11. Jungle profonde (×47).
+12. Marais enchanté (×67).
+13. Cité oubliée (×95).
+14. Royaume des temples (×135).
+15. Montagnes suspendues (×190).
+16. Royaume céleste (×270).
+17. Royaume des cristaux (×380).
+18. Dimension instable (×530).
+19. Terres des titans (×740).
+20. Royaume des titans (×1 000).
+
+Les zones 1 à 5 sont construites.
 
 Les distances exactes et l'équilibrage seront définis ultérieurement.
 
-### Première zone : forêt enchantée
+### Première zone : Forêt verdoyante
 
-La forêt enchantée est le premier environnement à développer.
+La Forêt verdoyante (ancien nom : forêt enchantée) est le premier environnement à développer.
 
 Obstacles envisagés :
 - Troncs.
@@ -216,17 +231,22 @@ Obstacles envisagés :
 - Branches basses.
 - Pièges naturels.
 
-Créatures envisagées :
-- Renard feuillu.
-- Écureuil-branche.
-- Cerf champignon.
-- Hérisson fleuri.
+Créatures (décision du propriétaire du 2026-12-07, référence visuelle : `Illustrations/bestiaireforet.png`) :
+- Gardien creux : commune, 55 %, 10 pièces/min.
+- Graine errante : peu commune, 25 %, 25 pièces/min.
+- Fragment : rare, 10 %, 50 pièces/min.
+- Ancien sylvestre : épique, 7 %, 100 pièces/min.
+- Colosse oublié : légendaire, 3 %, 200 pièces/min.
+
+Tailles : Petite (30 %, revenu ×1,10, 1 place dans le sac), Normale (55 %, ×1, 2 places), Big (15 %, ×1,20, 3 places).
+
+Les zones sans créatures utilisent celles de la forêt en attendant les leurs.
 
 ## Sauvetage des créatures
 
 Les créatures apparaissent sur le parcours.
 
-Le joueur les sauve automatiquement lorsqu'il passe suffisamment près.
+Le joueur les sauve automatiquement lorsqu'il passe sur la même voie (pas en Jetpack, et l'aimant ne les attire pas).
 
 Il ne faut pas ajouter de bouton de capture.
 
@@ -234,7 +254,7 @@ Les créatures récupérées sont transportées dans un sac magique visible sur 
 
 Leur accumulation doit être visuellement représentée.
 
-La capacité du sac est limitée et pourra être améliorée.
+La capacité du sac est limitée et améliorable : 10 places au niveau 1, +2 par niveau, 48 au niveau 20.
 
 ## Collisions
 
@@ -244,7 +264,7 @@ Selon la dangerosité de l'obstacle, le joueur perd une partie des créatures tr
 
 Les créatures perdues doivent tomber visuellement du sac.
 
-Le nombre perdu dépend du type d'obstacle.
+Le nombre perdu dépend du type d'obstacle : 1 pour un obstacle au sol, 2 pour un choc physique. Les plus anciennes captures sont perdues en premier. Le bouclier protège.
 
 ## Checkpoints
 
@@ -268,7 +288,9 @@ Plus une créature est rare, plus son revenu est élevé.
 
 Les créatures n'accordent aucun bonus pendant les courses.
 
-Le joueur récupère physiquement les pièces en passant devant les enclos.
+Chaque joueur possède un seul enclos : 10 places au niveau 1, +5 par niveau, 105 au niveau 20. Une créature y occupe une place, quelle que soit sa taille.
+
+Les revenus s'accumulent dans une réserve unique, même hors ligne, pendant 24 heures au plus. Un bouton les récupère en une fois (décision du propriétaire du 2026-12-07, à la place du ramassage devant les enclos).
 
 ## Améliorations permanentes
 

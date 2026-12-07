@@ -1,0 +1,60 @@
+--!strict
+-- Sauvegarde et portefeuille du joueur (IMP-049), au-dessus de LihFolk PlayerData et Currency.
+--
+-- Un seul portefeuille : la monnaie "Coins" (attribut Coins du joueur). L'origine des gains est comptée
+-- à part dans Stats : RunCoins (courses) et SanctuaryCoins (sanctuaire).
+-- Studio utilise un magasin séparé (suffixe _STUDIO) : les essais ne touchent jamais les vraies données.
+-- StoreName ne doit plus changer une fois le jeu publié. Nouveau champ : valeur par défaut dans la partie
+-- concernée, les anciennes sauvegardes sont complétées au chargement sans être écrasées.
+
+local Currency = require(script.Parent.Parent.LihFolk.Currency)
+local PlayerData = require(script.Parent.Parent.LihFolk.PlayerData)
+
+local PlayerStore = {}
+
+export type Source = "Run" | "Sanctuary"
+
+PlayerData.Configure({ storeName = "GreedrushData_v1", schemaVersion = 1 })
+Currency.Init({ currencies = { Coins = { start = 0, paid = false, leaderstat = true } } })
+PlayerData.RegisterSlice("Stats", function()
+	return { RunCoins = 0, SanctuaryCoins = 0 }
+end)
+
+function PlayerStore.start()
+	PlayerData.Start()
+end
+
+function PlayerStore.ready(player: Player): boolean
+	return PlayerData.Get(player) ~= nil
+end
+
+function PlayerStore.coins(player: Player): number
+	return Currency.Get(player, "Coins") or 0
+end
+
+-- Verse des pièces. Ne rend jamais la main : l'appelant peut modifier le profil juste avant ou après.
+function PlayerStore.earn(player: Player, amount: number, source: Source): boolean
+	local profile = PlayerData.Get(player)
+	if not profile or not Currency.Add(player, "Coins", amount, source) then
+		return false
+	end
+	local key = source .. "Coins"
+	profile.Data.Stats[key] += amount
+	return true
+end
+
+function PlayerStore.spend(player: Player, amount: number, reason: string): boolean
+	return Currency.Spend(player, "Coins", amount, reason)
+end
+
+-- Sauvegarde tout de suite, sans attendre le résultat (la sauvegarde automatique reste le filet).
+function PlayerStore.saveSoon(player: Player)
+	task.spawn(PlayerData.SaveNowAsync, player)
+end
+
+-- `hook` est appelé au départ du joueur, juste avant la dernière sauvegarde.
+function PlayerStore.beforeRelease(hook: (player: Player) -> ())
+	PlayerData.BeforeRelease(hook)
+end
+
+return PlayerStore

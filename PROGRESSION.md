@@ -75,7 +75,8 @@
   - [x] Dernière chance : gardien à 1 m, mains et tête visibles (IMP-045).
   - [x] Difficulté du gardien ajustée (IMP-046).
   - [x] Téléphone : contrôles Roblox masqués en course, paysage imposé (IMP-048).
-- [ ] Étape 5 — Créatures.
+- [ ] Étape 5 — Créatures (avec l'enclos, les revenus et la sauvegarde prévus en étape 6).
+  - [x] Sauvegarde et portefeuille (IMP-049).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1193,5 +1194,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : téléphone simulé, 3 courses, fin demandée et mort.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone à tester)
 - Commit : « fix: hide Roblox touch controls during runs and lock landscape »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-049 — Sauvegarde et portefeuille
+
+- Date : 2026-12-07
+- Description : Pièces sauvegardées entre les sessions, portefeuille unique, zone 1 renommée « Forêt verdoyante », décisions sur les créatures ajoutées à CLAUDE.md.
+- Fichiers créés : src/server/Data/PlayerStore.luau, src/server/LihFolk/PlayerData.luau, src/server/LihFolk/Currency.luau, Illustrations/bestiaireforet.png, AUDITS/IMP-049.md
+- Fichiers modifiés : RunSession, RunResult, Main.server, Forest, CLAUDE.md, .gitignore, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (PlayerData, Currency)
+- Tests réalisés : 34 tests de la bibliothèque, 3 courses, relance du jeu.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: save player coins between sessions »
 - Push GitHub : voir historique Git
 - Statut : Terminé

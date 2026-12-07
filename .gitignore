@@ -3,7 +3,8 @@
 *.lock
 sourcemap.json
 .env
-Illustrations/
+Illustrations/*
+!Illustrations/bestiaireforet.png
 .claude/settings.local.json
 # Sorties Blender régénérables (art/blender/*.py)
 art/blender/out_*/

@@ -16,7 +16,7 @@
 -- Attributs du joueur (lecture seule pour les clients, prêts pour checkpoints / statistiques) :
 --   RunState ("Idle" | "Preparing" | "Running"), RunId, RunDistance (m, par 100), RunBiome,
 --   RunNextBiomeExpected, RunLastDistance, RunBestDistance (session), RunCoins (pièces de la course
---   en cours, validées), RunLastCoins, SecuredCoins (total mis à l'abri pendant la session, IMP-041).
+--   en cours, validées), RunLastCoins. Portefeuille sauvegardé : attribut Coins (PlayerStore, IMP-049).
 --
 -- Butin (IMP-041, validé le 2026-12-06) : les pièces restent en jeu toute la course et ne sont versées
 -- qu'une fois (bank), quand la course finit par "Secured". Toute autre fin (capture, retour au hub,
@@ -42,8 +42,7 @@
 -- passage sur la voie). Un bonus validé est actif côté serveur pendant sa durée (+ ServerGrace) :
 --   * aimant : la tolérance latérale des pièces s'élargit de MagnetRadius ;
 --   * Jetpack : seules ses pièces en l'air ("Air") deviennent acceptables.
--- Une pièce qui dépend d'un bonus encore en attente de validation patiente avec lui. Pas encore de
--- sauvegarde : elle arrivera avec l'étape 6 (décision du propriétaire du 2026-12-06).
+-- Une pièce qui dépend d'un bonus encore en attente de validation patiente avec lui.
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -63,6 +62,8 @@ local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
+local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
+
 local RunSession = {}
 
 local RUNNER_GROUP = "Runner"
@@ -80,7 +81,6 @@ type Session = {
 	LastPos: Vector3?,
 	Flagged: boolean,
 	Best: number,
-	Secured: number, -- pièces mises à l'abri (session ; sauvegarde à l'étape 6)
 	Pursuit: GuardianPursuit.GuardianPursuit?, -- poursuite vue par le serveur (surveillance, IMP-043)
 	GuardianFlagged: boolean,
 	WatchZ: number,
@@ -114,7 +114,7 @@ local runEnded: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Secured = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -149,12 +149,6 @@ local function cancelPrepare(player: Player, session: Session)
 	runEnded:Fire(player, session.RunId, nil)
 end
 
--- Seul endroit qui verse des pièces au joueur (la sauvegarde de l'étape 6 se branchera ici).
-local function bank(player: Player, session: Session, amount: number)
-	session.Secured += amount
-	player:SetAttribute("SecuredCoins", session.Secured)
-end
-
 -- Fins de course qui ramènent le joueur au hub (mort et départ : Roblox s'en charge).
 local TELEPORT = { Secured = true, Caught = true, Request = true, Fell = true }
 
@@ -183,7 +177,8 @@ function RunSession.endRun(player: Player, reason: string)
 	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught")
 	session.Decision, session.EarlyChoice = nil, nil
 	if kept then
-		bank(player, session, coins)
+		PlayerStore.earn(player, coins, "Run")
+		PlayerStore.saveSoon(player)
 	end
 	local info = BiomeManager.getInfo(meters)
 	local summary = {
@@ -193,7 +188,7 @@ function RunSession.endRun(player: Player, reason: string)
 		Zone = (Difficulty.zoneAt(meters)),
 		ZoneName = if info.NextExpected then nil else info.Entry.DisplayName,
 		Coins = coins,
-		Secured = session.Secured,
+		Secured = PlayerStore.coins(player),
 		Bonuses = table.clone(session.BonusCount),
 		Best = session.Best,
 		NewBest = newBest,
@@ -329,7 +324,8 @@ local function checkStart(player: Player, session: Session, root: BasePart)
 	end
 	if session.State == "Idle" then
 		local zone = RunConfig.StartLineZ + RunConfig.PrepZoneDepth
-		if os.clock() >= session.CooldownUntil and crossedPlane(player, previous, position, zone) then
+		-- Pas de course avant le chargement de la sauvegarde : rien ne pourrait être versé.
+		if os.clock() >= session.CooldownUntil and PlayerStore.ready(player) and crossedPlane(player, previous, position, zone) then
 			startPrepare(player)
 			-- Zone et ligne franchies d'un coup (téléportation, très forte latence) : départ direct.
 			if position.Z <= RunConfig.StartLineZ then
@@ -639,7 +635,6 @@ function RunSession.start()
 	local function onPlayer(player: Player)
 		getSession(player)
 		player:SetAttribute("RunState", "Idle")
-		player:SetAttribute("SecuredCoins", 0)
 		if player.Character then
 			task.spawn(watchCharacter, player, player.Character)
 		end
@@ -658,6 +653,10 @@ function RunSession.start()
 		onPlayer(player)
 	end
 	Players.PlayerAdded:Connect(onPlayer)
+	-- Départ : butin réglé avant la dernière sauvegarde.
+	PlayerStore.beforeRelease(function(player: Player)
+		RunSession.endRun(player, "Left")
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		RunSession.endRun(player, "Left")
 		sessions[player] = nil

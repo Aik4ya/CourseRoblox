@@ -17,7 +17,7 @@ export type Summary = {
 	Zone: number,
 	ZoneName: string?,
 	Coins: number,
-	Secured: number, -- total mis à l'abri pendant la session
+	Secured: number, -- portefeuille après la course
 	Bonuses: { [string]: number },
 	Best: number,
 	NewBest: boolean,
