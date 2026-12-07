@@ -1509,3 +1509,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: move all upgrades out of the sanctuary window »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-071 — Amélioration « Chance »
+
+- Date : 2026-12-07
+- Description : La chance est achetable dans la fenêtre « Améliorations » : 10 niveaux, 756 100 pièces au total, légendaires de 3 à 7 % et communes de 55 à 35 %.
+- Fichiers créés : AUDITS/IMP-071.md
+- Fichiers modifiés : CreatureConfig, CreatureStore, Sanctuary, RunSession, UpgradeMenu, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData par PlayerStore)
+- Tests réalisés : 600 000 tirages, achats jusqu'au maximum, refus, ancienne sauvegarde simulée.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: add the luck upgrade »
+- Push GitHub : voir historique Git
+- Statut : Terminé

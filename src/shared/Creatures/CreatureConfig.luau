@@ -48,6 +48,11 @@ CreatureConfig.BagCosts = { 500, 1500, 4000, 9000, 18000 }
 CreatureConfig.PenCosts = { 1000, 3000, 7500, 15000, 30000 }
 CreatureConfig.CostGrowth = 2.2
 
+-- Amélioration « Chance » (IMP-071), niveaux 0 à 10 : points ajoutés à chaque rareté par niveau (somme nulle).
+-- Prix des niveaux 1 à 10 : 756 100 pièces, soit 40 h de revenus d'un enclos de départ plein de créatures de la forêt.
+CreatureConfig.LuckPerLevel = { Common = -2, Uncommon = 0.3, Rare = 0.7, Epic = 0.6, Legendary = 0.4 } :: { [string]: number }
+CreatureConfig.LuckCosts = { 600, 1500, 3500, 7500, 15000, 28000, 55000, 105000, 190000, 350000 }
+
 -- Rencontres (secondes de course à vitesse normale)
 CreatureConfig.FirstEncounter = { 11, 14 } -- rien pendant les 10 premières secondes
 CreatureConfig.IntervalStart = 27 -- entre deux rencontres, en début de zone…
@@ -100,6 +105,16 @@ function CreatureConfig.penCost(level: number): number?
 	return CreatureConfig.upgradeCost(CreatureConfig.PenCosts, level)
 end
 
+function CreatureConfig.luckCost(level: number): number?
+	return CreatureConfig.LuckCosts[level + 1]
+end
+
+-- Probabilité (%) d'une rareté au niveau de chance `luck`.
+function CreatureConfig.rarityChance(rarity: string, luck: number): number
+	local level = math.clamp(luck, 0, #CreatureConfig.LuckCosts)
+	return CreatureConfig.Rarities[rarity].Chance + CreatureConfig.LuckPerLevel[rarity] * level
+end
+
 local byZone: { [number]: { [string]: { string } } } = {}
 for id, def in CreatureConfig.Species do
 	assert(CreatureConfig.Rarities[def.Rarity] and CreatureConfig.ZoneIncome[def.Zone], `CreatureConfig : {id} mal déclarée`)
@@ -113,12 +128,12 @@ for _, rarities in byZone do
 	end
 end
 
--- Tirage d'une rencontre dans la zone `zone` : espèce et taille, indépendantes.
-function CreatureConfig.roll(rng: Random, zone: number): (string, number)
+-- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce et taille, indépendantes.
+function CreatureConfig.roll(rng: Random, zone: number, luck: number): (string, number)
 	local pool = byZone[zone] or byZone[1]
 	local total = 0
 	for _, rarity in CreatureConfig.RarityOrder do
-		total += if pool[rarity] then CreatureConfig.Rarities[rarity].Chance else 0
+		total += if pool[rarity] then CreatureConfig.rarityChance(rarity, luck) else 0
 	end
 	local species = ""
 	local r = rng:NextNumber() * total
@@ -126,7 +141,7 @@ function CreatureConfig.roll(rng: Random, zone: number): (string, number)
 		local list = pool[rarity]
 		if list then
 			species = list[rng:NextInteger(1, #list)]
-			r -= CreatureConfig.Rarities[rarity].Chance
+			r -= CreatureConfig.rarityChance(rarity, luck)
 			if r < 0 then
 				break
 			end

@@ -301,7 +301,7 @@ Les revenus s'accumulent dans une réserve unique, même hors ligne, pendant 24 
 Deux améliorations principales sont prévues :
 
 1. Capacité : augmente le nombre de créatures transportables.
-2. Chance : augmente les probabilités de rencontrer des créatures rares.
+2. Chance : augmente les probabilités de rencontrer des créatures rares. 10 niveaux ; au niveau 10 : commune 35 %, peu commune 28 %, rare 17 %, épique 13 %, légendaire 7 % (décision du propriétaire du 2026-12-07).
 
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
 

@@ -1,6 +1,6 @@
 --!strict
 -- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
--- bonus et chance (à venir). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
+-- bonus et chance (IMP-071). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
 -- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
 -- Ajouter une amélioration : une entrée dans ROWS.
 
@@ -51,7 +51,15 @@ local ROWS: { Row } = {
 			end,
 		},
 	},
-	{ Id = "Luck", Title = "Chance", Desc = "Plus de créatures rares", Icon = Assets.Trophy, Color = UI.COLOR.sky },
+	{
+		Id = "Luck", Title = "Chance", Desc = "Légendaire", Icon = Assets.Trophy, Color = UI.COLOR.sky,
+		Upgrade = {
+			Action = "UpgradeLuck", Level = "LuckLevel", Cost = CreatureConfig.luckCost,
+			Effect = function(level: number): string
+				return (string.gsub(string.format("%.1f %%", CreatureConfig.rarityChance("Legendary", level)), "%.", ","))
+			end,
+		},
+	},
 }
 
 local MESSAGES = {

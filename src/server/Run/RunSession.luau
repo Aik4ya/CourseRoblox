@@ -71,6 +71,7 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
+local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local RunBag = require(script.Parent.Parent.Creatures.RunBag)
 
@@ -324,7 +325,7 @@ local function announceCreatures(player: Player, session: Session, studs: number
 	while session.CreatureNext <= #list and list[session.CreatureNext].At <= studs + CREATURE_AHEAD do
 		local encounter = list[session.CreatureNext]
 		session.CreatureNext += 1
-		local species, size = CreatureConfig.roll(rng, encounter.Zone)
+		local species, size = CreatureConfig.roll(rng, encounter.Zone, CreatureStore.luck(player))
 		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size }
 		runCreature:Fire(player, session.RunId, encounter.Segment, species, size)
 	end
