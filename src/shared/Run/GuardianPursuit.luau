@@ -7,6 +7,8 @@
 --     (~20) le rapproche donc naturellement ;
 --   * à chaque erreur il accélère en plus pendant SurgeTime (IMP-093) : SurgeFirst studs gagnés en zone 1,
 --     SurgeLast en zone 20. Une nouvelle erreur relance l'accélération, sans cumul ;
+--   * ruée (IMP-094) : à partir de la zone RushZone, la première erreur après RushAfter s sans collision (compté
+--     depuis le dernier checkpoint) le fait foncer jusqu'à RushGap, sans déclencher la dernière chance ;
 --   * après CleanDelay s sans collision, il perd Regain studs/s sur le joueur…
 --   * …jusqu'à un plafond de distance qui baisse avec le temps (CapStart → CapEnd en CapTime s) : même
 --     un joueur parfait le voit revenir, mais il n'est jamais rattrapé sans erreur ;
@@ -36,6 +38,11 @@ GuardianPursuit.RegainLast = 2 -- …et en zone 20
 GuardianPursuit.SurgeTime = 1 -- s d'accélération après une erreur (IMP-093)…
 GuardianPursuit.SurgeFirst = 6 -- …studs gagnés en zone 1…
 GuardianPursuit.SurgeLast = 12 -- …et en zone 20
+GuardianPursuit.RushZone = 3 -- ruée (demande du propriétaire du 2026-12-07, IMP-094)
+GuardianPursuit.RushAfter = 20 -- s sans collision
+GuardianPursuit.RushGap = 12 -- studs (4 m) : il s'arrête là
+GuardianPursuit.RushSpeed = 45 -- studs/s gagnés sur le joueur
+GuardianPursuit.RushTime = 2.5 -- s au plus
 GuardianPursuit.SafeFactor = 0.5 -- allure du gardien par rapport au joueur, tant qu'il est protégé
 GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
 
@@ -51,6 +58,7 @@ export type GuardianPursuit = typeof(setmetatable(
 		Holding: boolean, -- retenu à LastGap par la dernière chance
 		_clean: number,
 		_surge: number, -- s d'accélération restantes
+		_rush: number, -- s de ruée restantes
 		_clock: number,
 		_lastZ: number,
 	},
@@ -67,6 +75,7 @@ function GuardianPursuit.new(runnerZ: number, close: boolean?): GuardianPursuit
 		Holding = false,
 		_clean = 0,
 		_surge = 0,
+		_rush = 0,
 		_clock = 0,
 		_lastZ = runnerZ,
 	}, GuardianPursuit)
@@ -77,6 +86,7 @@ end
 function GuardianPursuit.hit(self: GuardianPursuit, noSurge: boolean?)
 	if not noSurge then
 		self._surge = GuardianPursuit.SurgeTime
+		self._rush = if self._clean >= GuardianPursuit.RushAfter then GuardianPursuit.RushTime else 0
 	end
 	self._clean = 0
 	self.Holding = false
@@ -102,7 +112,7 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 		local target = math.min(gap - moved * G.SafeFactor, math.max(G.StartGap, gap - moved))
 		self.Z = runnerZ + math.max(target, G.LastGap)
 		self.Gap = self.Z - runnerZ
-		self._clock, self._clean, self._surge = 0, 0, 0
+		self._clock, self._clean, self._surge, self._rush = 0, 0, 0, 0
 		self.Charge, self.Holding = true, false
 		if not hold and self.Gap >= G.StartGap - 0.5 then
 			self.Safe = false
@@ -113,6 +123,17 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 	self._clean += dt
 	local advance = speed * dt
 	local t = math.clamp((zone - 1) / (Difficulty.ZoneCount - 1), 0, 1)
+	if zone < G.RushZone then
+		self._rush = 0
+	end
+	if self._rush > 0 then
+		-- Jamais plus près que RushGap pendant la ruée, même si le joueur est encore ralenti ; il ne recule jamais.
+		self._rush -= dt
+		self.Z = math.max(self.Z - advance - G.RushSpeed * dt, math.min(self.Z, runnerZ + G.RushGap))
+		self.Gap = self.Z - runnerZ
+		self._surge = 0
+		return self.Gap <= 0
+	end
 	if self._surge > 0 then
 		advance += (G.SurgeFirst + (G.SurgeLast - G.SurgeFirst) * t) * math.min(dt, self._surge) / G.SurgeTime
 		self._surge -= dt

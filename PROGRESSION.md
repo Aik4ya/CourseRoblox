@@ -119,6 +119,7 @@
   - [x] Difficulté décalée de 4 zones, montée prolongée en zones 17 à 20 (IMP-089).
   - [x] Plus de lignes de pièces (IMP-092).
   - [x] Gardien plus rapide après une erreur (IMP-093).
+  - [x] Ruée du gardien à partir de la zone 3 (IMP-094).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -1865,5 +1866,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : 5 400 cas de protection, simulations, quatre courses réelles sans commande, checkpoint réel.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé, difficulté à juger en jeu)
 - Commit : « feat: make the guardian surge after mistakes »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-094 — Ruée du gardien à partir de la zone 3
+
+- Date : 2026-12-07
+- Description : À partir de la zone 3, la première erreur après 20 s sans collision fait foncer le gardien jusqu'à 4 m du joueur, sans déclencher la dernière chance.
+- Fichiers créés : AUDITS/IMP-094.md
+- Fichiers modifiés : GuardianPursuit, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : 144 cas calculés, course réelle en zone 3, capture.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et bifurcation non testés, difficulté à juger en jeu)
+- Commit : « feat: rush the guardian after a long clean streak »
 - Push GitHub : voir historique Git
 - Statut : Terminé
