@@ -104,7 +104,10 @@ local function refresh(player: Player)
 		old:Destroy()
 	end
 	local state = player:GetAttribute("RunState")
-	local active = state == "Running" or state == "Preparing"
+	local running = state == "Running" or state == "Preparing"
+	-- Au hub : créatures sécurisées, portées jusqu'à l'enclos (IMP-056).
+	local bag = CreatureConfig.decodeBag(player:GetAttribute(if running then "RunBag" else "HubBag"))
+	local active = running or #bag > 0
 	setBackHidden(character, active)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not active or not root or not root:IsA("BasePart") then
@@ -117,7 +120,6 @@ local function refresh(player: Player)
 		p.Size, p.Color, p.Material, p.CastShadow = piece[1] :: any, piece[3] :: any, Enum.Material.SmoothPlastic, false
 		attach(p, root, CFrame.new(0, piece[2] :: any, BACK), holder)
 	end
-	local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
 	local sizes: { Vector2 } = {}
 	for i, c in bag do
 		local e = CreatureModel.extents(c.Species)
@@ -147,11 +149,22 @@ local function refresh(player: Player)
 end
 
 local function watch(player: Player)
-	for _, name in { "RunState", "RunBag" } do
+	for _, name in { "RunState", "RunBag", "HubBag" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			refresh(player)
 		end)
 	end
+	-- Réapparition au hub avec des créatures sur le dos.
+	player.CharacterAdded:Connect(function(character: Model)
+		character.ChildAdded:Connect(function(child: Instance)
+			if child:IsA("Accessory") and child:WaitForChild("Handle", 5) and character:FindFirstChild("MagicBag") then
+				setBackHidden(character, true)
+			end
+		end)
+		if character:WaitForChild("HumanoidRootPart", 10) then
+			refresh(player)
+		end
+	end)
 	refresh(player)
 end
 

@@ -2,7 +2,11 @@
 -- Sanctuaire du joueur (IMP-051) : enclos, réserve de pièces et améliorations. Une seule commande réseau.
 -- Chaque action vérifie puis modifie la sauvegarde sans jamais rendre la main : ni double versement, ni
 -- créature perdue entre deux états. Placer ou retirer ne change que le champ P de l'exemplaire.
--- Attributs publiés : Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity.
+--
+-- Retour de course (IMP-056) : le joueur porte au hub les créatures qu'il vient de sécuriser (carry). Elles sont
+-- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
+-- libres de l'enclos ; les autres restent dans la collection.
+-- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +15,7 @@ local CreatureStore = require(script.Parent.CreatureStore)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
+local PlotService = require(script.Parent.Parent.Map.PlotService)
 
 type Data = CreatureStore.Data
 
@@ -18,7 +23,36 @@ local Sanctuary = {}
 
 local LIST_LIMIT = 500 -- exemplaires envoyés au menu (placés d'abord, puis les plus rentables)
 
+local CARRY_CHECK = 0.25 -- s entre deux contrôles de position des porteurs
+local ENTER_HEIGHT = 30 -- studs au-dessus du sol du terrain
+
+local carried: { [Player]: { string } } = {} -- numéros d'exemplaires portés au hub
+
+local function publishCarried(player: Player, data: Data)
+	local bag: { CreatureConfig.Carried } = {}
+	for _, id in carried[player] or {} do
+		local c = data.Owned[id]
+		if c and not c.P then -- placée depuis le menu : plus sur le dos
+			table.insert(bag, { Species = c.S, Size = c.Z })
+		end
+	end
+	if #bag == 0 then
+		carried[player] = nil
+	end
+	player:SetAttribute("HubBag", CreatureConfig.encodeBag(bag))
+end
+
+-- Créatures portées au hub (liste vide : plus rien).
+function Sanctuary.carry(player: Player, ids: { string })
+	local data = CreatureStore.data(player)
+	if data and player.Parent then
+		carried[player] = ids
+		publishCarried(player, data)
+	end
+end
+
 local function publish(player: Player, data: Data)
+	publishCarried(player, data)
 	local out = {}
 	for id, c in data.Owned do
 		if c.P and CreatureConfig.Species[c.S] then
@@ -128,7 +162,60 @@ local ACTIONS: { [string]: Action } = {
 	UpgradePen = upgrade("PenLevel", CreatureConfig.PenCosts),
 }
 
+local function inOwnPlot(player: Player): boolean
+	local plot = PlotService.getPlot(player)
+	local floor = plot and plot:FindFirstChild("Floor")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not floor or not floor:IsA("BasePart") or not root or not root:IsA("BasePart") then
+		return false
+	end
+	local at = floor.CFrame:PointToObjectSpace(root.Position)
+	return math.abs(at.X) < floor.Size.X / 2 and math.abs(at.Z) < floor.Size.Z / 2 and at.Y > -5 and at.Y < ENTER_HEIGHT
+end
+
+-- Installe les créatures portées. Renvoie le nombre de placées et le nombre restées dans la collection.
+local function deposit(player: Player, data: Data): (number, number)
+	local ids: { string } = {}
+	for _, id in carried[player] or {} do
+		local c = data.Owned[id]
+		if c and not c.P then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = data.Owned[a], data.Owned[b]
+		local incomeX, incomeY = CreatureConfig.income(x.S, x.Z), CreatureConfig.income(y.S, y.Z)
+		return if incomeX ~= incomeY then incomeX > incomeY else (tonumber(a) or 0) < (tonumber(b) or 0)
+	end)
+	PenIncome.settle(data, os.time())
+	local placed = 0
+	for _, id in ids do
+		if ACTIONS.Place(player, data, id) == "Ok" then
+			placed += 1
+		end
+	end
+	carried[player] = nil
+	publish(player, data)
+	PlayerStore.markDirty(player)
+	PlayerStore.saveSoon(player)
+	return placed, #ids - placed
+end
+
 function Sanctuary.start()
+	local penDeposit = Net.Push("PenDeposit")
+	task.spawn(function()
+		while true do
+			task.wait(CARRY_CHECK)
+			for player in table.clone(carried) do
+				local data = CreatureStore.data(player)
+				if not player.Parent or not data then
+					carried[player] = nil
+				elseif player:GetAttribute("RunState") == "Idle" and inOwnPlot(player) then
+					penDeposit:Fire(player, deposit(player, data))
+				end
+			end
+		end
+	end)
 	local id = Net.T.optional(Net.T.string(12, "^%d+$"))
 	Net.Handle("Sanctuary", {
 		rate = { burst = 10, perSecond = 5 },

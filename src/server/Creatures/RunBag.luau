@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureStore = require(script.Parent.CreatureStore)
+local Sanctuary = require(script.Parent.Sanctuary)
 
 local RunBag = {}
 
@@ -18,6 +19,7 @@ end
 
 function RunBag.reset(player: Player)
 	bags[player] = {}
+	Sanctuary.carry(player, {}) -- créatures encore portées au hub : elles restent dans la collection
 	publish(player)
 end
 
@@ -49,7 +51,7 @@ function RunBag.finish(player: Player, kept: boolean): { CreatureConfig.Carried 
 	local bag = bags[player] or {}
 	bags[player] = nil
 	if kept and #bag > 0 then
-		CreatureStore.add(player, bag)
+		Sanctuary.carry(player, CreatureStore.add(player, bag)) -- déjà à l'abri, portées jusqu'à l'enclos
 	end
 	publish(player)
 	return bag

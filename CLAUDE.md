@@ -282,6 +282,8 @@ S'il est rattrapé par le gardien, il perd toutes les créatures non sécurisée
 
 Une fois le butin sécurisé, la course se termine.
 
+De retour au hub, le joueur porte la pile des créatures sécurisées jusqu'à son enclos (décision du propriétaire du 2026-12-07).
+
 ## Créatures et économie
 
 Les créatures placées dans les sanctuaires produisent automatiquement des pièces au fil du temps.

@@ -83,6 +83,7 @@
   - [x] Épique et légendaire plus impressionnantes (IMP-053).
   - [x] Pile limitée à 5 studs, contour de rareté, modèles détaillés (IMP-054).
   - [x] Piles côte à côte sur la largeur du sac (IMP-055).
+  - [x] Pile portée au hub jusqu'à l'enclos, peaux détaillées (IMP-056).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1294,3 +1295,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: arrange carried creatures in side-by-side piles »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-056 — Retour au hub avec ses créatures et peaux détaillées
+
+- Date : 2026-12-07
+- Description : Le joueur porte au hub les créatures sécurisées ; elles s'installent quand il entre dans son enclos. Peaux nuancées et reflets dans les yeux.
+- Fichiers créés : AUDITS/IMP-056.md
+- Fichiers modifiés : Sanctuary, RunBag, CreatureStore, BagView, SanctuaryMenu, CreatureProps, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : deux courses sécurisées, enclos plein, mort au hub, terrain voisin, fluidité.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: carry secured creatures to the pen and detail their skins »
+- Push GitHub : voir historique Git
+- Statut : Terminé (à valider par le propriétaire)

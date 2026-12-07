@@ -28,18 +28,21 @@ function CreatureStore.bagCapacity(player: Player): number
 	return CreatureConfig.bagCapacity(if data then data.BagLevel else 1)
 end
 
--- Ajoute les créatures sécurisées à la collection.
-function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): boolean
+-- Ajoute les créatures sécurisées à la collection et renvoie leurs numéros (vide si la sauvegarde n'est pas prête).
+function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): { string }
 	local data = CreatureStore.data(player)
+	local ids: { string } = {}
 	if not data then
-		return false
+		return ids
 	end
 	for _, c in bag do
-		data.Owned[tostring(data.NextId)] = { S = c.Species, Z = c.Size }
+		local id = tostring(data.NextId)
+		data.Owned[id] = { S = c.Species, Z = c.Size }
+		table.insert(ids, id)
 		data.NextId += 1
 	end
 	PlayerStore.markDirty(player)
-	return true
+	return ids
 end
 
 return CreatureStore

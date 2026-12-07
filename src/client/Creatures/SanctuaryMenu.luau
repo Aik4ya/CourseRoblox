@@ -176,13 +176,43 @@ function SanctuaryMenu.start()
 	penButton.Activated:Connect(function()
 		request("UpgradePen")
 	end)
+	-- Retour de course avec des créatures sur le dos : consigne, puis résultat de l'installation.
+	local hint = make("TextLabel", screen, { Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.6, 0.07), BackgroundTransparency = 1, TextStrokeTransparency = 0, Visible = false })
+	local hintUntil = 0
+	Net.On("PenDeposit", function(placed: number, left: number)
+		local lines = {}
+		if placed > 0 then
+			table.insert(lines, `{placed} {if placed > 1 then "créatures installées" else "créature installée"} dans ton enclos !`)
+		end
+		if left > 0 then
+			table.insert(lines, `Enclos plein : {left} dans ta collection.`)
+		end
+		hint.Text = table.concat(lines, " ")
+		hint.Visible = #lines > 0
+		hintUntil = os.clock() + 4
+		task.delay(4, function()
+			if os.clock() >= hintUntil then
+				hint.Visible = false
+			end
+		end)
+		if panel.Visible then
+			request("Get")
+		end
+	end)
 	-- Uniquement au hub.
 	local function showState()
 		local idle = player:GetAttribute("RunState") == "Idle"
+		if idle and (player:GetAttribute("HubBag") or "") ~= "" then
+			hint.Text = "Ramène tes créatures dans ton enclos !"
+			hint.Visible = true
+		elseif not idle or os.clock() >= hintUntil then
+			hint.Visible = false
+		end
 		open.Visible = idle
 		panel.Visible = panel.Visible and idle
 	end
 	player:GetAttributeChangedSignal("RunState"):Connect(showState)
+	player:GetAttributeChangedSignal("HubBag"):Connect(showState)
 	showState()
 	task.spawn(function()
 		while true do
