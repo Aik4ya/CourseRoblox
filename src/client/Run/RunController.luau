@@ -251,7 +251,7 @@ function RunController._beginRun(run: Current)
 
 	-- Poursuite (IMP-043) : calculée au même pas que le coureur (même horloge : une image lente ne change
 	-- pas la distance). La capture est annoncée au serveur, qui termine la course et perd les pièces.
-	local pursuit = GuardianPursuit.new(runner.Z)
+	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
 	run.Pursuit = pursuit
 	local caught = false
 	runner.Hit:Connect(function(_box, category: string)

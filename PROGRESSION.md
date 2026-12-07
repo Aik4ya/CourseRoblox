@@ -1745,3 +1745,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Gold Rush event »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-086 — Gardien collé pendant Dernière Chance
+
+- Date : 2026-12-07
+- Description : Le gardien rejoint le joueur dès le départ et reste à 1 m derrière lui pendant toute une course Dernière Chance.
+- Fichiers créés : AUDITS/IMP-086.md
+- Fichiers modifiés : GuardianPursuit, RunRules, LastChance, RunController, PROGRESSION.md
+- Bibliothèque utilisée : aucune API nouvelle
+- Tests réalisés : course réelle de 1 210 m avec checkpoint, capture.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bifurcation et téléphone non testés)
+- Commit : « feat: keep the guardian right behind in Last Chance »
+- Push GitHub : voir historique Git
+- Statut : Terminé

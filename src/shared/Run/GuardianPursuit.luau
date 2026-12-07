@@ -15,6 +15,10 @@
 --   * checkpoint (hold) : capture impossible ; le gardien avance moins vite que le joueur jusqu'à être
 --     à StartGap, puis reprend sa poursuite normale (plafond remis à neuf).
 
+--
+-- Gardien collé (`close`, RunRules.GuardianClose, IMP-086) : il rejoint le joueur dès le départ (CloseSpeed), puis
+-- reste à LastGap toute la course, checkpoints compris. Il ne capture jamais : c'est le premier choc qui la termine.
+
 local Difficulty = require(script.Parent.Difficulty)
 
 local GuardianPursuit = {}
@@ -30,12 +34,15 @@ GuardianPursuit.RegainLast = 2 -- …et en zone 20
 GuardianPursuit.SafeFactor = 0.5 -- allure du gardien par rapport au joueur, tant qu'il est protégé
 GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
 
+GuardianPursuit.CloseSpeed = 45 -- studs/s gagnés sur le joueur au départ : collé en 2 s environ
+
 export type GuardianPursuit = typeof(setmetatable(
 	{} :: {
 		Z: number, -- avant du gardien (bout des mains)
 		Gap: number, -- studs entre lui et le joueur
 		Safe: boolean, -- capture impossible (checkpoint et retour à StartGap)
 		Charge: boolean, -- dernière chance disponible
+		Close: boolean, -- collé au joueur toute la course
 		Holding: boolean, -- retenu à LastGap par la dernière chance
 		_clean: number,
 		_clock: number,
@@ -44,12 +51,13 @@ export type GuardianPursuit = typeof(setmetatable(
 	GuardianPursuit
 ))
 
-function GuardianPursuit.new(runnerZ: number): GuardianPursuit
+function GuardianPursuit.new(runnerZ: number, close: boolean?): GuardianPursuit
 	return setmetatable({
 		Z = runnerZ + GuardianPursuit.StartGap,
 		Gap = GuardianPursuit.StartGap,
 		Safe = false,
-		Charge = true,
+		Close = close == true,
+		Charge = close ~= true, -- collé : ni dernière chance, ni sa protection
 		Holding = false,
 		_clean = 0,
 		_clock = 0,
@@ -70,6 +78,11 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 	local moved = math.max(0, self._lastZ - runnerZ)
 	self._lastZ = runnerZ
 	local gap = self.Z - runnerZ
+	if self.Close then
+		self.Z = math.max(self.Z - moved - G.CloseSpeed * dt, runnerZ + G.LastGap)
+		self.Gap = self.Z - runnerZ
+		return false
+	end
 	if hold then
 		self.Safe = true
 	end
