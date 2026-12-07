@@ -68,11 +68,12 @@
 - [x] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
   - [x] Effets visuels : ambiance, tornades, coureur couleur sable, obstacles vivants, repères animés (IMP-047).
-- [ ] Étape 4 — Checkpoints et gardiens : équilibrage avec le propriétaire et audit de fin d'étape à faire.
+- [ ] Étape 4 — Checkpoints et gardiens : audit de fin d'étape fait (`AUDITS/ETAPE-04.md`, VALIDÉ AVEC RÉSERVES), validation du propriétaire attendue.
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
   - [x] Poursuite du gardien (IMP-043).
   - [x] Dernière chance : gardien à 1 m, mains et tête visibles (IMP-045).
+  - [x] Difficulté du gardien ajustée (IMP-046).
 - [ ] Étape 5 — Créatures.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
