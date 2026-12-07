@@ -111,7 +111,7 @@
 - [ ] Étape 8 — Multijoueur.
   - [x] Événements serveur : gestionnaire et bandeau (IMP-083).
   - [x] Événement Dernière Chance (IMP-084).
-  - [ ] Événement Ruée vers l'or.
+  - [x] Événement Ruée vers l'or (IMP-085).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -1730,5 +1730,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : courses normales identiques, 2 400 trajets faisables, tirages, courses réelles.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (triche sur les collisions : étape 12 ; téléphone non testé)
 - Commit : « feat: add the Last Chance event »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-085 — Événement Ruée vers l'or
+
+- Date : 2026-12-07
+- Description : Environ deux fois plus de pièces sur le parcours, de même valeur. Aucun autre effet.
+- Fichiers créés : AUDITS/IMP-085.md
+- Fichiers modifiés : RunRules, GoldRush, CoinGenerator, PROGRESSION.md
+- Bibliothèque utilisée : aucune API nouvelle
+- Tests réalisés : 16 000 segments comparés, course réelle, événements à deux joueurs.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: add the Gold Rush event »
 - Push GitHub : voir historique Git
 - Statut : Terminé

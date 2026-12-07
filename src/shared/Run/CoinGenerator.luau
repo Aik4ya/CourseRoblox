@@ -73,6 +73,7 @@ type Track = {
 	Hi: number,
 	Scale: number,
 	Side: number?,
+	Config: typeof(CoinConfig), -- réglages des pièces de la course (RunRules.Coins, IMP-085)
 }
 
 local CoinGenerator = {}
@@ -83,6 +84,22 @@ local PASSABLE = { ["."] = true, J = true, S = true }
 
 local function mix(seed: number, index: number, salt: number): number
 	return (seed * 1000003 + index * 7919 + salt * 104729) % 2147483647
+end
+
+-- Réglages des pièces d'une course : CoinConfig, avec les changements de son événement.
+local configs: { [string]: typeof(CoinConfig) } = {}
+local function configFor(rules: RunRules.Rules): typeof(CoinConfig)
+	local known = configs[rules.Id]
+	if not known then
+		local made = table.clone(CoinConfig) :: any
+		for key, value in rules.Coins do
+			assert(made[key] ~= nil and key ~= "Value", `RunRules.Coins : réglage « {key} » refusé`)
+			made[key] = value
+		end
+		known = made
+		configs[rules.Id] = made
+	end
+	return known
 end
 
 local function isDynamic(o: Placement): boolean
@@ -173,7 +190,7 @@ local function buildTrack(plan: SegmentPlan, side: number?, lo: number, hi: numb
 		end
 		alive[i] = ok
 	end
-	return { Rows = rows, Alive = alive, Blocks = blocks, Lo = lo, Hi = hi, Scale = plan.Scale, Side = side }
+	return { Rows = rows, Alive = alive, Blocks = blocks, Lo = lo, Hi = hi, Scale = plan.Scale, Side = side, Config = configFor(plan.Rules) }
 end
 
 local function blocked(track: Track, lane: number, z: number, except: Placement?): boolean
@@ -230,8 +247,8 @@ end
 
 -- Formations au sol dans l'espace libre [a, b].
 local function line(track: Track, rng: Random, a: number, b: number): { Draft }?
-	local n = count(rng, CoinConfig.LineCount)
-	local spacing = CoinConfig.Spacing
+	local n = count(rng, track.Config.LineCount)
+	local spacing = track.Config.Spacing
 	local length = (n - 1) * spacing
 	if b - a < spacing * 3 then
 		return nil
@@ -261,11 +278,11 @@ local function line(track: Track, rng: Random, a: number, b: number): { Draft }?
 end
 
 local function zigzag(track: Track, rng: Random, a: number, b: number): { Draft }?
-	local n = count(rng, CoinConfig.ZigzagCount)
+	local n = count(rng, track.Config.ZigzagCount)
 	local speed = RunConfig.Speed * track.Scale
 	-- Changement de voie toutes les `per` pièces, jamais plus vite que ZigzagChangeTime.
-	local per = math.max(2, math.ceil(CoinConfig.ZigzagChangeTime * speed / CoinConfig.Spacing))
-	local spacing = CoinConfig.Spacing
+	local per = math.max(2, math.ceil(CoinConfig.ZigzagChangeTime * speed / track.Config.Spacing))
+	local spacing = track.Config.Spacing
 	n = math.min(n, math.floor((b - a) / spacing) + 1)
 	if n < per * 2 + 1 then
 		return nil
@@ -301,8 +318,8 @@ local function risk(track: Track, rng: Random, a: number, ri: number, o: Placeme
 	local speed = RunConfig.Speed * track.Scale
 	local row = track.Rows[ri]
 	local finish = row.Z - math.max(CoinConfig.RiskLeadTime * speed, CoinConfig.Margin)
-	local spacing = CoinConfig.RiskSpacing
-	local n = math.min(count(rng, CoinConfig.RiskCount), math.floor((finish - a) / spacing) + 1)
+	local spacing = track.Config.RiskSpacing
+	local n = math.min(count(rng, track.Config.RiskCount), math.floor((finish - a) / spacing) + 1)
 	if n < 4 then
 		return nil
 	end
@@ -365,13 +382,13 @@ local function slide(track: Track, ri: number, o: Placement, lane: number): { Dr
 		return nil
 	end
 	local out = {}
-	local z = o.Offset - CoinConfig.Spacing
-	while z <= o.Offset + o.Depth + CoinConfig.Spacing do
+	local z = o.Offset - track.Config.Spacing
+	while z <= o.Offset + o.Depth + track.Config.Spacing do
 		if z < track.Lo or z > track.Hi or blocked(track, lane, z, o) then
 			return nil
 		end
 		table.insert(out, { Lane = lane, Offset = z, Height = CoinConfig.SlideHeight })
-		z += CoinConfig.Spacing * 0.7
+		z += track.Config.Spacing * 0.7
 	end
 	return out
 end
@@ -401,11 +418,11 @@ local function fillTrack(track: Track, rng: Random, out: { Coin }, reserved: { {
 	local function free(drafts: { Draft }): boolean
 		local a, b = drafts[1].Offset, drafts[#drafts].Offset
 		for _, p in placed do
-			if a <= p[2] + CoinConfig.FormationGap and b >= p[1] - CoinConfig.FormationGap then
+			if a <= p[2] + track.Config.FormationGap and b >= p[1] - track.Config.FormationGap then
 				return false
 			end
 		end
-		return total + #drafts <= CoinConfig.MaxPerTrack
+		return total + #drafts <= track.Config.MaxPerTrack
 	end
 	local function add(drafts: { Draft }?, formation: string)
 		if not drafts or #drafts == 0 or not free(drafts) then
@@ -421,9 +438,9 @@ local function fillTrack(track: Track, rng: Random, out: { Coin }, reserved: { {
 	-- Arcs et glissades d'abord : ils dépendent d'un obstacle précis.
 	for ri, row in track.Rows do
 		for _, o in row.Items do
-			if o.Kind == "Low" and rng:NextNumber() < CoinConfig.ArcChance then
+			if o.Kind == "Low" and rng:NextNumber() < track.Config.ArcChance then
 				add(arc(track, ri, o, rng:NextInteger(o.LaneFrom, o.LaneTo)), "Arc")
-			elseif o.Kind == "High" and rng:NextNumber() < CoinConfig.SlideChance then
+			elseif o.Kind == "High" and rng:NextNumber() < track.Config.SlideChance then
 				add(slide(track, ri, o, rng:NextInteger(o.LaneFrom, o.LaneTo)), "Slide")
 			end
 		end
@@ -436,7 +453,7 @@ local function fillTrack(track: Track, rng: Random, out: { Coin }, reserved: { {
 		local nextRow = rows[gi + 1]
 		local b = if nextRow then nextRow.Z - CoinConfig.Margin else track.Hi
 		a, b = math.max(a, track.Lo), math.min(b, track.Hi)
-		if b - a < CoinConfig.Spacing * 3 or rng:NextNumber() >= CoinConfig.FormationChance then
+		if b - a < track.Config.Spacing * 3 or rng:NextNumber() >= track.Config.FormationChance then
 			continue
 		end
 		local target: Placement? = nil

@@ -16,6 +16,7 @@ export type Rules = {
 	Encounters: { Start: number?, End: number?, Jitter: number?, Max: number? }, -- rythme des créatures (CreatureConfig)
 	RarityBoost: number, -- chaque rareté est favorisée d'autant par rapport à la précédente (CreatureConfig.rarityWeight)
 	SizeChances: { number }, -- % par taille, total 100 ; vide : chances normales
+	Coins: { [string]: any }, -- disposition des pièces : réglages de CoinConfig remplacés (jamais leur valeur)
 }
 
 RunRules.Normal = table.freeze({
@@ -27,6 +28,7 @@ RunRules.Normal = table.freeze({
 	Encounters = {},
 	RarityBoost = 1,
 	SizeChances = {},
+	Coins = {},
 }) :: Rules
 
 -- Règles normales avec les changements d'un événement.
