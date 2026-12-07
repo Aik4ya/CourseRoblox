@@ -307,7 +307,7 @@ Les améliorations sont achetées avec les pièces et conservées entre les cour
 
 Aucune amélioration de vitesse de course n'est prévue.
 
-Les panneaux d'amélioration devant le terrain sont eux-mêmes les boutons d'achat. Chaque panneau, présent ou futur, se met en surbrillance quand le joueur a assez de pièces pour l'amélioration (décision du propriétaire du 2026-12-07).
+Les améliorations s'achètent dans la fenêtre « Améliorations » du hub. Il n'y a plus de panneaux devant les terrains. Chaque amélioration, présente ou future, est mise en évidence quand le joueur a assez de pièces (décision du propriétaire du 2026-12-07).
 
 ## Bonus temporaires
 
@@ -324,7 +324,7 @@ Fonctionnement (décision du propriétaire du 2026-12-07) :
 - Un seul bonus stocké à la fois. Un nouveau bonus remplace l'ancien.
 - Le joueur l'active quand il veut (touche E ou bouton). Non utilisé, il disparaît après 15 secondes (en pause au checkpoint) ou à la fin de la course.
 - Un type déjà stocké n'apparaît plus pour ce joueur tant qu'il le garde.
-- Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes.
+- Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes. Tout acheter représente 20 h de revenus d'un enclos de départ plein de créatures de la forêt.
 - Le bouclier devient plus rare de zone en zone : 30 % de sa fréquence de départ en zone 20. Les autres bonus ne changent pas.
 
 ## Gardiens

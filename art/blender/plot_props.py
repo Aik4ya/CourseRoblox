@@ -1,8 +1,8 @@
-# GREEDRUSH - props voxel à studs des terrains personnels (clôture, arche, stands d'amélioration, icônes).
+# GREEDRUSH - props voxel à studs des terrains personnels (clôture, arche).
 # Même pipeline que spawn_props.py : converti en blocs Roblox par voxel_to_luau.py (pas de mesh importé).
 #   blender -b --factory-startup --python plot_props.py -- render <Prop>     (rendu facultatif)
 # Coordonnées en briques : x/z centrés, y depuis le sol, avant = -z (côté chemin / centre de l'île).
-# ACCENT (magenta) est remplacé en jeu par la couleur du terrain ou de l'amélioration (VoxelModel, option Accent).
+# ACCENT (magenta) est remplacé en jeu par la couleur du terrain (VoxelModel, option Accent).
 import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,55 +51,11 @@ def plot_gate(g):
         g.fbox(x, x + 2, 11, 12, -2, -1, ACCENT)
 
 
-def upgrade_stand(g):
-    # Cadre en bois autour du panneau (pièce Roblox à part, 14 x 11, de y=2 à 13) et toit à la couleur du skill.
-    for x0 in (-9, 7):
-        g.fbox(x0 - 1, x0 + 3, 0, 1, -2, 2, STONEM)    # pied
-        g.fbox(x0, x0 + 2, 1, 14, -1, 1, WOOD)         # montant
-    g.fbox(-9, 9, 1, 2, -1, 1, WOODD)                  # traverse basse
-    g.fbox(-9, 9, 13, 14, -1, 1, WOODD)                # traverse haute
-    g.fbox(-10, 10, 14, 15, -2, 2, ACCENT)             # toit en escalier
-    g.fbox(-8, 8, 15, 16, -2, 2, ACCENT)
-    g.fbox(-5, 5, 16, 17, -1, 1, GOLD)
-
-
-def bag_icon(g):
-    # Sac arrondi (pas une caisse) : panse en ellipsoïde aplatie en bas, col pincé, nœud or, deux créatures qui dépassent.
-    BAG, BAGD, BAGL = WOOD, WOODD, WOODL
-    def sack(X, Y, Z):
-        return ((X / 4.6) ** 2 + ((Y - 3.2) / 3.4) ** 2 + (Z / 3.6) ** 2 < 1) & (Y >= 0)
-    g.fshape(sack, lambda X, Y, Z: np.where((Y < 1.5)[:, None], BAGD, np.where((X + Z > 1.5)[:, None], BAGL, BAG)))
-    g.fbox(-2, 2, 6, 7, -2, 2, BAGD)                   # col pincé
-    g.fbox(-3, 3, 7, 8, -2, 2, GOLD)                   # nœud
-    g.fbox(-4, -2, 7, 8, -1, 1, GOLDD); g.fbox(2, 4, 7, 8, -1, 1, GOLDD)
-    g.fbox(-1, 1, 3, 5, -4, -3, GOLD)                  # étoile magique sur la panse (face avant)
-    g.fbox(-2, 2, 4, 5, -4, -3, GOLDL)
-    # créatures : verte à antennes, rose à oreilles, yeux sombres côté avant
-    GREEN, PINK, EYE = hx('78d25a'), hx('ff8cbe'), '33404f'
-    g.fbox(-3, 0, 8, 11, -1, 2, GREEN); g.fbox(-3, -2, 9, 10, -2, -1, EYE); g.fbox(-1, 0, 9, 10, -2, -1, EYE)
-    g.fbox(-3, -2, 11, 12, 0, 1, GREEN); g.fbox(-1, 0, 11, 12, 0, 1, GREEN)
-    g.fbox(1, 3, 8, 10, -1, 1, PINK); g.fbox(1, 2, 9, 10, -2, -1, EYE); g.fbox(2, 3, 10, 11, -1, 0, PINK)
-
-
-def clover_icon(g):
-    LEAF, LEAFD, Y = hx('46c850'), hx('2f9a3a'), 4      # Y : la tige descend sous la feuille du bas
-    for (cx, cy) in ((0, 7), (0, 1), (-3, 4), (3, 4)):  # 4 feuilles autour d'un cœur
-        cy += Y
-        g.fbox(cx - 2, cx + 2, cy - 1, cy + 2, -1, 1, LEAF)
-        g.fbox(cx - 1, cx + 1, cy - 2 if cy < 4 + Y else cy + 2, cy - 1 if cy < 4 + Y else cy + 3, -1, 1, LEAF)
-        g.fbox(cx - 1, cx + 1, cy, cy + 1, -2, -1, LEAFD)                                   # nervure
-    g.fbox(-1, 1, 3 + Y, 6 + Y, -2, 1, hx('ffe65a'))   # cœur
-    g.fbox(1, 2, Y - 3, Y, -1, 0, LEAFD); g.fbox(2, 3, Y - 4, Y - 2, -1, 0, LEAFD)          # tige
-
-
 # nom -> (fonction, taille de grille en unités de 3 briques (x, y, z), couleurs de lueur)
 PROPS = {
     'FencePost': (fence_post, (2, 3, 2), None),
     'CornerPost': (corner_post, (2, 4, 2), None),
     'PlotGate': (plot_gate, (8, 7, 2), {2: WARM}),
-    'UpgradeStand': (upgrade_stand, (8, 6, 2), None),
-    'BagIcon': (bag_icon, (4, 4, 3), None),
-    'CloverIcon': (clover_icon, (4, 5, 2), None),
 }
 
 if __name__ == '__main__':

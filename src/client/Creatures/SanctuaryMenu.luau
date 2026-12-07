@@ -13,7 +13,6 @@ local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local CreatureModel = require(script.Parent.CreatureModel)
 
 local SanctuaryMenu = {}
-SanctuaryMenu.number = UI.number -- utilisé par les panneaux d'amélioration
 SanctuaryMenu.gui = nil :: ScreenGui?
 
 local MESSAGES = {

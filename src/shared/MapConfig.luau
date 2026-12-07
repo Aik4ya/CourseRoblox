@@ -129,6 +129,8 @@ local MapConfig = {
 		PathCurbColor = Color3.fromRGB(220, 203, 164), -- bordures en pierre des chemins (IMP-023)
 		SignArchDistance = 14, -- arche du panneau propriétaire, en avant de l'enclos (IMP-005)
 		GateScale = 1, -- arche voxel (VoxelProps/PlotGate) : passage libre de 14 studs, 19 de haut
+		GateSpinSpeed = 0.8, -- rad/s : ornement flottant de l'arche des beaux enclos (PenAppearance, HubAmbience)
+		GateBobHeight = 0.6,
 		SignBoardSize = Vector3.new(13.8, 3.6, 0.8), -- panneau du nom, entre les piliers, sous la poutre
 		SignBoardY = 9.2,
 		FreeText = "Libre",
@@ -192,54 +194,6 @@ local MapConfig = {
 		},
 		MushroomScale = 0.45, -- champignon lanterne (VoxelProps/MushroomLamp), un par espace entre terrains
 		MushroomColors = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(70, 140, 240), Color3.fromRGB(180, 110, 255) },
-	},
-
-	-- Panneaux d'amélioration, un jeu par terrain, devant l'enclos de part et d'autre de l'entrée (IMP-004, déplacés en IMP-005).
-	-- Affichage et achat côté client (UpgradePanels) ; LevelText / CostText : terrain libre ou panneau pas encore actif.
-	UpgradePanels = {
-		Width = 14,
-		Height = 11,
-		BottomY = 2, -- bas du panneau au-dessus du sol (dans le cadre du stand voxel, IMP-021)
-		StandScale = 1, -- stand voxel (VoxelProps/UpgradeStand) : cadre en bois, toit à la couleur de l'amélioration
-		IconScale = 0.7, -- icône voxel (sac, trèfle) posée sur le toit
-		IconY = 17,
-		IconSpinSpeed = 0.8, -- rad/s : l'icône tourne et flotte au-dessus du toit (client, HubAmbience)
-		IconBobHeight = 0.6,
-		FrontOffset = 3, -- devant la clôture avant, côté centre (IMP-005)
-		EntranceMargin = 7, -- espace entre l'entrée de l'enclos et chaque panneau : hors de l'axe des piliers de l'arche (IMP-021)
-		SlotSpacing = 21, -- entre deux panneaux du même côté (toit de 20 studs)
-		SlotForward = 4, -- avancée de chaque rang vers le centre : dégage le poteau d'angle et ses ornements
-		LevelText = "Niveau —",
-		CostText = "Coût : —",
-		Skills = {
-			{
-				Id = "Capacity",
-				Title = "CAPACITÉ",
-				Description = "Transporte plus de créatures",
-				Icon = "🎒",
-				Color = Color3.fromRGB(255, 150, 40),
-				Side = 1, -- vu du chemin : 1 = à gauche de l'entrée, -1 = à droite
-				Slot = 0, -- rang en partant de l'entrée
-			},
-			{
-				Id = "Pen",
-				Title = "ENCLOS",
-				Description = "Plus de places",
-				Icon = "🏡",
-				Color = Color3.fromRGB(60, 150, 240),
-				Side = 1,
-				Slot = 1,
-			},
-			{
-				Id = "Luck",
-				Title = "CHANCE",
-				Description = "Plus de créatures rares",
-				Icon = "🍀",
-				Color = Color3.fromRGB(70, 190, 90),
-				Side = -1,
-				Slot = 0,
-			},
-		},
 	},
 
 	-- Deux boutiques de part et d'autre de l'allée, comptoir tourné vers l'allée (IMP-004). Visuel uniquement.

@@ -1,0 +1,156 @@
+--!strict
+-- Fenêtre « Améliorations » du hub (IMP-068), à la place des panneaux devant les terrains : sac, enclos, durée des
+-- bonus et chance (à venir). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
+-- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
+-- Ajouter une amélioration : une entrée dans ROWS.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local Net = require(ReplicatedStorage.LihFolk.Net)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
+local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
+
+local UpgradeMenu = {}
+
+type Upgrade = {
+	Action: string, -- commande « Sanctuary »
+	Level: string, -- attribut du joueur
+	Cost: (level: number) -> number?,
+	Effect: (level: number) -> string,
+}
+type Row = { Id: string, Title: string, Desc: string, Icon: string, Color: { Color3 }, Upgrade: Upgrade? } -- sans Upgrade : bientôt
+
+local ROWS: { Row } = {
+	{
+		Id = "Bag", Title = "Sac magique", Desc = "Places", Icon = Assets.Bag, Color = UI.COLOR.blue,
+		Upgrade = {
+			Action = "UpgradeBag", Level = "BagLevel", Cost = CreatureConfig.bagCost,
+			Effect = function(level: number): string
+				return tostring(CreatureConfig.bagCapacity(level))
+			end,
+		},
+	},
+	{
+		Id = "Pen", Title = "Enclos", Desc = "Places", Icon = Assets.Pen, Color = UI.COLOR.purple,
+		Upgrade = {
+			Action = "UpgradePen", Level = "PenLevel", Cost = CreatureConfig.penCost,
+			Effect = function(level: number): string
+				return tostring(CreatureConfig.penCapacity(level))
+			end,
+		},
+	},
+	{
+		Id = "Duration", Title = "Durée des bonus", Desc = "Durée", Icon = Assets.Clock, Color = UI.COLOR.orange,
+		Upgrade = {
+			Action = "UpgradeBonus", Level = "BonusDurationLevel", Cost = BonusConfig.durationCost,
+			Effect = function(level: number): string
+				return `+{math.round(level * BonusConfig.DurationPerLevel * 100)} %`
+			end,
+		},
+	},
+	{ Id = "Luck", Title = "Chance", Desc = "Plus de créatures rares", Icon = Assets.Trophy, Color = UI.COLOR.sky },
+}
+
+local MESSAGES = {
+	NotEnough = "Pas assez de pièces !",
+	MaxLevel = "Niveau maximal atteint.",
+	NotReady = "Chargement de ta sauvegarde…",
+}
+local GREY = { Color3.fromHex("8A8A94"), Color3.fromHex("62626C"), Color3.fromHex("3E3E46") }
+local W, ROW_H, STEP = 760, 92, 104
+local BUY_W = 200
+
+local function paint(button: any, pal: { Color3 })
+	button.BackgroundColor3 = pal[3]
+	button.Face.UIGradient.Color = ColorSequence.new(pal[1], pal[2])
+end
+
+-- Crée la fenêtre (fermée). `onReady(true)` : au moins un achat possible.
+function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
+	local player = Players.LocalPlayer
+	local H = 96 + #ROWS * STEP
+	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
+	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
+	local message = UI.text(win, "Message", "", W / 2, H - 26, 22, 6, UI.WARN)
+
+	local rows: { [string]: any } = {}
+	for i, r in ROWS do
+		local y, w = 52 + (i - 1) * STEP, W - 48
+		UI.shadow(win, r.Id, 24, y, w, ROW_H, 16, 2)
+		local f = UI.rect(win, r.Id, 24, y, w, ROW_H, 16, 2, r.Color[3])
+		UI.ink(f, 4)
+		local face = UI.rect(f, "Face", 0, 0, w, ROW_H - 6, 15, 2)
+		UI.grad(face, r.Color[1], r.Color[2])
+		UI.studs(face, Vector2.new(48, 48), 0.72, 15)
+		UI.sticker(f, "Icon", r.Icon, 50, 42, 64, 4)
+		UI.text(f, "Title", r.Title, 100, 28, 26, 5, UI.WHITE, "left")
+		UI.text(f, "Desc", r.Desc, 100, 60, 20, 5, UI.WHITE, "left")
+		local buy = UI.button(f, "Buy", w - BUY_W - 18, 12, BUY_W, 64, 14, GREY, 4, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
+		UI.art(buy, "Coin", Assets.Coin, 30, 29, 36, 6).Visible = false
+		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", BUY_W / 2, 29, 26, 6)
+		rows[r.Id] = f
+	end
+
+	local function refresh()
+		local coins = player:GetAttribute("Coins")
+		local ready = false
+		for _, r in ROWS do
+			local upgrade = r.Upgrade
+			local level = upgrade and player:GetAttribute(upgrade.Level)
+			if not upgrade or type(level) ~= "number" then
+				continue
+			end
+			local f = rows[r.Id]
+			local cost = upgrade.Cost(level)
+			local payable = cost ~= nil and type(coins) == "number" and coins >= cost
+			ready = ready or payable
+			f.Title.Text = `{r.Title} · niv. {level}`
+			f.Desc.Text = `{r.Desc} : {upgrade.Effect(level)}` .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
+			f.Buy.Coin.Visible = cost ~= nil
+			f.Buy.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
+			f.Buy.Price.Position = UDim2.fromOffset(BUY_W / 2 + (if cost then 18 else 0), 29)
+			f.Buy.Price.TextColor3 = if payable or not cost then UI.WHITE else UI.WARN
+			paint(f.Buy, if payable then UI.COLOR.lime else GREY)
+		end
+		onReady(ready)
+	end
+	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
+	for _, r in ROWS do
+		if r.Upgrade then
+			player:GetAttributeChangedSignal(r.Upgrade.Level):Connect(refresh)
+		end
+	end
+
+	local busy = false
+	local turn = 0
+	UI.live(gui, {
+		buy = function(id: string)
+			if busy then
+				return
+			end
+			for _, r in ROWS do
+				if r.Id == id and r.Upgrade then
+					busy = true
+					local result = Net.Request("Sanctuary", r.Upgrade.Action)
+					busy = false
+					message.Text = if result.ok then `{r.Title} : amélioré !` else MESSAGES[result.code] or "Action impossible, réessaie."
+					message.TextColor3 = if result.ok then UI.LIME else UI.WARN
+					turn += 1
+					local mine = turn
+					task.delay(2, function()
+						if turn == mine then
+							message.Text = ""
+						end
+					end)
+				end
+			end
+		end,
+	})
+	refresh()
+	return gui
+end
+
+return UpgradeMenu

@@ -13,7 +13,7 @@
 --               de course, puis redescend ; brève protection à l'atterrissage.
 --
 -- Compétence permanente « Durée » : +5 % de durée d'effet par niveau, 10 niveaux (validé le 2026-12-07),
--- sans effet sur StoreTime. Coûts provisoires, achat dans une implémentation séparée. Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
+-- sans effet sur StoreTime. Achat dans la fenêtre « Améliorations » (UpgradeMenu, Sanctuary, IMP-068). Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
 
 local BonusConfig = {}
 
@@ -32,10 +32,16 @@ BonusConfig.BaseDuration = { Magnet = 6, Shield = 6, Jetpack = 3 }
 BonusConfig.StoreTime = 15 -- s de conservation avant activation, en pause pendant un checkpoint
 BonusConfig.RevealDistance = 90 -- studs : un bonus masqué ne réapparaît pas plus près que ça
 
--- Compétence « Durée » (validée) : gain par niveau, niveau maximal, coûts provisoires.
+-- Compétence « Durée » (validée) : gain par niveau, niveau maximal, prix des niveaux 1 à 10.
+-- Total : 378 350 pièces, soit 20 h de revenus d'un enclos de départ plein de créatures de la forêt (choix du propriétaire).
 BonusConfig.DurationPerLevel = 0.05
 BonusConfig.DurationMaxLevel = 10
-BonusConfig.DurationCosts = { 150, 300, 550, 900, 1400, 2100, 3000, 4200, 5800, 8000 }
+BonusConfig.DurationCosts = { 250, 600, 1500, 3000, 6000, 12000, 25000, 50000, 95000, 185000 }
+
+-- Prix pour passer de `level` (à partir de 0) au niveau suivant, nil au niveau maximal.
+function BonusConfig.durationCost(level: number): number?
+	return BonusConfig.DurationCosts[level + 1]
+end
 
 function BonusConfig.durationFor(kind: string, level: number?): number
 	local l = math.clamp(math.floor(level or 0), 0, BonusConfig.DurationMaxLevel)

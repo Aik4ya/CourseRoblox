@@ -12,11 +12,11 @@ local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 
 local CreatureStore = {}
 
--- Reserve, Accrued, Since : voir PenIncome.
-export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number }
+-- Reserve, Accrued, Since : voir PenIncome. BonusLevel : durée des bonus de course, à partir de 0 (IMP-068).
+export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number }
 
 PlayerStore.registerSlice("Creatures", function(): Data
-	return { NextId = 1, BagLevel = 1, PenLevel = 1, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
+	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
 end)
 
 function CreatureStore.data(player: Player): Data?

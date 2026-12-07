@@ -6,10 +6,12 @@
 -- Retour de course (IMP-056) : le joueur porte au hub les créatures qu'il vient de sécuriser (carry). Elles sont
 -- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
 -- libres de l'enclos ; les autres restent dans la collection.
--- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel.
+-- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
+-- BonusDurationLevel (durée des bonus de course, IMP-068).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Net = require(ReplicatedStorage.LihFolk.Net)
@@ -65,6 +67,7 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("BagCapacity", CreatureConfig.bagCapacity(data.BagLevel))
 	player:SetAttribute("BagLevel", data.BagLevel)
 	player:SetAttribute("PenLevel", data.PenLevel)
+	player:SetAttribute("BonusDurationLevel", data.BonusLevel)
 	local plot = PlotService.getPlot(player)
 	if plot then
 		PenAppearance.set(plot, data.PenLevel)
@@ -108,10 +111,10 @@ end
 
 type Action = (player: Player, data: Data, a: string?, b: string?) -> string -- code : "Ok" ou raison du refus
 
-local function upgrade(field: string, costs: { number }): Action
+local function upgrade(field: string, costAt: (level: number) -> number?): Action
 	return function(player: Player, data: Data): string
 		local level = (data :: any)[field]
-		local cost = CreatureConfig.upgradeCost(costs, level)
+		local cost = costAt(level)
 		if not cost then
 			return "MaxLevel"
 		elseif not PlayerStore.spend(player, cost, field) then
@@ -165,8 +168,9 @@ local ACTIONS: { [string]: Action } = {
 		PenIncome.collected(data, amount)
 		return "Ok"
 	end,
-	UpgradeBag = upgrade("BagLevel", CreatureConfig.BagCosts),
-	UpgradePen = upgrade("PenLevel", CreatureConfig.PenCosts),
+	UpgradeBag = upgrade("BagLevel", CreatureConfig.bagCost),
+	UpgradePen = upgrade("PenLevel", CreatureConfig.penCost),
+	UpgradeBonus = upgrade("BonusLevel", BonusConfig.durationCost),
 }
 
 local function inOwnPlot(player: Player): boolean
@@ -237,7 +241,7 @@ function Sanctuary.start()
 			PlayerStore.markDirty(player)
 			if code == "Ok" and action ~= "Get" then
 				publish(player, data)
-				if action == "Collect" or action == "UpgradeBag" or action == "UpgradePen" then
+				if action == "Collect" or string.sub(action, 1, 7) == "Upgrade" then
 					PlayerStore.saveSoon(player)
 				end
 			end

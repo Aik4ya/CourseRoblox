@@ -1,6 +1,6 @@
 --!strict
 -- Interface du hub (IMP-063, style Folk Stud) : gros compteur de pièces en haut à gauche, rangée de boutons à
--- gauche (Sanctuaire, Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
+-- gauche (Sanctuaire, Améliorations, Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
 -- Rien n'est affiché pendant une course.
 
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
+local UpgradeMenu = require(script.Parent.UpgradeMenu)
 
 local HubHud = {}
 
@@ -67,24 +68,56 @@ function HubHud.start()
 		end,
 	})
 
-	-- Une fenêtre à la fois : ouvrir l'une ferme l'autre, rappuyer referme.
-	local function open(name: string)
+	-- Améliorations (IMP-068) : le bouton bat et porte un « ! » dès qu'un achat est possible.
+	local tile: any = nil
+	local ready = false
+	local function showReady()
+		if tile then
+			tile.Badge.Visible = ready
+			UI.beat(tile, ready)
+		end
+	end
+	local upgrades = UpgradeMenu.new(function(on: boolean)
+		if on ~= ready then
+			ready = on
+			showReady()
+		end
+	end)
+
+	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
+	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Settings = settings }
+	local function open(name: string?)
 		local sanctuary = SanctuaryMenu.gui
-		local settingsOpen = settings:GetAttribute("Open") == true
-		if name == "Sanctuary" then
-			if settingsOpen then
-				UI.show(settings, false)
-			end
-			SanctuaryMenu.setOpen(not (sanctuary and sanctuary:GetAttribute("Open") == true))
-		else
+		local wasOpen = sanctuary ~= nil and sanctuary:GetAttribute("Open") == true
+		if name ~= "Sanctuary" then
 			SanctuaryMenu.setOpen(false)
-			UI.show(settings, not settingsOpen)
+		end
+		local target: ScreenGui? = nil
+		for id, gui in windows do
+			local isOpen = gui:GetAttribute("Open") == true
+			if isOpen then
+				UI.show(gui, false)
+			elseif id == name then
+				target = gui
+			end
+		end
+		-- Ouverture en dernier : c'est elle qui décide du flou.
+		if name == "Sanctuary" then
+			SanctuaryMenu.setOpen(not wasOpen)
+		elseif target then
+			UI.show(target, true)
 		end
 	end
 	local rail = UI.rail(playerGui, "HubRail", {
 		{ label = "Sanctuaire", icon = Assets.Paw, color = UI.COLOR.gold, action = "open", arg = "Sanctuary" },
+		{ label = "Améliorer", icon = Assets.Upgrade, color = UI.COLOR.lime, action = "open", arg = "Upgrades" },
 		{ label = "Paramètres", icon = Assets.Settings, color = UI.COLOR.sky, action = "open", arg = "Settings" },
 	})
+	tile = (rail :: any).Root.Stage["TileAméliorer"]
+	local badge = UI.rect(tile, "Badge", 84, -10, 38, 38, 19, 8, UI.COLOR.red[1])
+	UI.ink(badge, 3)
+	UI.text(badge, "Mark", "!", 19, 18, 26, 9)
+	showReady()
 	UI.live(rail, { open = open }, UI.HUD_HEIGHT)
 	UI.live(top, nil, UI.HUD_HEIGHT)
 
@@ -92,8 +125,8 @@ function HubHud.start()
 		local idle = player:GetAttribute("RunState") == "Idle"
 		rail.Enabled = idle
 		top.Enabled = idle
-		if not idle and settings:GetAttribute("Open") then
-			UI.show(settings, false)
+		if not idle then
+			open(nil)
 		end
 	end
 	player:GetAttributeChangedSignal("RunState"):Connect(showState)

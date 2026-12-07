@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
-local UpgradePanelBuilder = require(script.Parent.UpgradePanelBuilder)
 local VoxelModel = require(script.Parent.VoxelModel)
 local FencePostData = require(script.Parent.VoxelProps.FencePost)
 local CornerPostData = require(script.Parent.VoxelProps.CornerPost)
@@ -145,7 +144,6 @@ local function buildPlot(index: number, angle: number, parent: Instance): Model
 	end
 
 	buildSign(origin, half, color, plot)
-	UpgradePanelBuilder.build(origin, half, plot) -- panneaux Capacité / Chance (IMP-004, visuels)
 
 	-- Chemin du bord de la place jusqu'à l'entrée du terrain (dessus à 0.15 : sous l'allée et la place).
 	local pathStart = MapConfig.Plaza.Radius

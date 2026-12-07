@@ -92,6 +92,14 @@ function CreatureConfig.upgradeCost(costs: { number }, level: number): number?
 	return math.round(raw / unit) * unit
 end
 
+function CreatureConfig.bagCost(level: number): number?
+	return CreatureConfig.upgradeCost(CreatureConfig.BagCosts, level)
+end
+
+function CreatureConfig.penCost(level: number): number?
+	return CreatureConfig.upgradeCost(CreatureConfig.PenCosts, level)
+end
+
 local byZone: { [number]: { [string]: { string } } } = {}
 for id, def in CreatureConfig.Species do
 	assert(CreatureConfig.Rarities[def.Rarity] and CreatureConfig.ZoneIncome[def.Zone], `CreatureConfig : {id} mal déclarée`)

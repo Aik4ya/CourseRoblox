@@ -165,8 +165,8 @@ local function decorate(plot: Model, floor: BasePart, tier: Tier)
 	local gate = VoxelModel.build(tier.Gate, cfg.GateScale, gateFrame, decor, options)
 	if tier.GateFloat then
 		gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		gate:SetAttribute("SpinSpeed", MapConfig.UpgradePanels.IconSpinSpeed)
-		gate:SetAttribute("BobHeight", MapConfig.UpgradePanels.IconBobHeight)
+		gate:SetAttribute("SpinSpeed", cfg.GateSpinSpeed)
+		gate:SetAttribute("BobHeight", cfg.GateBobHeight)
 		CollectionService:AddTag(gate, MapConfig.HubAmbience.Tag)
 	end
 	if tier.Side then
