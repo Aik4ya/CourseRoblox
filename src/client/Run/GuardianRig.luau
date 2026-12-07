@@ -5,14 +5,15 @@
 --   Root → Torso → Neck1 → Neck2 → Neck3 → Head
 --                → LeftShoulder → LeftUpperArm → LeftForearm → LeftHand (idem Right)
 --
--- Apparence d'un gardien : chaque morceau se soude à la pièce du même nom (comme les yeux ici), sans collision et
--- Massless ; les blocs du squelette peuvent alors devenir transparents. Avant = -Z. Le centre d'une pièce est le
+-- Apparence d'un gardien (setSkin, GuardianSkins, IMP-098) : chaque morceau est soudé à la pièce du même nom, sans
+-- collision et Massless ; les blocs provisoires du squelette sont alors cachés. Avant = -Z. Le centre d'une pièce est le
 -- milieu de son os. GuardianView place les pièces par Motor6D.C0 ; Transform reste libre pour de futures animations
 -- (rugissement, attaque).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local GuardianSkins = require(script.Parent.GuardianSkins)
 
 local GuardianRig = {}
 GuardianRig.__index = GuardianRig
@@ -45,23 +46,40 @@ export type GuardianRig = typeof(setmetatable(
 		Model: Model,
 		Root: BasePart,
 		_motors: { [string]: Motor6D },
+		_parts: { [string]: BasePart },
+		_blocks: { BasePart }, -- blocs provisoires
+		_skin: Model?,
 	},
 	GuardianRig
 ))
 
+local function bone(name: string, size: Vector3, color: Color3, into: Instance): BasePart
+	local part = PartUtil.makeDecor({ Name = name, Size = size, CFrame = CFrame.identity, Color = color }, into)
+	part.Massless = true
+	return part
+end
+
+local function attach(to: BasePart, name: string, size: Vector3, color: Color3, glow: boolean, offset: CFrame, into: Instance): BasePart
+	local part = bone(name, size, color, into)
+	if glow then
+		part.Material = Enum.Material.Neon
+	end
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0 = to, part, offset
+	weld.Parent = part
+	part.Anchored = false
+	return part
+end
+
 function GuardianRig.new(parent: Instance): GuardianRig
 	local model = Instance.new("Model")
 	model.Name = "Guardian"
-	local function bone(name: string, size: Vector3, color: Color3, into: Instance): BasePart
-		local part = PartUtil.makeDecor({ Name = name, Size = size, CFrame = CFrame.identity, Color = color }, into)
-		part.Massless = true
-		return part
-	end
 	local root = bone("Root", Vector3.one, DARK, model)
 	root.Transparency = 1
 	model.PrimaryPart = root
 	local parts: { [string]: BasePart } = { Root = root }
 	local motors = {}
+	local blocks = {}
 	for _, b in BONES do
 		local part = bone(b[1], b[3], b[4], model)
 		local motor = Instance.new("Motor6D")
@@ -69,19 +87,50 @@ function GuardianRig.new(parent: Instance): GuardianRig
 		motor.Part0, motor.Part1 = parts[b[2]], part
 		motor.Parent = part
 		parts[b[1]], motors[b[1]] = part, motor
+		table.insert(blocks, part)
 		part.Anchored = false -- seule la racine est ancrée : tout le squelette la suit
 	end
 	for _, s in { -1, 1 } do
-		local eye = bone("Eye", Vector3.new(3, 3, 1), EYE, parts.Head)
-		eye.Material = Enum.Material.Neon
-		local weld = Instance.new("Weld")
-		weld.Part0, weld.Part1 = parts.Head, eye
-		weld.C0 = CFrame.new(s * 3.5, 1, -6)
-		weld.Parent = eye
-		eye.Anchored = false
+		table.insert(blocks, attach(parts.Head, "Eye", Vector3.new(3, 3, 1), EYE, true, CFrame.new(s * 3.5, 1, -6), parts.Head))
 	end
 	model.Parent = parent
-	return setmetatable({ Model = model, Root = root, _motors = motors }, GuardianRig)
+	return setmetatable({ Model = model, Root = root, _motors = motors, _parts = parts, _blocks = blocks, _skin = nil }, GuardianRig)
+end
+
+-- Remplace l'apparence. nil = blocs provisoires.
+function GuardianRig.setSkin(self: GuardianRig, skin: GuardianSkins.Skin?)
+	if self._skin then
+		self._skin:Destroy()
+		self._skin = nil
+	end
+	for _, part in self._blocks do
+		part.Transparency = if skin then 1 else 0
+	end
+	if not skin then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Skin"
+	local function dress(boneName: string, list: { { number } }, mirror: number)
+		for _, b in list do
+			local turn = CFrame.Angles(math.rad(b[8] or 0), math.rad(b[9] or 0) * mirror, math.rad(b[10] or 0) * mirror)
+			attach(self._parts[boneName], boneName, Vector3.new(b[4], b[5], b[6]), skin.Palette[b[7]], skin.Glow[b[7]] == true, CFrame.new(b[1] * mirror, b[2], b[3]) * turn, model)
+		end
+	end
+	for name, list in skin.Bones do
+		if name == "Neck" then
+			for k = 1, 3 do
+				dress("Neck" .. k, list, 1)
+			end
+		elseif self._parts[name] then
+			dress(name, list, 1)
+		else
+			dress("Right" .. name, list, 1)
+			dress("Left" .. name, list, -1)
+		end
+	end
+	model.Parent = self.Model
+	self._skin = model
 end
 
 -- `pose` contient les 13 pièces articulées.

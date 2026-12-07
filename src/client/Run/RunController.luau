@@ -299,6 +299,11 @@ function RunController._beginRun(run: Current)
 		end
 		runner.GuardianGap = pursuit.Gap
 		track:fadePassed(runner.Z, pursuit.Gap < RunConfig.CameraDangerGap[1])
+		-- Nouvelle zone, nouveau gardien (IMP-098) : changé quand il est trop loin pour être vu, donc après le checkpoint.
+		-- Gardien collé : tout de suite, derrière le menu du checkpoint.
+		if pursuit.Close or pursuit.Gap > RunConfig.CameraDangerGap[1] then
+			run.Guardian:setZone((Difficulty.zoneAt(meters)))
+		end
 		run.Guardian:update(dt, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
 		showDanger(dt)

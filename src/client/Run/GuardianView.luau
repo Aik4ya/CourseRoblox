@@ -20,6 +20,7 @@ local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local GuardianGait = require(script.Parent.GuardianGait)
 local GuardianRig = require(script.Parent.GuardianRig)
+local GuardianSkins = require(script.Parent.GuardianSkins)
 
 local GuardianView = {}
 GuardianView.__index = GuardianView
@@ -27,6 +28,7 @@ GuardianView.__index = GuardianView
 export type GuardianView = typeof(setmetatable(
 	{} :: {
 		X: number,
+		Zone: number, -- zone dont il a l'apparence
 		_rig: GuardianRig.GuardianRig,
 		_gait: GuardianGait.GuardianGait,
 		_lunge: number, -- 0 = tête au repos, 1 = penchée
@@ -57,7 +59,17 @@ local SHOULDER_DUCK = Vector3.new(12.5, 4, ARM + 6)
 local ELBOW_DUCK = Vector3.new(1, 0, 0)
 
 function GuardianView.new(parent: Instance): GuardianView
-	return setmetatable({ X = 0, _rig = GuardianRig.new(parent), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
+	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
+	self:setZone(1)
+	return self
+end
+
+-- Apparence du gardien de la zone (IMP-098).
+function GuardianView.setZone(self: GuardianView, zone: number)
+	if zone ~= self.Zone then
+		self.Zone = zone
+		self._rig:setSkin(GuardianSkins[zone])
+	end
 end
 
 local function smooth(t: number): number
@@ -86,8 +98,9 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, bo
 	local sway = body.Position * Vector3.new(0.5, 0.6, 0.4)
 	pose.Head = base * (CFrame.lookAt(position, look) + sway)
 	local from = body * NECK_FROM
-	for k = 1, 3 do
-		pose["Neck" .. k] = base * CFrame.new(from:Lerp(position + sway, (k - 0.5) / 3))
+	for k = 1, 3 do -- tournés vers la tête
+		local at = from:Lerp(position + sway, (k - 0.5) / 3)
+		pose["Neck" .. k] = base * CFrame.lookAt(at, at + (position + sway - from), Vector3.zAxis)
 	end
 end
 

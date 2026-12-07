@@ -132,6 +132,7 @@
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
+    - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098).
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
@@ -1926,5 +1927,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : simulation (glissement, caméra, cadence) et vraies courses : dernière chance, voies, bifurcation, choc, ruée, checkpoints, NO MERCY, capture.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (sensation de poids à juger par le propriétaire, coudes parfois dans le décor, vrai téléphone non testé)
 - Commit : « feat: add crawling guardian skeleton »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-098 — Gardien des racines et changement de gardien par zone
+
+- Date : 2026-12-07
+- Description : Premier gardien définitif (zone 1), inspiré du bestiaire de la forêt, sur le squelette commun. Le gardien change à chaque nouvelle zone, hors de l'écran (décision du propriétaire). Zones 2 à 20 : blocs provisoires.
+- Fichiers créés : AUDITS/IMP-098.md
+- Fichiers modifiés : GuardianRig, GuardianView, RunController ; créé : GuardianSkins, PROGRESSION.md
+- Bibliothèque utilisée : aucun module concerné
+- Tests réalisés : simulation caméra et mains, vraie course en dernière chance, passage en zone 2.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (changement pendant NO MERCY et vrai téléphone non testés, style à valider)
+- Commit : « feat: add the forest root guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé
