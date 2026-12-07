@@ -10,6 +10,8 @@
 --     (évent qui rougeoit puis jet), roche qui tombe (cercle rouge au sol), voie envahie par la lave ;
 --   * difficulté et vitesse : Difficulty.luau (IMP-019) ;
 --   * bifurcation de 2 650 à 2 900 m (Volcano.Fork).
+-- Effets visuels (IMP-066) : obstacles vivants, repères animés, fumée en particules ; l'ambiance et la couleur des
+-- effets du coureur sont dans RunVFX et VfxPresets.
 -- Voxel (IMP-065, choix du propriétaire du 2026-12-07) : décor, obstacles et repères en props voxel
 -- (art/blender/volcano_props.py -> VolcanoProps.luau), sol peint, limites de zone raccordées. Repères : une arche
 -- et un crâne de dragon (« les 3 versions mélangées »), trois temples et trois petits volcans qui alternent.
@@ -347,6 +349,17 @@ end
 
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
+local byColor = VfxPresets.byColor
+local extreme = VfxPresets.extreme
+local vfx = VfxPresets.attach
+
+local LAVA, HOT = "ff7a1e", "ffd040" -- lueurs des props (DECOR_GLOW de volcano_props.py)
+
+-- Bloc lumineux le plus grand d'une couleur, sinon le plus grand bloc lumineux.
+local function glowOf(model: Model, hex: string): BasePart?
+	local glow = propParts(model, true)
+	return largest(byColor(glow, hex)) or largest(glow)
+end
 
 -- Prop voxel de chaque obstacle (art/blender/volcano_props.py), aux dimensions des ObstacleTypes. Fissures,
 -- coulées et surplombs existent pour 1 à 5 voies ; le rocher de basalte en deux variantes.
@@ -387,8 +400,26 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 	local d = t.Depth
 	local scale = Volcano.Voxel.ObstacleScale
 	local name = obstacleProp(typeName, span, rng)
-	if name ~= "" then
-		VoxelModel.build(Props[name], scale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	local voxel = if name ~= "" then VoxelModel.build(Props[name], scale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true }) else nil
+	-- Obstacles vivants (IMP-066) : la lave bouillonne ou crépite, l'obsidienne scintille ; on les repère mieux de loin.
+	if voxel then
+		if typeName == "Basalt" or typeName == "Pillar" then
+			vfx("LavaSpark", glowOf(voxel, LAVA))
+		elseif typeName == "Spikes" then
+			vfx("ObsidianGlint", extreme(propParts(voxel, false), true))
+		elseif typeName == "Crack" or typeName == "Flow" or typeName == "Flood" then
+			vfx("LavaBubble", glowOf(voxel, LAVA), math.min(span, 3))
+		elseif typeName == "Ledge" then
+			vfx("LavaDrip", glowOf(voxel, LAVA), math.min(span, 3))
+		elseif typeName == "LavaGeyser" then
+			vfx("VentSmoke", glowOf(voxel, HOT), 0.4)
+		elseif typeName == "FireBoulder" then
+			local trail = vfx("FireTrail", glowOf(voxel, LAVA))
+			if trail then
+				trail.Name = "RollDust" -- nom cherché par TrackGenerator, qui l'allume pendant que la boule roule
+				trail.Enabled = false
+			end
+		end
 	end
 
 	if typeName == "LavaGeyser" then
@@ -400,6 +431,12 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 			local y = if i == 1 then h * 0.3 elseif i == 2 then h * 0.75 else h * 0.95
 			local jet = obstaclePart({ Name = "Jet", Size = size, CFrame = CFrame.new(0, y, -d / 2), Color = if i == 2 then c.LavaHot else c.Lava, Material = NEON }, model)
 			jet.Transparency = 1
+			if i == 3 then
+				local spray = vfx("LavaSpray", jet)
+				if spray then
+					spray.Enabled = false -- TrackGenerator l'allume avec le jet
+				end
+			end
 		end
 	elseif typeName == "FireBoulder" then
 		-- Pivot au centre de la boule : elle tourne autour en roulant.
@@ -420,6 +457,7 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 		local rock = VoxelModel.build(Props.MeteorRock, scale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, r, -d / 2)
+		vfx("FireTrail", glowOf(rock, HOT)) -- traînée de feu pendant la chute (IMP-066)
 	elseif typeName == "Flood" then
 		-- Voie envahie : rebord et fissures lumineuses voxel (toujours visibles) ; « Prep » = lave qui affleure,
 		-- « Jet » = nappe de lave qui recouvre toute la voie.
@@ -431,6 +469,10 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 		sheet.Transparency = 1
 		local core = obstaclePart({ Name = "Jet", Size = Vector3.new(width * 0.5, 0.55, d * 0.6), CFrame = CFrame.new(0, 0.28, -d / 2), Color = c.LavaHot, Material = NEON }, model)
 		core.Transparency = 1
+		local spray = vfx("LavaBubble", core, 4)
+		if spray then
+			spray.Enabled = false -- TrackGenerator l'allume quand la nappe monte
+		end
 	end
 	return finish(model, CFrame.new())
 end
@@ -477,16 +519,18 @@ end
 
 -- Étincelles : un émetteur discret (peu de particules, loin des voies).
 local function embers(part: BasePart)
-	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(Volcano.Colors.LavaHot, Volcano.Colors.Ember)
-	e.LightEmission = 1
-	e.Size = NumberSequence.new(0.35, 0)
-	e.Lifetime = NumberRange.new(1.5, 2.5)
-	e.Rate = 3
-	e.Speed = NumberRange.new(3, 6)
-	e.SpreadAngle = Vector2.new(25, 25)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Parent = part
+	vfx("LavaSpark", part, 1.5)
+end
+
+-- Panache de fumée en particules (IMP-066), sur une pièce invisible : remplace les cubes gris dans le volcan
+-- (`smoke` reste exporté tel quel pour le désert de cendres).
+local function plume(pos: Vector3, scale: number, parent: Instance)
+	local anchor = makeDecor({ Name = "SmokeAnchor", Size = Vector3.one, CFrame = CFrame.new(pos), Color = Volcano.Colors.Charred, Transparency = 1 }, parent)
+	anchor.CastShadow = false
+	local e = vfx("VentSmoke", anchor, scale * 0.25)
+	if e then
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5 * scale / 2), NumberSequenceKeypoint.new(1, 9 * scale / 2) })
+	end
 end
 
 -- Mare de lave à rebord de basalte (option : étincelles). Le prop mesure 16 × 12 studs : il est mis à
@@ -559,7 +603,7 @@ local function bigVolcano(pos: Vector3, rng: Random, parent: Instance)
 		local k = 1 - (levels - i) * 0.15
 		makeDecor({ Name = "VolcanoFlow", Size = Vector3.new(1.5, 0.6, 4), CFrame = CFrame.new(pos + Vector3.new(toward * base * k / 2, y - i * 13 + 6, rng:NextNumber(-3, 3))), Color = c.Lava, Material = NEON }, parent)
 	end
-	smoke(pos + Vector3.new(0, y + 2, 0), 4, rng, parent)
+	plume(pos + Vector3.new(0, y + 2, 0), 4, parent)
 end
 
 -- Plaque plate sur le sol (roche sur le sable, sable sur la roche) pour la transition. `texture` : sol peint de la
@@ -610,7 +654,7 @@ local function backRow(side: number, off: number, inner: { number }, depth: { nu
 			else
 				-- Montagne active : coulée lumineuse sur la crête et fumée.
 				makeDecor({ Name = "RidgeLava", Size = Vector3.new(3, 0.6, len * 0.4), CFrame = CFrame.new(p + Vector3.new(0, 0.3, 0)), Color = Volcano.Colors.Lava, Material = NEON }, parent)
-				smoke(p, 2, rng, parent)
+				plume(p, 2, parent)
 			end
 		end
 		z -= len
@@ -830,6 +874,35 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	distantVolcano(rng, 0.8, model)
 end
 
+-- Repères animés (IMP-066) : arche qui crépite et dont la clé bat, crâne aux yeux brûlants dans son lac de lave,
+-- braseros des temples, petits volcans qui crachent lave et fumée.
+local function animateLandmark(name: string, model: Model)
+	local glow = propParts(model, true)
+	local lava, hot = byColor(glow, LAVA), byColor(glow, HOT)
+	local top = extreme(hot, true) or extreme(lava, true) -- cœur jaune parfois entièrement caché (brasier du temple 1)
+	if name == "LavaArch" then
+		vfx("HeatPulse", top) -- clé de voûte
+		vfx("LavaDrip", top)
+		vfx("Ember", largest(lava), 0.4)
+		vfx("LavaBubble", extreme(hot, false), 3) -- mare au pied de la cascade
+	elseif name == "DragonSkull" then
+		table.sort(hot, function(a, b)
+			return a.Position.Y > b.Position.Y
+		end)
+		vfx("HeatPulse", hot[1]) -- les deux yeux
+		vfx("HeatPulse", hot[2])
+		vfx("LavaBubble", largest(lava), 4) -- lac
+		vfx("VentSmoke", largest(hot), 0.4) -- gueule
+	elseif string.find(name, "^FireTemple") then
+		vfx("Flame", top)
+		vfx("Ember", top, 0.3)
+	elseif string.find(name, "^MiniVolcano") then
+		vfx("Eruption", top)
+		vfx("VentSmoke", top)
+		vfx("LavaBubble", extreme(lava, false), 2) -- rivière vers la piste
+	end
+end
+
 function Volcano.buildDecor(variant: number): Model
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(18000 + variant)
@@ -848,9 +921,9 @@ function Volcano.buildDecor(variant: number): Model
 			local z = -landmark.Z * L
 			if landmark.Side then
 				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + (landmark.X or 0)), 0, z)
-				prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model)) -- l'avant regarde la piste
 			else
-				prop(landmark.Prop, 1, CFrame.new(0, 0, z), model)
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, z), model))
 			end
 		end
 		local function free(side: number, z: number): boolean

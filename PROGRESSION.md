@@ -68,9 +68,9 @@
 - [x] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
   - [x] Effets visuels : ambiance, tornades, coureur couleur sable, obstacles vivants, repères animés (IMP-047).
-- [ ] Terres volcaniques (zone 3) refaites comme le désert (demande du propriétaire du 2026-12-07).
+- [x] Terres volcaniques (zone 3) refaites comme le désert (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, dix obstacles, repères (arche et crâne mélangés, trois temples et trois petits volcans qui alternent), sol peint, limites à 2 000 m et 3 000 m raccordées (IMP-065).
-  - [ ] Effets visuels : fumée, braises, cendre, lave qui bouillonne, obstacles vivants, repères animés.
+  - [x] Effets visuels : braises, cendre, brume, rayons, panaches de fumée, coureur couleur cendre, obstacles vivants, repères animés (IMP-066).
 - [x] Étape 4 — Checkpoints et gardiens : validée par le propriétaire le 2026-12-07 (`AUDITS/ETAPE-04.md`).
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
@@ -1439,5 +1439,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : construction de tous les obstacles et décors dans Studio, course réelle de 0 à 3 016 m.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: rebuild the volcanic zone in voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-066 — Effets visuels des Terres volcaniques
+
+- Date : 2026-12-07
+- Description : Ambiance du volcan (braises, cendre, brume chaude, rayons, panaches de fumée), effets du coureur couleur cendre, obstacles vivants (lave qui bouillonne ou crépite, gerbe du geyser, traînées de feu, gouttes), repères animés (arche, crâne, temples, petits volcans), fumée en particules à la place des cubes gris.
+- Fichiers créés : AUDITS/IMP-066.md
+- Fichiers modifiés : src/shared/Run/VfxPresets.luau, src/shared/Run/Biomes/Volcano.luau, src/shared/Run/Biomes/Desert.luau, src/client/Run/RunVFX.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (textures VFX du LihFolk Asset Pack, règles LihFolk VFX ; aucune API nouvelle)
+- Tests réalisés : construction des obstacles et décors avec leurs émetteurs, course réelle jusqu'à 2 320 m, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add volcanic zone visual effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé

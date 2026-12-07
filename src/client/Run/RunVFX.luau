@@ -6,6 +6,8 @@
 --     glissade, bouffée au changement de voie, étincelles et éclat à chaque collision.
 --   * ambiance du désert (IMP-045) : sable soufflé, voile de sable, poussière dorée, rayons de chaleur, deux petites
 --     tornades de sable sur les côtés ; poussière du coureur couleur sable (VfxPresets.RunnerTint).
+--   * ambiance du volcan (IMP-066) : braises, cendre, brume chaude, rayons rougeoyants, deux panaches de fumée sur les
+--     côtés (ancres des tornades) ; poussière du coureur couleur cendre.
 -- Tout est local (sous la caméra), rafales par Emit ; l'ambiance d'un biome s'éteint dès qu'on le quitte.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,7 @@ local VfxPresets = require(ReplicatedStorage.Shared.Run.VfxPresets)
 local AMBIENT: { [string]: { [string]: { string } } } = {
 	Forest = { Ambient = { "Firefly", "Pollen", "Leaf", "PinkPetal" }, Shafts = { "Shaft" } },
 	Desert = { Ambient = { "BlownSand", "SandMist", "GoldDust" }, Shafts = { "HeatShaft" }, DevilL = { "DustDevil" }, DevilR = { "DustDevil" } },
+	Volcano = { Ambient = { "Ember", "AshFall", "HeatMist" }, Shafts = { "LavaShaft" }, DevilL = { "VentSmoke" }, DevilR = { "VentSmoke" } },
 }
 local TINTED = { "Dust", "SlideTrail", "HitDebris" } -- effets du coureur recolorés selon le biome
 local DEVIL_X, DEVIL_AHEAD = 62, 90 -- tornades : de chaque côté, au-delà du couloir du gardien, devant le coureur

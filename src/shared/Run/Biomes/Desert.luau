@@ -328,26 +328,8 @@ local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
 local vfx = VfxPresets.attach
 
--- Bloc d'une couleur donnée (palette du prop), ou le plus haut / le plus bas d'une liste.
-local function byColor(list: { BasePart }, hex: string): { BasePart }
-	local out = {}
-	for _, part in list do
-		if part.Color:ToHex() == hex then
-			table.insert(out, part)
-		end
-	end
-	return out
-end
-
-local function extreme(list: { BasePart }, top: boolean): BasePart?
-	local best = nil
-	for _, part in list do
-		if not best or (top and part.Position.Y > best.Position.Y) or (not top and part.Position.Y < best.Position.Y) then
-			best = part
-		end
-	end
-	return best
-end
+local byColor = VfxPresets.byColor
+local extreme = VfxPresets.extreme
 
 local GLYPH, CRYSTAL, POOL = "50e6e6", "be78ff", "8c6232" -- couleurs de desert_props.py
 

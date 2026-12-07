@@ -1,6 +1,7 @@
 --!strict
 -- Effets de particules de la course (IMP-036) : recettes nommées, textures du LihFolk Asset Pack (VFX/Textures,
--- importées en privé sur le compte du jeu, comme la licence le permet). Utilisé par la forêt et le désert (IMP-045)
+-- importées en privé sur le compte du jeu, comme la licence le permet). Utilisé par la forêt, le désert (IMP-045) et le
+-- volcan (IMP-066)
 -- pour les repères et les obstacles vivants, et par RunVFX côté client (ambiance, effets du coureur).
 -- Règles LihFolk VFX : tout est côté client, rafales par Emit, trois tons (blanc, couleur, sombre), effets courts.
 -- Les émetteurs posés sur des pièces courbées par WorldBend sont LockedToPart : leurs particules suivent la pièce.
@@ -190,6 +191,84 @@ VfxPresets.List = {
 		Speed = NR(1.5, 3.5), SpreadAngle = Vector2.new(180, 180), Drag = 1.5,
 	},
 
+	-- Terres volcaniques (IMP-066). Ambiance : braises qui montent, cendre qui tombe, brume chaude au ras du sol,
+	-- rayons rougeoyants, deux panaches de fumée sur les côtés (ancres de RunVFX).
+	Ember = {
+		Texture = "Glow", Color = CS(rgb(255, 220, 90), rgb(255, 90, 30)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.45 }, { 1, 0 } }), Transparency = nsk({ { 0, 1 }, { 0.15, 0 }, { 0.8, 0.2 }, { 1, 1 } }),
+		Lifetime = NR(2, 3.5), Rate = 16, Speed = NR(1, 3), SpreadAngle = Vector2.new(180, 180), Drag = 0.6,
+		Acceleration = Vector3.new(0.6, 2.5, 0),
+	},
+	AshFall = {
+		Texture = "Square", Color = CS(rgb(190, 182, 180), rgb(120, 112, 112)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.3, 0.22), Transparency = nsk({ { 0, 1 }, { 0.1, 0.2 }, { 0.85, 0.3 }, { 1, 1 } }), Lifetime = NR(4, 6),
+		Rate = 12, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.8, Acceleration = Vector3.new(0.8, -1.4, 0),
+		RotSpeed = NR(-140, 140), Rotation = NR(0, 360),
+	},
+	HeatMist = {
+		Texture = "Glow", Color = CS(rgb(255, 120, 60)), LightEmission = 0.3, LightInfluence = 0.7,
+		Size = NS(6, 9), Transparency = nsk({ { 0, 1 }, { 0.3, 0.86 }, { 0.7, 0.88 }, { 1, 1 } }), Lifetime = NR(3, 4), Rate = 4,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(30, 30), ZOffset = -1,
+	},
+	LavaShaft = {
+		Texture = "Glow", Color = CS(rgb(255, 150, 90)), LightEmission = 0.7, LightInfluence = 0,
+		Size = NS(9, 12), Squash = NS(-2.2), Transparency = nsk({ { 0, 1 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 0.5, Speed = NR(0, 0), Rotation = NR(-28, -18), ZOffset = -2,
+	},
+	VentSmoke = { -- panache sombre : ancres des côtés (ambiance), cratères et repères
+		Texture = "Glow", Color = CS(rgb(95, 88, 92), rgb(55, 50, 54)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 2.5 }, { 1, 9 } }), Transparency = nsk({ { 0, 1 }, { 0.12, 0.35 }, { 1, 1 } }), Lifetime = NR(4, 6),
+		Rate = 6, Speed = NR(5, 8), SpreadAngle = Vector2.new(12, 12), Acceleration = Vector3.new(1.2, 0.6, 0), Drag = 0.3,
+		RotSpeed = NR(-40, 40), Rotation = NR(0, 360), Locked = true,
+	},
+	-- Obstacles vivants du volcan.
+	LavaBubble = { -- fissures, coulées, lit de l'inondation, lacs de lave des repères
+		Texture = "Glow", Color = CS(rgb(255, 225, 110), rgb(255, 110, 30)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.6, 1 }, { 1, 1.4 } }), Transparency = nsk({ { 0, 0.2 }, { 0.8, 0.3 }, { 1, 1 } }),
+		Lifetime = NR(0.5, 0.9), Rate = 3, Speed = NR(0.3, 0.8), SpreadAngle = Vector2.new(20, 20), Locked = true,
+	},
+	LavaSpark = { -- petites étincelles qui jaillissent d'une veine de lave et retombent
+		Texture = "Square", Color = CS(rgb(255, 235, 140), rgb(255, 110, 30)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(0.3, 0), Transparency = NS(0, 0.4), Lifetime = NR(0.6, 1), Rate = 2, Speed = NR(4, 7),
+		SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, -14, 0), Locked = true,
+	},
+	ObsidianGlint = {
+		Texture = "Glint", Color = CS(rgb(255, 255, 255), rgb(200, 150, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.4, 1 }, { 1, 0 } }), Transparency = NS(0.1), Lifetime = NR(0.5, 0.8), Rate = 1.6, Locked = true,
+		Speed = NR(0, 0), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
+	},
+	LavaDrip = { -- gouttes sous les surplombs
+		Texture = "Glow", Color = CS(rgb(255, 200, 80), rgb(255, 90, 30)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(0.5, 0.25), Transparency = NS(0, 0.5), Lifetime = NR(0.4, 0.6), Rate = 3, Speed = NR(0, 1),
+		Acceleration = Vector3.new(0, -22, 0), Direction = Enum.NormalId.Bottom, Locked = true,
+	},
+	LavaSpray = { -- allumé à l'éruption par TrackGenerator, avec le jet (geyser, inondation)
+		Texture = "Glow", Color = CS(rgb(255, 230, 120), rgb(255, 90, 25)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 1.3 }, { 1, 0.3 } }), Transparency = nsk({ { 0, 0.1 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 30,
+		Speed = NR(8, 13), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -25, 0), Locked = true,
+	},
+	FireTrail = { -- boule de feu (émetteur nommé « RollDust » : TrackGenerator l'allume pendant qu'elle roule) et météore
+		Texture = "Glow", Color = CS({ ColorSequenceKeypoint.new(0, rgb(255, 235, 120)), ColorSequenceKeypoint.new(0.4, rgb(255, 100, 30)), ColorSequenceKeypoint.new(1, rgb(60, 50, 55)) }),
+		LightEmission = 0.8, LightInfluence = 0.2, Size = nsk({ { 0, 2 }, { 1, 4.5 } }), Transparency = nsk({ { 0, 0.15 }, { 1, 1 } }),
+		Lifetime = NR(0.5, 0.9), Rate = 26, Speed = NR(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 4, 0), Drag = 2,
+	},
+	-- Repères du volcan.
+	Flame = { -- braseros des temples
+		Texture = "Glow", Color = CS({ ColorSequenceKeypoint.new(0, rgb(255, 245, 160)), ColorSequenceKeypoint.new(0.5, rgb(255, 130, 30)), ColorSequenceKeypoint.new(1, rgb(200, 40, 20)) }),
+		LightEmission = 1, LightInfluence = 0, Size = nsk({ { 0, 2.2 }, { 1, 0.2 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }),
+		Lifetime = NR(0.6, 1), Rate = 18, Speed = NR(3, 6), SpreadAngle = Vector2.new(12, 12), Locked = true,
+	},
+	HeatPulse = { -- yeux du crâne, clé de l'arche : halo qui bat
+		Texture = "Glow", Color = CS(rgb(255, 180, 60)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(1.2, 1.2), Rate = 0.9,
+		Locked = true, Speed = NR(0, 0),
+	},
+	Eruption = { -- jets de lave des petits volcans
+		Texture = "Square", Color = CS(rgb(255, 225, 110), rgb(255, 80, 20)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(1.2, 0.5), Transparency = NS(0, 0.3), Lifetime = NR(1.2, 1.8), Rate = 8, Speed = NR(14, 20),
+		SpreadAngle = Vector2.new(22, 22), Acceleration = Vector3.new(0, -24, 0), RotSpeed = NR(-200, 200), Locked = true,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -240,6 +319,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(240, 208, 145), rgb(205, 168, 105)),
 		SlideTrail = CS(rgb(240, 210, 150), rgb(205, 165, 105)),
 		HitDebris = CS(rgb(225, 182, 112), rgb(170, 125, 75)),
+	},
+	Volcano = { -- cendre grise et éclats de basalte (IMP-066)
+		Dust = CS(rgb(150, 140, 140), rgb(95, 88, 92)),
+		SlideTrail = CS(rgb(140, 130, 130), rgb(90, 82, 86)),
+		HitDebris = CS(rgb(90, 80, 90), rgb(255, 110, 30)),
 	},
 } :: { [string]: { [string]: ColorSequence } }
 
@@ -309,6 +393,28 @@ function VfxPresets.largest(list: { BasePart }): BasePart?
 		local v = part.Size.X * part.Size.Y * part.Size.Z
 		if v > volume then
 			best, volume = part, v
+		end
+	end
+	return best
+end
+
+-- Blocs d'une couleur donnée (palette du prop, hexadécimal en minuscules), ou le plus haut / le plus bas d'une liste
+-- (désert IMP-045, volcan IMP-066).
+function VfxPresets.byColor(list: { BasePart }, hex: string): { BasePart }
+	local out = {}
+	for _, part in list do
+		if part.Color:ToHex() == hex then
+			table.insert(out, part)
+		end
+	end
+	return out
+end
+
+function VfxPresets.extreme(list: { BasePart }, top: boolean): BasePart?
+	local best = nil
+	for _, part in list do
+		if not best or (top and part.Position.Y > best.Position.Y) or (not top and part.Position.Y < best.Position.Y) then
+			best = part
 		end
 	end
 	return best
