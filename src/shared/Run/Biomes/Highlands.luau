@@ -15,6 +15,10 @@
 --   * bifurcation de 4 650 à 4 900 m, habillée par decorateFork : route de montagne stable côté sûr,
 --     bord de falaise qui s'effrite et canyon côté risqué (système de bifurcation inchangé) ;
 --   * difficulté et vitesse : Difficulty.luau ; premières configurations de niveau 5 du jeu.
+-- Voxel (IMP-090, zone refaite comme les zones 1 à 4, 2026-12-07) : décor, obstacles et repères en props voxel
+-- (art/blender/highlands_props.py -> HighlandsProps.luau), trois versions de chaque modèle qui alternent, sol peint.
+-- Repères : pont naturel au-dessus de la piste (3 versions), sanctuaire du vent et bélier des cimes (3 versions chacun).
+-- VFX (IMP-091) : ambiance de vent (RunVFX), obstacles vivants et repères animés (VfxPresets).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +26,9 @@ local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local RunConfig = require(script.Parent.Parent.RunConfig)
 local Common = require(script.Parent.Common)
 local AshDesert = require(script.Parent.AshDesert)
+local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
+local VfxPresets = require(script.Parent.Parent.VfxPresets)
+local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.HighlandsProps) :: any
 
 local makeDecor = PartUtil.makeDecor
 
@@ -337,6 +344,23 @@ Highlands.DecorVariants = 6
 Highlands.TransitionSteps = 2
 Highlands.EntrySteps = 3
 
+-- Repères par variante de décor (IMP-090) : Z = position dans le segment (0-1), Side = côté (nil = au-dessus des
+-- voies), X = écart au bord de la piste. L'avant (-Z) des repères de côté regarde la piste ; leur point le plus
+-- proche reste hors du couloir du gardien (±31 studs). Le décor proche s'écarte de Clearance studs. Les trois
+-- versions de chaque repère alternent d'une variante à l'autre.
+Highlands.Voxel = {
+	ObstacleScale = 0.5,
+	Landmarks = {
+		[1] = { { Prop = "StoneBridge1", Z = 0.5 } }, -- rien sous 34 studs au-dessus du couloir (Jetpack à 28)
+		[2] = { { Prop = "WindShrine1", Z = 0.3, Side = 1, X = 42 }, { Prop = "RamRock1", Z = 0.72, Side = -1, X = 46 } },
+		[3] = { { Prop = "StoneBridge2", Z = 0.5 } },
+		[4] = { { Prop = "RamRock2", Z = 0.3, Side = 1, X = 46 }, { Prop = "WindShrine2", Z = 0.72, Side = -1, X = 42 } },
+		[5] = { { Prop = "StoneBridge3", Z = 0.5 } },
+		[6] = { { Prop = "WindShrine3", Z = 0.3, Side = -1, X = 42 }, { Prop = "RamRock3", Z = 0.72, Side = 1, X = 46 } },
+	},
+	Clearance = 32,
+}
+
 ---------------------------------------------------------------------------
 -- Constructions
 ---------------------------------------------------------------------------
@@ -362,7 +386,52 @@ local function finish(model: Model, pivot: CFrame): Model
 	return model
 end
 
+-- Prop voxel, sans collision physique (collisions logiques). `accent` remplace la couleur ACCENT des données (fleurs).
+local function prop(name: string, scale: number, cframe: CFrame, parent: Instance, accent: Color3?, shadow: boolean?): Model
+	local data = Props[name]
+	assert(data, `Highlands : prop voxel inconnu {name}`)
+	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent, CastShadow = shadow })
+end
+
+local propParts = VfxPresets.propParts
+local largest = VfxPresets.largest
+local byColor = VfxPresets.byColor
+local vfx = VfxPresets.attach
+
+-- Lueurs des props (DECOR_GLOW de highlands_props.py) : cristal du vent, cristal de roche, soleil ; et le vide sombre.
+local WIND, CRYS, SUN, VOID = "9fe8ff", "b48cff", "ffd040", "1a1616"
+
+-- Bloc lumineux le plus grand d'une couleur.
+local function glowOf(model: Model, hex: string): BasePart?
+	return largest(byColor(propParts(model, true), hex))
+end
+
+-- Prop voxel de chaque obstacle (art/blender/highlands_props.py), aux dimensions des ObstacleTypes, en trois versions
+-- tirées au hasard ; les obstacles larges existent pour 1 à 5 voies. Vide du pont et éboulement : construits à part.
+local function obstacleProp(typeName: string, span: number, v: number): string
+	if typeName == "Boulder" then
+		return `HlBoulder{v}`
+	elseif typeName == "StoneColumn" or typeName == "TiltedPillar" then
+		return typeName .. v
+	elseif typeName == "Crevasse" then
+		return `HlCrevasse{v}_{span}`
+	elseif typeName == "Rubble" or typeName == "LowArch" then
+		return `{typeName}{v}_{span}`
+	elseif typeName == "CollapseSlab" then
+		return `SlabCrack{v}_{span}`
+	elseif typeName == "WindGust" then
+		return `WindSock{v}`
+	elseif typeName == "RollingBoulder" then
+		return `RollingRock{v}`
+	elseif typeName == "Chasm" or typeName == "RockSlide" then
+		return ""
+	end
+	error(`Highlands.buildObstacle : type inconnu {typeName}`)
+end
+
 -- Obstacle de type `typeName` couvrant `span` voies voisines. Repère : face avant en z = 0, vers -z.
+-- Voxel (IMP-090) ; les pièces animées gardent leurs noms (SegmentManager, TrackGenerator) : « Prep » et « Jet »
+-- (lisses, invisibles au repos) de la dalle et de la rafale, sous-modèle « Rock » de l'éboulement.
 function Highlands.buildObstacle(typeName: string, span: number, rng: Random): Model
 	local model = Instance.new("Model")
 	model.Name = typeName
@@ -370,94 +439,63 @@ function Highlands.buildObstacle(typeName: string, span: number, rng: Random): M
 	local width = span * RunConfig.LaneWidth - 1
 	local t = Highlands.ObstacleTypes[typeName]
 	local d = t.Depth
-
-	if typeName == "Boulder" then
-		-- Bloc géant : masse grise en deux étages, strate ocre, petit chapeau de pierre claire.
-		local h = t.Height :: number
-		obstaclePart({ Name = "Block", Size = Vector3.new(width - 1, h * 0.6, d), CFrame = CFrame.new(0, h * 0.3, -d / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-6, 6)), 0), Color = c.Rock[1] }, model)
-		obstaclePart({ Name = "BlockTop", Size = Vector3.new(width * 0.7, h * 0.38, d * 0.85), CFrame = CFrame.new(rng:NextNumber(-0.8, 0.8), h * 0.79, -d / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-12, 12)), 0), Color = c.Rock[2] }, model)
-		obstaclePart({ Name = "Strata", Size = Vector3.new(width - 0.6, 0.6, d + 0.3), CFrame = CFrame.new(0, h * 0.42, -d / 2), Color = c.Ochre }, model)
-		obstaclePart({ Name = "Cap", Size = Vector3.new(width * 0.45, 0.6, d * 0.5), CFrame = CFrame.new(0, h + 0.1, -d / 2), Color = c.Light }, model)
-	elseif typeName == "StoneColumn" then
-		-- Colonne érodée : fût brun, renflements, chapeau plus large (cheminée de fée cubique).
-		local h = t.Height :: number
-		obstaclePart({ Name = "Base", Size = Vector3.new(5.4, 1.6, d), CFrame = CFrame.new(0, 0.8, -d / 2), Color = c.Stone[2] }, model)
-		obstaclePart({ Name = "Shaft", Size = Vector3.new(3.6, h - 3, 3.4), CFrame = CFrame.new(0, (h - 3) / 2 + 1, -d / 2), Color = c.Stone[1] }, model)
-		obstaclePart({ Name = "Band", Size = Vector3.new(4, 0.8, 3.8), CFrame = CFrame.new(0, h * 0.45, -d / 2), Color = c.Beige[1] }, model)
-		obstaclePart({ Name = "Hat", Size = Vector3.new(5.6, 2.2, 5), CFrame = CFrame.new(0, h - 1.1, -d / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-15, 15)), 0), Color = c.Rock[3] }, model)
-	elseif typeName == "TiltedPillar" then
-		-- Pilier incliné dans l'axe de la piste (il ne déborde pas sur les voies voisines), socle d'éboulis.
-		local h = t.Height :: number
-		local lean = math.rad(rng:NextNumber(14, 22)) * (if rng:NextNumber() < 0.5 then 1 else -1)
-		obstaclePart({ Name = "Rubble", Size = Vector3.new(6, 1.4, d + 1), CFrame = CFrame.new(0, 0.7, -d / 2), Color = c.Rock[3] }, model)
-		obstaclePart({ Name = "Pillar", Size = Vector3.new(3.4, h, 3.2), CFrame = CFrame.new(0, 1, -d / 2) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, h / 2, 0), Color = c.Stone[3] }, model)
-		obstaclePart({ Name = "PillarBand", Size = Vector3.new(3.7, 0.7, 3.5), CFrame = CFrame.new(0, 1, -d / 2) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, h * 0.6, 0), Color = c.Ochre }, model)
-	elseif typeName == "Crevasse" then
-		-- Fente sombre dans la dalle, lèvres de pierre, petites pierres au bord.
-		for _, z in { -0.4, -d + 0.4 } do
-			obstaclePart({ Name = "Lip", Size = Vector3.new(width, 0.5, 0.8), CFrame = CFrame.new(0, 0.25, z), Color = c.Rock[1] }, model)
-		end
-		obstaclePart({ Name = "Gap", Size = Vector3.new(width - 0.4, 0.4, d - 1.4), CFrame = CFrame.new(0, 0.2, -d / 2), Color = c.Void }, model)
-		obstaclePart({ Name = "GapWall", Size = Vector3.new(width - 0.4, 0.42, 0.6), CFrame = CFrame.new(0, 0.21, -1.1), Color = c.VoidWall }, model)
-		for lane = 1, span do
-			local x = -width / 2 + (lane - 0.5) * width / span
-			obstaclePart({ Name = "Pebble", Size = Vector3.new(1.2, 0.8, 1), CFrame = CFrame.new(x + rng:NextNumber(-3, 3), 0.4, 0.3) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = c.Rock[2] }, model)
-		end
-	elseif typeName == "Rubble" then
-		-- Amas de pierres de tailles différentes (sous la hauteur de saut).
-		local h = t.Height :: number
-		obstaclePart({ Name = "Pile", Size = Vector3.new(width - 0.6, h * 0.45, d), CFrame = CFrame.new(0, h * 0.225, -d / 2), Color = c.Rock[3] }, model)
-		for lane = 1, span do
-			local x = -width / 2 + (lane - 0.5) * width / span
-			for k = 1, 3 do
-				local s = rng:NextNumber(1.2, 2.2)
-				obstaclePart({ Name = "Stone", Size = Vector3.new(s * 1.3, math.min(s, h - 0.6), s), CFrame = CFrame.new(x + rng:NextNumber(-3.5, 3.5), h * 0.45 + math.min(s, h - 0.6) / 2 - 0.2, -d / 2 + rng:NextNumber(-1, 1)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = if k == 1 then c.Stone[1] else pick(c.Rock, rng) }, model)
+	local scale = Highlands.Voxel.ObstacleScale
+	local v = rng:NextInteger(1, 3)
+	local name = obstacleProp(typeName, span, v)
+	local voxel = if name ~= "" then prop(name, scale, CFrame.new(0, 0, -d / 2), model, nil, true) else nil
+	-- Obstacles vivants (IMP-091) : cristaux qui scintillent, poussière des crevasses, rocher qui soulève la poussière.
+	if voxel then
+		if typeName == "Boulder" or typeName == "Rubble" then
+			vfx("CrystalGlint", glowOf(voxel, CRYS))
+		elseif typeName == "StoneColumn" then
+			vfx("WindPulse", glowOf(voxel, WIND)) -- yeux du totem
+		elseif typeName == "Crevasse" then
+			vfx("GritPuff", largest(byColor(propParts(voxel, false), VOID)), math.min(span, 3) * 0.6)
+			vfx("CrystalGlint", glowOf(voxel, CRYS))
+		elseif typeName == "LowArch" or typeName == "WindGust" then
+			vfx("WindMote", glowOf(voxel, WIND), 0.6)
+		elseif typeName == "RollingBoulder" then
+			local dust = vfx("RockRoll", largest(propParts(voxel, false)))
+			if dust then
+				dust.Name = "RollDust" -- nom cherché par TrackGenerator, qui l'allume pendant que le rocher roule
+				dust.Enabled = false
 			end
 		end
-	elseif typeName == "CollapseSlab" then
-		-- Toujours visible : dalle claire découpée de fissures. « Prep » = fissures qui s'ouvrent ;
-		-- « Jet » = la dalle tombe : trou sombre bordé de pierres (à sauter).
-		obstaclePart({ Name = "Slab", Size = Vector3.new(width - 0.4, 0.4, d - 0.6), CFrame = CFrame.new(0, 0.2, -d / 2), Color = c.Beige[1] }, model)
+	end
+
+	if typeName == "CollapseSlab" then
+		-- « Prep » = fissures qui s'ouvrent ; « Jet » = la dalle tombe : trou sombre bordé de pierres (à sauter).
+		-- Posés au-dessus de la dalle voxel (0,5 stud).
 		for i = 1, 3 do
-			obstaclePart({ Name = "CrackLine", Size = Vector3.new(width * 0.75, 0.44, 0.3), CFrame = CFrame.new(rng:NextNumber(-1, 1), 0.22, -i * d / 4) * CFrame.Angles(0, math.rad(rng:NextNumber(-20, 20)), 0), Color = c.Rock[3] }, model)
+			hidden({ Name = "Prep", Size = Vector3.new(width * 0.5, 0.26, 0.9), CFrame = CFrame.new(rng:NextNumber(-2, 2), 0.6, -i * d / 4), Color = c.Void }, model)
 		end
-		for i = 1, 3 do
-			hidden({ Name = "Prep", Size = Vector3.new(width * 0.5, 0.46, 0.9), CFrame = CFrame.new(rng:NextNumber(-2, 2), 0.23, -i * d / 4), Color = c.Void }, model)
+		local hole = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.3, d - 1.6), CFrame = CFrame.new(0, 0.6, -d / 2), Color = c.Void }, model)
+		local burst = vfx("SlabBurst", hole, math.min(span, 3)) -- nuage de poussière de pierre (IMP-091)
+		if burst then
+			burst.Enabled = false -- TrackGenerator l'allume avec la fosse
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 0.25, -d / 2), Color = c.Void }, model)
 		for _, z in { -0.5, -d + 0.5 } do
-			hidden({ Name = "Jet", Size = Vector3.new(width, 0.7, 1), CFrame = CFrame.new(0, 0.35, z), Color = c.Rock[2] }, model)
+			hidden({ Name = "Jet", Size = Vector3.new(width, 0.9, 1), CFrame = CFrame.new(0, 0.45, z), Color = c.Rock[2] }, model)
 		end
-	elseif typeName == "LowArch" then
-		-- Arche rocheuse basse : piliers aux bords, voûte épaisse (dessous à 3,6), strate ocre.
-		local bottom = t.Bottom :: number
-		for _, side in { -1, 1 } do
-			obstaclePart({ Name = "ArchPost", Size = Vector3.new(2, bottom + 0.2, d), CFrame = CFrame.new(side * (width / 2 - 0.5), bottom / 2, -d / 2), Color = c.Stone[2] }, model)
-		end
-		obstaclePart({ Name = "Vault", Size = Vector3.new(width + 1.5, 2.6, d), CFrame = CFrame.new(0, bottom + 1.3, -d / 2), Color = c.Stone[1] }, model)
-		obstaclePart({ Name = "VaultBand", Size = Vector3.new(width + 1.8, 0.6, d + 0.3), CFrame = CFrame.new(0, bottom + 0.5, -d / 2), Color = c.Ochre }, model)
-		obstaclePart({ Name = "VaultTop", Size = Vector3.new(width * 0.8, 1.6, d * 0.8), CFrame = CFrame.new(rng:NextNumber(-1, 1), bottom + 3.4, -d / 2), Color = c.Rock[2] }, model)
 	elseif typeName == "Chasm" then
-		-- Vide de part et d'autre d'un pont rocheux : fond très sombre, bords de pierre claire bien
-		-- marqués (le pont = les voies sans vide). Tronçons courts et un peu épais : la courbure de
-		-- l'horizon abaisse chaque pièce selon son centre, une longue dalle fine passerait sous les voies.
+		-- Vide de part et d'autre d'un pont rocheux : trois tronçons voxel (versions 1, 2, 3 à la suite) de 10 studs.
+		-- Tronçons courts : la courbure de l'horizon abaisse chaque pièce selon son centre, une longue dalle fine
+		-- passerait sous les voies. Bords avant et arrière en pierre claire.
 		local pieces = 3
 		local len = (d - 1) / pieces
 		for k = 1, pieces do
-			local zc = -0.5 - (k - 0.5) * len
-			obstaclePart({ Name = "Void", Size = Vector3.new(width - 0.2, 0.5, len + 0.05), CFrame = CFrame.new(0, 0.3, zc), Color = c.Void }, model)
-			obstaclePart({ Name = "VoidStep", Size = Vector3.new(width - 3, 0.52, len * 0.7), CFrame = CFrame.new(0, 0.31, zc), Color = c.VoidWall }, model)
-			for _, x in { -width / 2, width / 2 } do
-				obstaclePart({ Name = "Edge", Size = Vector3.new(0.7, 0.8, len + 0.05), CFrame = CFrame.new(x, 0.4, zc), Color = c.Light }, model)
+			local piece = prop(`ChasmPiece{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("ChasmMist", largest(byColor(propParts(piece, false), VOID)), math.min(span, 3) * 0.7) -- brume du vide
 			end
+			vfx("CrystalGlint", glowOf(piece, CRYS))
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 0.8, 0.8), CFrame = CFrame.new(0, 0.4, z), Color = c.Light }, model)
 		end
 	elseif typeName == "RockSlide" then
-		-- Cercle d'alerte orange (toujours visible), poussière au sol ; les pierres sont un sous-modèle
-		-- « Rock » que TrackGenerator fait tomber.
-		local r = (t.Height :: number) / 2
+		-- Cercle d'alerte orange (toujours visible), poussière au sol ; les pierres voxel sont un sous-modèle « Rock »
+		-- que TrackGenerator fait tomber (pivot en leur centre).
 		local ring = 7.4
 		obstaclePart({ Name = "Dust", Size = Vector3.new(ring - 1.4, 0.1, ring - 1.4), CFrame = CFrame.new(0, 0.05, -d / 2), Color = c.Beige[2] }, model)
 		for _, z in { -d / 2 + ring / 2, -d / 2 - ring / 2 } do
@@ -466,30 +504,16 @@ function Highlands.buildObstacle(typeName: string, span: number, rng: Random): M
 		for _, x in { -ring / 2, ring / 2 } do
 			obstaclePart({ Name = "Warning", Size = Vector3.new(0.7, 0.25, ring), CFrame = CFrame.new(x, 0.12, -d / 2), Color = c.Warning, Material = NEON }, model)
 		end
-		local rock = Instance.new("Model")
+		local rock = prop(`SlideStones{v}`, scale, CFrame.new(0, 0, -d / 2), model, nil, true)
 		rock.Name = "Rock"
-		local center = CFrame.new(0, r, -d / 2)
-		obstaclePart({ Name = "Stone", Size = Vector3.new(r * 1.8, r * 1.5, r * 1.6), CFrame = center * CFrame.Angles(0.3, 0.4, 0.2), Color = c.Rock[1] }, rock)
-		obstaclePart({ Name = "Stone", Size = Vector3.new(r, r * 0.9, r), CFrame = center * CFrame.new(r * 0.7, r * 0.6, 0.3) * CFrame.Angles(0.6, 0, 0.4), Color = c.Stone[1] }, rock)
-		obstaclePart({ Name = "Stone", Size = Vector3.new(r * 0.8, r * 0.7, r * 0.9), CFrame = center * CFrame.new(-r * 0.7, -r * 0.3, -0.4) * CFrame.Angles(0.2, 0.8, 0), Color = c.Rock[2] }, rock)
-		rock.WorldPivot = center
-		rock.Parent = model
+		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("GritTrail", largest(propParts(rock, false))) -- traînée de poussière pendant la chute (IMP-091)
 	elseif typeName == "RollingBoulder" then
-		-- Gros bloc de montagne qui dévale la piste : boule grise à facettes et strate ocre. Pivot au centre.
-		local r = (t.Height :: number) / 2
-		local center = CFrame.new(0, r, -d / 2)
-		obstaclePart({ Name = "Ball", Shape = Enum.PartType.Ball, Size = Vector3.one * (r * 2), CFrame = center, Color = c.Rock[2] }, model)
-		obstaclePart({ Name = "Band", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, r * 2 + 0.2, r * 2 + 0.2), CFrame = center, Color = c.Ochre }, model)
-		for i = 1, 4 do
-			local a = i * math.pi / 2 + 0.4
-			obstaclePart({ Name = "Facet", Size = Vector3.new(2.4, 1.6, 2.2), CFrame = center * CFrame.Angles(a, 0, 0) * CFrame.new(rng:NextNumber(-1.5, 1.5), r - 0.3, 0), Color = c.Rock[3] }, model)
-		end
-		return finish(model, center)
+		-- Bloc à facettes qui dévale la piste. Pivot au centre.
+		return finish(model, CFrame.new(0, (t.Height :: number) / 2, -d / 2))
 	elseif typeName == "WindGust" then
-		-- Toujours visible : poteau à manche à air ; « Prep » = traînées claires au sol ; « Jet » =
-		-- couloir de vent (rubans clairs en spirale) qui bloque la voie.
-		obstaclePart({ Name = "Pole", Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(3.6, 3, -d / 2), Color = c.DeadWood }, model)
-		obstaclePart({ Name = "Sock", Size = Vector3.new(2.4, 0.9, 0.9), CFrame = CFrame.new(2.2, 5.6, -d / 2), Color = c.Warning }, model)
+		-- Manche à air voxel (toujours visible) ; « Prep » = traînées claires au sol ; « Jet » = couloir de vent
+		-- (rubans clairs en spirale) qui bloque la voie.
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(6, 0.22, 0.5), CFrame = CFrame.new(rng:NextNumber(-1, 1), 0.12, -i * d / 4) * CFrame.Angles(0, math.rad(rng:NextNumber(-12, 12)), 0), Color = c.Wind[1] }, model)
 		end
@@ -497,110 +521,114 @@ function Highlands.buildObstacle(typeName: string, span: number, rng: Random): M
 		for i = 1, 6 do
 			hidden({ Name = "Jet", Size = Vector3.new(7 - (i % 2), 0.7, 1.2), CFrame = CFrame.new(0, i * h / 6 - 0.8, -d / 2) * CFrame.Angles(0, math.rad(i * 30), math.rad(8)), Color = c.Wind[(i % 2) + 1] }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(1, h, 1), CFrame = CFrame.new(0, h / 2, -d / 2), Color = c.Wind[2] }, model)
-	else
-		error(`Highlands.buildObstacle : type inconnu {typeName}`)
+		local column = hidden({ Name = "Jet", Size = Vector3.new(1, h, 1), CFrame = CFrame.new(0, h / 2, -d / 2), Color = c.Wind[2] }, model)
+		local swirl = vfx("GustSwirl", column) -- traînées qui tournent dans la colonne (IMP-091)
+		if swirl then
+			swirl.Enabled = false -- TrackGenerator l'allume avec le couloir de vent
+		end
 	end
 	return finish(model, CFrame.new())
 end
 
+-- Sol de pierre peint (IMP-090) : fissures, cailloux, dalles claires, herbe d'altitude, lichen ocre, edelweiss et un
+-- éclat de quartz (Common.paintFloor). Aussi sur le sol des bifurcations (def.FloorTexture) et les plaques de sol des
+-- transitions.
+Highlands.FloorTexture = "rbxassetid://79970942444320"
+
 function Highlands.buildShell(): Model
-	return Common.buildShell(Highlands.Colors)
+	local shell = Common.buildShell(Highlands.Colors)
+	Common.paintFloor(shell, Highlands.FloorTexture)
+	return shell
 end
 
 ---------------------------------------------------------------------------
 -- Décor
 ---------------------------------------------------------------------------
 
+-- Les plaques de la couleur du sol reçoivent le sol peint des hautes terres ; celles de cendre, celui de la cendre.
 local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance)
-	A.patch(x, z, w, l, color, parent)
+	local c = Highlands.Colors
+	A.patch(x, z, w, l, color, parent, if color == c.GroundNear or color == c.GroundFar then Highlands.FloorTexture else nil)
 end
 
--- Gros bloc partiellement enseveli (gris ou brun, parfois veiné d'ocre).
+local function yawed(pos: Vector3, rng: Random): CFrame
+	return CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+end
+
+-- Une des trois versions d'un prop de décor.
+local function version(base: string, rng: Random): string
+	return base .. rng:NextInteger(1, 3)
+end
+
+-- Gros bloc (gris à strate ocre, dalles brunes en escalier, ou bloc moussu à edelweiss).
 local function bigRock(pos: Vector3, rng: Random, parent: Instance, scale: number?)
-	local c = Highlands.Colors
-	local s = rng:NextNumber(1, 2.2) * (scale or 1)
-	makeDecor({ Name = "BigRock", Size = Vector3.new(5, 3.6, 4.4) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.2 * s, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-10, 10))), Color = pick(c.Rock, rng), CastShadow = true }, parent)
-	makeDecor({ Name = "BigRock", Size = Vector3.new(2.6, 2, 2.4) * s, CFrame = CFrame.new(pos + Vector3.new(2.8 * s, 0.8 * s, 0.6 * s)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = if rng:NextNumber() < 0.3 then c.Ochre else pick(c.Stone, rng) }, parent)
+	prop(version("HlRock", rng), rng:NextNumber(0.55, 1.1) * (scale or 1), yawed(pos, rng), parent, nil, true)
 end
 
--- Formation érodée par le vent : empilement décalé qui s'élargit vers le haut (cheminée de fée).
+-- Formation érodée par le vent : cheminée de fée, pile en équilibre ou aiguille double.
 local function hoodoo(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local y = 0
-	local w = rng:NextNumber(4, 6)
-	local levels = rng:NextInteger(3, 5)
-	for i = 1, levels do
-		local top = i == levels
-		local size = if top then Vector3.new(w * 1.5, 2.4, w * 1.4) else Vector3.new(w * (1 - i * 0.08), rng:NextNumber(4, 7), w * (1 - i * 0.08))
-		makeDecor({ Name = "Hoodoo", Size = size, CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-0.6, 0.6), y + size.Y / 2, rng:NextNumber(-0.6, 0.6))), Color = if top then c.Rock[3] elseif i % 2 == 0 then c.Beige[1] else c.Stone[1], CastShadow = i == 1, Studs = top }, parent)
-		y += size.Y
-	end
+	prop(version("Hoodoo", rng), rng:NextNumber(0.8, 1.15), yawed(pos, rng), parent, nil, true)
 end
 
--- Mesa : plateforme rocheuse surélevée à flancs striés.
+-- Mesa : plateau strié, à deux étages, ou fendu par un cristal violet.
 local function mesa(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local w, l, h = rng:NextNumber(14, 22), rng:NextNumber(12, 20), rng:NextNumber(10, 18)
-	makeDecor({ Name = "Mesa", Size = Vector3.new(w, h, l), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)), Color = c.Stone[1], CastShadow = true }, parent)
-	for k, f in { 0.35, 0.7 } do
-		makeDecor({ Name = "MesaStrata", Size = Vector3.new(w + 0.4, 1, l + 0.4), CFrame = CFrame.new(pos + Vector3.new(0, h * f, 0)), Color = if k == 1 then c.Ochre else c.Beige[1] }, parent)
-	end
-	makeDecor({ Name = "MesaTop", Size = Vector3.new(w + 1, 1.6, l + 1), CFrame = CFrame.new(pos + Vector3.new(0, h + 0.8, 0)), Color = c.Rock[2], Studs = true }, parent)
+	vfx("CrystalGlint", glowOf(prop(version("Mesa", rng), rng:NextNumber(0.7, 1), yawed(pos, rng), parent, nil, true), CRYS))
 end
 
--- Arche naturelle à côté de la piste (deux piliers et un linteau irrégulier).
+-- Arche naturelle à côté de la piste, dans l'axe de la course.
 local function sideArch(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local gap = rng:NextNumber(10, 16)
-	local h = rng:NextNumber(12, 18)
-	for _, s in { -1, 1 } do
-		makeDecor({ Name = "ArchLeg", Size = Vector3.new(4, h, 5), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, s * gap / 2)), Color = c.Stone[2], CastShadow = s == 1 }, parent)
-	end
-	makeDecor({ Name = "ArchSpan", Size = Vector3.new(4.6, 4, gap + 6), CFrame = CFrame.new(pos + Vector3.new(0, h + 1.6, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, 0), Color = c.Stone[1] }, parent)
-	makeDecor({ Name = "ArchBand", Size = Vector3.new(4.8, 0.8, gap + 6.2), CFrame = CFrame.new(pos + Vector3.new(0, h + 0.2, 0)), Color = c.Ochre }, parent)
+	prop(version("SideArch", rng), rng:NextNumber(0.8, 1.1), CFrame.new(pos) * CFrame.Angles(0, math.rad(rng:NextNumber(-10, 10)), 0), parent, nil, true)
 end
 
--- Pont naturel au-dessus de toute la piste : très haut (bien au-dessus du saut), piliers hors du
--- couloir libre (±31 studs).
-local function overheadBridge(z: number, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local half = RunConfig.trackHalfWidth()
-	local h = rng:NextNumber(26, 32)
-	for _, s in { -1, 1 } do
-		local x = s * (half + 11)
-		makeDecor({ Name = "BridgeLeg", Size = Vector3.new(8, h + 6, 10), CFrame = CFrame.new(x, (h + 6) / 2 - 6, z), Color = c.Stone[2], CastShadow = true }, parent)
-		makeDecor({ Name = "BridgeLegBand", Size = Vector3.new(8.4, 1, 10.4), CFrame = CFrame.new(x, h * 0.4, z), Color = c.Ochre }, parent)
-	end
-	makeDecor({ Name = "BridgeSpan", Size = Vector3.new(2 * half + 30, 5, 9), CFrame = CFrame.new(0, h + 2.5, z), Color = c.Stone[1] }, parent)
-	makeDecor({ Name = "BridgeTop", Size = Vector3.new(2 * half + 26, 1.6, 8), CFrame = CFrame.new(0, h + 5.8, z), Color = c.Rock[2], Studs = true }, parent)
-	-- Chapeau légèrement arqué : bloc plus fin au centre, dessous à h - 2 (> 20 studs).
-	makeDecor({ Name = "BridgeKeel", Size = Vector3.new(2 * half - 6, 2, 7), CFrame = CFrame.new(0, h - 0.5, z), Color = c.Stone[3] }, parent)
-end
-
--- Arbre mort de montagne (rare), petit buisson sec.
+-- Arbre mort, pin tordu par le vent ou souche à drapeau de prière.
 local function deadTree(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local h = rng:NextNumber(6, 9)
-	local base = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-14, 14)))
-	makeDecor({ Name = "DeadTrunk", Size = Vector3.new(1.3, h, 1.3), CFrame = base * CFrame.new(0, h / 2, 0), Color = c.DeadWood, CastShadow = true }, parent)
-	for _, side in { -1, 1 } do
-		makeDecor({ Name = "DeadBranch", Size = Vector3.new(3, 0.5, 0.5), CFrame = base * CFrame.new(side * 1.2, h * rng:NextNumber(0.55, 0.85), 0) * CFrame.Angles(0, 0, math.rad(side * 38)), Color = c.DeadWood }, parent)
-	end
+	prop(version("Snag", rng), rng:NextNumber(0.6, 0.85), yawed(pos, rng), parent)
 end
 
+-- Touffe d'herbe d'altitude ; la troisième version porte des edelweiss (couleur tirée ici).
+local FLOWER = { rgb(244, 242, 232), rgb(250, 214, 120), rgb(236, 190, 210) }
 local function shrub(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	local s = rng:NextNumber(1.6, 2.6)
-	makeDecor({ Name = "Shrub", Size = Vector3.new(s * 1.3, s * 0.8, s), CFrame = CFrame.new(pos + Vector3.new(0, s * 0.4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = pick(c.Shrub, rng) }, parent)
+	prop(version("Shrub", rng), rng:NextNumber(0.5, 0.8), yawed(pos, rng), parent, pick(FLOWER, rng))
 end
 
--- Amas de pierres (éboulis) au pied des falaises.
+-- Éboulis au pied des falaises.
 local function scree(pos: Vector3, rng: Random, parent: Instance)
-	local c = Highlands.Colors
-	for _ = 1, rng:NextInteger(4, 6) do
-		local s = rng:NextNumber(0.8, 2)
-		makeDecor({ Name = "Scree", Size = Vector3.new(s * 1.4, s, s * 1.2), CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-4, 4), s / 2, rng:NextNumber(-4, 4))) * CFrame.Angles(0, rng:NextNumber(0, 3), math.rad(rng:NextNumber(-15, 15))), Color = pick(c.Rock, rng) }, parent)
+	prop(version("Scree", rng), rng:NextNumber(0.7, 1), yawed(pos, rng), parent)
+end
+
+-- Cairn de pierres empilées (simple, à drapeaux, ou coiffé d'un cristal du vent).
+local function cairn(pos: Vector3, rng: Random, parent: Instance)
+	vfx("WindMote", glowOf(prop(version("Cairn", rng), rng:NextNumber(0.7, 1), yawed(pos, rng), parent), WIND), 0.5)
+end
+
+-- Repères animés (IMP-091) : cristaux du vent qui battent et soufflent, géode et yeux du bélier violets, confettis
+-- des drapeaux de prière, éclats dorés du monastère et du bélier couché.
+local function animateLandmark(name: string, model: Model)
+	local glow = propParts(model, true)
+	local wind, crys, sun = byColor(glow, WIND), byColor(glow, CRYS), byColor(glow, SUN)
+	local base = string.sub(name, 1, -2)
+	if base == "StoneBridge" then
+		vfx("WindPulse", largest(wind))
+		vfx("WindMote", largest(wind))
+		vfx("CrystalPulse", largest(crys))
+		vfx("CrystalGlint", largest(crys), 2)
+		if name == "StoneBridge2" then
+			for _, part in propParts(model, false) do
+				if part.Color:ToHex() == "d8503c" and part.Position.Y > model:GetPivot().Y + 50 then
+					vfx("PrayerConfetti", part) -- drapeaux du haut, de part et d'autre
+				end
+			end
+		end
+	elseif base == "WindShrine" then
+		vfx("WindPulse", largest(wind))
+		vfx("WindSwirl", largest(wind))
+		vfx("SunGlint", largest(sun))
+		vfx("PrayerConfetti", largest(byColor(propParts(model, false), "d8503c")), 0.6)
+	elseif base == "RamRock" then
+		for _, eye in crys do
+			vfx("CrystalPulse", eye)
+		end
+		vfx("SunGlint", largest(sun))
 	end
 end
 
@@ -668,7 +696,7 @@ end
 
 -- Hautes terres sur la portion [u0, u1] du segment, d'un côté. `ash` (0-1) : restes de cendre
 -- (forts juste après le désert de cendres, nuls ensuite).
-local function highlandSide(side: number, u0: number, u1: number, variant: number, ash: number, rng: Random, parent: Instance)
+local function highlandSide(side: number, u0: number, u1: number, variant: number, ash: number, rng: Random, parent: Instance, free: ((number, number) -> boolean)?)
 	local c = Highlands.Colors
 	local L = RunConfig.segmentLength()
 	local off = RunConfig.trackHalfWidth() - 15
@@ -678,19 +706,26 @@ local function highlandSide(side: number, u0: number, u1: number, variant: numbe
 	local function zIn(margin: number): number
 		return rng:NextNumber(z1 + margin, z0 - margin)
 	end
-	-- Rangée proche (hors couloir ±31) : gros blocs, éboulis, rares arbres morts et buissons.
+	local function ok(z: number): boolean
+		return not free or free(side, z)
+	end
+	-- Rangée proche (hors couloir ±31) : gros blocs, éboulis, rares arbres morts, buissons et cairns.
 	local z = z0 - rng:NextNumber(4, 18)
 	while z > z1 + 6 do
 		local x = side * (nearOff + rng:NextNumber(22, 30))
 		local r = rng:NextNumber()
-		if r < 0.45 then
+		if not ok(z) then
+			-- place d'un repère
+		elseif r < 0.4 then
 			bigRock(Vector3.new(x, 0, z), rng, parent)
-		elseif r < 0.7 then
+		elseif r < 0.6 then
 			scree(Vector3.new(x, 0, z), rng, parent)
-		elseif r < 0.85 then
+		elseif r < 0.75 then
 			deadTree(Vector3.new(x, 0, z), rng, parent)
-		else
+		elseif r < 0.88 then
 			shrub(Vector3.new(x, 0, z), rng, parent)
+		else
+			cairn(Vector3.new(x, 0, z), rng, parent)
 		end
 		z -= rng:NextNumber(26, 40)
 	end
@@ -699,7 +734,9 @@ local function highlandSide(side: number, u0: number, u1: number, variant: numbe
 	while z > z1 + 12 do
 		local p = Vector3.new(side * (off + rng:NextNumber(52, 74)), 0, z)
 		local r = rng:NextNumber()
-		if variant % 2 == 0 and r < 0.25 then
+		if not ok(z) then
+			-- place d'un repère
+		elseif variant % 2 == 0 and r < 0.25 then
 			sideArch(p, rng, parent)
 		elseif r < 0.6 then
 			hoodoo(p, rng, parent)
@@ -713,7 +750,10 @@ local function highlandSide(side: number, u0: number, u1: number, variant: numbe
 		patch(side * (off + rng:NextNumber(22, 60)), zIn(8), rng:NextNumber(8, 20), rng:NextNumber(6, 14), pick({ c.Rock[1], c.Beige[2], c.GroundFar }, rng), parent)
 	end
 	for _ = 1, math.max(1, math.floor(2 * span + 0.5)) do
-		bigRock(Vector3.new(side * (off + rng:NextNumber(20, 44)), -0.6, zIn(5)), rng, parent, 0.7)
+		local zr = zIn(5)
+		if ok(zr) then
+			bigRock(Vector3.new(side * (off + rng:NextNumber(28, 48)), -0.6, zr), rng, parent, 0.7) -- centre à 38 studs au moins : hors du couloir ±31
+		end
 	end
 	-- Restes de cendre (entrée) : congères grises et dunes basses qui s'amenuisent.
 	for _ = 1, math.floor(5 * ash * span + rng:NextNumber() * ash) do
@@ -842,13 +882,30 @@ function Highlands.buildDecor(variant: number): Model
 	else
 		local entry = ENTRY[variant - dv - 2]
 		local look = if variant > dv then variant - dv - 2 else variant
-		for _, side in { -1, 1 } do
-			highlandSide(side, 0, 1, look, if entry then entry.Ash else 0, rng, model)
-			backdrop(side, constant(PALETTES.Cliffs), constant(PALETTES.Mountains), if entry then entry.Scale else 1, back, model)
+		-- Repères (IMP-090), posés d'abord ; le décor s'en écarte (de leur côté, ou des deux). Les segments d'entrée
+		-- (9 à 11) reprennent ceux des variantes 1 à 3.
+		local vx = Highlands.Voxel
+		local landmarks: { { Prop: string, Z: number, Side: number?, X: number? } } = vx.Landmarks[look] or {}
+		for _, landmark in landmarks do
+			local z = -landmark.Z * L
+			if landmark.Side then
+				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + (landmark.X or 0)), 0, z)
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model, nil, true)) -- l'avant regarde la piste
+			else
+				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, z), model, nil, true))
+			end
 		end
-		-- Pont naturel au-dessus de la piste (variantes 2 et 6), au milieu du segment.
-		if variant == 2 or variant == 6 then
-			overheadBridge(-L * rng:NextNumber(0.35, 0.65), rng, model)
+		local function free(side: number, z: number): boolean
+			for _, landmark in landmarks do
+				if (not landmark.Side or landmark.Side == side) and math.abs(z + landmark.Z * L) <= vx.Clearance then
+					return false
+				end
+			end
+			return true
+		end
+		for _, side in { -1, 1 } do
+			highlandSide(side, 0, 1, look, if entry then entry.Ash else 0, rng, model, free)
+			backdrop(side, constant(PALETTES.Cliffs), constant(PALETTES.Mountains), if entry then entry.Scale else 1, back, model)
 		end
 		distant(rng, model, 0.55)
 	end

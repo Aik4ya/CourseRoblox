@@ -1,7 +1,7 @@
 --!strict
 -- Effets de particules de la course (IMP-036) : recettes nommées, textures du LihFolk Asset Pack (VFX/Textures,
 -- importées en privé sur le compte du jeu, comme la licence le permet). Utilisé par la forêt, le désert (IMP-045) et le
--- volcan (IMP-066)
+-- volcan (IMP-066), le désert de cendres (IMP-077) et les hautes terres (IMP-091)
 -- pour les repères et les obstacles vivants, et par RunVFX côté client (ambiance, effets du coureur).
 -- Règles LihFolk VFX : tout est côté client, rafales par Emit, trois tons (blanc, couleur, sombre), effets courts.
 -- Les émetteurs posés sur des pièces courbées par WorldBend sont LockedToPart : leurs particules suivent la pièce.
@@ -344,6 +344,104 @@ VfxPresets.List = {
 		Rotation = NR(0, 90), Locked = true,
 	},
 
+	-- Hautes terres rocheuses (IMP-091). Ambiance : traînées de vent qui traversent la piste, aigrettes de fleurs
+	-- d'altitude qui volent, éclats du cristal du vent (la magie de la zone), rayons de soleil pâles, et deux nappes de
+	-- brume de montagne sur les côtés (ancres de RunVFX).
+	WindStreak = {
+		Texture = "Streak", Color = CS(rgb(255, 255, 255), rgb(215, 235, 245)), LightEmission = 0.3, LightInfluence = 0.7,
+		Size = NS(1.4, 0.6), Squash = NS(-0.6), Transparency = nsk({ { 0, 1 }, { 0.25, 0.55 }, { 0.75, 0.6 }, { 1, 1 } }),
+		Lifetime = NR(0.7, 1.1), Rate = 9, Speed = NR(26, 36), SpreadAngle = Vector2.new(4, 4), Direction = Enum.NormalId.Right,
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+	},
+	AlpineFluff = {
+		Texture = "Glow", Color = CS(rgb(255, 255, 250), rgb(240, 236, 220)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = NS(0.3, 0.2), Transparency = nsk({ { 0, 1 }, { 0.15, 0.2 }, { 0.85, 0.3 }, { 1, 1 } }), Lifetime = NR(4, 6),
+		Rate = 10, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.6, Acceleration = Vector3.new(3, 0.4, 0),
+	},
+	WindMote = { -- éclats du cristal du vent : ambiance, cristaux des cairns, arches et manches à air
+		Texture = "Glint", Color = CS(rgb(230, 255, 255), rgb(120, 220, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.6 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1.5, 2.5), Rate = 3,
+		Speed = NR(1, 2.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.5, Acceleration = Vector3.new(2, 0.8, 0),
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
+	},
+	AlpineShaft = {
+		Texture = "Glow", Color = CS(rgb(255, 248, 225)), LightEmission = 0.6, LightInfluence = 0,
+		Size = NS(9, 12), Squash = NS(-2.2), Transparency = nsk({ { 0, 1 }, { 0.3, 0.88 }, { 0.7, 0.88 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 0.5, Speed = NR(0, 0), Rotation = NR(-28, -18), ZOffset = -2,
+	},
+	MountainMist = { -- nappes de brume qui glissent au loin (ancres des côtés)
+		Texture = "Glow", Color = CS(rgb(245, 248, 252), rgb(215, 222, 232)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = nsk({ { 0, 6 }, { 1, 14 } }), Transparency = nsk({ { 0, 1 }, { 0.25, 0.6 }, { 0.75, 0.65 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 2.5, Speed = NR(3, 5), SpreadAngle = Vector2.new(20, 20), Acceleration = Vector3.new(1.5, 0.3, 0),
+		Direction = Enum.NormalId.Top, RotSpeed = NR(-20, 20), Rotation = NR(0, 360),
+	},
+	-- Obstacles vivants des hautes terres.
+	CrystalGlint = { -- cristaux violets (bloc fendu, mesa, crevasse, géode) : éclats qui scintillent
+		Texture = "Glint", Color = CS(rgb(245, 230, 255), rgb(180, 140, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.4, 0.9 }, { 1, 0 } }), Transparency = NS(0.1), Lifetime = NR(0.6, 1), Rate = 2.5,
+		Speed = NR(0, 0.5), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90), Locked = true,
+	},
+	ChasmMist = { -- brume qui monte du vide, sous le pont rocheux
+		Texture = "Glow", Color = CS(rgb(200, 205, 215), rgb(140, 140, 150)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 1 }, { 0.3, 0.6 }, { 1, 1 } }), Lifetime = NR(1.5, 2.2),
+		Rate = 2, Speed = NR(1.5, 2.5), SpreadAngle = Vector2.new(15, 15), Drag = 0.5, Locked = true,
+	},
+	GritPuff = { -- souffle de poussière qui sort des crevasses
+		Texture = "Glow", Color = CS(rgb(196, 180, 160), rgb(140, 124, 108)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.6 }, { 1, 2.4 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.5 }, { 1, 1 } }), Lifetime = NR(1, 1.6),
+		Rate = 2.5, Speed = NR(1.5, 3), SpreadAngle = Vector2.new(20, 20), Acceleration = Vector3.new(1.5, 0, 0), Locked = true,
+	},
+	SlabBurst = { -- dalle qui s'effondre : nuage de poussière de pierre qui jaillit du trou (allumé avec la fosse)
+		Texture = "Glow", Color = CS(rgb(210, 196, 176), rgb(140, 124, 108)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.35 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 18,
+		Speed = NR(3, 6), SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -3, 0), Drag = 1, Locked = true,
+	},
+	GustSwirl = { -- rafale de vent : traînées qui tournent dans la colonne (allumé avec le couloir de vent)
+		Texture = "Streak", Color = CS(rgb(255, 255, 255), rgb(200, 230, 245)), LightEmission = 0.4, LightInfluence = 0.6,
+		Size = NS(1.6, 0.6), Squash = NS(-0.5), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.4, 0.7), Rate = 30,
+		Speed = NR(10, 16), SpreadAngle = Vector2.new(90, 20), Acceleration = Vector3.new(0, 6, 0),
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Locked = true,
+	},
+	GritTrail = { -- traînée de poussière des pierres de l'éboulement
+		Texture = "Glow", Color = CS(rgb(200, 186, 168), rgb(130, 118, 106)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 3.5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.5, 0.8), Rate = 20,
+		Speed = NR(0.5, 2), SpreadAngle = Vector2.new(180, 180), Drag = 2,
+	},
+	RockRoll = { -- rocher roulant (émetteur nommé « RollDust » : TrackGenerator l'allume pendant qu'il roule)
+		Texture = "Glow", Color = CS(rgb(196, 182, 164), rgb(128, 116, 104)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.5, 0.9), Rate = 16,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
+	},
+	-- Repères des hautes terres.
+	WindPulse = { -- cristaux du vent des repères, yeux du totem : halo cyan qui bat
+		Texture = "Glow", Color = CS(rgb(160, 240, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(1.6, 1.6), Rate = 0.7,
+		Locked = true, Speed = NR(0, 0),
+	},
+	CrystalPulse = { -- géode, yeux du bélier : halo violet qui bat
+		Texture = "Glow", Color = CS(rgb(200, 160, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 4.5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(1.4, 1.4), Rate = 0.8,
+		Locked = true, Speed = NR(0, 0),
+	},
+	WindSwirl = { -- cristal du sanctuaire, moyeu du moulin : traînées de vent qui s'enroulent
+		Texture = "Streak", Color = CS(rgb(240, 255, 255), rgb(140, 225, 255)), LightEmission = 0.8, LightInfluence = 0.2,
+		Size = NS(1.2, 0.3), Squash = NS(-0.5), Transparency = nsk({ { 0, 0.2 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 10,
+		Speed = NR(4, 7), SpreadAngle = Vector2.new(180, 180), Drag = 1.5, Acceleration = Vector3.new(0, 2, 0),
+		Orientation = Enum.ParticleOrientation.VelocityParallel, RotSpeed = NR(-200, 200), Locked = true,
+	},
+	PrayerConfetti = { -- petits carrés de couleur arrachés aux drapeaux de prière par le vent
+		Texture = "Square", Color = CS({ ColorSequenceKeypoint.new(0, rgb(216, 80, 60)), ColorSequenceKeypoint.new(0.25, rgb(242, 198, 76)), ColorSequenceKeypoint.new(0.5, rgb(74, 138, 216)), ColorSequenceKeypoint.new(0.75, rgb(92, 184, 96)), ColorSequenceKeypoint.new(1, rgb(242, 238, 228)) }),
+		LightEmission = 0.2, LightInfluence = 0.8, Size = NS(0.4, 0.3), Transparency = nsk({ { 0, 0.1 }, { 0.8, 0.2 }, { 1, 1 } }),
+		Lifetime = NR(3, 4.5), Rate = 4, Speed = NR(1, 3), SpreadAngle = Vector2.new(60, 60), Drag = 0.6,
+		Acceleration = Vector3.new(3, -1, 0), RotSpeed = NR(-240, 240), Rotation = NR(0, 360), Locked = true,
+	},
+	SunGlint = { -- fenêtres et flèche du monastère, cristal solaire du bélier : éclats dorés qui montent
+		Texture = "Glint", Color = CS(rgb(255, 245, 190), rgb(255, 190, 70)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.8 }, { 1, 0 } }), Transparency = NS(0.1), Lifetime = NR(1.2, 2), Rate = 4,
+		Speed = NR(1, 2.5), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, 1.5, 0), RotSpeed = NR(-120, 120),
+		Rotation = NR(0, 90), Locked = true,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -404,6 +502,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(205, 198, 190), rgb(150, 142, 136)),
 		SlideTrail = CS(rgb(200, 192, 184), rgb(140, 132, 128)),
 		HitDebris = CS(rgb(60, 56, 58), rgb(190, 182, 174)),
+	},
+	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
+		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),
+		SlideTrail = CS(rgb(206, 192, 172), rgb(150, 134, 116)),
+		HitDebris = CS(rgb(124, 117, 112), rgb(196, 124, 72)),
 	},
 } :: { [string]: { [string]: ColorSequence } }
 

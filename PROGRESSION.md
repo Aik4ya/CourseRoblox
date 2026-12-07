@@ -72,6 +72,9 @@
 - [x] Terres volcaniques (zone 3) refaites comme le désert (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, dix obstacles, repères (arche et crâne mélangés, trois temples et trois petits volcans qui alternent), sol peint, limites à 2 000 m et 3 000 m raccordées (IMP-065).
   - [x] Effets visuels : braises, cendre, brume, rayons, panaches de fumée, coureur couleur cendre, obstacles vivants, repères animés (IMP-066).
+- [x] Hautes terres rocheuses (zone 5) refaites comme les zones 1 à 4 (demande du propriétaire du 2026-12-07).
+  - [x] Voxel : décor, obstacles, ponts, sanctuaires du vent et rochers-béliers, trois versions de chaque modèle qui alternent, sol peint (IMP-090).
+  - [x] Effets visuels : vent, duvet alpin, rayons, brume, coureur gris et ocre, obstacles vivants, repères animés (IMP-091).
 - [x] Étape 4 — Checkpoints et gardiens : validée par le propriétaire le 2026-12-07 (`AUDITS/ETAPE-04.md`).
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
@@ -1798,5 +1801,31 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : niveaux comparés tous les 10 m, 240 parcours de 20 km sans passage impossible, pièces et créatures mesurées.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (moins de pièces dans les premières zones, difficulté à juger en jeu)
 - Commit : « feat: shift course difficulty by four zones »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-090 — Hautes terres rocheuses (zone 5) en voxel
+
+- Date : 2026-12-07
+- Description : 126 modèles voxel, en trois versions qui alternent : décor, repères (pont, sanctuaire du vent, rocher-bélier) et obstacles de toutes largeurs. Sol peint. Gameplay inchangé.
+- Fichiers créés : art/blender/highlands_props.py, src/shared/Run/Biomes/HighlandsProps.luau (généré), AUDITS/IMP-090.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, Highlands, AshDesert (patch avec texture), PROGRESSION.md
+- Bibliothèque utilisée : skill LihFolk stud-voxel
+- Tests réalisés : limites des grilles, construction de tous les décors et de 165 obstacles en Play sans erreur, type check, revue du checker.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle jusqu'à la zone 5, téléphone et multijoueur non testés ; rendu à juger)
+- Commit : « feat: rebuild the highlands (zone 5) in voxel »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-091 — Effets visuels des hautes terres rocheuses (zone 5)
+
+- Date : 2026-12-07
+- Description : Ambiance de vent et de brume, coureur gris et ocre, obstacles et repères animés.
+- Fichiers créés : AUDITS/IMP-091.md
+- Fichiers modifiés : VfxPresets, RunVFX, Highlands, PROGRESSION.md
+- Bibliothèque utilisée : recettes VFX au format du projet (vault LihFolk)
+- Tests réalisés : construction de tous les décors et obstacles avec effets en Play, sans erreur.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu en course réelle à juger par le propriétaire)
+- Commit : « feat: rebuild the highlands (zone 5) in voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé

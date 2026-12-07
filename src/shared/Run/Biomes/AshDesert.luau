@@ -686,10 +686,11 @@ local function smokeColumn(side: number, rng: Random, parent: Instance)
 end
 
 -- Les plaques de roche volcanique reçoivent le sol peint du volcan (IMP-065), celles de la couleur du sol de cendre
--- le sol peint de la cendre (IMP-076) : elles se fondent dans le socle de leur zone.
-local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance)
+-- le sol peint de la cendre (IMP-076) : elles se fondent dans le socle de leur zone. `texture` force une texture (sol des
+-- hautes terres, IMP-090).
+local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance, texture: string?)
 	local c = AshDesert.Colors
-	local texture = if color == Volcano.Colors.GroundNear or color == Volcano.Colors.GroundFar
+	texture = texture or if color == Volcano.Colors.GroundNear or color == Volcano.Colors.GroundFar
 		then Volcano.FloorTexture
 		elseif color == c.GroundNear or color == c.GroundFar then AshDesert.FloorTexture
 		else nil
