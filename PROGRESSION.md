@@ -75,7 +75,7 @@
   - [x] Dernière chance : gardien à 1 m, mains et tête visibles (IMP-045).
   - [x] Difficulté du gardien ajustée (IMP-046).
   - [x] Téléphone : contrôles Roblox masqués en course, paysage imposé (IMP-048).
-- [ ] Étape 5 — Créatures (avec l'enclos, les revenus et la sauvegarde prévus en étape 6).
+- [x] Étape 5 — Créatures (avec l'enclos, les revenus et la sauvegarde prévus en étape 6) : validée par le propriétaire le 2026-12-07 (`AUDITS/ETAPE-05.md`).
   - [x] Sauvegarde et portefeuille (IMP-049).
   - [x] Apparition, capture, sac magique et pile 3D (IMP-050).
   - [x] Collection, enclos, revenus et améliorations (IMP-051).
@@ -86,7 +86,7 @@
   - [x] Pile portée au hub jusqu'à l'enclos, peaux détaillées (IMP-056).
   - [x] Revenu affiché sous le nom (IMP-057).
   - [x] Correctifs avant validation : étiquettes, pile au hub, cadre sur téléphone (IMP-058).
-  - [x] Audit général (`AUDITS/ETAPE-05.md`), en attente de validation du propriétaire.
+  - [x] Audit général.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.

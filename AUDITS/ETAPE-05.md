@@ -74,4 +74,4 @@ Audits IMP-001 à IMP-057 présents, aucun ÉCHEC ni BLOQUÉ dans l'étape. `mai
 
 ## 8. Conclusion
 
-**VALIDÉ AVEC RÉSERVES.** Aucun problème bloquant sur PC. L'étape suivante attend la validation du propriétaire.
+**VALIDÉ AVEC RÉSERVES.** Aucun problème bloquant sur PC. Étape validée par le propriétaire le 2026-12-07, après les correctifs IMP-058.
