@@ -1,6 +1,6 @@
 --!strict
 -- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
--- bonus et chance (IMP-071). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
+-- bonus, chance (IMP-071), Gold (IMP-073). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
 -- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
 -- Ajouter une amélioration : une entrée dans ROWS.
 
@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
+local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
@@ -60,6 +61,15 @@ local ROWS: { Row } = {
 			end,
 		},
 	},
+	{
+		Id = "Gold", Title = "Multiplicateur de Gold", Desc = "Pièces de course", Icon = Assets.Coin, Color = UI.COLOR.gold,
+		Upgrade = {
+			Action = "UpgradeGold", Level = "GoldLevel", Cost = CoinConfig.goldCost,
+			Effect = function(level: number): string
+				return (string.gsub(`+{math.round(level * CoinConfig.GoldPerLevel * 1000) / 10} %`, "%.", ","))
+			end,
+		},
+	},
 }
 
 local MESSAGES = {
@@ -70,6 +80,7 @@ local MESSAGES = {
 local GREY = { Color3.fromHex("8A8A94"), Color3.fromHex("62626C"), Color3.fromHex("3E3E46") }
 local W, ROW_H, STEP = 760, 92, 104
 local BUY_W = 200
+local VISIBLE_ROWS = 4.4 -- la ligne coupée montre que la liste défile
 
 local function paint(button: any, pal: { Color3 })
 	button.BackgroundColor3 = pal[3]
@@ -79,16 +90,22 @@ end
 -- Crée la fenêtre (fermée). `onReady(true)` : au moins un achat possible.
 function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 	local player = Players.LocalPlayer
-	local H = 96 + #ROWS * STEP
+	local H = 96 + VISIBLE_ROWS * STEP
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
 	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
 	local message = UI.text(win, "Message", "", W / 2, H - 26, 22, 6, UI.WARN)
 
+	local scroll = UI.new("ScrollingFrame", {
+		Name = "Scroll", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 44), Size = UDim2.fromOffset(W - 24, VISIBLE_ROWS * STEP), ZIndex = 2,
+		ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
+		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.fromOffset(0, #ROWS * STEP + 8),
+	}, win)
+	local content = UI.new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromOffset(W - 40, #ROWS * STEP + 8), ZIndex = 2 }, scroll)
 	local rows: { [string]: any } = {}
 	for i, r in ROWS do
-		local y, w = 52 + (i - 1) * STEP, W - 48
-		UI.shadow(win, r.Id, 24, y, w, ROW_H, 16, 2)
-		local f = UI.rect(win, r.Id, 24, y, w, ROW_H, 16, 2, r.Color[3])
+		local y, w = 8 + (i - 1) * STEP, W - 56
+		UI.shadow(content, r.Id, 8, y, w, ROW_H, 16, 2)
+		local f = UI.rect(content, r.Id, 8, y, w, ROW_H, 16, 2, r.Color[3])
 		UI.ink(f, 4)
 		local face = UI.rect(f, "Face", 0, 0, w, ROW_H - 6, 15, 2)
 		UI.grad(face, r.Color[1], r.Color[2])

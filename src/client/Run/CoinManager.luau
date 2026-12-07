@@ -18,6 +18,7 @@
 --     ramassées en l'atteignant ;
 --   * ShowAir : la traînée du Jetpack (pièces "Air") n'est visible et ramassable qu'en vol.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
@@ -25,6 +26,7 @@ local Signal = require(ReplicatedStorage.LihFolk.Signal)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
+local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local SegmentManager = require(script.Parent.SegmentManager)
@@ -53,7 +55,9 @@ CoinManager.__index = CoinManager
 
 export type CoinManager = typeof(setmetatable(
 	{} :: {
-		Count: number, -- pièces ramassées pendant la course (compteur client)
+		Count: number, -- Gold de la course (compteur client, même calcul que le serveur)
+		_units: number, -- CoinConfig.goldUnits
+		_goldLevel: number,
 		MagnetRadius: number, -- 0 : aimant inactif (IMP-035)
 		ShowAir: boolean, -- traînée du Jetpack visible (en vol)
 		Collected: Signal.Signal, -- (total)
@@ -146,6 +150,8 @@ function CoinManager.new(parent: Instance): CoinManager
 	container.Parent = parent
 	return setmetatable({
 		Count = 0,
+		_units = 0,
+		_goldLevel = 0,
 		MagnetRadius = 0,
 		ShowAir = false,
 		Collected = Signal.new(),
@@ -169,6 +175,9 @@ function CoinManager.startRun(self: CoinManager, seed: number?)
 	self:clear()
 	self._seed = seed
 	self.Count = 0
+	self._units = 0
+	local level = Players.LocalPlayer:GetAttribute("GoldLevel")
+	self._goldLevel = if type(level) == "number" then level else 0
 	self.MagnetRadius = 0
 	self.ShowAir = false
 	table.clear(self._taken)
@@ -303,7 +312,8 @@ end
 function CoinManager._collect(self: CoinManager, e: Entry)
 	e.CollectedAt = self._time
 	self._taken[e.Id] = true
-	self.Count += CoinConfig.Value
+	self._units += CoinConfig.goldUnits((Difficulty.zoneAt(RunConfig.metersAt(e.Z))), self._goldLevel)
+	self.Count = CoinConfig.goldTotal(self._units)
 	table.insert(self._pending, e.Id)
 	self.Collected:Fire(self.Count)
 end

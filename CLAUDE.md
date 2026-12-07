@@ -173,7 +173,7 @@ Ne pas encombrer les espaces de circulation.
 
 Le joueur avance automatiquement dans un parcours 3D.
 
-Le parcours possède trois voies.
+Le parcours possède cinq voies.
 
 Les actions principales sont :
 - Déplacement à gauche.
@@ -298,10 +298,11 @@ Les revenus s'accumulent dans une réserve unique, même hors ligne, pendant 24 
 
 ## Améliorations permanentes
 
-Deux améliorations principales sont prévues :
+Améliorations prévues :
 
 1. Capacité : augmente le nombre de créatures transportables.
 2. Chance : augmente les probabilités de rencontrer des créatures rares. 10 niveaux ; au niveau 10 : commune 35 %, peu commune 28 %, rare 17 %, épique 13 %, légendaire 7 % (décision du propriétaire du 2026-12-07).
+3. Multiplicateur de Gold : +7,5 % par niveau sur les pièces ramassées en course, 20 niveaux à partir de 0, ×2,5 au maximum. Le Gold dépend aussi de la zone de la pièce : ×1 en zone 1, +0,25 par zone, ×5,75 en zone 20. Les revenus des créatures ne sont pas concernés (décision du propriétaire du 2026-12-07).
 
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
 

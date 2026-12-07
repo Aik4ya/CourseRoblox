@@ -98,7 +98,9 @@ type Session = {
 	Decision: Decision?, -- checkpoint ouvert (IMP-042)
 	EarlyChoice: { Zone: number, Choice: string }?, -- choix reçu avant que le serveur voie le passage
 	BonusCount: { [string]: number }, -- bonus utilisés pendant la course (bilan)
-	Coins: number, -- pièces validées de la course en cours (IMP-033)
+	Coins: number, -- Gold validé de la course en cours (IMP-033)
+	GoldUnits: number, -- le même, avec ses fractions (CoinConfig.goldUnits, IMP-073)
+	GoldLevel: number, -- fixé au départ de la course
 	CoinTaken: { [number]: boolean },
 	CoinCache: { [number]: CoinGenerator.Layout }, -- pièces et bonus par segment, calculés à la demande
 	BonusTaken: { [number]: boolean }, -- IMP-035
@@ -141,7 +143,7 @@ local runBonusUsed: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -341,6 +343,8 @@ local function startRun(player: Player)
 	session.GuardianFlagged = false
 	session.WatchZ = RunConfig.StartLineZ
 	session.Coins = 0
+	session.GoldUnits = 0
+	session.GoldLevel = CreatureStore.gold(player)
 	session.Decision, session.EarlyChoice = nil, nil
 	table.clear(session.BonusCount)
 	table.clear(session.CoinTaken)
@@ -549,14 +553,15 @@ local function processCoins(player: Player, session: Session)
 			if near and (not q.Air or jet) and coinRate:Allow(player) then
 				session.CoinTaken[q.Id] = true
 				session.AirCoins[q.Id] = nil
-				added += CoinConfig.Value
+				added += CoinConfig.goldUnits((Difficulty.zoneAt(RunConfig.metersAt(q.Z))), session.GoldLevel)
 			end
 		elseif now > q.Until then
 			table.remove(queue, i) -- jamais vu passer : refusée
 		end
 	end
 	if added > 0 then
-		session.Coins += added
+		session.GoldUnits += added
+		session.Coins = CoinConfig.goldTotal(session.GoldUnits)
 		player:SetAttribute("RunCoins", session.Coins)
 	end
 end

@@ -1535,3 +1535,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make run coins match the hub coin icon »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-073 — Multiplicateur de Gold
+
+- Date : 2026-12-07
+- Description : Les pièces de course rapportent plus selon la zone (×1 à ×5,75) et selon une nouvelle amélioration (20 niveaux, +7,5 % chacun, 189 250 pièces au total). La fenêtre « Améliorations » défile.
+- Fichiers créés : AUDITS/IMP-073.md
+- Fichiers modifiés : CoinConfig, CoinManager, RunSession, Sanctuary, CreatureStore, UpgradeMenu, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData par PlayerStore)
+- Tests réalisés : formule sur tous les niveaux et zones, achats, course en zones 1 et 2, versement.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et zones 3 et plus non testés en course)
+- Commit : « feat: add the gold multiplier upgrade and zone gold »
+- Push GitHub : voir historique Git
+- Statut : Terminé

@@ -5,7 +5,15 @@
 local CoinConfig = {}
 
 -- Valeur et ramassage
-CoinConfig.Value = 1 -- pièces gagnées par pièce ramassée
+CoinConfig.Value = 1 -- valeur de base d'une pièce ramassée
+-- Gold (IMP-073) = Value × zone de la pièce × amélioration « Gold » du joueur. Compté en unités entières de
+-- 1 / GoldUnit, arrondi une seule fois sur le total de la course (goldTotal) : aucune fraction perdue en route.
+-- Une nouvelle zone = une valeur de plus (2 décimales au plus) ; au-delà de la liste, la dernière s'applique.
+CoinConfig.ZoneGold = { 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5, 5.25, 5.5, 5.75 }
+CoinConfig.GoldPerLevel = 0.075 -- par niveau, de 0 à 20 : × 2,5 au maximum
+-- Prix des niveaux 1 à 20 : 189 250 pièces, soit 10 h de revenus d'un enclos de départ plein de créatures de la forêt.
+CoinConfig.GoldCosts = { 100, 150, 200, 300, 400, 550, 750, 1000, 1400, 2000, 2700, 3800, 5200, 7200, 10000, 14000, 19500, 27000, 38000, 55000 }
+CoinConfig.GoldUnit = 100 * 1000
 CoinConfig.PickupRadius = 1.6 -- studs, ajoutés à la boîte du personnage
 
 -- Disposition
@@ -49,5 +57,21 @@ CoinConfig.ServerBehindTolerance = 250 -- studs : ou derrière (envoi groupé, l
 CoinConfig.CoinLateralTolerance = 7 -- studs sur le côté entre la pièce et la position du joueur vue par le serveur
 CoinConfig.CoinReach = 4 -- studs devant / derrière la pièce où cette position est cherchée (ramassage à 2,6 studs au plus, IMP-040)
 CoinConfig.CoinQueueTime = 2 -- s d'attente au plus pour voir le joueur passer près de la pièce
+
+-- Prix pour passer de `level` (à partir de 0) au niveau suivant, nil au niveau maximal.
+function CoinConfig.goldCost(level: number): number?
+	return CoinConfig.GoldCosts[level + 1]
+end
+
+-- Unités de Gold d'une pièce de la zone `zone`.
+function CoinConfig.goldUnits(zone: number, level: number): number
+	local list = CoinConfig.ZoneGold
+	local l = math.clamp(level, 0, #CoinConfig.GoldCosts)
+	return CoinConfig.Value * math.round(list[math.clamp(zone, 1, #list)] * 100) * math.round((1 + CoinConfig.GoldPerLevel * l) * 1000)
+end
+
+function CoinConfig.goldTotal(units: number): number
+	return units // CoinConfig.GoldUnit
+end
 
 return CoinConfig

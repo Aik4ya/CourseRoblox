@@ -13,11 +13,11 @@ local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local CreatureStore = {}
 
 -- Reserve, Accrued, Since : voir PenIncome. BonusLevel : durée des bonus de course, à partir de 0 (IMP-069).
--- LuckLevel : chance, à partir de 0 (IMP-071).
-export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number }
+-- LuckLevel : chance, à partir de 0 (IMP-071). GoldLevel : Gold des pièces de course, à partir de 0 (IMP-073).
+export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number, GoldLevel: number }
 
 PlayerStore.registerSlice("Creatures", function(): Data
-	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
+	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, GoldLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
 end)
 
 function CreatureStore.data(player: Player): Data?
@@ -32,6 +32,11 @@ end
 function CreatureStore.luck(player: Player): number
 	local data = CreatureStore.data(player)
 	return if data then data.LuckLevel else 0
+end
+
+function CreatureStore.gold(player: Player): number
+	local data = CreatureStore.data(player)
+	return if data then data.GoldLevel else 0
 end
 
 -- Ajoute les créatures sécurisées à la collection et renvoie leurs numéros (vide si la sauvegarde n'est pas prête).
