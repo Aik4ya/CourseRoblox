@@ -1666,3 +1666,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: polish the gem counters and upgrades window »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-081 — Nouveau logo des gemmes
+
+- Date : 2026-12-07
+- Description : Le logo des gemmes de l'interface est remplacé par la gemme violette du pack FOLK, choisie par le propriétaire. La gemme du parcours ne change pas.
+- Fichiers créés : AUDITS/IMP-081.md
+- Fichiers modifiés : GemModel, UiAssets, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Stud, pack FOLK Icon)
+- Tests réalisés : injection dans Studio ; capture en jeu (hub, Améliorations) ; luau-lsp.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (licence du pack à confirmer avant publication)
+- Commit : « feat: use the purple gem icon for gems »
+- Push GitHub : voir historique Git
+- Statut : Terminé

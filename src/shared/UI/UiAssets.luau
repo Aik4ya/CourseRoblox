@@ -5,6 +5,7 @@
 
 return {
 	Coin = "rbxassetid://120498625029217",
+	Gem = "rbxassetid://136010721958243", -- FOLK Icon Pack : Gem_Purple_Bold (IMP-081)
 	Bag = "rbxassetid://85783861955192",
 	Settings = "rbxassetid://97535726083988",
 	Paw = "rbxassetid://100892382755026",

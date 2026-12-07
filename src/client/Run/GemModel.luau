@@ -1,9 +1,10 @@
 --!strict
--- Diamant violet cubique (IMP-075) : modèle du parcours et icône de l'interface, faits des mêmes blocs.
+-- Diamant violet cubique (IMP-075) : modèle du parcours. Icône de l'interface : image du pack FOLK (IMP-081).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
+local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 
 local GemModel = {}
 
@@ -44,30 +45,9 @@ function GemModel.new(): Model
 	return model
 end
 
-local function view(parent: Instance, name: string, x: number, y: number, size: number, z: number): ViewportFrame
-	local v = UI.new("ViewportFrame", {
-		Name = name, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(size, size), ZIndex = z, Ambient = Color3.new(1, 1, 1), LightColor = Color3.new(0, 0, 0),
-	}, parent)
-	GemModel.new().Parent = v
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 5
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0, 36), Vector3.zero)
-	camera.Parent = v
-	v.CurrentCamera = camera
-	return v
-end
-
--- Icône centrée en (cx, cy), construite comme UI.sticker : copies noires décalées (contour et ombre) sous le diamant.
+-- Icône de l'interface (IMP-081) : gemme violette du pack FOLK, contour et ombre de UI.sticker, centrée en (cx, cy).
 function GemModel.icon(parent: Instance, name: string, cx: number, cy: number, size: number, z: number): Frame
-	local holder = UI.new("Frame", { Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(0, 0), ZIndex = z }, parent)
-	for _, d in { { 0, 6, 0.5 }, { -3, 0 }, { 3, 0 }, { 0, -3 }, { 0, 3 } } do
-		local ink = view(holder, "Ink", d[1], d[2], size, z)
-		ink.ImageColor3 = Color3.new(0, 0, 0)
-		ink.ImageTransparency = d[3] or 0
-	end
-	view(holder, "Art", 0, 0, size, z)
-	return holder
+	return UI.sticker(parent, name, Assets.Gem, cx, cy, size, z)
 end
 
 return GemModel
