@@ -133,6 +133,7 @@
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
+    - [x] Zone 2 : Dévoreur des sables (IMP-101). Style à valider.
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
@@ -1967,5 +1968,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : tirages par zone, course réelle avec capture en zone 2, checkpoint, dépôt, sauvegarde, enclos, menu, revenus, pile
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés ; Graine errante invisible non reproduite)
 - Commit : « feat: add desert creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-101 — Gardien du Désert : Dévoreur des sables
+
+- Date : 2026-12-07
+- Description : Apparence du gardien de la zone 2, un crocodile de pharaon inspiré des cinq créatures du Désert. Message de sauvetage changé en « … dans le sac ! ». Tâche P-001 reprise à Aik4ya.
+- Fichiers créés : AUDITS/IMP-101.md
+- Fichiers modifiés : src/client/Run/GuardianSkins.luau, src/client/Run/RunController.luau, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : course réelle : changement à 1 000 m et à 2 000 m, gardien à 1 m et 4 m, voie du bord, bifurcation
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider, téléphone et NO MERCY non testés)
+- Commit : « feat: add the desert sand devourer guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé
