@@ -40,7 +40,7 @@ Deux joueurs en course en même temps : testé dans l'audit IMP-075 (Gold, gemme
 1. **Prix :** à ajuster après de vraies parties. Sac et enclos provisoires au-delà du niveau 6.
 2. **Pièces et créatures :** dans les zones avancées, les pièces de course rapporteront très peu à côté des créatures (environ 1 300 Gold pour toute la zone 20, contre 10 000 par minute pour une commune de cette zone).
 3. **Gemmes :** sans utilisation tant que les skins Premium n'existent pas.
-4. **Max Players** à régler à 8 par le propriétaire (60 au dernier contrôle).
+4. **Max Players :** réglé à 8 le 2026-12-07, après l'audit (50 avant).
 5. **Triche :** collisions et gardien, prévus à l'étape 12.
 6. **Fluidité sur téléphone :** les pièces ont 11 blocs au lieu de 7, coût non mesuré sur mobile.
 
@@ -54,4 +54,4 @@ Audits IMP-059 à IMP-079 présents, aucun ÉCHEC ni BLOQUÉ. `main` synchronis�
 
 ## 6. Conclusion
 
-**VALIDÉ AVEC RÉSERVES.** Aucun problème bloquant sur PC. En attente de la validation du propriétaire.
+**VALIDÉ AVEC RÉSERVES.** Aucun problème bloquant sur PC. Validée par le propriétaire le 2026-12-07.

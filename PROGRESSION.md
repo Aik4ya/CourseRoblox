@@ -98,7 +98,7 @@
   - [x] Panneau « Enclos », surbrillance quand l'achat est possible (IMP-062).
   - [x] Audit général (`AUDITS/ETAPE-06.md`).
   - [ ] Ajustement des prix après de vraies parties (reporté par le propriétaire).
-- [ ] Étape 7 — Progression et bonus.
+- [x] Étape 7 — Progression et bonus (validée par le propriétaire le 2026-12-07).
   - [x] Bonus stocké, activation manuelle, bouclier plus rare (IMP-067).
   - [x] Fenêtre « Améliorations » à la place des panneaux, durée des bonus (IMP-069, IMP-070).
   - [x] Chance (IMP-071).
@@ -106,7 +106,7 @@
   - [x] Résistance du bouclier (IMP-074).
   - [x] Gemmes et chance de gemmes (IMP-075, IMP-079).
   - [x] Créature garantie sur la piste risquée (IMP-078).
-  - [x] Audit général (`AUDITS/ETAPE-07.md`), en attente de validation du propriétaire.
+  - [x] Audit général (`AUDITS/ETAPE-07.md`).
   - [ ] Bonus Ruée, Super saut et pièces ×2 (reportés par le propriétaire).
 - [ ] Étape 8 — Multijoueur.
 - [ ] Étape 9 — ATH.
