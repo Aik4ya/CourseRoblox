@@ -31,6 +31,18 @@ function CreatureModel.heightOf(species: string, size: number): number
 	return CreatureConfig.Species[species].Height * CreatureConfig.Sizes[size].Scale
 end
 
+-- Contour à la couleur de la rareté, caché par les obstacles. Réservé aux créatures du parcours (peu nombreuses) :
+-- un Highlight coûte cher, il n'y en a ni dans l'enclos ni dans la pile.
+function CreatureModel.outline(model: Model, species: string)
+	local highlight = Instance.new("Highlight")
+	highlight.FillTransparency = 1
+	highlight.OutlineColor = CreatureConfig.Rarities[CreatureConfig.Species[species].Rarity].Color
+	highlight.OutlineTransparency = 0
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+	highlight.Adornee = model
+	highlight.Parent = model
+end
+
 -- Nom, taille et rareté au-dessus du modèle (provisoire).
 function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number)
 	local def = CreatureConfig.Species[species]

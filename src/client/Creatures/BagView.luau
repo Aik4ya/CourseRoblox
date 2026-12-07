@@ -20,7 +20,7 @@ local BAG_SIZE = Vector3.new(1.7, 1.8, 1)
 local BAG_Y = 0.2
 local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
 local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
-local MAX_HEIGHT = 10
+local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
 
 local bagColor = Color3.fromRGB(125, 70, 190)
 local flapColor = Color3.fromRGB(255, 200, 60)

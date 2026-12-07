@@ -81,6 +81,7 @@
   - [x] Collection, enclos, revenus et améliorations (IMP-051).
   - [x] Modèles voxel des cinq créatures (IMP-052).
   - [x] Épique et légendaire plus impressionnantes (IMP-053).
+  - [x] Pile limitée à 5 studs, contour de rareté, modèles détaillés (IMP-054).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1266,3 +1267,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make epic and legendary creatures more impressive »
 - Push GitHub : voir historique Git
 - Statut : Terminé (deux modèles à valider par le propriétaire)
+
+#### IMP-054 — Pile limitée, contour de rareté et créatures plus détaillées
+
+- Date : 2026-12-07
+- Description : Pile de 5 studs au plus, contour à la couleur de la rareté en course, détails ajoutés aux cinq modèles.
+- Fichiers créés : AUDITS/IMP-054.md
+- Fichiers modifiés : BagView, CreatureModel, CreatureManager, CreatureProps, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : hauteur de pile de 1 à 48 créatures, contours, course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: cap creature pile, add rarity outlines and model details »
+- Push GitHub : voir historique Git
+- Statut : Terminé (à valider par le propriétaire)

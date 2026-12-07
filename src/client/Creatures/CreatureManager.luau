@@ -113,6 +113,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				local height = CreatureModel.heightOf(roll.Species, roll.Size)
 				local model = CreatureModel.new(roll.Species, height)
 				CreatureModel.label(model, roll.Species, roll.Size, height, 260)
+				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container
 				spot.Model = model
 			end
