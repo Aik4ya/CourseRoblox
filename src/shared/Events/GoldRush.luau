@@ -9,19 +9,19 @@ return {
 	Icon = "Coin",
 	PrepTime = 20 * 60,
 	Duration = 5 * 60,
-	-- Environ deux fois plus de pièces (validé par le propriétaire le 2026-12-07, IMP-085) : files plus longues et plus
+	-- Environ deux fois plus de pièces (validé par le propriétaire le 2026-12-07, IMP-085, renforcé par IMP-092) : files plus longues et plus
 	-- serrées, moins d'espaces vides. Toujours une formation à la fois : tout reste ramassable sans aimant.
 	Rules = {
 		Coins = {
 			FormationChance = 1,
 			ArcChance = 0.6,
 			SlideChance = 0.6,
-			Spacing = 4.25,
-			RiskSpacing = 4,
-			LineCount = { 10, 17 },
-			ZigzagCount = { 11, 18 },
-			RiskCount = { 10, 16 },
-			MaxPerTrack = 75,
+			Spacing = 3.4,
+			RiskSpacing = 3.2,
+			LineCount = { 13, 21 },
+			ZigzagCount = { 14, 23 },
+			RiskCount = { 13, 20 },
+			MaxPerTrack = 95,
 			FormationGap = 9,
 		},
 	},

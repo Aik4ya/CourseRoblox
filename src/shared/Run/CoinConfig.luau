@@ -23,7 +23,7 @@ CoinConfig.SlideHeight = 1.2 -- pièces sous une arche (glissade)
 CoinConfig.JumpApex = 6 -- sommet du saut (RunConfig : JumpVelocity² / 2 Gravity)
 CoinConfig.JumpTime = 0.8 -- durée du saut (s) : longueur de l'arc = JumpTime × vitesse
 CoinConfig.Margin = 6 -- studs laissés libres devant et derrière un obstacle sur la même voie
-CoinConfig.FormationChance = 0.75 -- chance qu'un espace libre reçoive une formation
+CoinConfig.FormationChance = 1 -- chance qu'un espace libre reçoive une formation (0,75 avant IMP-092)
 CoinConfig.ArcChance = 0.35 -- chance qu'un obstacle à sauter reçoive un arc
 CoinConfig.SlideChance = 0.35 -- chance qu'un obstacle à glisser reçoive une ligne au ras du sol
 CoinConfig.MaxPerTrack = 30 -- pièces au plus par segment et par piste (lisibilité)
