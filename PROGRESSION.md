@@ -1522,3 +1522,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the luck upgrade »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-072 — Pièces de course comme l'icône du hub
+
+- Date : 2026-12-07
+- Description : Les pièces du parcours reprennent le dessin de l'icône de Gold : disque orange, centre jaune, « $ » et fin bord noir.
+- Fichiers créés : AUDITS/IMP-072.md
+- Fichiers modifiés : CoinManager, CoinConfig, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : comparaison avec l'icône, ramassage en course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et biomes sombres non testés)
+- Commit : « feat: make run coins match the hub coin icon »
+- Push GitHub : voir historique Git
+- Statut : Terminé

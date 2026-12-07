@@ -32,9 +32,11 @@ CoinConfig.Weights = { Line = 4, Zigzag = 3, Risk = 4 }
 -- Apparence et animation (client)
 CoinConfig.Diameter = 2.6
 CoinConfig.Thickness = 0.45
-CoinConfig.Color = Color3.fromRGB(255, 196, 40)
-CoinConfig.RimColor = Color3.fromRGB(255, 236, 120) -- liseré lumineux (Neon)
-CoinConfig.SymbolColor = Color3.fromRGB(214, 128, 18) -- « G » en relief
+-- Couleurs de l'icône de pièce du hub (UiAssets.Coin, IMP-072)
+CoinConfig.Color = Color3.fromRGB(255, 176, 28)
+CoinConfig.CenterColor = Color3.fromRGB(255, 226, 60)
+CoinConfig.OutlineColor = Color3.fromRGB(12, 10, 8)
+CoinConfig.SymbolColor = Color3.fromRGB(245, 138, 22) -- « $ » en relief
 CoinConfig.SpinSpeed = 3.2 -- rad/s
 CoinConfig.SpinRange = 220 -- studs devant : pièces animées chaque image
 CoinConfig.DrawRange = 1000 -- studs devant : au-delà, pièces rangées hors de vue

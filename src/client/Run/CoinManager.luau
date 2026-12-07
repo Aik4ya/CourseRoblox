@@ -95,8 +95,8 @@ local function part(model: Model, size: Vector3, color: Color3, material: Enum.M
 	return p
 end
 
--- Pièce dorée : disque, liseré lumineux et « G » en relief (blocs qui traversent le disque : le
--- symbole se voit des deux côtés pendant la rotation).
+-- Même dessin que l'icône de pièce du hub (IMP-072) : bord noir, disque orange, centre jaune et « $ » en
+-- relief, lisible des deux côtés pendant la rotation.
 local function buildCoin(): (Model, { BasePart })
 	local model = Instance.new("Model")
 	model.Name = "Coin"
@@ -104,17 +104,25 @@ local function buildCoin(): (Model, { BasePart })
 	local parts = {}
 	local defs: { { any } } = {}
 	local turn = CFrame.Angles(0, math.pi / 2, 0) -- axe du cylindre (X) vers Z : face vers le joueur
-	table.insert(defs, { Vector3.new(t * 0.7, d + 0.25, d + 0.25), CoinConfig.RimColor, Enum.Material.Neon, Enum.PartType.Cylinder, turn })
-	table.insert(defs, { Vector3.new(t, d, d), CoinConfig.Color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder, turn })
-	-- « G » : barre haute, barre gauche, barre basse, montant droit bas, barre intérieure.
-	local s, w, depth = d * 0.27, d * 0.11, t + 0.14
+	local function disc(diameter: number, thickness: number, color: Color3)
+		table.insert(defs, { Vector3.new(thickness, diameter, diameter), color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder, turn })
+	end
+	disc(d + 0.25, t * 0.4, CoinConfig.OutlineColor)
+	disc(d, t, CoinConfig.Color)
+	disc(d * 0.7, t + 0.08, CoinConfig.CenterColor)
+	-- « $ » : trois barres et l'axe vertical traversent la pièce ; les montants sont propres à chaque face,
+	-- sinon le symbole serait inversé d'un côté.
+	local s, h, w, depth = d * 0.13, d * 0.17, d * 0.085, t + 0.2
 	local symbol = {
-		{ Vector3.new(s * 2, w, depth), CFrame.new(0, s, 0) },
-		{ Vector3.new(w, s * 2 + w, depth), CFrame.new(-s, 0, 0) },
-		{ Vector3.new(s * 2, w, depth), CFrame.new(0, -s, 0) },
-		{ Vector3.new(w, s + w, depth), CFrame.new(s, -s / 2, 0) },
-		{ Vector3.new(s * 0.9, w, depth), CFrame.new(s * 0.55, 0, 0) },
+		{ Vector3.new(s * 2 + w, w, depth), CFrame.new(0, h, 0) },
+		{ Vector3.new(s * 2 + w, w, depth), CFrame.new() },
+		{ Vector3.new(s * 2 + w, w, depth), CFrame.new(0, -h, 0) },
+		{ Vector3.new(w, h * 2 + w * 3, depth - 0.02), CFrame.new() },
 	}
+	for _, face in { 1, -1 } do
+		table.insert(symbol, { Vector3.new(w, h, depth / 2), CFrame.new(-face * s, h / 2, face * depth / 4) })
+		table.insert(symbol, { Vector3.new(w, h, depth / 2), CFrame.new(face * s, -h / 2, face * depth / 4) })
+	end
 	for _, g in symbol do
 		table.insert(defs, { g[1], CoinConfig.SymbolColor, Enum.Material.SmoothPlastic, nil, g[2] })
 	end
