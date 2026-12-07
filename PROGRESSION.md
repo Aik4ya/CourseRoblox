@@ -1353,3 +1353,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: buy bag upgrades from the capacity panel »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-060 — Panneau allumé à portée de clic
+
+- Date : 2026-12-07
+- Description : À moins de 25 studs, le panneau « Capacité » du joueur s'allume (fond jaune, cadre, main, prix en bouton).
+- Fichiers créés : AUDITS/IMP-060.md
+- Fichiers modifiés : UpgradePanels, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouveau module Lihfolk
+- Tests réalisés : quatre distances, clic.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: light up the capacity panel within click range »
+- Push GitHub : voir historique Git
+- Statut : Terminé
