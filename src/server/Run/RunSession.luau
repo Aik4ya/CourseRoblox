@@ -43,6 +43,11 @@
 --   * aimant : la tolérance latérale des pièces s'élargit de MagnetRadius ;
 --   * Jetpack : seules ses pièces en l'air ("Air") deviennent acceptables.
 -- Une pièce qui dépend d'un bonus encore en attente de validation patiente avec lui.
+--
+-- Créatures (IMP-050) : le serveur tire l'espèce et la taille de chaque rencontre et ne les annonce qu'à
+-- l'approche (RunCreature). RunCreaturePickup est validé comme un bonus, puis la place du sac est vérifiée
+-- (RunBag). RunHit annonce une collision et ne peut que faire perdre des créatures ; un client modifié
+-- pourrait la taire, à durcir avec la poursuite du gardien.
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -62,7 +67,10 @@ local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
+local RunBag = require(script.Parent.Parent.Creatures.RunBag)
 
 local RunSession = {}
 
@@ -92,6 +100,8 @@ type Session = {
 	CoinCache: { [number]: CoinGenerator.Layout }, -- pièces et bonus par segment, calculés à la demande
 	BonusTaken: { [number]: boolean }, -- IMP-035
 	BonusUntil: { [string]: number }, -- fin de validité de chaque bonus actif (os.clock)
+	CreatureNext: number, -- prochaine rencontre à annoncer (IMP-050)
+	CreatureRolls: { [number]: CreatureConfig.Carried }, -- par segment, retirée une fois capturée ou refusée
 	CoinQueue: { QueuedCoin }, -- annoncées, en attente du passage du joueur vu par le serveur
 	TrailZ: { number }, -- trace circulaire des positions observées (z, x), une par image
 	TrailX: { number },
@@ -100,7 +110,11 @@ type Session = {
 
 type Decision = { Zone: number, OpenedAt: number, Until: number, Choice: string? }
 
-type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean }
+type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean, Creature: boolean? }
+
+local CREATURE_AHEAD = 1100 -- studs : rencontre annoncée au client avant d'être visible (900)
+local CREATURE_REACH = 6 -- studs dans l'axe (capture à CaptureDepth)
+local CREATURE_MAX_HEIGHT = 12 -- studs au-dessus du sol : au-delà, le joueur vole (saut : 6)
 
 local TRAIL_SIZE = 300 -- ~5 s à 60 images/s
 
@@ -110,11 +124,12 @@ local nextRunId = 0
 local runPrepare: Net.Push
 local runStarted: Net.Push
 local runEnded: Net.Push
+local runCreature: Net.Push
 
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -176,6 +191,7 @@ function RunSession.endRun(player: Player, reason: string)
 	session.Coins = 0 -- versées ci-dessous ou perdues : jamais deux fois
 	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught")
 	session.Decision, session.EarlyChoice = nil, nil
+	local creatures = RunBag.finish(player, kept)
 	if kept then
 		PlayerStore.earn(player, coins, "Run")
 		PlayerStore.saveSoon(player)
@@ -188,6 +204,7 @@ function RunSession.endRun(player: Player, reason: string)
 		Zone = (Difficulty.zoneAt(meters)),
 		ZoneName = if info.NextExpected then nil else info.Entry.DisplayName,
 		Coins = coins,
+		Creatures = CreatureConfig.encodeBag(creatures),
 		Secured = PlayerStore.coins(player),
 		Bonuses = table.clone(session.BonusCount),
 		Best = session.Best,
@@ -260,6 +277,18 @@ local function startPrepare(player: Player)
 	runPrepare:Fire(player, session.RunId, session.Seed)
 end
 
+-- Tire et annonce les rencontres proches (espèce et taille inconnues du client avant).
+local function announceCreatures(player: Player, session: Session, studs: number)
+	local list = CreatureSpawns.schedule(session.Seed).List
+	while session.CreatureNext <= #list and list[session.CreatureNext].At <= studs + CREATURE_AHEAD do
+		local encounter = list[session.CreatureNext]
+		session.CreatureNext += 1
+		local species, size = CreatureConfig.roll(rng, encounter.Zone)
+		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size }
+		runCreature:Fire(player, session.RunId, encounter.Segment, species, size)
+	end
+end
+
 -- Franchissement de la ligne : lancement officiel, la distance part de 0.
 local function startRun(player: Player)
 	local session = getSession(player)
@@ -280,6 +309,9 @@ local function startRun(player: Player)
 	table.clear(session.TrailZ)
 	table.clear(session.TrailX)
 	session.TrailHead = 0
+	session.CreatureNext = 1
+	table.clear(session.CreatureRolls)
+	RunBag.reset(player)
 	player:SetAttribute("RunCoins", 0)
 	local distance = DistanceManager.new()
 	session.Distance = distance
@@ -302,6 +334,7 @@ local function startRun(player: Player)
 	player:SetAttribute("RunNextBiomeExpected", nil)
 	player:SetAttribute("RunState", "Running")
 	runStarted:Fire(player, session.RunId)
+	announceCreatures(player, session, 0)
 end
 
 -- Franchissement du plan z = `planeZ` entre deux images, en venant de l'allée, dans la largeur de la ligne.
@@ -382,6 +415,7 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 		allowed *= (workspace:GetAttribute("TestDistanceTolerance") :: number?) or 1 -- banc de test : course accélérée
 	end
 	distance:setMeters(math.min(observed, allowed))
+	announceCreatures(player, session, distance.Meters * RunConfig.StudsPerMeter)
 end
 
 -- Le joueur est-il passé près de l'objet (x, z) ? Cherche dans la trace observée un point à `reach` studs
@@ -435,7 +469,18 @@ local function processCoins(player: Player, session: Session)
 	for i = #queue, 1, -1 do
 		local q = queue[i]
 		local kind = q.Bonus
-		if kind then
+		if q.Creature then
+			local near = passedNear(session, q.X, q.Z, CREATURE_REACH, CoinConfig.CoinLateralTolerance)
+			if near ~= nil or now > q.Until then
+				table.remove(queue, i)
+				local segment = q.Id // 1000
+				local roll = session.CreatureRolls[segment]
+				if near and roll then
+					session.CreatureRolls[segment] = nil -- une seule tentative par rencontre
+					RunBag.tryAdd(player, roll.Species, roll.Size)
+				end
+			end
+		elseif kind then
 			local near = passedNear(session, q.X, q.Z, CoinConfig.CoinReach, CoinConfig.CoinLateralTolerance)
 			if near ~= nil then
 				table.remove(queue, i)
@@ -465,7 +510,7 @@ local function processCoins(player: Player, session: Session)
 	local added = 0
 	for i = #queue, 1, -1 do
 		local q = queue[i]
-		if q.Bonus then
+		if q.Bonus or q.Creature then
 			continue
 		end
 		local extra = if magnet then BonusConfig.MagnetRadius else 0
@@ -500,6 +545,7 @@ function RunSession.start()
 	runPrepare = Net.Push("RunPrepare")
 	runStarted = Net.Push("RunStarted")
 	runEnded = Net.Push("RunEnded")
+	runCreature = Net.Push("RunCreature")
 	-- Pièces ramassées (IMP-033) : identifiants par lots de 40 au plus.
 	coinRate = RateLimit.new(20, 12) -- pièces par seconde : ~1,5 × le rythme maximal des formations
 	Net.Listen("RunCoinPickup", {
@@ -581,6 +627,57 @@ function RunSession.start()
 			end
 			table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = bonus.Kind, Air = false })
 			processCoins(player, session)
+		end,
+	})
+	-- Créature touchée (IMP-050).
+	Net.Listen("RunCreaturePickup", {
+		rate = { burst = 2, perSecond = 0.5 },
+		args = { Net.T.integer(1, 10_000_000) },
+		handler = function(player: Player, id: number)
+			local session = sessions[player]
+			local distance = session and session.Distance
+			local root = rootOf(player)
+			if not session or session.State ~= "Running" or not distance or not root then
+				return
+			end
+			if root.Position.Y - RunConfig.FloorTop > CREATURE_MAX_HEIGHT or not session.CreatureRolls[id // 1000] then
+				return
+			end
+			for _, q in session.CoinQueue do
+				if q.Creature then
+					return
+				end
+			end
+			local progress = distance.Meters * RunConfig.StudsPerMeter
+			if not segmentInWindow(id, progress) then
+				return
+			end
+			local spot = CoinGenerator.findCreature(session.Seed, id, session.CoinCache)
+			if not spot then
+				return
+			end
+			local at = (id // 1000) * RunConfig.segmentLength() + spot.Offset
+			if at > progress + CoinConfig.ServerAheadTolerance or at < progress - CoinConfig.ServerBehindTolerance then
+				return
+			end
+			local x = RunConfig.laneX(spot.Lane)
+			local zone = if spot.Side then Fork.zoneAt(at) else nil
+			if spot.Side and zone then
+				x += spot.Side * Fork.offsetAt(zone, at)
+			end
+			table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = false, Creature = true })
+			processCoins(player, session)
+		end,
+	})
+	-- Collision annoncée par le client : fait perdre des créatures (IMP-050).
+	Net.Listen("RunHit", {
+		rate = { burst = 5, perSecond = 2 },
+		args = { Net.T.key(CreatureConfig.LossByCategory) },
+		handler = function(player: Player, category: string)
+			local session = sessions[player]
+			if session and session.State == "Running" and not session.Decision then
+				RunBag.lose(player, CreatureConfig.LossByCategory[category])
+			end
 		end,
 	})
 	Net.Listen("RunCheckpointChoice", {

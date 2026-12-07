@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 
 local RunResult = {}
 
@@ -17,6 +18,7 @@ export type Summary = {
 	Zone: number,
 	ZoneName: string?,
 	Coins: number,
+	Creatures: string, -- sac en fin de course (CreatureConfig.encodeBag)
 	Secured: number, -- portefeuille après la course
 	Bonuses: { [string]: number },
 	Best: number,
@@ -46,11 +48,20 @@ function RunResult.show(summary: Summary)
 			table.insert(bonuses, `{BonusConfig.Names[kind]} ×{count}`)
 		end
 	end
+	local names = {}
+	for _, c in CreatureConfig.decodeBag(summary.Creatures) do
+		table.insert(names, `{CreatureConfig.Species[c.Species].Name} ({CreatureConfig.Sizes[c.Size].Name})`)
+	end
+	local count = #names
+	if count > 4 then
+		names = { table.concat(names, ", ", 1, 4) .. "…" }
+	end
 	local lines = {
 		TITLES[summary.Reason] or "Course abandonnée",
 		`Distance : {summary.Meters} m`,
 		`Zone atteinte : {summary.Zone}` .. (if summary.ZoneName then ` ({summary.ZoneName})` else ""),
 		if summary.Kept then `Pièces gagnées : {summary.Coins} (total : {summary.Secured})` else `Pièces perdues : {summary.Coins}`,
+		`{if summary.Kept then "Créatures sauvées" else "Créatures perdues"} : {count}` .. (if count > 0 then ` ({table.concat(names, ", ")})` else ""),
 		`Bonus utilisés : {if #bonuses > 0 then table.concat(bonuses, ", ") else "aucun"}`,
 		`Record : {summary.Best} m` .. (if summary.NewBest then " (nouveau !)" else ""),
 	}
@@ -70,7 +81,7 @@ function RunResult.show(summary: Summary)
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
 		label.AnchorPoint = Vector2.new(0.5, 0)
-		label.Position = UDim2.fromScale(0.5, 0.08 + (i - 1) * 0.11)
+		label.Position = UDim2.fromScale(0.5, 0.08 + (i - 1) * 0.1)
 		label.Size = UDim2.fromScale(0.8, if i == 1 then 0.1 else 0.07)
 		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true

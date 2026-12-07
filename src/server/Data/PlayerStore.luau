@@ -20,6 +20,27 @@ PlayerData.RegisterSlice("Stats", function()
 	return { RunCoins = 0, SanctuaryCoins = 0 }
 end)
 
+-- Partie de la sauvegarde d'un autre système : à déclarer au chargement du module, avant start.
+function PlayerStore.registerSlice(name: string, makeDefault: () -> any)
+	PlayerData.RegisterSlice(name, makeDefault)
+end
+
+function PlayerStore.slice(player: Player, name: string): any?
+	local profile = PlayerData.Get(player)
+	return if profile then profile.Data[name] else nil
+end
+
+function PlayerStore.markDirty(player: Player)
+	local profile = PlayerData.Get(player)
+	if profile then
+		PlayerData.MarkDirty(profile)
+	end
+end
+
+function PlayerStore.onLoaded(handler: (player: Player) -> ())
+	PlayerData.Loaded:Connect(handler)
+end
+
 function PlayerStore.start()
 	PlayerData.Start()
 end

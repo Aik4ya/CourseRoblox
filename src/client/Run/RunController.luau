@@ -26,6 +26,8 @@ local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local CheckpointGate = require(script.Parent.CheckpointGate)
 local CheckpointMenu = require(script.Parent.CheckpointMenu)
 local CoinManager = require(script.Parent.CoinManager)
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureManager = require(script.Parent.Parent.Creatures.CreatureManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
@@ -63,6 +65,7 @@ local track: TrackGenerator.TrackGenerator
 local bend: WorldBend.WorldBend
 local coins: CoinManager.CoinManager -- pièces de course (IMP-033)
 local bonuses: BonusManager.BonusManager -- bonus temporaires (IMP-035)
+local creatures: CreatureManager.CreatureManager -- créatures du parcours (IMP-050)
 local current: Current? = nil
 local ghostHidden: { [Player]: boolean } = {}
 local showAllGhosts: () -> () -- défini plus bas
@@ -141,6 +144,7 @@ local function startLocal(runId: number, seed: number)
 			bonuses:update(dt, runner, root.CFrame, bendCFrame, coins) -- règle aussi l'aimant et la traînée du Jetpack
 		end
 		coins:update(dt, runner, bendCFrame)
+		creatures:update(runner, bendCFrame)
 		if run.Ambience then
 			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
 		end
@@ -167,19 +171,23 @@ function RunController._beginRun(run: Current)
 		bend:add(segment)
 		coins:load(segment)
 		bonuses:load(segment)
+		creatures:load(segment)
 	end
 	track.OnUnload = function(segment)
 		coins:unload(segment)
 		bonuses:unload(segment)
+		creatures:unload(segment)
 		bend:remove(segment)
 	end
 	coins:startRun(run.Seed)
 	bonuses:startRun(run.Seed)
+	creatures:startRun(run.Seed)
 	janitor:Add(function()
 		track.OnLoad = nil
 		track.OnUnload = nil
 		coins:finish() -- derniers ramassages envoyés, pièces rangées
 		bonuses:finish(runner)
+		creatures:startRun(nil)
 	end)
 	-- L'océan du hub est plat : il trahirait la courbure. Masqué pour ce joueur pendant la course.
 	local map = workspace:FindFirstChild("Map")
@@ -237,7 +245,8 @@ function RunController._beginRun(run: Current)
 	local pursuit = GuardianPursuit.new(runner.Z)
 	run.Pursuit = pursuit
 	local caught = false
-	runner.Hit:Connect(function()
+	runner.Hit:Connect(function(_box, category: string)
+		Net.Send("RunHit", category) -- créatures perdues (IMP-050)
 		pursuit:hit()
 	end)
 	runner.OnStep = function(dt: number)
@@ -326,6 +335,24 @@ function RunController._beginRun(run: Current)
 	end))
 	janitor:Add(bonuses.Changed:Connect(function(kind: string, remaining: number?, total: number?)
 		hud:setBonus(kind, remaining, total)
+	end))
+	-- Sac magique (IMP-050) : contenu tenu par le serveur.
+	local carried = 0
+	local function showBag()
+		local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
+		local capacity = player:GetAttribute("BagCapacity")
+		hud:setBag(CreatureConfig.usedSlots(bag), if type(capacity) == "number" then capacity else CreatureConfig.BagBase)
+		if #bag > carried then
+			hud:toast(`{CreatureConfig.Species[bag[#bag].Species].Name} sauvé !`, 1.5)
+		elseif #bag < carried then
+			hud:toast(if carried - #bag > 1 then `{carried - #bag} créatures perdues !` else "1 créature perdue !", 1.5)
+		end
+		carried = #bag
+	end
+	showBag()
+	janitor:Add(player:GetAttributeChangedSignal("RunBag"):Connect(showBag))
+	janitor:Add(creatures.Full:Connect(function()
+		hud:toast("Sac magique plein !", 1.5)
 	end))
 	runner.ShieldBroken:Connect(function()
 		bonuses:shieldBroken(runner)
@@ -501,6 +528,7 @@ function RunController.start()
 	bend = WorldBend.new()
 	coins = CoinManager.new(workspace)
 	bonuses = BonusManager.new(workspace)
+	creatures = CreatureManager.new(workspace)
 	track:showPreview()
 
 	Net.On("RunPrepare", function(runId: number, seed: number)
@@ -509,6 +537,11 @@ function RunController.start()
 	end)
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
+	end)
+	Net.On("RunCreature", function(runId: number, segment: number, species: string, size: number)
+		if current and current.RunId == runId then
+			creatures:announce(segment, species, size)
+		end
 	end)
 	Net.On("RunEnded", function(runId: number, summary: RunResult.Summary?)
 		if current and current.RunId == runId then

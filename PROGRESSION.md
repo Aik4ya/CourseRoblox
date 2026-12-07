@@ -77,6 +77,7 @@
   - [x] Téléphone : contrôles Roblox masqués en course, paysage imposé (IMP-048).
 - [ ] Étape 5 — Créatures (avec l'enclos, les revenus et la sauvegarde prévus en étape 6).
   - [x] Sauvegarde et portefeuille (IMP-049).
+  - [x] Apparition, capture, sac magique et pile 3D (IMP-050).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1209,3 +1210,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: save player coins between sessions »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-050 — Créatures : apparition, capture, sac et pile 3D
+
+- Date : 2026-12-07
+- Description : Cinq créatures de la Forêt verdoyante sur le parcours, capture automatique, sac magique de 10 places, pile 3D, pertes par collision, collection sauvegardée.
+- Fichiers créés : src/shared/Creatures (CreatureConfig, CreatureSpawns), src/server/Creatures (CreatureStore, RunBag), src/client/Creatures (CreatureModel, CreatureManager, BagView), AUDITS/IMP-050.md
+- Fichiers modifiés : CoinGenerator, RunSession, PlayerStore, RunController, RunHud, RunResult, points d'entrée, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal, PlayerData)
+- Tests réalisés : 100 000 tirages, 300 parcours, course de 3 003 m, pertes, sac plein, sauvegarde.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add forest creatures, capture and stacked magic bag »
+- Push GitHub : voir historique Git
+- Statut : Terminé (modèles provisoires)

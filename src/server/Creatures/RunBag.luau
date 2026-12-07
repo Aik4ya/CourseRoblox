@@ -1,0 +1,58 @@
+--!strict
+-- Sac magique d'une course (IMP-050), côté serveur. Seul endroit qui modifie le contenu du sac : l'attribut
+-- RunBag publié ici sert à la pile affichée par tous les clients, qui correspond donc toujours au vrai contenu.
+-- Les créatures du sac sont en jeu : ajoutées à la collection si le butin est sécurisé, perdues sinon.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureStore = require(script.Parent.CreatureStore)
+
+local RunBag = {}
+
+local bags: { [Player]: { CreatureConfig.Carried } } = {}
+
+local function publish(player: Player)
+	player:SetAttribute("RunBag", CreatureConfig.encodeBag(bags[player] or {}))
+end
+
+function RunBag.reset(player: Player)
+	bags[player] = {}
+	publish(player)
+end
+
+-- Ajoute la créature s'il reste assez de place pour sa taille.
+function RunBag.tryAdd(player: Player, species: string, size: number): boolean
+	local bag = bags[player]
+	if not bag or CreatureConfig.usedSlots(bag) + CreatureConfig.slots(size) > CreatureStore.bagCapacity(player) then
+		return false
+	end
+	table.insert(bag, { Species = species, Size = size })
+	publish(player)
+	return true
+end
+
+-- Collision : perd `count` créatures, les plus anciennes captures d'abord.
+function RunBag.lose(player: Player, count: number)
+	local bag = bags[player]
+	if not bag or #bag == 0 then
+		return
+	end
+	for _ = 1, math.min(count, #bag) do
+		table.remove(bag, 1)
+	end
+	publish(player)
+end
+
+-- Fin de course : vide le sac (une seule fois) et renvoie son contenu.
+function RunBag.finish(player: Player, kept: boolean): { CreatureConfig.Carried }
+	local bag = bags[player] or {}
+	bags[player] = nil
+	if kept and #bag > 0 then
+		CreatureStore.add(player, bag)
+	end
+	publish(player)
+	return bag
+end
+
+return RunBag

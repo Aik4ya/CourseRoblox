@@ -1,0 +1,84 @@
+--!strict
+-- Rythme des rencontres avec les créatures (IMP-050). Partagé, déterministe : déduit de la graine.
+-- Donne pour chaque rencontre la distance visée (studs depuis la ligne) ; CoinGenerator choisit la place
+-- exacte (atteignable) dans le segment, et le serveur tire l'espèce et la taille.
+
+local CreatureConfig = require(script.Parent.CreatureConfig)
+local Difficulty = require(script.Parent.Parent.Run.Difficulty)
+local Fork = require(script.Parent.Parent.Run.Fork)
+local RunConfig = require(script.Parent.Parent.Run.RunConfig)
+
+local CreatureSpawns = {}
+
+export type Encounter = { At: number, Segment: number, Zone: number }
+export type Schedule = { List: { Encounter }, BySegment: { [number]: Encounter } }
+
+-- Rien ne peut être posé sur les diagonales d'une bifurcation ni juste après un checkpoint : la rencontre
+-- est décalée au bord le plus proche (en gardant, si possible, 20 à 30 s depuis la précédente).
+local EDGE = 35 -- studs
+local function adjust(at: number, previous: number?): number
+	local from, to: number?
+	local zone = Fork.zoneAt(at)
+	if zone then
+		local ramp = zone.Def.Ramp
+		if at < zone.Start + ramp + EDGE then
+			from, to = zone.Start - EDGE, zone.Start + ramp + EDGE
+		elseif at > zone.End - ramp - EDGE then
+			from, to = zone.End - ramp - EDGE, zone.End + EDGE
+		end
+	end
+	local _, start = Difficulty.zoneAt(at / RunConfig.StudsPerMeter)
+	local clear = start * RunConfig.StudsPerMeter + RunConfig.CheckpointClear + 10
+	if start > 0 and at < clear then
+		from, to = start * RunConfig.StudsPerMeter - EDGE, clear
+	end
+	if not from or not to then
+		return at
+	end
+	if previous then
+		local a, b = Difficulty.timeToReach(from) - previous, Difficulty.timeToReach(to) - previous
+		if a < 20 then
+			return to
+		elseif b > 30 then
+			return from
+		end
+	end
+	return if at - from < to - at then from else to
+end
+
+local CACHE_SIZE = 32
+local cache: { [number]: Schedule } = {}
+local order: { number } = {}
+
+function CreatureSpawns.schedule(seed: number): Schedule
+	local known = cache[seed]
+	if known then
+		return known
+	end
+	local rng = Random.new((seed * 31 + 17) % 2147483647)
+	local schedule: Schedule = { List = {}, BySegment = {} }
+	local L = RunConfig.segmentLength()
+	local t = rng:NextNumber(CreatureConfig.FirstEncounter[1], CreatureConfig.FirstEncounter[2])
+	local previous: number? = nil
+	for _ = 1, CreatureConfig.MaxEncounters do
+		local at = adjust(Difficulty.distanceAfter(t), previous)
+		t = Difficulty.timeToReach(at)
+		previous = t
+		local meters = at / RunConfig.StudsPerMeter
+		local zone, start, finish = Difficulty.zoneAt(meters)
+		local encounter = { At = at, Segment = math.floor(at / L), Zone = zone }
+		table.insert(schedule.List, encounter)
+		schedule.BySegment[encounter.Segment] = encounter
+		local u = (meters - start) / (finish - start)
+		t += CreatureConfig.IntervalStart + (CreatureConfig.IntervalEnd - CreatureConfig.IntervalStart) * u
+		t += rng:NextNumber(-CreatureConfig.IntervalJitter, CreatureConfig.IntervalJitter)
+	end
+	cache[seed] = schedule
+	table.insert(order, seed)
+	if #order > CACHE_SIZE then
+		cache[table.remove(order, 1) :: number] = nil
+	end
+	return schedule
+end
+
+return CreatureSpawns

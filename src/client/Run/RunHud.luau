@@ -25,6 +25,7 @@ export type RunHud = typeof(setmetatable(
 		_hits: TextLabel,
 		_coins: TextLabel,
 		_coinPulse: Tween?,
+		_bag: TextLabel,
 		_bonusRows: { [string]: Frame }, -- IMP-035 : une ligne par bonus actif
 		_toastId: number,
 	},
@@ -64,6 +65,9 @@ function RunHud.new(): RunHud
 
 	-- Distance du gardien (IMP-043, provisoire).
 	local guardian = text("Guardian", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.new(0, 200, 0, 28), Text = "", TextXAlignment = Enum.TextXAlignment.Right })
+
+	-- Places occupées dans le sac magique (IMP-050, provisoire).
+	local bag = text("Bag", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 94), Size = UDim2.new(0, 200, 0, 28), Text = "", TextXAlignment = Enum.TextXAlignment.Right })
 
 	local button = Instance.new("TextButton")
 	button.Name = "Return"
@@ -107,6 +111,7 @@ function RunHud.new(): RunHud
 		_toast = toast,
 		_hits = hits,
 		_coins = coins,
+		_bag = bag,
 		_coinPulse = nil,
 		_bonusRows = {},
 		_toastId = 0,
@@ -154,6 +159,10 @@ end
 
 function RunHud.setHits(self: RunHud, count: number)
 	self._hits.Text = `Collisions : {count}`
+end
+
+function RunHud.setBag(self: RunHud, used: number, capacity: number)
+	self._bag.Text = `Sac : {used}/{capacity}`
 end
 
 function RunHud.setCoins(self: RunHud, count: number)

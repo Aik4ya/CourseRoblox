@@ -25,6 +25,7 @@
 local BonusConfig = require(script.Parent.BonusConfig)
 local CoinConfig = require(script.Parent.CoinConfig)
 local Fork = require(script.Parent.Fork)
+local CreatureSpawns = require(script.Parent.Parent.Creatures.CreatureSpawns)
 local ObstacleGenerator = require(script.Parent.ObstacleGenerator)
 local RunConfig = require(script.Parent.RunConfig)
 
@@ -49,7 +50,11 @@ export type Bonus = {
 	Side: number?,
 }
 
-export type Layout = { Coins: { Coin }, Bonuses: { Bonus } }
+-- Créature du segment (IMP-050). Identifiant : segment × 1000 + 990 (tronc), 991 (piste sûre) ou 992 (piste
+-- risquée). Dans une bifurcation, la même rencontre est posée sur les deux pistes : une seule est capturable.
+export type CreatureSpot = { Id: number, Lane: number, Offset: number, Side: number? }
+
+export type Layout = { Coins: { Coin }, Bonuses: { Bonus }, Creatures: { CreatureSpot } }
 
 type Row = { Z: number, D: number, Lanes: { string }, Items: { Placement } }
 type Block = { From: number, To: number, Item: Placement }
@@ -500,7 +505,67 @@ local function placeBonus(track: Track, rng: Random, kind: string): (Bonus?, { C
 	return nil, {}, nil
 end
 
--- Pièces et bonus du segment `plan` pour la course de graine `seed` (triés par identifiant).
+-- Place atteignable de la piste la plus proche de `target`, hors de l'étendue `avoid` (bonus).
+local CREATURE_MARGIN = 10
+local function creatureSpot(track: Track, rng: Random, target: number, avoid: { number }?): (number?, number?)
+	for _, room in { 8, 3 } do -- espace libre devant et derrière ; réduit seulement si la piste est trop chargée
+		for step = 0, 60 do
+			for _, sign in { 1, -1 } do
+				local z = target + sign * step * 5
+				if avoid and z > avoid[1] - CREATURE_MARGIN and z < avoid[2] + CREATURE_MARGIN then
+					continue
+				end
+				local lanes = {}
+				for lane = 1, LANES do
+					if reachable(track, lane, z) and reachable(track, lane, z - room) and reachable(track, lane, z + room) then
+						table.insert(lanes, lane)
+					end
+				end
+				if #lanes > 0 then
+					return z, lanes[rng:NextInteger(1, #lanes)]
+				end
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }, reservedFor: { [Track]: { { number } } }): { CreatureSpot }
+	local encounter = CreatureSpawns.schedule(seed).BySegment[plan.Index]
+	if not encounter then
+		return {}
+	end
+	local rng = Random.new(mix(seed, plan.Index, 13))
+	local target = encounter.At - plan.Index * RunConfig.segmentLength()
+	local trunk: { Track: Track, Z: number, Lane: number }? = nil
+	local sides: { { Track: Track, Z: number, Lane: number } } = {}
+	for _, t in tracks do
+		local z, lane = creatureSpot(t, rng, target, if reservedFor[t] then reservedFor[t][1] else nil)
+		if z and lane then
+			local found = { Track = t, Z = z, Lane = lane }
+			if t.Side then
+				table.insert(sides, found)
+			elseif not trunk or math.abs(z - target) < math.abs(trunk.Z - target) then
+				trunk = found
+			end
+		end
+	end
+	local chosen = if trunk then { trunk } else {}
+	if #sides == 2 and (not trunk or math.abs(sides[1].Z - target) < math.abs(trunk.Z - target)) then
+		chosen = sides
+	end
+	local out: { CreatureSpot } = {}
+	for _, c in chosen do
+		local side = c.Track.Side
+		local rank = if side == nil then 990 elseif side == Fork.SafeSide then 991 else 992
+		table.insert(out, { Id = plan.Index * 1000 + rank, Lane = c.Lane, Offset = c.Z, Side = side })
+		reservedFor[c.Track] = reservedFor[c.Track] or {}
+		table.insert(reservedFor[c.Track], { c.Z - CREATURE_MARGIN, c.Z + CREATURE_MARGIN })
+	end
+	return out
+end
+
+-- Pièces, bonus et créatures du segment `plan` pour la course de graine `seed` (triés par identifiant).
 function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	local L = RunConfig.segmentLength()
 	local rng = Random.new(mix(seed, plan.Index, 7))
@@ -555,13 +620,14 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 			end
 		end
 	end
+	local creatures = placeCreatures(seed, plan, tracks, reservedFor)
 	for _, t in tracks do
 		fillTrack(t, rng, coins, reservedFor[t])
 	end
 	for k, c in coins do
 		c.Id = plan.Index * 1000 + k
 	end
-	return { Coins = coins, Bonuses = bonuses }
+	return { Coins = coins, Bonuses = bonuses, Creatures = creatures }
 end
 
 function CoinGenerator.coinsFor(seed: number, plan: SegmentPlan): { Coin }
@@ -597,6 +663,19 @@ function CoinGenerator.findBonus(seed: number, id: number, cache: { [number]: La
 		return nil
 	end
 	return cachedLayout(seed, index, cache).Bonuses[k]
+end
+
+-- Créature d'identifiant `id` (nil si elle n'existe pas). Pour le serveur.
+function CoinGenerator.findCreature(seed: number, id: number, cache: { [number]: Layout }?): CreatureSpot?
+	if id < 0 or id % 1000 < 990 then
+		return nil
+	end
+	for _, c in cachedLayout(seed, id // 1000, cache).Creatures do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
 end
 
 return CoinGenerator
