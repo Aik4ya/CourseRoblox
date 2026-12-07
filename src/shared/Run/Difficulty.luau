@@ -2,8 +2,8 @@
 -- Progression de la difficulté sur ~20 zones (IMP-019). Partagé client / serveur, sans état.
 -- Validé par le propriétaire le 2026-12-06.
 --
--- Une zone = un biome (1 000 m). La difficulté est un « niveau » continu ℓ : zone - 1 + avancement
--- dans la zone (0 → 1), avec un léger creux au début de chaque nouvelle zone (découverte de ses
+-- Une zone = un biome (1 000 m). La difficulté est un « niveau » continu ℓ : zone - 1 + ZoneShift +
+-- avancement dans la zone (0 → 1), avec un léger creux au début de chaque nouvelle zone (découverte de ses
 -- obstacles). Il pilote :
 --   * la part des configurations de niveau 1 à 5 (Weights) ;
 --   * l'écart entre deux configurations, en SECONDES (densité) ;
@@ -29,6 +29,9 @@ Difficulty.ZoneCount = 20
 Difficulty.DefaultZoneMeters = 1000 -- zones au-delà de celles déclarées dans BiomeManager
 Difficulty.MaxSpeed = 40.5 -- studs/s en zone 20 (+35 %)
 Difficulty.SpeedExponent = 1.5 -- > 1 : montée très lente au début
+-- Décalage du niveau (demande du propriétaire du 2026-12-07, IMP-089) : la zone 1 a la difficulté de l'ancienne
+-- zone 5, la zone 16 celle de l'ancienne zone 20. La vitesse et le gardien suivent toujours la vraie zone.
+Difficulty.ZoneShift = 4
 Difficulty.EntryDip = 0.25 -- niveaux retirés au début d'une nouvelle zone (0,6 avant IMP-028)…
 Difficulty.EntryDipLength = 0.3 -- …qui s'estompent sur 30 % de la zone
 Difficulty.RiskyBonus = 5 -- chemin risqué : niveau d'environ 5 zones plus loin
@@ -50,6 +53,7 @@ local WEIGHTS: { { number } } = {
 	{ 10, 0.02, 0.2, 0.38, 0.3, 0.1 },
 	{ 15, 0, 0.12, 0.33, 0.37, 0.18 },
 	{ 20, 0, 0.05, 0.25, 0.4, 0.3 },
+	{ 24, 0, 0, 0.18, 0.42, 0.4 }, -- zones 17 à 20 (IMP-089)
 }
 
 -- Repères (niveau ℓ → écart min / max entre deux configurations, en secondes).
@@ -64,6 +68,7 @@ local GAPS: { { number } } = {
 	{ 5, 1.9, 2.08 },
 	{ 10, 1.9, 2.0 },
 	{ 20, 1.9, 1.95 },
+	{ 24, 1.9, 1.9 }, -- IMP-089
 }
 
 -- Réglages particuliers d'une zone, s'il le faut : { Speed = …, LevelOffset = …, RiskyBonus = … }.
@@ -126,10 +131,7 @@ end
 function Difficulty.levelAt(meters: number, risky: boolean?, bonus: number?): number
 	local zone, start, finish = Difficulty.zoneAt(meters)
 	local u = math.clamp((meters - start) / (finish - start), 0, 1)
-	local level = zone - 1 + u
-	if zone > 1 then
-		level -= Difficulty.EntryDip * math.max(0, 1 - u / Difficulty.EntryDipLength)
-	end
+	local level = zone - 1 + Difficulty.ZoneShift + u - Difficulty.EntryDip * math.max(0, 1 - u / Difficulty.EntryDipLength)
 	local override = Difficulty.Overrides[zone]
 	if override and override.LevelOffset then
 		level += override.LevelOffset
