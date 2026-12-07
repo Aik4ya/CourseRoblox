@@ -1,5 +1,5 @@
 # Convertit les props voxel de spawn_props.py en données Luau (blocs Roblox), sans passer par un import de mesh.
-#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props) ; forest_props, desert_props -> src/shared/Run/Biomes/ForestProps.luau, DesertProps.luau (un module chacun)
+#   py art/blender/voxel_to_luau.py            -> src/server/Map/VoxelProps/<Prop>.luau (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props) ; forest_props, desert_props, volcano_props -> src/shared/Run/Biomes/ForestProps.luau, DesertProps.luau, VolcanoProps.luau (un module chacun)
 # Même grille que le rendu Blender (bld.Grid, R=3). Les briques visibles de même couleur sont fusionnées en
 # grands blocs ; les briques cachées (6 voisins pleins) servent de joker pour agrandir les blocs et ne sont
 # jamais générées seules. Un auto-contrôle vérifie que le résultat reproduit exactement la surface visible.
@@ -7,7 +7,7 @@ import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props
+import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props
 from bld import Grid, _c
 
 OUT = os.path.join(HERE, '..', '..', 'src', 'server', 'Map', 'VoxelProps')
@@ -128,7 +128,7 @@ def write_bundle(path, parts, source):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for module in (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props):
+    for module in (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props):
         # BUNDLE : tous les props du module dans un seul fichier (props de la course, construits par le client).
         out, bundle, parts = getattr(module, 'OUT', OUT), getattr(module, 'BUNDLE', None), []
         for name, (fn, size, glow) in module.PROPS.items():

@@ -655,8 +655,10 @@ local function smokeColumn(side: number, rng: Random, parent: Instance)
 	V.smoke(Vector3.new(side * (off + rng:NextNumber(150, 190)), 10, -rng:NextNumber(40, RunConfig.segmentLength() - 40)), 3.5, rng, parent)
 end
 
+-- Les plaques de roche volcanique reçoivent le sol peint du volcan (IMP-065), pour se fondre dans son socle.
 local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance)
-	V.patch(x, z, w, l, color, parent)
+	local rock = color == Volcano.Colors.GroundNear or color == Volcano.Colors.GroundFar
+	V.patch(x, z, w, l, color, parent, if rock then Volcano.FloorTexture else nil)
 end
 
 type Palette = { Dirt: { Color3 }, Cap: { Color3 }, Heights: { number }, Deco: string }
@@ -878,18 +880,14 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	local off = edge - 15
 	local half = edge + 1
 	for _, side in { -1, 1 } do
-		-- Terre volcanique : sol couvert au début (raccord), puis plaques qui s'amenuisent sous la cendre.
-		local z = 0
+		-- Restes de terre volcanique peinte qui s'amenuisent sous la cendre (IMP-065). Plus de bande pleine au début :
+		-- la fin du segment précédent est déjà couverte de cendre, le sol ne repasse plus à la roche à la limite.
+		local z = -rng:NextNumber(2, 8)
 		while z > -L * 0.55 do
 			local u = -z / L
-			if u < 0.12 then
-				patch(side * (half + 42), z - 6, 84, 13, Volcano.Colors.GroundNear, model)
-				z -= 12
-			else
-				local w = math.max(4, 40 - u * 70)
-				patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 20 - u * 25), pick({ Volcano.Colors.GroundNear, Volcano.Colors.GroundFar }, rng), model)
-				z -= rng:NextNumber(14, 22)
-			end
+			local w = math.max(4, 30 - u * 50)
+			patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 16 - u * 20), pick({ Volcano.Colors.GroundNear, Volcano.Colors.GroundFar }, rng), model)
+			z -= rng:NextNumber(14, 22)
 		end
 		-- Derniers rochers de basalte et une aiguille d'obsidienne à moitié sous la cendre.
 		V.basaltRock(Vector3.new(side * (off + rng:NextNumber(46, 70)), 0, -rng:NextNumber(10, L * 0.3)), rng, model)

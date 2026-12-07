@@ -425,9 +425,11 @@ function Desert.buildObstacle(typeName: string, span: number, rng: Random): Mode
 end
 
 -- Sol de sable peint (IMP-042) : vaguelettes, cailloux, coquillages, touffes sèches, pousses (Common.paintFloor).
+Desert.FloorTexture = "rbxassetid://73459314479919" -- aussi sur les restes de sable du début du volcan (IMP-065)
+
 function Desert.buildShell(): Model
 	local shell = Common.buildShell(Desert.Colors)
-	Common.paintFloor(shell, "rbxassetid://73459314479919")
+	Common.paintFloor(shell, Desert.FloorTexture)
 	return shell
 end
 

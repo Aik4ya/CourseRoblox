@@ -10,13 +10,20 @@
 --     (évent qui rougeoit puis jet), roche qui tombe (cercle rouge au sol), voie envahie par la lave ;
 --   * difficulté et vitesse : Difficulty.luau (IMP-019) ;
 --   * bifurcation de 2 650 à 2 900 m (Volcano.Fork).
+-- Voxel (IMP-065, choix du propriétaire du 2026-12-07) : décor, obstacles et repères en props voxel
+-- (art/blender/volcano_props.py -> VolcanoProps.luau), sol peint, limites de zone raccordées. Repères : une arche
+-- et un crâne de dragon (« les 3 versions mélangées »), trois temples et trois petits volcans qui alternent.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunConfig = require(script.Parent.Parent.RunConfig)
+local VfxPresets = require(script.Parent.Parent.VfxPresets)
 local Common = require(script.Parent.Common)
 local Desert = require(script.Parent.Desert)
+
+local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.VolcanoProps) :: any
 
 local makeDecor = PartUtil.makeDecor
 
@@ -49,7 +56,11 @@ Volcano.Colors = {
 	Smoke = { rgb(90, 86, 88), rgb(120, 114, 114), rgb(70, 66, 70) },
 	Warning = rgb(255, 50, 40),
 	Charred = rgb(45, 36, 34),
+	FlowerAccent = { rgb(255, 96, 150), rgb(255, 210, 70), rgb(255, 130, 40) }, -- fleurs de feu (ACCENT)
 }
+
+-- Sol peint (IMP-065) : fissures lumineuses, cailloux de basalte, cendre, braises, éclats d'obsidienne.
+Volcano.FloorTexture = "rbxassetid://87940255065387"
 
 -- Teinte d'ambiance : orange plus profond et légèrement plus sombre que le désert (fondu 1 900-2 100 m).
 Volcano.Ambience = {
@@ -292,6 +303,22 @@ Volcano.DecorVariants = 6
 -- 8 = premier segment du volcan (derniers restes de sable).
 Volcano.TransitionSteps = 2
 
+-- Repères par variante de décor (IMP-065) : Z = position dans le segment (0-1), Side = côté (nil = au-dessus des
+-- voies), X = écart au bord de la piste. L'avant (-Z) des repères de côté regarde la piste ; leur point le plus
+-- proche reste hors du couloir du gardien (±31 studs). Le décor proche s'écarte de Clearance studs.
+Volcano.Voxel = {
+	ObstacleScale = 0.5,
+	Landmarks = {
+		[1] = { { Prop = "LavaArch", Z = 0.5 } }, -- rien sous 28 studs au-dessus des voies (Jetpack)
+		[2] = { { Prop = "FireTemple1", Z = 0.32, Side = 1, X = 45 }, { Prop = "MiniVolcano1", Z = 0.72, Side = -1, X = 65 } },
+		[3] = { { Prop = "DragonSkull", Z = 0.5, Side = -1, X = 48 } },
+		[4] = { { Prop = "MiniVolcano2", Z = 0.32, Side = 1, X = 65 }, { Prop = "FireTemple2", Z = 0.72, Side = -1, X = 45 } },
+		[5] = { { Prop = "FireTemple3", Z = 0.4, Side = -1, X = 45 } },
+		[6] = { { Prop = "MiniVolcano3", Z = 0.5, Side = 1, X = 65 } },
+	},
+	Clearance = 32,
+}
+
 ---------------------------------------------------------------------------
 -- Constructions
 ---------------------------------------------------------------------------
@@ -311,12 +338,46 @@ local function finish(model: Model, pivot: CFrame): Model
 	return model
 end
 
--- Fines lignes de lave lumineuses sur une face (fissures d'un rocher, d'une boule…).
-local function glowCrack(cf: CFrame, length: number, parent: Instance)
-	obstaclePart({ Name = "GlowCrack", Size = Vector3.new(length, 0.3, 0.3), CFrame = cf, Color = Volcano.Colors.Lava, Material = NEON }, parent)
+-- Prop voxel du décor, sans collision. `accent` remplace la couleur ACCENT des données (fleurs de feu).
+local function prop(name: string, scale: number, cframe: CFrame, parent: Instance, accent: Color3?): Model
+	local data = Props[name]
+	assert(data, `Volcano : prop voxel inconnu {name}`)
+	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, Accent = accent })
+end
+
+local propParts = VfxPresets.propParts
+local largest = VfxPresets.largest
+
+-- Prop voxel de chaque obstacle (art/blender/volcano_props.py), aux dimensions des ObstacleTypes. Fissures,
+-- coulées et surplombs existent pour 1 à 5 voies ; le rocher de basalte en deux variantes.
+local function obstacleProp(typeName: string, span: number, rng: Random): string
+	if typeName == "Basalt" then
+		return "Basalt" .. rng:NextInteger(1, 2)
+	elseif typeName == "Spikes" then
+		return "ObsidianSpikes"
+	elseif typeName == "Pillar" then
+		return "BasaltPillar"
+	elseif typeName == "Crack" then
+		return "LavaCrack" .. span
+	elseif typeName == "Flow" then
+		return "LavaFlow" .. span
+	elseif typeName == "Ledge" then
+		return "Ledge" .. span
+	elseif typeName == "LavaGeyser" then
+		return "LavaVent"
+	elseif typeName == "FireBoulder" then
+		return "FireBall"
+	elseif typeName == "Meteor" then
+		return "" -- la roche est un sous-modèle à part (voir plus bas)
+	elseif typeName == "Flood" then
+		return "FloodBed"
+	end
+	error(`Volcano.buildObstacle : type inconnu {typeName}`)
 end
 
 -- Obstacle de type `typeName` couvrant `span` voies voisines. Repère : face avant en z = 0, vers -z.
+-- Les pièces animées gardent leurs noms (SegmentManager, TrackGenerator) : « Prep » et « Jet » (lisses, invisibles
+-- au repos), sous-modèle « Rock » de la roche qui tombe.
 function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Model
 	local model = Instance.new("Model")
 	model.Name = typeName
@@ -324,75 +385,15 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 	local width = span * RunConfig.LaneWidth - 1
 	local t = Volcano.ObstacleTypes[typeName]
 	local d = t.Depth
+	local scale = Volcano.Voxel.ObstacleScale
+	local name = obstacleProp(typeName, span, rng)
+	if name ~= "" then
+		VoxelModel.build(Props[name], scale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
+	end
 
-	if typeName == "Basalt" then
-		local h = t.Height :: number
-		obstaclePart({ Name = "BasaltBlock", Size = Vector3.new(width - 1.5, h * 0.6, d), CFrame = CFrame.new(0, h * 0.3, -d / 2) * CFrame.Angles(0, math.rad(rng:NextNumber(-5, 5)), 0), Color = c.Basalt[1] }, model)
-		obstaclePart({ Name = "BasaltTop", Size = Vector3.new(width * 0.6, h * 0.42, d * 0.8), CFrame = CFrame.new(rng:NextNumber(-0.8, 0.8), h * 0.79, -d / 2), Color = c.Basalt[2] }, model)
-		glowCrack(CFrame.new(0, h * 0.35, 0.05) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-25, 25))), width * 0.6, model)
-		glowCrack(CFrame.new(rng:NextNumber(-1, 1), h * 0.75, 0.05 - d * 0.1) * CFrame.Angles(0, 0, math.rad(70)), h * 0.3, model)
-	elseif typeName == "Spikes" then
-		obstaclePart({ Name = "SpikeBase", Size = Vector3.new(width - 2, 1.2, d), CFrame = CFrame.new(0, 0.6, -d / 2), Color = c.Basalt[3] }, model)
-		for i, x in { -2.6, 0, 2.6 } do
-			local h = (t.Height :: number) * (if i == 2 then 1 else 0.72)
-			obstaclePart({
-				Name = "Spike",
-				Size = Vector3.new(2, h, 2),
-				CFrame = CFrame.new(x, h / 2, -d / 2) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), math.rad(45), math.rad(x * -3)),
-				Color = c.Obsidian[(i % 2) + 1],
-			}, model)
-			obstaclePart({ Name = "SpikeTip", Size = Vector3.new(0.9, 1.2, 0.9), CFrame = CFrame.new(x * 1.06, h + 0.3, -d / 2) * CFrame.Angles(0, math.rad(45), 0), Color = c.Obsidian[2] }, model)
-		end
-	elseif typeName == "Pillar" then
-		local h = t.Height :: number
-		-- Colonne « hexagonale » : deux blocs croisés à 45°, anneau de lave au tiers.
-		for _, a in { 0, 45 } do
-			obstaclePart({ Name = "PillarBody", Size = Vector3.new(4.2, h, 4.2), CFrame = CFrame.new(0, h / 2, -d / 2) * CFrame.Angles(0, math.rad(a), 0), Color = c.Basalt[if a == 0 then 2 else 1] }, model)
-		end
-		obstaclePart({ Name = "PillarRing", Size = Vector3.new(4.8, 0.5, 4.8), CFrame = CFrame.new(0, h * 0.33, -d / 2), Color = c.Lava, Material = NEON }, model)
-		obstaclePart({ Name = "PillarCap", Size = Vector3.new(5.2, 1.2, 5.2), CFrame = CFrame.new(0, h + 0.6, -d / 2) * CFrame.Angles(0, math.rad(22), 0), Color = c.BasaltRed[1] }, model)
-	elseif typeName == "Crack" then
-		-- Fissure : lèvres de roche sombre surélevées et lave vive au fond (bien plus basse que le saut).
-		for _, z in { -0.4, -d + 0.4 } do
-			obstaclePart({ Name = "Lip", Size = Vector3.new(width, 0.6, 0.8), CFrame = CFrame.new(0, 0.3, z), Color = c.Basalt[1] }, model)
-		end
-		obstaclePart({ Name = "CrackLava", Size = Vector3.new(width - 0.6, 0.5, d - 1.4), CFrame = CFrame.new(0, 0.25, -d / 2), Color = c.Lava, Material = NEON }, model)
-		for lane = 1, span do
-			local x = -width / 2 + (lane - 0.5) * width / span
-			obstaclePart({ Name = "Crust", Size = Vector3.new(1.6, 0.5, 0.9), CFrame = CFrame.new(x + rng:NextNumber(-2, 2), 0.3, -d / 2) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = c.Basalt[3] }, model)
-		end
-	elseif typeName == "Flow" then
-		-- Coulée : nappe de lave large, bords de croûte sombre, plaques flottantes.
-		for _, z in { -0.4, -d + 0.4 } do
-			obstaclePart({ Name = "Rim", Size = Vector3.new(width, 0.6, 0.8), CFrame = CFrame.new(0, 0.3, z), Color = c.Basalt[2] }, model)
-		end
-		obstaclePart({ Name = "FlowLava", Size = Vector3.new(width - 0.4, 0.5, d - 1.4), CFrame = CFrame.new(0, 0.25, -d / 2), Color = c.Lava, Material = NEON }, model)
-		obstaclePart({ Name = "FlowCore", Size = Vector3.new(width * 0.6, 0.55, d * 0.35), CFrame = CFrame.new(0, 0.27, -d / 2) * CFrame.Angles(0, math.rad(12), 0), Color = c.LavaHot, Material = NEON }, model)
-		for lane = 1, span do
-			local x = -width / 2 + (lane - 0.5) * width / span
-			for _ = 1, 2 do
-				obstaclePart({ Name = "Crust", Size = Vector3.new(rng:NextNumber(1.4, 2.6), 0.45, rng:NextNumber(1.2, 2)), CFrame = CFrame.new(x + rng:NextNumber(-3, 3), 0.32, -rng:NextNumber(1.5, d - 1.5)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color = c.Basalt[3] }, model)
-			end
-		end
-	elseif typeName == "Ledge" then
-		-- Surplomb : dalle de roche au-dessus des voies (dessous à 3,6), piliers aux deux bords,
-		-- gouttes de lave figées qui pendent (sans descendre sous 3,8).
-		local bottom = t.Bottom :: number
-		obstaclePart({ Name = "LedgeSlab", Size = Vector3.new(width + 1, 2.6, d), CFrame = CFrame.new(0, bottom + 1.3, -d / 2), Color = c.Basalt[2] }, model)
-		obstaclePart({ Name = "LedgeTop", Size = Vector3.new(width + 2, 1.4, d + 1), CFrame = CFrame.new(0, bottom + 3.3, -d / 2), Color = c.BasaltRed[1] }, model)
-		for _, side in { -1, 1 } do
-			obstaclePart({ Name = "LedgePost", Size = Vector3.new(1.6, bottom, d), CFrame = CFrame.new(side * (width / 2 - 0.3), bottom / 2, -d / 2), Color = c.Basalt[1] }, model)
-		end
-		glowCrack(CFrame.new(0, bottom + 1.3, 0.05), width * 0.8, model)
-	elseif typeName == "LavaGeyser" then
-		-- Évent : cône de roche sombre toujours visible ; « Prep » = lave qui affleure et rougeoie ;
-		-- « Jet » = colonne de lave. Pilier repère au centre, même éteint.
-		for i, s in { 6.4, 4.6 } do
-			obstaclePart({ Name = "Vent", Size = Vector3.new(s, 1.2, s), CFrame = CFrame.new(0, 0.6 + (i - 1) * 1.2, -d / 2), Color = c.Basalt[i] }, model)
-		end
-		obstaclePart({ Name = "Marker", Size = Vector3.new(1.2, 4.4, 1.2), CFrame = CFrame.new(0, 2.2, -d / 2), Color = c.BasaltRed[2] }, model)
-		obstaclePart({ Name = "MarkerGlow", Size = Vector3.new(1.4, 0.8, 1.4), CFrame = CFrame.new(0, 4.6, -d / 2), Color = c.Ember, Material = NEON }, model)
-		local prep = obstaclePart({ Name = "Prep", Size = Vector3.new(3.6, 0.4, 3.6), CFrame = CFrame.new(0, 2.5, -d / 2), Color = c.LavaHot, Material = NEON }, model)
+	if typeName == "LavaGeyser" then
+		-- « Prep » : la lave du cratère s'éclaircit ; « Jet » : colonne de lave.
+		local prep = obstaclePart({ Name = "Prep", Size = Vector3.new(3, 0.2, 3), CFrame = CFrame.new(0, 2.05, -d / 2), Color = c.LavaHot, Material = NEON }, model)
 		prep.Transparency = 1
 		local h = t.Height :: number
 		for i, size in { Vector3.new(4, h * 0.6, 4), Vector3.new(3, h * 0.3, 3), Vector3.new(6, 1.6, 6) } do
@@ -401,20 +402,11 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 			jet.Transparency = 1
 		end
 	elseif typeName == "FireBoulder" then
-		-- Boule de basalte veinée de lave, flammèches : elle tourne en roulant. Pivot au centre.
-		local r = (t.Height :: number) / 2
-		local center = CFrame.new(0, r, -d / 2)
-		obstaclePart({ Name = "Ball", Shape = Enum.PartType.Ball, Size = Vector3.one * (r * 2), CFrame = center, Color = c.Basalt[2] }, model)
-		obstaclePart({ Name = "Band", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, r * 2 + 0.2, r * 2 + 0.2), CFrame = center, Color = c.Lava, Material = NEON }, model)
-		obstaclePart({ Name = "Band", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, r * 2 + 0.2, r * 2 + 0.2), CFrame = center * CFrame.Angles(0, math.rad(90), 0), Color = c.LavaDark, Material = NEON }, model)
-		for i = 1, 4 do
-			local a = i * math.pi / 2 + 0.4
-			obstaclePart({ Name = "Bump", Size = Vector3.new(2.2, 1.6, 2), CFrame = center * CFrame.Angles(a, 0, 0) * CFrame.new(rng:NextNumber(-1.5, 1.5), r - 0.3, 0), Color = c.Basalt[3] }, model)
-		end
-		return finish(model, center)
+		-- Pivot au centre de la boule : elle tourne autour en roulant.
+		return finish(model, CFrame.new(0, (t.Height :: number) / 2, -d / 2))
 	elseif typeName == "Meteor" then
-		-- Cercle d'alerte rouge au sol (toujours visible), sol brûlé au centre ; la roche enflammée est
-		-- un sous-modèle « Rock » que TrackGenerator fait tomber.
+		-- Cercle d'alerte rouge au sol (toujours visible, lisse pour rester lisible), sol brûlé au centre ;
+		-- la roche voxel est le sous-modèle « Rock » que TrackGenerator fait tomber.
 		local r = (t.Height :: number) / 2
 		local ring = 7.6
 		obstaclePart({ Name = "Scorch", Size = Vector3.new(ring - 1.2, 0.1, ring - 1.2), CFrame = CFrame.new(0, 0.05, -d / 2), Color = c.Charred }, model)
@@ -425,21 +417,12 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 			obstaclePart({ Name = "Warning", Size = Vector3.new(0.7, 0.25, ring), CFrame = CFrame.new(x, 0.12, -d / 2), Color = c.Warning, Material = NEON }, model)
 		end
 		obstaclePart({ Name = "Warning", Size = Vector3.new(0.7, 0.26, ring * 0.8), CFrame = CFrame.new(0, 0.13, -d / 2) * CFrame.Angles(0, math.rad(45), 0), Color = c.Warning, Material = NEON }, model)
-		local rock = Instance.new("Model")
+		local rock = VoxelModel.build(Props.MeteorRock, scale, CFrame.new(0, 0, -d / 2), model, { CanCollide = false, CastShadow = true })
 		rock.Name = "Rock"
-		local center = CFrame.new(0, r, -d / 2)
-		obstaclePart({ Name = "Ball", Shape = Enum.PartType.Ball, Size = Vector3.one * (r * 2), CFrame = center, Color = c.BasaltRed[2] }, rock)
-		obstaclePart({ Name = "Flame", Size = Vector3.new(r * 1.4, r * 1.2, r * 1.4), CFrame = center * CFrame.new(0, r * 0.9, 0) * CFrame.Angles(0, math.rad(45), 0), Color = c.Lava, Material = NEON }, rock)
-		obstaclePart({ Name = "Flame", Size = Vector3.new(r * 0.8, r * 1.1, r * 0.8), CFrame = center * CFrame.new(0, r * 1.8, 0), Color = c.LavaHot, Material = NEON }, rock)
-		rock.WorldPivot = center
-		rock.Parent = model
+		rock.WorldPivot = CFrame.new(0, r, -d / 2)
 	elseif typeName == "Flood" then
-		-- Voie envahie : fissures lumineuses en travers (toujours visibles) ; « Prep » = lave qui
-		-- affleure, « Jet » = nappe de lave qui recouvre toute la voie.
-		obstaclePart({ Name = "FloodRim", Size = Vector3.new(width, 0.5, 0.8), CFrame = CFrame.new(0, 0.25, -0.4), Color = c.Basalt[1] }, model)
-		for i = 1, 4 do
-			glowCrack(CFrame.new(rng:NextNumber(-1, 1), 0.06, -i * d / 5) * CFrame.Angles(0, math.rad(rng:NextNumber(-25, 25)), 0), width * 0.8, model)
-		end
+		-- Voie envahie : rebord et fissures lumineuses voxel (toujours visibles) ; « Prep » = lave qui affleure,
+		-- « Jet » = nappe de lave qui recouvre toute la voie.
 		for i = 1, 3 do
 			local prep = obstaclePart({ Name = "Prep", Size = Vector3.new(width * 0.5, 0.2, 2.4), CFrame = CFrame.new(rng:NextNumber(-2, 2), 0.1, -i * d / 4), Color = c.LavaDark, Material = NEON }, model)
 			prep.Transparency = 1
@@ -448,44 +431,32 @@ function Volcano.buildObstacle(typeName: string, span: number, rng: Random): Mod
 		sheet.Transparency = 1
 		local core = obstaclePart({ Name = "Jet", Size = Vector3.new(width * 0.5, 0.55, d * 0.6), CFrame = CFrame.new(0, 0.28, -d / 2), Color = c.LavaHot, Material = NEON }, model)
 		core.Transparency = 1
-	else
-		error(`Volcano.buildObstacle : type inconnu {typeName}`)
 	end
 	return finish(model, CFrame.new())
 end
 
 function Volcano.buildShell(): Model
-	return Common.buildShell(Volcano.Colors)
+	local shell = Common.buildShell(Volcano.Colors)
+	Common.paintFloor(shell, Volcano.FloorTexture)
+	return shell
 end
 
 ---------------------------------------------------------------------------
 -- Décor
 ---------------------------------------------------------------------------
 
-local function basaltRock(pos: Vector3, rng: Random, parent: Instance)
-	local c = Volcano.Colors
-	local s = rng:NextNumber(0.8, 1.9)
-	local yaw = CFrame.Angles(0, rng:NextNumber(0, 1.5), 0)
-	makeDecor({ Name = "Basalt", Size = Vector3.new(4.6, 2.6, 3.8) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.3 * s, 0)) * yaw, Color = pick(c.Basalt, rng), CastShadow = true }, parent)
-	makeDecor({ Name = "Basalt", Size = Vector3.new(2.4, 1.8, 2.2) * s, CFrame = CFrame.new(pos + Vector3.new(2.5 * s, 0.9 * s, 0.6 * s)), Color = pick(c.BasaltRed, rng) }, parent)
-	if rng:NextNumber() < 0.4 then
-		makeDecor({ Name = "GlowCrack", Size = Vector3.new(3 * s, 0.25, 0.25), CFrame = CFrame.new(pos + Vector3.new(0, 1.6 * s, 0)) * yaw * CFrame.new(0, 0, -1.92 * s), Color = c.Lava, Material = NEON }, parent)
-	end
+local function yawed(pos: Vector3, rng: Random): CFrame
+	return CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 end
 
--- Aiguille d'obsidienne (2-3 pics noirs violacés).
+-- Rocher de basalte, veine de lave en façade (voxel, IMP-065).
+local function basaltRock(pos: Vector3, rng: Random, parent: Instance)
+	prop("BasaltRock", rng:NextNumber(0.8, 1.7), yawed(pos, rng), parent)
+end
+
+-- Aiguilles d'obsidienne (trois pics, cœur violet clair).
 local function spire(pos: Vector3, rng: Random, parent: Instance)
-	local c = Volcano.Colors
-	for i = 1, rng:NextInteger(2, 3) do
-		local h = rng:NextNumber(5, 12)
-		makeDecor({
-			Name = "Spire",
-			Size = Vector3.new(1.8, h, 1.8),
-			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-2, 2), h / 2, rng:NextNumber(-2, 2))) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), math.rad(45), math.rad(rng:NextNumber(-12, 12))),
-			Color = c.Obsidian[(i % 2) + 1],
-			CastShadow = i == 1,
-		}, parent)
-	end
+	prop("ObsidianSpire", rng:NextNumber(0.8, 1.3), yawed(pos, rng), parent)
 end
 
 -- Fissure lumineuse posée à plat sur le sol.
@@ -518,61 +489,53 @@ local function embers(part: BasePart)
 	e.Parent = part
 end
 
--- Mare de lave à bord de roche sombre (option : étincelles).
+-- Mare de lave à rebord de basalte (option : étincelles). Le prop mesure 16 × 12 studs : il est mis à
+-- l'échelle de la plus grande dimension demandée, et tourné si la mare est plus longue que large.
 local function lavaPool(pos: Vector3, w: number, l: number, withEmbers: boolean, parent: Instance)
-	local c = Volcano.Colors
-	makeDecor({ Name = "PoolRim", Size = Vector3.new(w + 2, 0.6, l + 2), CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)), Color = c.Basalt[3] }, parent)
-	local lava = makeDecor({ Name = "PoolLava", Size = Vector3.new(w, 0.3, l), CFrame = CFrame.new(pos + Vector3.new(0, 0.62, 0)), Color = c.Lava, Material = NEON }, parent)
-	makeDecor({ Name = "PoolCore", Size = Vector3.new(w * 0.5, 0.32, l * 0.4), CFrame = CFrame.new(pos + Vector3.new(0, 0.64, 0)), Color = c.LavaHot, Material = NEON }, parent)
+	local cf = if l > w then CFrame.new(pos) * CFrame.Angles(0, math.pi / 2, 0) else CFrame.new(pos)
+	local model = prop("LavaPool", math.max(w, l) / 14, cf, parent)
 	if withEmbers then
-		embers(lava)
-	end
-end
-
--- Cratère fumant : anneau en gradins, lave au centre, colonne de fumée.
-local function crater(pos: Vector3, rng: Random, parent: Instance)
-	local c = Volcano.Colors
-	local w = rng:NextNumber(14, 20)
-	for i, k in { 1, 0.75 } do
-		local h = 2 + i
-		for _, side in { -1, 1 } do
-			makeDecor({ Name = "CraterWall", Size = Vector3.new(w * k, h, 2.6), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, side * (w * k / 2 - 1.3))), Color = c.Basalt[i], Studs = i == 2 }, parent)
-			makeDecor({ Name = "CraterWall", Size = Vector3.new(2.6, h, w * k), CFrame = CFrame.new(pos + Vector3.new(side * (w * k / 2 - 1.3), h / 2, 0)), Color = c.Basalt[i], Studs = i == 2 }, parent)
+		local lava = largest(propParts(model, true))
+		if lava then
+			embers(lava)
 		end
 	end
-	lavaPool(pos, w * 0.5, w * 0.5, rng:NextNumber() < 0.5, parent)
-	smoke(pos + Vector3.new(0, 3, 0), 1.6, rng, parent)
 end
 
--- Formation de roche sombre (empilement décalé, chapeau rougeâtre).
-local function darkFormation(pos: Vector3, rng: Random, parent: Instance)
-	local c = Volcano.Colors
-	local y = 0
-	local w = rng:NextNumber(6, 9)
-	local levels = rng:NextInteger(3, 5)
-	for i = 1, levels do
-		local k = 1 - (i - 1) * 0.13
-		local size = if i == levels then Vector3.new(w * 1.2, 2.2, w * 1.05) else Vector3.new(w * k, rng:NextNumber(3.5, 6), w * k * 0.9)
-		makeDecor({
-			Name = "DarkFormation",
-			Size = size,
-			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-0.8, 0.8), y + size.Y / 2, rng:NextNumber(-0.8, 0.8))),
-			Color = if i == levels then pick(c.BasaltRed, rng) else c.Basalt[(i - 1) % #c.Basalt + 1],
-			Studs = i == levels,
-			CastShadow = i == 1,
-		}, parent)
-		y += size.Y
+-- Cratère fumant : anneau en gradins, lave au centre, panache de cendre.
+local function crater(pos: Vector3, rng: Random, parent: Instance)
+	local model = prop("Crater", rng:NextNumber(0.9, 1.2), yawed(pos, rng), parent)
+	if rng:NextNumber() < 0.5 then
+		local lava = largest(propParts(model, true))
+		if lava then
+			embers(lava)
+		end
 	end
 end
 
--- Arbre calciné (tronc noir, deux branches nues).
+-- Formation de roche sombre (empilement décalé, chapeau rouge, veine lumineuse).
+local function darkFormation(pos: Vector3, rng: Random, parent: Instance)
+	prop("DarkFormation", rng:NextNumber(1, 1.4), CFrame.new(pos) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0), parent)
+end
+
+-- Arbre calciné (tronc noir, branches nues, braises au bout).
 local function charredTree(pos: Vector3, rng: Random, parent: Instance)
-	local c = Volcano.Colors
-	local h = rng:NextNumber(6, 9)
-	local base = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-6, 6)))
-	makeDecor({ Name = "CharredTrunk", Size = Vector3.new(1.2, h, 1.2), CFrame = base * CFrame.new(0, h / 2, 0), Color = c.Charred }, parent)
-	for _, side in { -1, 1 } do
-		makeDecor({ Name = "CharredBranch", Size = Vector3.new(3, 0.6, 0.6), CFrame = base * CFrame.new(side * 1.2, h * rng:NextNumber(0.55, 0.85), 0) * CFrame.Angles(0, 0, math.rad(side * 35)), Color = c.Charred }, parent)
+	prop("CharredTree", rng:NextNumber(0.8, 1.15), yawed(pos, rng), parent)
+end
+
+-- Détails au sol (IMP-065) : buissons de cendre à braises, os noircis, fleurs de feu de couleur au hasard.
+local function emberBush(pos: Vector3, rng: Random, parent: Instance)
+	prop("EmberBush", rng:NextNumber(0.8, 1.3), yawed(pos, rng), parent)
+end
+
+local function charBones(pos: Vector3, rng: Random, parent: Instance)
+	prop("CharBones", 1, yawed(pos, rng), parent)
+end
+
+local function fireFlowers(pos: Vector3, rng: Random, parent: Instance)
+	for _ = 1, rng:NextInteger(2, 3) do
+		local p = pos + Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
+		prop("FireFlower", rng:NextNumber(0.9, 1.2), yawed(p, rng), parent, pick(Volcano.Colors.FlowerAccent, rng))
 	end
 end
 
@@ -599,9 +562,13 @@ local function bigVolcano(pos: Vector3, rng: Random, parent: Instance)
 	smoke(pos + Vector3.new(0, y + 2, 0), 4, rng, parent)
 end
 
--- Plaque plate sur le sol (roche sur le sable, sable sur la roche) pour la transition.
-local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance)
-	makeDecor({ Name = "GroundPatch", Size = Vector3.new(w, 0.1, l), CFrame = CFrame.new(x, 0.03, z), Color = color, Studs = true }, parent)
+-- Plaque plate sur le sol (roche sur le sable, sable sur la roche) pour la transition. `texture` : sol peint de la
+-- zone qu'elle imite (IMP-065), pour qu'elle se fonde dans le socle peint voisin.
+local function patch(x: number, z: number, w: number, l: number, color: Color3, parent: Instance, texture: string?)
+	local part = makeDecor({ Name = "GroundPatch", Size = Vector3.new(w, 0.1, l), CFrame = CFrame.new(x, 0.03, z), Color = color, Studs = true }, parent)
+	if texture then
+		Common.paintPart(part, texture)
+	end
 end
 
 type Palette = { Dirt: { Color3 }, Cap: { Color3 }, Heights: { number }, Deco: string }
@@ -665,7 +632,7 @@ end
 
 -- Volcan « plein » sur la portion [u0, u1] du segment, d'un côté. `lava` (0-1) dose la lave : faible
 -- au début du biome (transition), pleine ensuite.
-local function volcanoSide(side: number, u0: number, u1: number, variant: number, lava: number, rng: Random, parent: Instance)
+local function volcanoSide(side: number, u0: number, u1: number, variant: number, lava: number, rng: Random, parent: Instance, free: ((number, number) -> boolean)?)
 	local L = RunConfig.segmentLength()
 	local edge = RunConfig.trackHalfWidth()
 	local off = edge - 15
@@ -675,16 +642,22 @@ local function volcanoSide(side: number, u0: number, u1: number, variant: number
 		return rng:NextNumber(z1 + margin, z0 - margin)
 	end
 	local span = u1 - u0
+	local function ok(z: number): boolean
+		return not free or free(side, z)
+	end
 	-- Rangée proche : rochers de basalte, aiguilles d'obsidienne, arbres calcinés (hors couloir ±31).
 	local z = z0 - rng:NextNumber(4, 18)
 	while z > z1 + 6 do
 		local x = side * (nearOff + rng:NextNumber(22, 30))
 		local r = rng:NextNumber()
+		if not ok(z) then
+			r = 2 -- place d'un repère : rien
+		end
 		if r < 0.45 then
 			basaltRock(Vector3.new(x, 0, z), rng, parent)
 		elseif r < 0.8 then
 			spire(Vector3.new(x, 0, z), rng, parent)
-		else
+		elseif r <= 1 then
 			charredTree(Vector3.new(x, 0, z), rng, parent)
 		end
 		z -= rng:NextNumber(26, 40)
@@ -692,7 +665,9 @@ local function volcanoSide(side: number, u0: number, u1: number, variant: number
 	-- Rangée lointaine : cratères (variantes paires) ou formations sombres.
 	z = z0 - rng:NextNumber(10, 30)
 	while z > z1 + 10 do
-		if variant % 2 == 0 and rng:NextNumber() < 0.4 * lava + 0.1 then
+		if not ok(z) then
+			rng:NextNumber() -- place d'un repère : rien, mais un tirage quand même (décor toujours déterministe)
+		elseif variant % 2 == 0 and rng:NextNumber() < 0.4 * lava + 0.1 then
 			crater(Vector3.new(side * (off + rng:NextNumber(58, 74)), 0, z), rng, parent)
 		else
 			darkFormation(Vector3.new(side * (off + rng:NextNumber(50, 78)), 0, z), rng, parent)
@@ -704,7 +679,19 @@ local function volcanoSide(side: number, u0: number, u1: number, variant: number
 		groundCrack(side * (off + rng:NextNumber(18, 46)), zIn(6), rng:NextNumber(5, 6 + 10 * lava), rng, parent)
 	end
 	for _ = 1, math.max(1, math.floor(3 * span + 0.5)) do
-		basaltRock(Vector3.new(side * (off + rng:NextNumber(20, 44)), 0, zIn(5)), rng, parent)
+		local p = Vector3.new(side * (off + rng:NextNumber(20, 44)), 0, zIn(5))
+		if ok(p.Z) then
+			basaltRock(p, rng, parent)
+		end
+	end
+	-- Détails au sol (IMP-065), petits et bas : ils peuvent approcher la piste.
+	for _, place in { emberBush, emberBush, charBones, fireFlowers } do
+		for _ = 1, math.max(1, math.floor(2 * span + 0.5)) do
+			local p = Vector3.new(side * (off + rng:NextNumber(17, 40)), 0, zIn(5))
+			if ok(p.Z) then
+				place(p, rng, parent)
+			end
+		end
 	end
 	-- Rivière de lave le long du parcours, avec un pont de roche (variantes 1, 3, 5 ; pleine lave).
 	if lava > 0.6 and variant % 2 == 1 and span > 0.5 then
@@ -722,7 +709,11 @@ local function volcanoSide(side: number, u0: number, u1: number, variant: number
 			makeDecor({ Name = "BridgePier", Size = Vector3.new(2.4, 2.2, 6), CFrame = CFrame.new(x + s * 6, 1.1, bz), Color = c.Basalt[1] }, parent)
 		end
 	elseif lava > 0.3 and rng:NextNumber() < 0.6 then
-		lavaPool(Vector3.new(side * (off + rng:NextNumber(34, 46)), 0, zIn(15)), rng:NextNumber(6, 10), rng:NextNumber(6, 12), rng:NextNumber() < 0.5, parent)
+		local p = Vector3.new(side * (off + rng:NextNumber(34, 46)), 0, zIn(15))
+		local w, l, sparks = rng:NextNumber(6, 10), rng:NextNumber(6, 12), rng:NextNumber() < 0.5
+		if ok(p.Z) then
+			lavaPool(p, w, l, sparks, parent)
+		end
 	end
 	-- Variante 3 : coulée qui longe la piste (le parcours semble traverser la lave sur une chaussée).
 	if variant == 3 and lava > 0.6 then
@@ -782,13 +773,15 @@ local function transitionOut(rng: Random, back: Random, model: Model)
 		z = -8
 		while z > -L do
 			local u = -z / L
+			-- Plaques peintes comme le sol du volcan (IMP-065) : la fin du segment est déjà le sol du segment suivant.
 			if u > 0.8 then
-				patch(side * (half + 42), z - 6, 84, 13, Volcano.Colors.GroundNear, model)
+				patch(side * (half + 42), z - 6, 84, 13, Volcano.Colors.GroundNear, model, Volcano.FloorTexture)
 				z -= 12
 			else
 				for _ = 1, 2 do
 					local w = 6 + u * 40
-					patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, 8 + u * 16, pick({ Volcano.Colors.GroundNear, Volcano.Colors.GroundFar, Volcano.Colors.Ash[2] }, rng), model)
+					local color = pick({ Volcano.Colors.GroundNear, Volcano.Colors.GroundFar, Volcano.Colors.Ash[2] }, rng)
+					patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, 8 + u * 16, color, model, if color == Volcano.Colors.Ash[2] then nil else Volcano.FloorTexture)
 				end
 				z -= rng:NextNumber(14, 20)
 			end
@@ -817,18 +810,14 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	local half = edge + 1
 	local P = Desert.Props
 	for _, side in { -1, 1 } do
-		-- Sable : sol couvert au début (raccord avec la fin du désert), puis plaques qui s'amenuisent.
-		local z = 0
+		-- Restes de sable peint, de plus en plus petits (IMP-065). Plus de bande de sable pleine au début : la fin
+		-- du segment précédent est déjà couverte de roche peinte, le sol ne repasse plus au sable à la limite.
+		local z = -rng:NextNumber(2, 8)
 		while z > -L * 0.55 do
 			local u = -z / L
-			if u < 0.12 then
-				patch(side * (half + 42), z - 6, 84, 13, Desert.Colors.GroundNear, model)
-				z -= 12
-			else
-				local w = math.max(4, 40 - u * 70)
-				patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 20 - u * 25), pick(Desert.Colors.Sand, rng), model)
-				z -= rng:NextNumber(14, 22)
-			end
+			local w = math.max(4, 30 - u * 50)
+			patch(side * (half + rng:NextNumber(w / 2, 84 - w / 2)), z, w, math.max(5, 16 - u * 20), Desert.Colors.GroundNear, model, Desert.FloorTexture)
+			z -= rng:NextNumber(14, 22)
 		end
 		-- Derniers cactus desséchés et une dune isolée.
 		P.cactus(Vector3.new(side * (off + rng:NextNumber(50, 74)), 0, -rng:NextNumber(10, L * 0.35)), rng, model)
@@ -852,8 +841,28 @@ function Volcano.buildDecor(variant: number): Model
 	elseif variant == Volcano.DecorVariants + 2 then
 		transitionIn(rng, back, model)
 	else
+		-- Repères de la variante (IMP-065) : posés d'abord, le décor s'en écarte (de leur côté, ou des deux).
+		local v = Volcano.Voxel
+		local landmarks: { { Prop: string, Z: number, Side: number?, X: number? } } = v.Landmarks[variant] or {}
+		for _, landmark in landmarks do
+			local z = -landmark.Z * L
+			if landmark.Side then
+				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + (landmark.X or 0)), 0, z)
+				prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model) -- l'avant regarde la piste
+			else
+				prop(landmark.Prop, 1, CFrame.new(0, 0, z), model)
+			end
+		end
+		local function free(side: number, z: number): boolean
+			for _, landmark in landmarks do
+				if (not landmark.Side or landmark.Side == side) and math.abs(z + landmark.Z * L) <= v.Clearance then
+					return false
+				end
+			end
+			return true
+		end
 		for _, side in { -1, 1 } do
-			volcanoSide(side, 0, 1, variant, 1, rng, model)
+			volcanoSide(side, 0, 1, variant, 1, rng, model, free)
 			backdrop(side, constant(PALETTES.Slopes), constant(PALETTES.Mountains), back, model)
 		end
 		distantVolcano(rng, 0.6, model)

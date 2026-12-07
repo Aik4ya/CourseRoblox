@@ -68,6 +68,9 @@
 - [x] Désert refait comme la forêt (demande du propriétaire du 2026-12-07).
   - [x] Voxel : décor, obstacles, quatre repères, détails et sol peint (IMP-044).
   - [x] Effets visuels : ambiance, tornades, coureur couleur sable, obstacles vivants, repères animés (IMP-047).
+- [ ] Terres volcaniques (zone 3) refaites comme le désert (demande du propriétaire du 2026-12-07).
+  - [x] Voxel : décor, dix obstacles, repères (arche et crâne mélangés, trois temples et trois petits volcans qui alternent), sol peint, limites à 2 000 m et 3 000 m raccordées (IMP-065).
+  - [ ] Effets visuels : fumée, braises, cendre, lave qui bouillonne, obstacles vivants, repères animés.
 - [x] Étape 4 — Checkpoints et gardiens : validée par le propriétaire le 2026-12-07 (`AUDITS/ETAPE-04.md`).
   - [x] Butin en jeu et bilan de fin de course (IMP-041).
   - [x] Checkpoints de fin de zone (IMP-042).
@@ -1423,5 +1426,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : mesure de la rangée survolée, vignettes en jeu.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (Graine errante invisible pendant la partie de test, problème séparé)
 - Commit : « fix: keep hovered sanctuary rows inside the list »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-065 — Terres volcaniques en voxel
+
+- Date : 2026-12-07
+- Description : Zone 3 refaite comme le désert. Décor, dix obstacles et repères en props voxel (Blender, pack LihFolk Stud Voxel), sol peint, et transitions à 2 000 m et 3 000 m sans retour du sol précédent. Repères choisis par le propriétaire : une arche et un crâne de dragon mélangeant les trois versions, trois temples et trois petits volcans qui alternent.
+- Fichiers créés : art/blender/volcano_props.py, src/shared/Run/Biomes/VolcanoProps.luau (généré), AUDITS/IMP-065.md
+- Fichiers modifiés : art/blender/voxel_to_luau.py, src/shared/Run/Biomes/Volcano.luau, src/shared/Run/Biomes/Common.luau, src/shared/Run/Biomes/Desert.luau, src/shared/Run/Biomes/AshDesert.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (skill Stud Voxel, VoxelModel et VfxPresets du projet ; aucune API nouvelle)
+- Tests réalisés : construction de tous les obstacles et décors dans Studio, course réelle de 0 à 3 016 m.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: rebuild the volcanic zone in voxel »
 - Push GitHub : voir historique Git
 - Statut : Terminé
