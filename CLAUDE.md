@@ -303,6 +303,7 @@ Améliorations prévues :
 1. Capacité : augmente le nombre de créatures transportables.
 2. Chance : augmente les probabilités de rencontrer des créatures rares. 10 niveaux ; au niveau 10 : commune 35 %, peu commune 28 %, rare 17 %, épique 13 %, légendaire 7 % (décision du propriétaire du 2026-12-07).
 3. Multiplicateur de Gold : +7,5 % par niveau sur les pièces ramassées en course, 20 niveaux à partir de 0, ×2,5 au maximum. Le Gold dépend aussi de la zone de la pièce : ×1 en zone 1, +0,25 par zone, ×5,75 en zone 20. Les revenus des créatures ne sont pas concernés (décision du propriétaire du 2026-12-07).
+4. Résistance du bouclier : 5 niveaux, 1 à 5 chocs encaissés, contre tous les obstacles. Pas de régénération, durée inchangée, 0,5 s de protection après chaque choc (décision du propriétaire du 2026-12-07).
 
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
 

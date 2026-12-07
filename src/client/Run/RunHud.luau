@@ -206,8 +206,8 @@ function RunHud.setCoins(self: RunHud, count: number)
 	tween:Play()
 end
 
--- Bonus actif (IMP-035) : icône, nom et barre du temps restant ; `remaining` nil = terminé.
-function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: number?)
+-- Bonus actif (IMP-035) : icône, nom et barre du temps restant ; `remaining` nil = terminé. `charges` : bouclier (IMP-074).
+function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: number?, charges: number?)
 	local row = self._bonusRows[kind]
 	if not remaining or not total then
 		if row then
@@ -220,10 +220,17 @@ function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: 
 		local y = ((BONUS_ORDER[kind] or 1) - 1) * 66
 		local f = UI.new("Frame", { Name = "Bonus" .. kind, BackgroundTransparency = 1, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(240, 60) }, self._bonus)
 		UI.sticker(f, "Icon", BONUS_ICONS[kind] or Assets.Clock, 34, 30, 52, 5)
-		UI.text(f, "Name", BONUS_NAMES[kind] or kind, 70, 16, 20, 6, UI.WHITE, "left")
+		UI.text(f, "Title", BONUS_NAMES[kind] or kind, 70, 16, 20, 6, UI.WHITE, "left")
 		UI.bar(f, "Bar", 70, 34, 160, 20, BONUS_COLORS[kind] or UI.COLOR.lime, 4)
 		row = f
 		self._bonusRows[kind] = f
+	end
+	if charges then
+		local label = (row :: any).Title
+		local text = `{BONUS_NAMES[kind]} ×{charges}`
+		if label.Text ~= text then
+			UI.setText(label, text)
+		end
 	end
 	UI.setBar((row :: any).Bar, remaining / total)
 end

@@ -7,7 +7,7 @@
 -- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
 -- libres de l'enclos ; les autres restent dans la collection.
 -- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
--- BonusDurationLevel (durée des bonus de course, IMP-069), LuckLevel (IMP-071), GoldLevel (IMP-073).
+-- BonusDurationLevel (durée des bonus de course, IMP-069), LuckLevel (IMP-071), GoldLevel (IMP-073), ShieldLevel (IMP-074).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -71,6 +71,7 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("BonusDurationLevel", data.BonusLevel)
 	player:SetAttribute("LuckLevel", data.LuckLevel)
 	player:SetAttribute("GoldLevel", data.GoldLevel)
+	player:SetAttribute("ShieldLevel", data.ShieldLevel)
 	local plot = PlotService.getPlot(player)
 	if plot then
 		PenAppearance.set(plot, data.PenLevel)
@@ -175,6 +176,7 @@ local ACTIONS: { [string]: Action } = {
 	UpgradeBonus = upgrade("BonusLevel", BonusConfig.durationCost),
 	UpgradeLuck = upgrade("LuckLevel", CreatureConfig.luckCost),
 	UpgradeGold = upgrade("GoldLevel", CoinConfig.goldCost),
+	UpgradeShield = upgrade("ShieldLevel", BonusConfig.shieldCost),
 }
 
 local function inOwnPlot(player: Player): boolean

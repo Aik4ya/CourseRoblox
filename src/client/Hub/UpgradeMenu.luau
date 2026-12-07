@@ -1,6 +1,6 @@
 --!strict
 -- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
--- bonus, chance (IMP-071), Gold (IMP-073). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
+-- bonus, chance (IMP-071), Gold (IMP-073), bouclier (IMP-074). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
 -- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
 -- Ajouter une amélioration : une entrée dans ROWS.
 
@@ -67,6 +67,15 @@ local ROWS: { Row } = {
 			Action = "UpgradeGold", Level = "GoldLevel", Cost = CoinConfig.goldCost,
 			Effect = function(level: number): string
 				return (string.gsub(`+{math.round(level * CoinConfig.GoldPerLevel * 1000) / 10} %`, "%.", ","))
+			end,
+		},
+	},
+	{
+		Id = "Shield", Title = "Résistance du bouclier", Desc = "Chocs encaissés", Icon = Assets.Shield, Color = UI.COLOR.blue,
+		Upgrade = {
+			Action = "UpgradeShield", Level = "ShieldLevel", Cost = BonusConfig.shieldCost,
+			Effect = function(level: number): string
+				return tostring(BonusConfig.shieldCharges(level))
 			end,
 		},
 	},

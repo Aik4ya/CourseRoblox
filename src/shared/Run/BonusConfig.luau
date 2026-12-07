@@ -7,8 +7,9 @@
 --
 -- Plusieurs bonus activés peuvent agir ensemble ; réactiver un bonus déjà actif remet sa durée au maximum.
 --   * Magnet  : attire les pièces dans un rayon limité ;
---   * Shield  : absorbe entièrement UNE collision (recul ou ralentissement) puis disparaît, même
---               s'il lui restait du temps ;
+--   * Shield  : absorbe entièrement les collisions (recul ou ralentissement), une par charge ; disparaît
+--               sans charge, même s'il lui restait du temps. Charges = niveau de l'amélioration
+--               « Résistance du bouclier » (attribut ShieldLevel, 1 à 5, IMP-074), sans régénération ;
 --   * Jetpack : décolle, survole le parcours (aucune collision) en gardant les 5 voies et la vitesse
 --               de course, puis redescend ; brève protection à l'atterrissage.
 --
@@ -41,6 +42,20 @@ BonusConfig.DurationCosts = { 250, 600, 1500, 3000, 6000, 12000, 25000, 50000, 9
 -- Prix pour passer de `level` (à partir de 0) au niveau suivant, nil au niveau maximal.
 function BonusConfig.durationCost(level: number): number?
 	return BonusConfig.DurationCosts[level + 1]
+end
+
+-- Résistance du bouclier (IMP-074) : prix des niveaux 2 à 5, 380 000 pièces, soit 20 h avec le même calcul.
+BonusConfig.ShieldCosts = { 5000, 25000, 90000, 260000 }
+-- s après un choc absorbé : deux obstacles côte à côte ne coûtent qu'une charge. Trop court pour traverser la
+-- rangée suivante (RunConfig.MinRowGap = 24 studs, 20 parcourus à la vitesse maximale).
+BonusConfig.ShieldProtection = 0.5
+
+function BonusConfig.shieldCost(level: number): number?
+	return BonusConfig.ShieldCosts[level]
+end
+
+function BonusConfig.shieldCharges(level: number): number
+	return math.clamp(math.floor(level), 1, #BonusConfig.ShieldCosts + 1)
 end
 
 function BonusConfig.durationFor(kind: string, level: number?): number

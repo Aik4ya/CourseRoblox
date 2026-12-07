@@ -1548,3 +1548,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the gold multiplier upgrade and zone gold »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-074 — Résistance du bouclier
+
+- Date : 2026-12-07
+- Description : Nouvelle amélioration : le bouclier encaisse 1 à 5 chocs selon son niveau (380 000 pièces au total), avec 0,5 s de protection après chacun. Durée inchangée.
+- Fichiers créés : AUDITS/IMP-074.md
+- Fichiers modifiés : BonusConfig, BonusManager, RunnerController, RunController, RunHud, Sanctuary, CreatureStore, UpgradeMenu, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData par PlayerStore)
+- Tests réalisés : achats, 5 niveaux en course, 65 chocs absorbés des zones 2 à 5.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: add the shield resistance upgrade »
+- Push GitHub : voir historique Git
+- Statut : Terminé

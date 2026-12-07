@@ -45,7 +45,7 @@ export type Runner = {
 	Y: number,
 	Z: number,
 	Sliding: boolean,
-	Shield: boolean,
+	Shield: number, -- charges
 	Locked: boolean, -- checkpoint : minuteurs en pause (IMP-042)
 	startJetpack: (any, number) -> (),
 	jetRemaining: (any) -> number,
@@ -290,7 +290,8 @@ function BonusManager.activate(self: BonusManager, kind: string, runner: Runner)
 	else
 		self.Active[kind], self.Total[kind] = duration, duration
 		if kind == "Shield" then
-			runner.Shield = true
+			local resistance = Players.LocalPlayer:GetAttribute("ShieldLevel")
+			runner.Shield = BonusConfig.shieldCharges(if type(resistance) == "number" then resistance else 1)
 		end
 	end
 	self.Changed:Fire(kind, self.Active[kind], self.Total[kind])
@@ -300,20 +301,13 @@ function BonusManager._expire(self: BonusManager, kind: string, runner: Runner)
 	self.Active[kind] = nil
 	self.Total[kind] = nil
 	if kind == "Shield" then
-		runner.Shield = false
+		runner.Shield = 0
 	end
 	local fx = self._fx[kind]
 	if fx then
 		fx:PivotTo(RunConfig.ParkingCFrame)
 	end
 	self.Changed:Fire(kind, nil, nil)
-end
-
--- Bouclier consommé par une collision (signal ShieldBroken du coureur).
-function BonusManager.shieldBroken(self: BonusManager, runner: Runner)
-	if self.Active.Shield then
-		self:_expire("Shield", runner)
-	end
 end
 
 function BonusManager._fxModel(self: BonusManager, kind: string): Model
@@ -377,7 +371,7 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 		elseif not runner.Locked then
 			remaining -= dt
 		end
-		if remaining <= 0 or (kind == "Shield" and not runner.Shield) then
+		if remaining <= 0 or (kind == "Shield" and runner.Shield <= 0) then
 			self:_expire(kind, runner)
 		else
 			self.Active[kind] = remaining

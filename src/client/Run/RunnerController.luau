@@ -21,8 +21,8 @@
 --   * FurthestZ (z le plus avancé) pilote les obstacles animés : un recul ne les fait pas reculer.
 --
 -- Bonus (IMP-035, gérés par BonusManager) :
---   * Shield : la prochaine collision (recul ou ralentissement) est entièrement absorbée, non comptée,
---     et le bouclier disparaît (signal ShieldBroken) ;
+--   * Shield : charges du bouclier ; une collision (recul ou ralentissement) en consomme une, est entièrement
+--     absorbée et n'est pas comptée (signal ShieldHit, IMP-074) ;
 --   * Jetpack (startJetpack) : montée, vol à JetHeight sans aucune collision (voies et vitesse
 --     conservées, saut / glissade ignorés), descente, puis JetLandProtection s de protection.
 --
@@ -94,9 +94,9 @@ export type RunnerController = typeof(setmetatable(
 		_paceTo: number,
 		_paceTime: number,
 		_paceDuration: number,
-		Shield: boolean, -- bouclier actif (IMP-035)
+		Shield: number, -- charges du bouclier, 0 sans bouclier (IMP-035, IMP-074)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
-		ShieldBroken: Signal.Signal,
+		ShieldHit: Signal.Signal, -- (charges restantes)
 		BonusRequested: Signal.Signal,
 		JetLanded: Signal.Signal,
 		_jetPhase: string?, -- "Up" | "Cruise" | "Down" | nil
@@ -196,9 +196,9 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_paceTo = 1,
 		_paceTime = 0,
 		_paceDuration = 1,
-		Shield = false,
+		Shield = 0,
 		Flying = false,
-		ShieldBroken = Signal.new(),
+		ShieldHit = Signal.new(),
 		BonusRequested = Signal.new(),
 		JetLanded = Signal.new(),
 		_jetPhase = nil,
@@ -362,10 +362,11 @@ end
 -- Conséquence d'une collision (IMP-030) : recul (physique) ou ralentissement (sol).
 function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	local category = box.Category or "Physical"
-	if self.Shield then
-		-- Bouclier (IMP-035) : collision entièrement absorbée, une seule fois.
-		self.Shield = false
-		self.ShieldBroken:Fire(box, category)
+	if self.Shield > 0 then
+		-- Bouclier (IMP-035) : collision entièrement absorbée, une charge consommée.
+		self.Shield -= 1
+		self._invulnerable = math.max(self._invulnerable, BonusConfig.ShieldProtection)
+		self.ShieldHit:Fire(self.Shield)
 		return
 	end
 	self.Hits += 1
@@ -835,7 +836,7 @@ function RunnerController.stop(self: RunnerController)
 	self.Phase = "Idle"
 	self._janitor:Cleanup()
 	self.Hit:DisconnectAll()
-	self.ShieldBroken:DisconnectAll()
+	self.ShieldHit:DisconnectAll()
 	self.BonusRequested:DisconnectAll()
 	self.JetLanded:DisconnectAll()
 	self.LineCrossed:DisconnectAll()
