@@ -79,7 +79,7 @@
   - [x] Sauvegarde et portefeuille (IMP-049).
   - [x] Apparition, capture, sac magique et pile 3D (IMP-050).
   - [x] Collection, enclos, revenus et améliorations (IMP-051).
-  - [ ] Modèles voxel définitifs des cinq créatures.
+  - [x] Modèles voxel des cinq créatures (IMP-052).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1238,3 +1238,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add sanctuary pen, income and upgrades »
 - Push GitHub : voir historique Git
 - Statut : Terminé (menu et modèles provisoires)
+
+#### IMP-052 — Modèles voxel des cinq créatures
+
+- Date : 2026-12-07
+- Description : Cinq modèles voxel d'après le bestiaire, fusionnés au démarrage du serveur (2 pièces par créature).
+- Fichiers créés : src/shared/Creatures/CreatureProps.luau, src/server/Creatures/CreatureTemplates.luau, AUDITS/IMP-052.md
+- Fichiers modifiés : CreatureModel, CreatureConfig, Main.server.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : fusion, enclos de 100 et 840 créatures, pile et capture en course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add voxel models for the five forest creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé (quatre modèles à valider par le propriétaire)

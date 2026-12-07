@@ -1,40 +1,28 @@
 --!strict
--- Modèle 3D d'une créature (IMP-050), construit chez chaque client. Seul endroit à changer pour brancher
--- les modèles définitifs : PROVISOIRE, un corps en blocs aux couleurs de l'espèce avec deux yeux.
+-- Modèle 3D d'une créature (IMP-050, voxel en IMP-052), construit chez chaque client : copie du modèle fusionné
+-- par le serveur (CreatureTemplates), ou blocs de CreatureProps s'il n'est pas disponible.
 -- Purement visuel : aucune collision, aucun contact, aucune masse. Pivot au sol, au centre, face vers -Z.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
+local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 
 local CreatureModel = {}
 
-local function block(model: Model, size: Vector3, at: Vector3, color: Color3, material: Enum.Material): BasePart
-	local p = Instance.new("Part")
-	p.Size = size
-	p.CFrame = CFrame.new(at)
-	p.Color = color
-	p.Material = material
-	p.Anchored = true
-	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
-	p.Massless = true
-	p.Parent = model
-	return p
-end
-
--- Modèle de `height` studs de haut, pièces ancrées.
+-- Modèle de `height` studs de haut, pièces ancrées, pivot à l'origine.
 function CreatureModel.new(species: string, height: number): Model
-	local def = CreatureConfig.Species[species]
-	local rarity = CreatureConfig.Rarities[def.Rarity]
-	local model = Instance.new("Model")
-	model.Name = species
-	local h = height
-	block(model, Vector3.new(0.7, 0.8, 0.6) * h, Vector3.new(0, 0.4 * h, 0), def.Color, Enum.Material.SmoothPlastic)
-	block(model, Vector3.new(0.4, 0.2, 0.35) * h, Vector3.new(0, 0.9 * h, 0), rarity.Color, Enum.Material.SmoothPlastic)
-	for _, side in { -1, 1 } do
-		block(model, Vector3.new(0.12, 0.16, 0.04) * h, Vector3.new(side * 0.16 * h, 0.52 * h, -0.31 * h), def.Eyes, Enum.Material.Neon)
+	local templates = ReplicatedStorage:FindFirstChild("CreatureTemplates")
+	local template = templates and templates:FindFirstChild(species)
+	if template and template:IsA("Model") and template:FindFirstChild("Body") and template:FindFirstChild("Glow") then
+		local model = template:Clone()
+		model:ScaleTo(height / (template:GetAttribute("Height") :: number))
+		return model
 	end
-	model.WorldPivot = CFrame.new()
+	local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
+	local model = VoxelModel.build(data, height / data.Size.Y, CFrame.new(), Instance.new("Folder"), { CanCollide = false })
+	model.Parent = nil
 	return model
 end
 
@@ -60,7 +48,8 @@ function CreatureModel.label(model: Model, species: string, size: number, height
 	text.TextStrokeTransparency = 0
 	text.Text = `{def.Name}\n{rarity.Name} · {CreatureConfig.Sizes[size].Name}`
 	text.Parent = gui
-	gui.Parent = model:FindFirstChildWhichIsA("BasePart")
+	gui.Adornee = model:FindFirstChildWhichIsA("BasePart")
+	gui.Parent = model
 end
 
 return CreatureModel

@@ -9,7 +9,7 @@
 
 local CreatureConfig = {}
 
-export type Species = { Name: string, Rarity: string, Zone: number, Height: number, Color: Color3, Eyes: Color3 }
+export type Species = { Name: string, Rarity: string, Zone: number, Height: number }
 export type Size = { Name: string, Chance: number, Income: number, Slots: number, Scale: number }
 
 CreatureConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
@@ -23,11 +23,11 @@ CreatureConfig.Rarities = {
 
 -- Height : studs en taille Normale, sur le parcours et dans l'enclos (une voie fait 10 studs de large).
 CreatureConfig.Species = {
-	HollowGuardian = { Name = "Gardien creux", Rarity = "Common", Zone = 1, Height = 3, Color = Color3.fromRGB(140, 95, 55), Eyes = Color3.fromRGB(255, 225, 110) },
-	WanderingSeed = { Name = "Graine errante", Rarity = "Uncommon", Zone = 1, Height = 3, Color = Color3.fromRGB(230, 210, 165), Eyes = Color3.fromRGB(255, 215, 90) },
-	Fragment = { Name = "Fragment", Rarity = "Rare", Zone = 1, Height = 4, Color = Color3.fromRGB(125, 125, 130), Eyes = Color3.fromRGB(90, 190, 255) },
-	SylvanElder = { Name = "Ancien sylvestre", Rarity = "Epic", Zone = 1, Height = 5.5, Color = Color3.fromRGB(225, 225, 215), Eyes = Color3.fromRGB(90, 220, 200) },
-	ForgottenColossus = { Name = "Colosse oublié", Rarity = "Legendary", Zone = 1, Height = 7, Color = Color3.fromRGB(95, 110, 60), Eyes = Color3.fromRGB(90, 255, 180) },
+	HollowGuardian = { Name = "Gardien creux", Rarity = "Common", Zone = 1, Height = 3 },
+	WanderingSeed = { Name = "Graine errante", Rarity = "Uncommon", Zone = 1, Height = 3 },
+	Fragment = { Name = "Fragment", Rarity = "Rare", Zone = 1, Height = 4 },
+	SylvanElder = { Name = "Ancien sylvestre", Rarity = "Epic", Zone = 1, Height = 5.5 },
+	ForgottenColossus = { Name = "Colosse oublié", Rarity = "Legendary", Zone = 1, Height = 7 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
