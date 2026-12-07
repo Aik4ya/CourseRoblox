@@ -7,7 +7,7 @@
 -- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
 -- libres de l'enclos ; les autres restent dans la collection.
 -- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
--- BonusDurationLevel (durée des bonus de course, IMP-068).
+-- BonusDurationLevel (durée des bonus de course, IMP-069).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

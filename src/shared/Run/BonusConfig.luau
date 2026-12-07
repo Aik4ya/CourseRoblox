@@ -13,7 +13,7 @@
 --               de course, puis redescend ; brève protection à l'atterrissage.
 --
 -- Compétence permanente « Durée » : +5 % de durée d'effet par niveau, 10 niveaux (validé le 2026-12-07),
--- sans effet sur StoreTime. Achat dans la fenêtre « Améliorations » (UpgradeMenu, Sanctuary, IMP-068). Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
+-- sans effet sur StoreTime. Achat dans la fenêtre « Améliorations » (UpgradeMenu, Sanctuary, IMP-069). Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
 
 local BonusConfig = {}
 

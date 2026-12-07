@@ -1,5 +1,5 @@
 --!strict
--- Fenêtre « Améliorations » du hub (IMP-068), à la place des panneaux devant les terrains : sac, enclos, durée des
+-- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
 -- bonus et chance (à venir). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
 -- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
 -- Ajouter une amélioration : une entrée dans ROWS.

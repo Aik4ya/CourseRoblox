@@ -1483,11 +1483,11 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
-#### IMP-068 — Fenêtre « Améliorations » et durée des bonus
+#### IMP-069 — Fenêtre « Améliorations » et durée des bonus
 
 - Date : 2026-12-07
 - Description : Les panneaux devant les terrains sont supprimés. Un bouton « Améliorer » du hub ouvre une fenêtre avec le sac, l'enclos, la durée des bonus (nouvelle, 10 niveaux, 378 350 pièces au total) et la chance (bientôt). Un « ! » signale qu'un achat est possible.
-- Fichiers créés : src/client/Hub/UpgradeMenu.luau, AUDITS/IMP-068.md
+- Fichiers créés : src/client/Hub/UpgradeMenu.luau, AUDITS/IMP-069.md
 - Fichiers supprimés : UpgradePanels, UpgradePanelBuilder, VoxelProps UpgradeStand, BagIcon, PenIcon et CloverIcon
 - Fichiers modifiés : HubHud, Main.client, SanctuaryMenu, Sanctuary, CreatureStore, CreatureConfig, BonusConfig, MapConfig, PlotBuilder, PenAppearance, plot_props.py, CLAUDE.md, PROGRESSION.md
 - Bibliothèque utilisée : Lihfolk (Net, PlayerData par PlayerStore), style Folk Stud du projet

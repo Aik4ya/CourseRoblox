@@ -68,7 +68,7 @@ function HubHud.start()
 		end,
 	})
 
-	-- Améliorations (IMP-068) : le bouton bat et porte un « ! » dès qu'un achat est possible.
+	-- Améliorations (IMP-069) : le bouton bat et porte un « ! » dès qu'un achat est possible.
 	local tile: any = nil
 	local ready = false
 	local function showReady()
