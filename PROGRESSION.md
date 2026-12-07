@@ -110,8 +110,10 @@
   - [ ] Bonus Ruée, Super saut et pièces ×2 (reportés par le propriétaire).
 - [ ] Étape 8 — Multijoueur.
   - [x] Événements serveur : gestionnaire et bandeau (IMP-083).
-  - [x] Événement Dernière Chance (IMP-084).
+  - [x] Événement NO MERCY, anciennement Dernière Chance (IMP-084, renommé par IMP-088).
   - [x] Événement Ruée vers l'or (IMP-085).
+  - [x] Annonce de début d'événement (IMP-088).
+  - [x] Difficulté décalée de 4 zones, montée prolongée en zones 17 à 20 (IMP-089).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).

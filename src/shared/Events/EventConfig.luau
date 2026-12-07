@@ -25,7 +25,7 @@ export type Event = {
 }
 
 EventConfig.Rotation = {
-	{ Id = "LastChance", Event = require(script.Parent.LastChance) :: Event },
+	{ Id = "NoMercy", Event = require(script.Parent.NoMercy) :: Event },
 	{ Id = "GoldRush", Event = require(script.Parent.GoldRush) :: Event },
 }
 

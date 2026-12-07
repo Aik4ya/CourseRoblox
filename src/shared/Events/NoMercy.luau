@@ -1,10 +1,10 @@
 --!strict
--- Événement « Dernière Chance » : plus d'obstacles, une seule vie, plus de créatures rares et Big.
+-- Événement « NO MERCY » (« Dernière Chance » avant IMP-088) : plus d'obstacles, une seule vie, plus de créatures rares et Big.
 
 return {
 	Enabled = true,
-	Name = "Dernière Chance",
-	ActiveName = "DERNIÈRE CHANCE",
+	Name = "NO MERCY",
+	ActiveName = "NO MERCY",
 	Color = "red", -- FolkStud.COLOR
 	Icon = "Skull", -- UiAssets
 	PrepTime = 20 * 60, -- s d'attente avant l'événement

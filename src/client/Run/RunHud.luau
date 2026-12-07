@@ -134,6 +134,7 @@ function RunHud.new(oneLife: boolean): RunHud
 	end
 
 	local toast = UI.banner(gui, "Toast", UDim.new(0.3, 0))
+	UI.new("UIScale", { Name = "Fit" }, toast)
 
 	local self = setmetatable({
 		Gui = gui,
@@ -304,6 +305,9 @@ function RunHud.setSlot(self: RunHud, kind: string?, remaining: number)
 end
 
 function RunHud.toast(self: RunHud, message: string, duration: number?)
+	-- Petit écran : toujours sous le bandeau des événements, annonce comprise (EventBanner, IMP-088).
+	local y = math.max(0.3 * self.Gui.AbsoluteSize.Y, 4 + 205 * (self._toast :: any).Fit.Scale)
+	self._toast.Position = UDim2.new(0.5, 0, 0, y)
 	UI.flash(self._toast, message, duration or 2)
 end
 
