@@ -132,7 +132,8 @@
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
-    - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098).
+    - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
+    - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
@@ -1940,5 +1941,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : simulation caméra et mains, vraie course en dernière chance, passage en zone 2.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (changement pendant NO MERCY et vrai téléphone non testés, style à valider)
 - Commit : « feat: add the forest root guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-099 — Tête du gardien lisible
+
+- Date : 2026-12-07
+- Description : Tête penchée placée plus loin et tournée vers la caméra, visage redessiné (yeux, museau, gueule, crocs). Méthode validée pour la suite : créatures de la zone d'abord, gardien ensuite, inspiré d'elles.
+- Fichiers créés : AUDITS/IMP-099.md
+- Fichiers modifiés : GuardianSkins, GuardianView, PROGRESSION.md
+- Bibliothèque utilisée : aucun module concerné
+- Tests réalisés : vraie course à 1 m : voie centrale, voie du bord, bifurcation, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (tête en partie coupée côté ravin, vrai téléphone non testé)
+- Commit : « fix: make the guardian head readable »
 - Push GitHub : voir historique Git
 - Statut : Terminé

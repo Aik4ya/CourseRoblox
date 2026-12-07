@@ -44,8 +44,11 @@ export type GuardianView = typeof(setmetatable(
 local ARM = 26 -- longueur des bras devant le corps
 local MAX_OFFSET = 12 -- suit le joueur sur le côté, sans sortir du couloir libre
 local HEAD_REST = Vector3.new(0, 21, ARM + 6)
-local HEAD_LUNGE = Vector3.new(20, 18, 12)
-local FORK_CLEAR = 23 -- studs entre la caméra et la tête ; 18 à 25 hors bifurcation
+-- Plus loin devant la caméra et tournée entre le joueur et elle (IMP-099) : en (20, 18, 12), la tête sortait à moitié de l'écran.
+local HEAD_LUNGE = Vector3.new(18, 19, 2)
+local HEAD_LOOK = Vector3.new(0, 9, 12)
+local NECK_BOW = Vector3.new(14, 6, 0) -- le cou passe par l'extérieur, pas devant le visage
+local FORK_CLEAR = 18 -- studs entre la caméra et la tête ; 18 à 23 hors bifurcation
 local PUSH_SPEED = 30 -- studs/s
 local NECK_FROM = Vector3.new(0, 13, ARM + 5)
 local LUNGE_GAP = { 20, 6 } -- studs : début et fin du mouvement
@@ -94,13 +97,15 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, bo
 	-- Tête à l'arrière (changement de côté) : bonne place tout de suite, rien ne se voit.
 	self._push = if u < 0.1 then push else self._push + math.clamp(push - self._push, -PUSH_SPEED * dt, PUSH_SPEED * dt)
 	local position = HEAD_REST:Lerp(Vector3.new(side * (HEAD_LUNGE.X + self._push), HEAD_LUNGE.Y, HEAD_LUNGE.Z), u)
-	local look = (position + Vector3.new(0, 0, -20)):Lerp(Vector3.new(0, 6, 6), u) -- vers le joueur
+	local look = (position + Vector3.new(0, 0, -20)):Lerp(HEAD_LOOK, u)
 	local sway = body.Position * Vector3.new(0.5, 0.6, 0.4)
 	pose.Head = base * (CFrame.lookAt(position, look) + sway)
 	local from = body * NECK_FROM
 	for k = 1, 3 do -- tournés vers la tête
-		local at = from:Lerp(position + sway, (k - 0.5) / 3)
-		pose["Neck" .. k] = base * CFrame.lookAt(at, at + (position + sway - from), Vector3.zAxis)
+		local t = (k - 0.5) / 3
+		local bow = NECK_BOW * Vector3.new(side, 1, 1) * u
+		local at = from:Lerp(position + sway, t) + bow * (4 * t * (1 - t))
+		pose["Neck" .. k] = base * CFrame.lookAt(at, at + (position + sway - from) + bow * (4 - 8 * t), Vector3.zAxis)
 	end
 end
 
