@@ -92,6 +92,7 @@
   - [x] Panneau allumé à portée de clic (IMP-060).
   - [x] Enclos qui évolue tous les 5 niveaux (IMP-061).
   - [x] Panneau « Enclos », surbrillance quand l'achat est possible (IMP-062).
+  - [x] Audit général (`AUDITS/ETAPE-06.md`), en attente de validation du propriétaire.
   - [ ] Ajustement des prix après de vraies parties.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
