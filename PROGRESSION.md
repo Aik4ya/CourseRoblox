@@ -130,6 +130,8 @@
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
   - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée.
 - [ ] Étape 10 — Animations.
+  - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
+  - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
@@ -1911,5 +1913,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : simulateur de Studio : Galaxy A06 et iPhone 17 Pro, puis PC, captures.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (aucun vrai téléphone, glissements du doigt et fluidité non testés)
 - Commit : « fix: fit menus and HUD on phones »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-097 — Squelette et marche rampante du gardien
+
+- Date : 2026-12-07
+- Description : Squelette commun aux 20 gardiens (14 pièces, 13 articulations) et marche rampante calculée en direct : mains fixes au sol pendant l'appui, bras alternés, bonds pendant la ruée. Poursuite inchangée.
+- Fichiers créés : AUDITS/IMP-097.md
+- Fichiers modifiés : GuardianView ; créés : GuardianRig, GuardianGait, PROGRESSION.md
+- Bibliothèque utilisée : Janitor (existant) ; aucun module de squelette dans Lihfolk
+- Tests réalisés : simulation (glissement, caméra, cadence) et vraies courses : dernière chance, voies, bifurcation, choc, ruée, checkpoints, NO MERCY, capture.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (sensation de poids à juger par le propriétaire, coudes parfois dans le décor, vrai téléphone non testé)
+- Commit : « feat: add crawling guardian skeleton »
 - Push GitHub : voir historique Git
 - Statut : Terminé

@@ -1,7 +1,8 @@
 --!strict
 -- Gardien provisoire (IMP-043) : blocs simples, visibles seulement par le coureur. Client uniquement.
+-- Squelette : GuardianRig ; marche rampante : GuardianGait (IMP-097). Ici : place du gardien, tête, cou et bras.
 --
--- Sa position est la vraie distance de GuardianPursuit, mesurée au bout des mains. Les bras passent de
+-- Sa position est la vraie distance de GuardianPursuit, mesurée au bout des mains, quand l'une se pose. Les bras passent de
 -- chaque côté du joueur, bas (ils ne cachent pas les voies devant) ; le corps reste toujours derrière la
 -- caméra (ARM > recul maximal de la caméra). Bifurcation : il garde la piste choisie par le joueur
 -- jusqu'à ce qu'il en sorte lui-même.
@@ -16,8 +17,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
-local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local GuardianGait = require(script.Parent.GuardianGait)
+local GuardianRig = require(script.Parent.GuardianRig)
 
 local GuardianView = {}
 GuardianView.__index = GuardianView
@@ -25,10 +27,8 @@ GuardianView.__index = GuardianView
 export type GuardianView = typeof(setmetatable(
 	{} :: {
 		X: number,
-		_model: Model, -- corps et bras
-		_head: Model,
-		_neck: { BasePart },
-		_root: Folder,
+		_rig: GuardianRig.GuardianRig,
+		_gait: GuardianGait.GuardianGait,
 		_lunge: number, -- 0 = tête au repos, 1 = penchée
 		_lean: number, -- côté de la tête, -1 → 1
 		_leanTo: number,
@@ -40,7 +40,6 @@ export type GuardianView = typeof(setmetatable(
 ))
 
 local ARM = 26 -- longueur des bras devant le corps
-local ARM_X = 14
 local MAX_OFFSET = 12 -- suit le joueur sur le côté, sans sortir du couloir libre
 local HEAD_REST = Vector3.new(0, 21, ARM + 6)
 local HEAD_LUNGE = Vector3.new(20, 18, 12)
@@ -49,31 +48,16 @@ local PUSH_SPEED = 30 -- studs/s
 local NECK_FROM = Vector3.new(0, 13, ARM + 5)
 local LUNGE_GAP = { 20, 6 } -- studs : début et fin du mouvement
 local SIDE_SPEED = 30 -- studs/s au plus sur le côté
+local TORSO = CFrame.new(0, 8, ARM + 7)
+local SHOULDER = Vector3.new(12.5, 7, ARM + 6)
+local ELBOW = Vector3.new(0.7, 0.7, 0.2) -- sens du coude : dehors, haut, arrière
+-- Bras du côté où la caméra s'écarte (bifurcation, changement de voie rapide) : il se couche au sol et passe dessous.
+local DUCK_AT = { 5, 9 } -- studs entre le gardien et la caméra : début et fin du mouvement
+local SHOULDER_DUCK = Vector3.new(12.5, 4, ARM + 6)
+local ELBOW_DUCK = Vector3.new(1, 0, 0)
 
 function GuardianView.new(parent: Instance): GuardianView
-	local root = Instance.new("Folder")
-	root.Name = "Guardian"
-	local model, head = Instance.new("Model"), Instance.new("Model")
-	model.Name, head.Name = "Body", "Head"
-	model.Parent, head.Parent = root, root
-	local bark, dark, eye = Color3.fromRGB(96, 66, 44), Color3.fromRGB(64, 44, 32), Color3.fromRGB(255, 80, 50)
-	local function block(into: Instance, name: string, size: Vector3, position: Vector3, color: Color3, material: Enum.Material?): BasePart
-		return PartUtil.makeDecor({ Name = name, Size = size, CFrame = CFrame.new(position), Color = color, Material = material }, into)
-	end
-	block(model, "Torso", Vector3.new(22, 16, 14), Vector3.new(0, 8, ARM + 7), bark)
-	block(head, "Skull", Vector3.new(14, 10, 12), Vector3.zero, dark)
-	local neck = {}
-	for k = 1, 3 do
-		neck[k] = block(root, "Neck", Vector3.new(7, 7, 7), Vector3.zero, bark)
-	end
-	for _, s in { -1, 1 } do
-		block(head, "Eye", Vector3.new(3, 3, 1), Vector3.new(s * 3.5, 1, -6), eye, Enum.Material.Neon)
-		block(model, "Arm", Vector3.new(3.5, 3, ARM), Vector3.new(s * ARM_X, 1.8, ARM / 2 + 3), bark)
-		block(model, "Hand", Vector3.new(5, 3.6, 6), Vector3.new(s * ARM_X, 2, 3), dark)
-	end
-	model.WorldPivot, head.WorldPivot = CFrame.identity, CFrame.identity
-	root.Parent = parent
-	return setmetatable({ X = 0, _model = model, _head = head, _neck = neck, _root = root, _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
+	return setmetatable({ X = 0, _rig = GuardianRig.new(parent), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
 end
 
 local function smooth(t: number): number
@@ -81,7 +65,8 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
-function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, gap: number, offset: number)
+-- `body` : mouvement du corps ; la tête en suit une partie, sans tourner avec lui (regard stable).
+function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, body: CFrame, pose: GuardianRig.Pose, gap: number, offset: number)
 	local lunge = smooth((LUNGE_GAP[1] - gap) / (LUNGE_GAP[1] - LUNGE_GAP[2]))
 	self._lunge += (lunge - self._lunge) * math.min(1, dt * 5)
 	if math.abs(offset) > 8 then
@@ -98,9 +83,35 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, ga
 	self._push = if u < 0.1 then push else self._push + math.clamp(push - self._push, -PUSH_SPEED * dt, PUSH_SPEED * dt)
 	local position = HEAD_REST:Lerp(Vector3.new(side * (HEAD_LUNGE.X + self._push), HEAD_LUNGE.Y, HEAD_LUNGE.Z), u)
 	local look = (position + Vector3.new(0, 0, -20)):Lerp(Vector3.new(0, 6, 6), u) -- vers le joueur
-	self._head:PivotTo(base * CFrame.lookAt(position, look))
-	for k, part in self._neck do
-		part.CFrame = base * CFrame.new(NECK_FROM:Lerp(position, (k - 0.5) / #self._neck))
+	local sway = body.Position * Vector3.new(0.5, 0.6, 0.4)
+	pose.Head = base * (CFrame.lookAt(position, look) + sway)
+	local from = body * NECK_FROM
+	for k = 1, 3 do
+		pose["Neck" .. k] = base * CFrame.new(from:Lerp(position + sway, (k - 0.5) / 3))
+	end
+end
+
+-- Épaule, coude et poignet : la main est déjà placée, le bras s'adapte.
+function GuardianView._poseArms(self: GuardianView, base: CFrame, body: CFrame, pose: GuardianRig.Pose)
+	local U, F, size = GuardianRig.UpperArm, GuardianRig.Forearm, GuardianRig.Hand
+	for _, hand in self._gait.Hands do
+		local name = if hand.Side < 0 then "Left" else "Right"
+		local mirror = Vector3.new(hand.Side, 1, 1)
+		local duck = smooth((hand.Side * (workspace.CurrentCamera.CFrame.X - base.X) - DUCK_AT[1]) / (DUCK_AT[2] - DUCK_AT[1]))
+		local socket = base * body * CFrame.new(SHOULDER:Lerp(SHOULDER_DUCK, duck) * mirror)
+		local shoulder = socket.Position
+		local wrist = hand.Position + Vector3.new(0, size.Y / 2 + GuardianGait.lift(hand), size.Z)
+		pose[name .. "Hand"] = CFrame.new(wrist) * CFrame.Angles(math.rad(-25) * hand.Air, 0, 0) * CFrame.new(0, 0, -size.Z / 2)
+		local reach = wrist - shoulder
+		local length = math.clamp(reach.Magnitude, 1, U + F - 0.05)
+		local along = reach.Unit
+		local pole = ELBOW:Lerp(ELBOW_DUCK, duck) * mirror
+		pole = (pole - along * pole:Dot(along)).Unit
+		local a = (U * U - F * F + length * length) / (2 * length)
+		local elbow = shoulder + along * a + pole * math.sqrt(math.max(0, U * U - a * a))
+		pose[name .. "Shoulder"] = socket
+		pose[name .. "UpperArm"] = CFrame.lookAt((shoulder + elbow) / 2, elbow, pole)
+		pose[name .. "Forearm"] = CFrame.lookAt((elbow + wrist) / 2, wrist, pole)
 	end
 end
 
@@ -124,12 +135,15 @@ function GuardianView.update(self: GuardianView, dt: number, z: number, runnerZ:
 	local step = SIDE_SPEED * dt
 	self.X += math.clamp(target - self.X, -step, step)
 	local base = CFrame.new(self.X, RunConfig.FloorTop, z)
-	self._model:PivotTo(base)
-	self:_poseHead(dt, base, z - runnerZ, runnerX - runnerCenter)
+	local body = self._gait:update(dt, base.Position)
+	local pose: GuardianRig.Pose = { Torso = base * body * TORSO }
+	self:_poseHead(dt, base, body, pose, z - runnerZ, runnerX - runnerCenter)
+	self:_poseArms(base, body, pose)
+	self._rig:apply(base, pose)
 end
 
 function GuardianView.Destroy(self: GuardianView)
-	self._root:Destroy()
+	self._rig:Destroy()
 end
 
 return GuardianView
