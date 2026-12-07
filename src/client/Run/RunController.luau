@@ -25,6 +25,7 @@ local BonusManager = require(script.Parent.BonusManager)
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local CheckpointGate = require(script.Parent.CheckpointGate)
 local CheckpointMenu = require(script.Parent.CheckpointMenu)
+local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CoinManager = require(script.Parent.CoinManager)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureManager = require(script.Parent.Parent.Creatures.CreatureManager)
@@ -336,6 +337,16 @@ function RunController._beginRun(run: Current)
 	janitor:Add(bonuses.Changed:Connect(function(kind: string, remaining: number?, total: number?)
 		hud:setBonus(kind, remaining, total)
 	end))
+	-- Emplacement de bonus (IMP-067).
+	janitor:Add(bonuses.SlotChanged:Connect(function(kind: string?, remaining: number)
+		hud:setSlot(kind, remaining)
+	end))
+	runner.BonusRequested:Connect(function()
+		bonuses:use()
+	end)
+	hud.BonusPressed:Connect(function()
+		runner:action("RunBonus")
+	end)
 	-- Sac magique (IMP-050) : contenu tenu par le serveur.
 	local carried = 0
 	local function showBag()
@@ -502,6 +513,7 @@ local function installStudioTestHooks()
 			FurthestZ = r.FurthestZ,
 			Coins = coins.Count,
 			Bonuses = table.clone(bonuses.Active),
+			Slot = if bonuses.Slot then table.clone(bonuses.Slot) else nil,
 			Shield = r.Shield,
 			JetPhase = r._jetPhase,
 			Magnet = coins.MagnetRadius,
@@ -541,6 +553,22 @@ function RunController.start()
 	Net.On("RunCreature", function(runId: number, segment: number, species: string, size: number)
 		if current and current.RunId == runId then
 			creatures:announce(segment, species, size)
+		end
+	end)
+	-- Bonus stocké (IMP-067) : `expiresAt` est une heure serveur (GetServerTimeNow).
+	Net.On("RunBonusSlot", function(runId: number, id: number?, kind: string?, expiresAt: number?)
+		if current and current.RunId == runId then
+			bonuses:setSlot(if id and kind and expiresAt
+				then { Id = id, Kind = kind, Remaining = math.clamp(expiresAt - workspace:GetServerTimeNow(), 0, BonusConfig.StoreTime) }
+				else nil)
+		end
+	end)
+	Net.On("RunBonusUsed", function(runId: number, kind: string, trail: { CoinGenerator.AirCoin }?)
+		if current and current.RunId == runId then
+			bonuses:activate(kind, current.Runner)
+			if trail then
+				coins:setAir(trail)
+			end
 		end
 	end)
 	Net.On("RunEnded", function(runId: number, summary: RunResult.Summary?)

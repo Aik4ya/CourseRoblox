@@ -1,6 +1,7 @@
 --!strict
 -- Interface de course (IMP-008, style Folk Stud en IMP-063) : distance et zone en haut, pièces, sac et
--- chocs à gauche, bouton du hub et gardien à droite, bonus actifs, messages en bandeau.
+-- chocs à gauche, bouton du hub et gardien à droite, bonus actifs, bonus stocké en bas à droite
+-- (IMP-067), messages en bandeau.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
@@ -19,6 +21,9 @@ export type RunHud = typeof(setmetatable(
 	{} :: {
 		Gui: ScreenGui,
 		ReturnRequested: Signal.Signal,
+		BonusPressed: Signal.Signal,
+		_slot: TextButton,
+		_slotKind: string?,
 		_return: TextButton,
 		_guardian: Frame,
 		_gap: TextLabel,
@@ -76,11 +81,30 @@ function RunHud.new(): RunHud
 	UI.sticker(guardian, "Icon", Assets.Skull, 30, 30, 50, 5)
 	local gap = UI.text(guardian, "Gap", "", 62, 30, 30, 6, UI.WHITE, "left")
 
+	-- Bas, à droite : emplacement du bonus stocké (IMP-067), bouton tactile et rappel de la touche.
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local corner = UI.corner(gui, "BonusSlot", Vector2.new(1, 1), UDim2.new(1, -24, 1, -24), 150, 150)
+	local empty = UI.rect(corner, "Empty", 0, 0, 150, 150, 26, 2, Color3.new(0, 0, 0))
+	empty.BackgroundTransparency = 0.65
+	local slot = UI.button(corner, "Use", 0, 0, 150, 150, 26, UI.COLOR.gold, 3, { lip = 8, studs = 0.72, action = "bonus" })
+	slot.Visible = false
+	for kind, icon in BONUS_ICONS do
+		UI.sticker(slot, "Icon" .. kind, icon, 75, 62, 92, 5).Visible = false
+	end
+	UI.text(slot, "Time", "", 126, 22, 34, 7, UI.WHITE)
+	UI.bar(slot, "Bar", 15, 116, 120, 16, UI.COLOR.lime, 5)
+	if not touchOnly then
+		UI.text(slot, "Key", "E", 24, 22, 34, 7, UI.GOLD)
+	end
+
 	local toast = UI.banner(gui, "Toast", UDim.new(0.3, 0))
 
 	local self = setmetatable({
 		Gui = gui,
 		ReturnRequested = Signal.new(),
+		BonusPressed = Signal.new(),
+		_slot = slot,
+		_slotKind = nil,
 		_return = button,
 		_guardian = guardian,
 		_gap = gap,
@@ -99,7 +123,9 @@ function RunHud.new(): RunHud
 	local confirmUntil = 0
 	UI.beat(button, false)
 	UI.beat(guardian, false)
-	UI.live(gui, { back = function()
+	UI.live(gui, { bonus = function()
+		self.BonusPressed:Fire()
+	end, back = function()
 		if os.clock() < confirmUntil then
 			confirmUntil = 0
 			self.ReturnRequested:Fire()
@@ -121,8 +147,7 @@ function RunHud.new(): RunHud
 	local player = Players.LocalPlayer
 	if player:GetAttribute("SetHints") ~= false then
 		local hint = UI.banner(gui, "Hint", UDim.new(1, -50))
-		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		UI.flash(hint, if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser", 5)
+		UI.flash(hint, if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser · E : bonus", 5)
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return self
@@ -203,12 +228,33 @@ function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: 
 	UI.setBar((row :: any).Bar, remaining / total)
 end
 
+-- Bonus stocké (IMP-067) ; `kind` nil = emplacement vide.
+function RunHud.setSlot(self: RunHud, kind: string?, remaining: number)
+	local slot = self._slot :: any
+	if kind ~= self._slotKind then
+		self._slotKind = kind
+		slot.Visible = kind ~= nil
+		for k in BONUS_ICONS do
+			slot["Icon" .. k].Visible = k == kind
+		end
+	end
+	if kind then
+		local seconds = tostring(math.ceil(remaining))
+		if slot.Time.Text ~= seconds then
+			UI.setText(slot.Time, seconds)
+			slot.Time.TextColor3 = if remaining <= 5 then UI.WARN else UI.WHITE
+		end
+		UI.setBar(slot.Bar, remaining / BonusConfig.StoreTime)
+	end
+end
+
 function RunHud.toast(self: RunHud, message: string, duration: number?)
 	UI.flash(self._toast, message, duration or 2)
 end
 
 function RunHud.Destroy(self: RunHud)
 	self.ReturnRequested:DisconnectAll()
+	self.BonusPressed:DisconnectAll()
 	self.Gui:Destroy()
 end
 

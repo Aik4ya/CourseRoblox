@@ -1,17 +1,19 @@
 --!strict
 -- Bonus temporaires de course (IMP-035, validé par le propriétaire le 2026-12-06).
 --
--- Chaque bonus a sa propre durée. Plusieurs bonus différents peuvent être actifs ensemble ;
--- reprendre un bonus déjà actif remet sa durée au maximum (décision 3, pas de cumul).
+-- Emplacement unique (IMP-067, validé le 2026-12-07) : un bonus ramassé est stocké StoreTime secondes et
+-- remplace le précédent. Le joueur l'active quand il veut ; l'effet dure alors durationFor. Le serveur tient
+-- l'emplacement (RunSession). Un type stocké n'apparaît plus pour ce joueur tant qu'il le garde.
+--
+-- Plusieurs bonus activés peuvent agir ensemble ; réactiver un bonus déjà actif remet sa durée au maximum.
 --   * Magnet  : attire les pièces dans un rayon limité ;
 --   * Shield  : absorbe entièrement UNE collision (recul ou ralentissement) puis disparaît, même
 --               s'il lui restait du temps ;
 --   * Jetpack : décolle, survole le parcours (aucune collision) en gardant les 5 voies et la vitesse
 --               de course, puis redescend ; brève protection à l'atterrissage.
 --
--- Compétence permanente « Durée » (3e amélioration) : le calcul est prêt (durationFor). Niveaux et
--- gains validés par le propriétaire, coûts provisoires ; l'achat arrivera avec la sauvegarde
--- (étape 6). Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
+-- Compétence permanente « Durée » : +5 % de durée d'effet par niveau, 10 niveaux (validé le 2026-12-07),
+-- sans effet sur StoreTime. Coûts provisoires, achat dans une implémentation séparée. Le niveau est lu dans l'attribut serveur du joueur `BonusDurationLevel` (0 si absent).
 
 local BonusConfig = {}
 
@@ -26,20 +28,33 @@ BonusConfig.Colors = {
 -- Durées de base (s)
 BonusConfig.BaseDuration = { Magnet = 6, Shield = 6, Jetpack = 3 }
 
+-- Emplacement (IMP-067)
+BonusConfig.StoreTime = 15 -- s de conservation avant activation, en pause pendant un checkpoint
+BonusConfig.RevealDistance = 90 -- studs : un bonus masqué ne réapparaît pas plus près que ça
+
 -- Compétence « Durée » (validée) : gain par niveau, niveau maximal, coûts provisoires.
-BonusConfig.DurationPerLevel = { Magnet = 0.5, Shield = 0.5, Jetpack = 0.2 }
+BonusConfig.DurationPerLevel = 0.05
 BonusConfig.DurationMaxLevel = 10
 BonusConfig.DurationCosts = { 150, 300, 550, 900, 1400, 2100, 3000, 4200, 5800, 8000 }
 
 function BonusConfig.durationFor(kind: string, level: number?): number
 	local l = math.clamp(math.floor(level or 0), 0, BonusConfig.DurationMaxLevel)
-	return BonusConfig.BaseDuration[kind] + BonusConfig.DurationPerLevel[kind] * l
+	return BonusConfig.BaseDuration[kind] * (1 + BonusConfig.DurationPerLevel * l)
 end
 
 -- Apparition sur le parcours
 BonusConfig.SpawnChance = 0.22 -- par segment de 100 m (≈ un bonus tous les 450 m)
 BonusConfig.FirstSegment = 2 -- aucun bonus dans les 200 premiers mètres
 BonusConfig.Weights = { Magnet = 4, Shield = 4, Jetpack = 2 } -- Jetpack plus rare
+
+-- Bouclier de plus en plus rare (IMP-067) : part des boucliers gardés, de 1 en zone 1 à ShieldFinalShare dans la
+-- dernière zone, avec la même baisse relative à chaque zone. Un bouclier retiré n'est pas remplacé : les
+-- chances des autres bonus ne changent pas.
+BonusConfig.ShieldFinalShare = 0.3
+function BonusConfig.shieldShare(zone: number, zoneCount: number): number
+	return BonusConfig.ShieldFinalShare ^ math.clamp((zone - 1) / (zoneCount - 1), 0, 1)
+end
+
 BonusConfig.Height = 2.6 -- centre de l'objet au-dessus du sol
 BonusConfig.PickupRadius = 1.8
 
@@ -53,6 +68,7 @@ BonusConfig.JetUpTime = 0.5 -- montée (s), en plus de la durée
 BonusConfig.JetDownTime = 0.5 -- descente (s)
 BonusConfig.JetLandProtection = 1 -- s de protection après l'atterrissage (jamais d'atterrissage dans un obstacle)
 BonusConfig.AirCoinSpacing = 7 -- traînée de pièces en l'air pendant le vol
+BonusConfig.AirLead = 0.15 -- s : la traînée commence un peu plus loin, le client reçoit l'activation après le serveur
 
 -- Validation serveur
 BonusConfig.ServerGrace = 1 -- s ajoutées à la durée côté serveur (latence)

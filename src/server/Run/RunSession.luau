@@ -39,10 +39,12 @@
 -- mise en attente CoinQueueTime secondes.
 --
 -- Bonus (IMP-035) : RunBonusPickup est validé de la même façon (existence, doublon, distance,
--- passage sur la voie). Un bonus validé est actif côté serveur pendant sa durée (+ ServerGrace) :
+-- passage sur la voie), puis stocké dans l'unique emplacement du joueur (IMP-067) : il remplace le précédent,
+-- expire après StoreTime et est refusé si le même type est déjà stocké. RunBonusUse l'active en désignant son
+-- numéro : expiré, remplacé ou déjà utilisé, il est refusé. Le client n'applique l'effet qu'à la réponse
+-- (RunBonusUsed). Un bonus activé compte côté serveur pendant sa durée (+ ServerGrace) :
 --   * aimant : la tolérance latérale des pièces s'élargit de MagnetRadius ;
---   * Jetpack : seules ses pièces en l'air ("Air") deviennent acceptables.
--- Une pièce qui dépend d'un bonus encore en attente de validation patiente avec lui.
+--   * Jetpack : sa traînée est créée à l'activation (airTrail), et ses pièces ne sont acceptées que pendant le vol.
 --
 -- Créatures (IMP-050) : le serveur tire l'espèce et la taille de chaque rencontre et ne les annonce qu'à
 -- l'approche (RunCreature). RunCreaturePickup est validé comme un bonus, puis la place du sac est vérifiée
@@ -100,6 +102,10 @@ type Session = {
 	CoinCache: { [number]: CoinGenerator.Layout }, -- pièces et bonus par segment, calculés à la demande
 	BonusTaken: { [number]: boolean }, -- IMP-035
 	BonusUntil: { [string]: number }, -- fin de validité de chaque bonus actif (os.clock)
+	Slot: Slot?, -- bonus stocké (IMP-067)
+	SlotSerial: number, -- numéro du dernier bonus stocké, jamais réutilisé
+	AirCoins: { [number]: CoinGenerator.AirCoin }, -- traînées des Jetpacks activés
+	AirSerial: number,
 	CreatureNext: number, -- prochaine rencontre à annoncer (IMP-050)
 	CreatureRolls: { [number]: CreatureConfig.Carried }, -- par segment, retirée une fois capturée ou refusée
 	CoinQueue: { QueuedCoin }, -- annoncées, en attente du passage du joueur vu par le serveur
@@ -107,6 +113,9 @@ type Session = {
 	TrailX: { number },
 	TrailHead: number,
 }
+
+-- Until : fin de conservation (os.clock).
+type Slot = { Id: number, Kind: string, StoredAt: number, Until: number }
 
 type Decision = { Zone: number, OpenedAt: number, Until: number, Choice: string? }
 
@@ -125,14 +134,42 @@ local runPrepare: Net.Push
 local runStarted: Net.Push
 local runEnded: Net.Push
 local runCreature: Net.Push
+local runBonusSlot: Net.Push
+local runBonusUsed: Net.Push
 
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
+end
+
+-- Annonce au joueur le contenu de son emplacement (heure d'expiration en temps serveur partagé).
+local function sendSlot(player: Player, session: Session)
+	local slot = session.Slot
+	if slot then
+		runBonusSlot:Fire(player, session.RunId, slot.Id, slot.Kind, workspace:GetServerTimeNow() + slot.Until - os.clock())
+	else
+		runBonusSlot:Fire(player, session.RunId)
+	end
+end
+
+local function storeBonus(player: Player, session: Session, kind: string)
+	local now = os.clock()
+	session.SlotSerial += 1
+	session.Slot = { Id = session.SlotSerial, Kind = kind, StoredAt = now, Until = now + BonusConfig.StoreTime }
+	sendSlot(player, session)
+end
+
+-- Bonus oubliés : début et fin de course.
+local function clearBonuses(session: Session)
+	session.Slot = nil
+	session.AirSerial = 0
+	table.clear(session.AirCoins)
+	table.clear(session.BonusTaken)
+	table.clear(session.BonusUntil)
 end
 
 local function setGroup(character: Model?, group: string)
@@ -213,8 +250,7 @@ function RunSession.endRun(player: Player, reason: string)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
-	table.clear(session.BonusTaken)
-	table.clear(session.BonusUntil)
+	clearBonuses(session)
 	setGroup(player.Character, "Default")
 	player:SetAttribute("RunState", "Idle")
 	player:SetAttribute("RunLastDistance", meters)
@@ -233,7 +269,7 @@ function RunSession.endRun(player: Player, reason: string)
 end
 
 -- Applique le choix du joueur à la décision ouverte (le premier seulement).
-local function choose(session: Session, decision: Decision, choice: string)
+local function choose(player: Player, session: Session, decision: Decision, choice: string)
 	if decision.Choice then
 		return
 	end
@@ -246,20 +282,25 @@ local function choose(session: Session, decision: Decision, choice: string)
 				session.BonusUntil[kind] = limit + now - decision.OpenedAt
 			end
 		end
+		local slot = session.Slot
+		if slot then
+			slot.Until += now - math.max(decision.OpenedAt, slot.StoredAt)
+			sendSlot(player, session)
+		end
 		session.Decision = nil
 	else
 		decision.Until = math.min(decision.Until, now + CheckpointConfig.DrainTime)
 	end
 end
 
-local function openDecision(session: Session, zone: number)
+local function openDecision(player: Player, session: Session, zone: number)
 	local now = os.clock()
 	local decision: Decision = { Zone = zone, OpenedAt = now, Until = now + CheckpointConfig.DecisionTime + CheckpointConfig.ServerGrace, Choice = nil }
 	session.Decision = decision
 	local early = session.EarlyChoice
 	session.EarlyChoice = nil
 	if early and early.Zone == zone then
-		choose(session, decision, early.Choice)
+		choose(player, session, decision, early.Choice)
 	end
 end
 
@@ -304,8 +345,7 @@ local function startRun(player: Player)
 	table.clear(session.CoinTaken)
 	table.clear(session.CoinCache)
 	table.clear(session.CoinQueue)
-	table.clear(session.BonusTaken)
-	table.clear(session.BonusUntil)
+	clearBonuses(session)
 	table.clear(session.TrailZ)
 	table.clear(session.TrailX)
 	session.TrailHead = 0
@@ -326,7 +366,7 @@ local function startRun(player: Player)
 	end)
 
 	CheckpointConfig.watch(distance, function(zone: number)
-		openDecision(session, zone)
+		openDecision(player, session, zone)
 	end)
 
 	player:SetAttribute("RunDistance", 0)
@@ -465,7 +505,7 @@ local function processCoins(player: Player, session: Session)
 		return
 	end
 	local now = os.clock()
-	-- Bonus d'abord (IMP-035) : un aimant ou un Jetpack validé sert aux pièces de la même image.
+	-- Bonus et créatures d'abord.
 	for i = #queue, 1, -1 do
 		local q = queue[i]
 		local kind = q.Bonus
@@ -484,25 +524,13 @@ local function processCoins(player: Player, session: Session)
 			local near = passedNear(session, q.X, q.Z, CoinConfig.CoinReach, CoinConfig.CoinLateralTolerance)
 			if near ~= nil then
 				table.remove(queue, i)
-				if near then
-					local level = player:GetAttribute("BonusDurationLevel")
-					local duration = BonusConfig.durationFor(kind, if type(level) == "number" then level else 0)
-					if kind == "Jetpack" then
-						duration += BonusConfig.JetUpTime + BonusConfig.JetDownTime
-					end
+				if near and not (session.Slot and session.Slot.Kind == kind) then
 					session.BonusTaken[q.Id] = true
-					session.BonusCount[kind] = (session.BonusCount[kind] or 0) + 1
-					session.BonusUntil[kind] = now + duration + BonusConfig.ServerGrace
+					storeBonus(player, session, kind)
 				end
 			elseif now > q.Until then
 				table.remove(queue, i)
 			end
-		end
-	end
-	local pending: { [string]: boolean } = {}
-	for _, q in queue do
-		if q.Bonus then
-			pending[q.Bonus] = true
 		end
 	end
 	local magnet = (session.BonusUntil.Magnet or 0) > now
@@ -516,16 +544,11 @@ local function processCoins(player: Player, session: Session)
 		local extra = if magnet then BonusConfig.MagnetRadius else 0
 		local near = passedNear(session, q.X, q.Z, CoinConfig.CoinReach + extra, CoinConfig.CoinLateralTolerance + extra)
 		if near ~= nil then
-			if near and (not q.Air or jet) then
-				table.remove(queue, i)
-				if coinRate:Allow(player) then
-					session.CoinTaken[q.Id] = true
-					added += CoinConfig.Value
-				end
-			elseif (pending.Magnet or (q.Air and pending.Jetpack)) and now <= q.Until then
-				continue -- dépend d'un bonus encore en validation
-			else
-				table.remove(queue, i)
+			table.remove(queue, i)
+			if near and (not q.Air or jet) and coinRate:Allow(player) then
+				session.CoinTaken[q.Id] = true
+				session.AirCoins[q.Id] = nil
+				added += CoinConfig.Value
 			end
 		elseif now > q.Until then
 			table.remove(queue, i) -- jamais vu passer : refusée
@@ -537,6 +560,36 @@ local function processCoins(player: Player, session: Session)
 	end
 end
 
+-- Active le bonus stocké numéro `id`, s'il est toujours là. Sinon, rappelle au client l'état réel.
+local function useBonus(player: Player, session: Session, id: number)
+	local slot = session.Slot
+	local root = rootOf(player)
+	local now = os.clock()
+	if not slot or slot.Id ~= id or now >= slot.Until or session.Decision or not root then
+		sendSlot(player, session)
+		return
+	end
+	session.Slot = nil
+	local kind = slot.Kind
+	local level = player:GetAttribute("BonusDurationLevel")
+	local duration = BonusConfig.durationFor(kind, if type(level) == "number" then level else 0)
+	local trail: { CoinGenerator.AirCoin }? = nil
+	if kind == "Jetpack" then
+		duration += BonusConfig.JetUpTime + BonusConfig.JetDownTime
+		local coins = CoinGenerator.airTrail(RunConfig.StartLineZ - root.Position.Z, root.Position.X, session.AirSerial)
+		session.AirSerial += #coins
+		for _, coin in coins do
+			session.AirCoins[coin.Id] = coin
+			session.CoinTaken[coin.Id] = nil
+		end
+		trail = coins
+	end
+	session.BonusCount[kind] = (session.BonusCount[kind] or 0) + 1
+	session.BonusUntil[kind] = now + duration + BonusConfig.ServerGrace
+	runBonusUsed:Fire(player, session.RunId, kind, trail)
+	sendSlot(player, session)
+end
+
 function RunSession.start()
 	PhysicsService:RegisterCollisionGroup(RUNNER_GROUP)
 	PhysicsService:CollisionGroupSetCollidable(RUNNER_GROUP, "Default", false)
@@ -546,6 +599,8 @@ function RunSession.start()
 	runStarted = Net.Push("RunStarted")
 	runEnded = Net.Push("RunEnded")
 	runCreature = Net.Push("RunCreature")
+	runBonusSlot = Net.Push("RunBonusSlot")
+	runBonusUsed = Net.Push("RunBonusUsed")
 	-- Pièces ramassées (IMP-033) : identifiants par lots de 40 au plus.
 	coinRate = RateLimit.new(20, 12) -- pièces par seconde : ~1,5 × le rythme maximal des formations
 	Net.Listen("RunCoinPickup", {
@@ -568,25 +623,25 @@ function RunSession.start()
 				if session.CoinTaken[id] or queued[id] or #session.CoinQueue >= 120 or not segmentInWindow(id, progress) then
 					continue
 				end
-				local coin = CoinGenerator.find(session.Seed, id, session.CoinCache)
-				if not coin then
+				local air = session.AirCoins[id]
+				local coin = if air then nil else CoinGenerator.find(session.Seed, id, session.CoinCache)
+				if not coin and not air then
 					continue
 				end
-				local index = id // 1000
-				local at = index * L + coin.Offset
+				local at = if air then air.At elseif coin then id // 1000 * L + coin.Offset else 0
 				if at > progress + CoinConfig.ServerAheadTolerance or at < progress - CoinConfig.ServerBehindTolerance then
 					continue
 				end
 				-- Position monde de la pièce (piste de bifurcation comprise), comme sur le client.
-				local x = RunConfig.laneX(coin.Lane)
-				if coin.Side then
+				local x = if air then air.X elseif coin then RunConfig.laneX(coin.Lane) else 0
+				if coin and coin.Side then
 					local zone = Fork.zoneAt(at)
 					if zone then
 						x += coin.Side * Fork.offsetAt(zone, at)
 					end
 				end
 				queued[id] = true
-				table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = coin.Formation == "Air" })
+				table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = air ~= nil })
 			end
 			processCoins(player, session)
 		end,
@@ -629,6 +684,29 @@ function RunSession.start()
 			processCoins(player, session)
 		end,
 	})
+	-- Bonus stocké activé par le joueur (IMP-067).
+	Net.Listen("RunBonusUse", {
+		rate = { burst = 4, perSecond = 2 },
+		args = { Net.T.integer(1, 1_000_000_000) },
+		handler = function(player: Player, id: number)
+			local session = sessions[player]
+			if session and session.State == "Running" then
+				useBonus(player, session, id)
+			end
+		end,
+	})
+	if RunService:IsStudio() then
+		-- Banc de test : range un bonus dans l'emplacement sans le ramasser.
+		local give = Instance.new("BindableEvent")
+		give.Name = "RunTestGiveBonus"
+		give.Event:Connect(function(player: Player, kind: string)
+			local session = sessions[player]
+			if session and session.State == "Running" and BonusConfig.BaseDuration[kind] then
+				storeBonus(player, session, kind)
+			end
+		end)
+		give.Parent = script
+	end
 	-- Créature touchée (IMP-050).
 	Net.Listen("RunCreaturePickup", {
 		rate = { burst = 2, perSecond = 0.5 },
@@ -692,7 +770,7 @@ function RunSession.start()
 			local decision = session.Decision
 			if decision then
 				if decision.Zone == zone then
-					choose(session, decision, choice)
+					choose(player, session, decision, choice)
 				end
 				return
 			end
@@ -771,6 +849,11 @@ function RunSession.start()
 				session.TrailHead = head
 				session.TrailZ[head] = root.Position.Z
 				session.TrailX[head] = root.Position.X
+				local slot = session.Slot
+				if slot and not session.Decision and os.clock() >= slot.Until then
+					session.Slot = nil
+					sendSlot(player, session)
+				end
 				processCoins(player, session)
 				-- Décision expirée, ou « Sécuriser » choisi et dernières pièces validées.
 				local decision = session.Decision

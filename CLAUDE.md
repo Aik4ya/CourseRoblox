@@ -320,7 +320,12 @@ Exemples prévus :
 - Éclair / Ruée.
 - Super saut.
 
-Le fonctionnement précis et l'équilibrage restent à définir.
+Fonctionnement (décision du propriétaire du 2026-12-07) :
+- Un seul bonus stocké à la fois. Un nouveau bonus remplace l'ancien.
+- Le joueur l'active quand il veut (touche E ou bouton). Non utilisé, il disparaît après 15 secondes (en pause au checkpoint) ou à la fin de la course.
+- Un type déjà stocké n'apparaît plus pour ce joueur tant qu'il le garde.
+- Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes.
+- Le bouclier devient plus rare de zone en zone : 30 % de sa fréquence de départ en zone 20. Les autres bonus ne changent pas.
 
 ## Gardiens
 

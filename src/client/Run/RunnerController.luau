@@ -70,6 +70,7 @@ local ACTIONS = {
 	RunRight = { Enum.KeyCode.D, Enum.KeyCode.Right },
 	RunJump = { Enum.KeyCode.Z, Enum.KeyCode.W, Enum.KeyCode.Up, Enum.KeyCode.Space },
 	RunSlide = { Enum.KeyCode.S, Enum.KeyCode.Down },
+	RunBonus = { Enum.KeyCode.E }, -- bonus stocké (IMP-067)
 }
 
 export type RunnerController = typeof(setmetatable(
@@ -96,6 +97,7 @@ export type RunnerController = typeof(setmetatable(
 		Shield: boolean, -- bouclier actif (IMP-035)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
 		ShieldBroken: Signal.Signal,
+		BonusRequested: Signal.Signal,
 		JetLanded: Signal.Signal,
 		_jetPhase: string?, -- "Up" | "Cruise" | "Down" | nil
 		_jetTime: number, -- temps restant de la phase
@@ -197,6 +199,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Shield = false,
 		Flying = false,
 		ShieldBroken = Signal.new(),
+		BonusRequested = Signal.new(),
 		JetLanded = Signal.new(),
 		_jetPhase = nil,
 		_jetTime = 0,
@@ -248,7 +251,10 @@ function RunnerController.action(self: RunnerController, name: string)
 	if self.Phase ~= "Run" or self.Locked then
 		return -- bloqué pendant la séquence de départ et au checkpoint
 	end
-	if name == "RunLeft" or name == "RunRight" then
+	if name == "RunBonus" then
+		self.BonusRequested:Fire()
+		return
+	elseif name == "RunLeft" or name == "RunRight" then
 		self._laneWanted = name
 	elseif self._knockTime > 0 or self._jetPhase then
 		return -- pendant le recul ou le vol : seuls les changements de voie restent possibles
@@ -830,6 +836,7 @@ function RunnerController.stop(self: RunnerController)
 	self._janitor:Cleanup()
 	self.Hit:DisconnectAll()
 	self.ShieldBroken:DisconnectAll()
+	self.BonusRequested:DisconnectAll()
 	self.JetLanded:DisconnectAll()
 	self.LineCrossed:DisconnectAll()
 end

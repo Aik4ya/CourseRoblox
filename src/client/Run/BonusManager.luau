@@ -4,10 +4,11 @@
 --
 -- Les bonus d'un segment sont calculés par CoinGenerator.layout (identiques sur le serveur) et
 -- affichés avec le segment : objet coloré qui tourne et flotte dans une bulle, courbé comme le
--- parcours. Au contact : effet immédiat côté client et annonce au serveur (RunBonusPickup), qui le
--- valide et en tient compte pour les pièces (aimant, traînée du Jetpack).
+-- parcours. Au contact : annonce au serveur (RunBonusPickup), qui valide et remplit l'emplacement
+-- (IMP-067). Le joueur l'active (use → RunBonusUse) ; l'effet commence à la réponse du serveur (activate).
+-- Un objet du type déjà stocké est masqué ; il ne réapparaît pas à moins de RevealDistance du joueur.
 --
--- Chaque bonus a son propre minuteur ; plusieurs bonus différents coexistent ; reprendre un bonus
+-- Chaque bonus actif a son propre minuteur ; plusieurs bonus différents coexistent ; réactiver un bonus
 -- actif remet sa durée au maximum. Le bouclier disparaît dès qu'il a absorbé une collision.
 -- Visuels sur le personnage : aimant au-dessus de la tête, bulle de bouclier, Jetpack sur le dos.
 
@@ -31,7 +32,10 @@ type Item = {
 	X: number,
 	Z: number,
 	Taken: boolean,
+	Hidden: boolean, -- même type que le bonus stocké (IMP-067)
 }
+
+export type Slot = { Id: number, Kind: string, Remaining: number }
 
 local BonusManager = {}
 BonusManager.__index = BonusManager
@@ -52,6 +56,9 @@ export type BonusManager = typeof(setmetatable(
 		Active: { [string]: number }, -- temps restant par bonus actif
 		Total: { [string]: number }, -- durée pleine (affichage)
 		Changed: Signal.Signal, -- (kind, remaining?, total?) : nil = terminé
+		Slot: Slot?, -- bonus stocké, tenu par le serveur
+		SlotChanged: Signal.Signal, -- (kind?, remaining) : nil = vide
+		_useUntil: number, -- demande d'activation en attente de réponse jusque-là
 		_container: Folder,
 		_pools: { [string]: { Model } },
 		_bySegment: { [Segment]: { Item } },
@@ -169,6 +176,9 @@ function BonusManager.new(parent: Instance): BonusManager
 		Active = {},
 		Total = {},
 		Changed = Signal.new(),
+		Slot = nil,
+		SlotChanged = Signal.new(),
+		_useUntil = 0,
 		_container = container,
 		_pools = {},
 		_bySegment = {},
@@ -182,6 +192,7 @@ end
 function BonusManager.startRun(self: BonusManager, seed: number?)
 	self:clear()
 	self._seed = seed
+	self:setSlot(nil)
 	table.clear(self._taken)
 	for kind in self.Active do
 		self.Changed:Fire(kind, nil, nil)
@@ -219,6 +230,7 @@ function BonusManager.load(self: BonusManager, segment: Segment)
 			X = RunConfig.laneX(b.Lane) + shift,
 			Z = RunConfig.segmentStartZ(plan.Index) - b.Offset,
 			Taken = false,
+			Hidden = false,
 		})
 	end
 	self._bySegment[segment] = items
@@ -250,6 +262,22 @@ end
 local function level(): number
 	local value = Players.LocalPlayer:GetAttribute("BonusDurationLevel")
 	return if type(value) == "number" then value else 0
+end
+
+-- Contenu de l'emplacement annoncé par le serveur (nil : vide). Répond aussi à une demande d'activation.
+function BonusManager.setSlot(self: BonusManager, slot: Slot?)
+	self.Slot = slot
+	self._useUntil = 0
+	self.SlotChanged:Fire(if slot then slot.Kind else nil, if slot then slot.Remaining else 0)
+end
+
+-- Demande l'activation du bonus stocké. Une seule demande à la fois.
+function BonusManager.use(self: BonusManager)
+	local slot = self.Slot
+	if slot and slot.Remaining > 0 and os.clock() >= self._useUntil then
+		self._useUntil = os.clock() + 1
+		Net.Send("RunBonusUse", slot.Id)
+	end
 end
 
 -- Active (ou remet au maximum) le bonus `kind`.
@@ -307,6 +335,11 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 	local z0 = runner.Z
 	local floor = RunConfig.FloorTop
 	local top = runner.Y + RunConfig.StandHeight + BonusConfig.PickupRadius
+	local slot = self.Slot
+	if slot and not runner.Locked then -- en pause au checkpoint, comme côté serveur
+		slot.Remaining = math.max(0, slot.Remaining - dt)
+		self.SlotChanged:Fire(slot.Kind, slot.Remaining)
+	end
 	-- Objets sur la piste : rotation, flottement, ramassage.
 	for _, items in self._bySegment do
 		for _, item in items do
@@ -314,7 +347,12 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 				continue
 			end
 			local ahead = z0 - item.Z
-			if ahead < -12 or ahead > 900 then
+			if slot and slot.Kind == item.Kind then
+				item.Hidden = true
+			elseif ahead > BonusConfig.RevealDistance then
+				item.Hidden = false
+			end
+			if item.Hidden or ahead < -12 or ahead > 900 then
 				item.Model:PivotTo(RunConfig.ParkingCFrame)
 				continue
 			end
@@ -326,7 +364,6 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 				item.Taken = true
 				self._taken[item.Id] = true
 				item.Model:PivotTo(RunConfig.ParkingCFrame)
-				self:activate(item.Kind, runner)
 				Net.Send("RunBonusPickup", item.Id)
 				continue
 			end
@@ -380,6 +417,7 @@ end
 function BonusManager.Destroy(self: BonusManager)
 	self:clear()
 	self.Changed:DisconnectAll()
+	self.SlotChanged:DisconnectAll()
 	self._container:Destroy()
 end
 

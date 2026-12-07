@@ -1455,3 +1455,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add volcanic zone visual effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-067 — Bonus stocké, activation manuelle et bouclier plus rare
+
+- Date : 2026-12-07
+- Description : Un seul bonus stocké, remplacé par le suivant, perdu après 15 s ou en fin de course. Activation par la touche E ou un bouton, validée par le serveur. Le type stocké n'apparaît plus pour ce joueur. Bouclier de plus en plus rare (30 % de sa fréquence en zone 20). Durée d'effet : +5 % par niveau. Traînée du Jetpack créée à l'activation.
+- Fichiers créés : AUDITS/IMP-067.md
+- Fichiers modifiés : BonusConfig, CoinGenerator, RunSession, BonusManager, CoinManager, RunController, RunnerController, RunHud, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal)
+- Tests réalisés : fréquences par zone, remplacement, expiration, activation, refus, masquage, checkpoint, fin de course. Détail dans l'audit.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bouton à l'écran, vrai appui sur E, téléphone et deux joueurs non testés)
+- Commit : « feat: store one run bonus and activate it manually »
+- Push GitHub : voir historique Git
+- Statut : Terminé

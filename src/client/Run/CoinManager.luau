@@ -45,6 +45,9 @@ type Entry = {
 	Attract: Vector3?, -- position (à plat) d'une pièce attirée par l'aimant
 }
 
+-- Clé de la traînée du Jetpack, rangée avec les segments.
+local AIR: Segment = {} :: any
+
 local CoinManager = {}
 CoinManager.__index = CoinManager
 
@@ -200,11 +203,37 @@ function CoinManager.load(self: CoinManager, segment: Segment)
 			Phase = (coin.Id % 7) * 0.45,
 			CollectedAt = nil,
 			Parked = false,
-			Air = coin.Formation == "Air",
+			Air = false,
 			Attract = nil,
 		})
 	end
 	self._bySegment[segment] = entries
+end
+
+-- Traînée du Jetpack qui vient d'être activé (IMP-067) ; remplace la précédente.
+function CoinManager.setAir(self: CoinManager, trail: { CoinGenerator.AirCoin })
+	if not self._seed then
+		return
+	end
+	self:unload(AIR)
+	local entries = {}
+	for _, coin in trail do
+		local model, parts = self:_take()
+		table.insert(entries, {
+			Id = coin.Id,
+			Model = model,
+			Parts = parts,
+			X = coin.X,
+			Y = BonusConfig.JetHeight + CoinConfig.GroundHeight,
+			Z = RunConfig.StartLineZ - coin.At,
+			Phase = (coin.Id % 7) * 0.45,
+			CollectedAt = nil,
+			Parked = false,
+			Air = true,
+			Attract = nil,
+		})
+	end
+	self._bySegment[AIR] = entries
 end
 
 function CoinManager._park(self: CoinManager, entry: Entry)

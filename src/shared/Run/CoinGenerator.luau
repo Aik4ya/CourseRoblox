@@ -24,6 +24,7 @@
 
 local BonusConfig = require(script.Parent.BonusConfig)
 local CoinConfig = require(script.Parent.CoinConfig)
+local Difficulty = require(script.Parent.Difficulty)
 local Fork = require(script.Parent.Fork)
 local CreatureSpawns = require(script.Parent.Parent.Creatures.CreatureSpawns)
 local ObstacleGenerator = require(script.Parent.ObstacleGenerator)
@@ -38,7 +39,7 @@ export type Coin = {
 	Offset: number, -- studs depuis le début du segment
 	Height: number, -- centre de la pièce au-dessus du sol
 	Side: number?, -- bifurcation : -1 piste sûre, 1 piste risquée, nil tronc commun
-	Formation: string, -- "Air" : traînée du Jetpack, visible et ramassable seulement en vol (IMP-035)
+	Formation: string,
 }
 
 -- Bonus temporaire posé sur la piste (IMP-035). Identifiant : segment × 1000 + 900 + rang.
@@ -53,6 +54,10 @@ export type Bonus = {
 -- Créature du segment (IMP-050). Identifiant : segment × 1000 + 990 (tronc), 991 (piste sûre) ou 992 (piste
 -- risquée). Dans une bifurcation, la même rencontre est posée sur les deux pistes : une seule est capturable.
 export type CreatureSpot = { Id: number, Lane: number, Offset: number, Side: number? }
+
+-- Pièce de la traînée du Jetpack (IMP-067), créée à l'activation : visible et ramassable seulement en vol.
+-- Identifiant : segment × 1000 + 910 à 989.
+export type AirCoin = { Id: number, X: number, At: number } -- At : studs depuis la ligne
 
 export type Layout = { Coins: { Coin }, Bonuses: { Bonus }, Creatures: { CreatureSpot } }
 
@@ -464,45 +469,52 @@ local function pickKind(rng: Random): string
 	return weighted(rng, options) :: string
 end
 
--- Bonus du segment sur la piste `track` (point atteignable au sol), et traînée en l'air pour un
--- Jetpack. Renvoie aussi l'étendue réservée (aucune formation de pièces au même endroit).
-local function placeBonus(track: Track, rng: Random, kind: string): (Bonus?, { Coin }, { number }?)
-	local speed = RunConfig.Speed * track.Scale
-	local hi = track.Hi - 15
-	local flight = 0
-	if kind == "Jetpack" then
-		-- La traînée reste sur la piste du bonus (jamais au-dessus d'un ravin de bifurcation).
-		flight = (BonusConfig.JetUpTime + BonusConfig.BaseDuration.Jetpack) * speed
-		hi = track.Hi - flight
-	end
-	local lo = track.Lo + 15
+-- Bonus du segment sur la piste `track` (point atteignable au sol), et étendue réservée (aucune
+-- formation de pièces au même endroit).
+local function placeBonus(track: Track, rng: Random, kind: string): (Bonus?, { number }?)
+	local lo, hi = track.Lo + 15, track.Hi - 15
 	if hi <= lo then
-		return nil, {}, nil
+		return nil, nil
 	end
 	for _ = 1, 10 do
 		local z = rng:NextNumber(lo, hi)
 		local lane = rng:NextInteger(1, LANES)
 		if reachable(track, lane, z) and reachable(track, lane, z - 8) and reachable(track, lane, z + 8) then
-			local air: { Coin } = {}
-			if kind == "Jetpack" then
-				local start = z + BonusConfig.JetUpTime * speed
-				local finish = z + flight
-				local n = math.floor((finish - start) / BonusConfig.AirCoinSpacing)
-				local airLane = lane
-				for k = 0, n do
-					-- Trois tronçons : voie du bonus, voie voisine, voie du bonus (un peu de pilotage en vol).
-					if k == math.floor(n / 3) then
-						airLane = if lane < LANES then lane + 1 else lane - 1
-					elseif k == math.floor(2 * n / 3) then
-						airLane = lane
-					end
-					table.insert(air, { Id = 0, Lane = airLane, Offset = start + k * BonusConfig.AirCoinSpacing, Height = BonusConfig.JetHeight + CoinConfig.GroundHeight, Side = track.Side, Formation = "Air" })
-				end
-			end
-			return { Id = 0, Kind = kind, Lane = lane, Offset = z, Side = track.Side }, air, { z - 12, z + 12 }
+			return { Id = 0, Kind = kind, Lane = lane, Offset = z, Side = track.Side }, { z - 12, z + 12 }
 		end
 	end
-	return nil, {}, nil
+	return nil, nil
+end
+
+-- Traînée d'un Jetpack activé à `at` studs de la ligne et à l'abscisse `x` (serveur, IMP-067). Même nombre de
+-- pièces quel que soit le niveau de durée. Elle s'arrête avant une bifurcation (le joueur n'a pas encore choisi
+-- sa piste) et, sur une piste, avant la réunion. `serial` : pièces en l'air déjà créées pendant la course.
+function CoinGenerator.airTrail(at: number, x: number, serial: number): { AirCoin }
+	local speed = Difficulty.speedAt(at / RunConfig.StudsPerMeter)
+	local spacing = BonusConfig.AirCoinSpacing
+	local start = at + (BonusConfig.JetUpTime + BonusConfig.AirLead) * speed
+	local n = math.floor(BonusConfig.BaseDuration.Jetpack * speed / spacing)
+	local here = Fork.zoneAt(at)
+	local side = if here and at >= here.NoseIn and at < here.NoseOut then math.sign(x) else 0
+	local lane = RunConfig.nearestLane(if here then x - side * Fork.offsetAt(here, at) else x)
+	local out: { AirCoin } = {}
+	for k = 0, n do
+		local d = start + k * spacing
+		local zone = Fork.zoneAt(d)
+		if side ~= 0 and (zone ~= here or d >= (here :: Fork.Zone).NoseOut) then
+			break
+		elseif side == 0 and zone then
+			break
+		end
+		-- Trois tronçons : voie du joueur, voie voisine, voie du joueur (un peu de pilotage en vol).
+		local airLane = if k >= n // 3 and k < 2 * n // 3 then (if lane < LANES then lane + 1 else lane - 1) else lane
+		table.insert(out, {
+			Id = d // RunConfig.segmentLength() * 1000 + 910 + (serial + k) % 80,
+			X = RunConfig.laneX(airLane) + (if zone then side * Fork.offsetAt(zone, d) else 0),
+			At = d,
+		})
+	end
+	return out
 end
 
 -- Place atteignable de la piste la plus proche de `target`, hors de l'étendue `avoid` (bonus).
@@ -610,14 +622,14 @@ function CoinGenerator.layout(seed: number, plan: SegmentPlan): Layout
 	if plan.Index >= BonusConfig.FirstSegment and #tracks > 0 and bonusRng:NextNumber() < BonusConfig.SpawnChance then
 		local kind = pickKind(bonusRng)
 		local t = tracks[bonusRng:NextInteger(1, #tracks)]
-		local bonus, air, range = placeBonus(t, bonusRng, kind)
-		if bonus and range then
+		local bonus, range = placeBonus(t, bonusRng, kind)
+		-- Bouclier plus rare dans les zones avancées (IMP-067), tirage à part : les autres ne changent pas.
+		local zoneNumber = Difficulty.zoneAt(plan.Index * RunConfig.SegmentLengthMeters)
+		local keep = kind ~= "Shield" or Random.new(mix(seed, plan.Index, 17)):NextNumber() < BonusConfig.shieldShare(zoneNumber, Difficulty.ZoneCount)
+		if bonus and range and keep then
 			bonus.Id = plan.Index * 1000 + 900 + 1
 			table.insert(bonuses, bonus)
 			reservedFor[t] = { range }
-			for _, c in air do
-				table.insert(coins, c)
-			end
 		end
 	end
 	local creatures = placeCreatures(seed, plan, tracks, reservedFor)
