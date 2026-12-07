@@ -123,7 +123,8 @@
   - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée.
 - [ ] Étape 10 — Animations.
 - [ ] Étape 11 — Polissages.
-- [ ] Étape 12 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07).
+- [ ] Étape 12 — Musique et sons (demande du propriétaire du 2026-12-07).
+- [ ] Étape 13 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07).
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
 
