@@ -60,6 +60,7 @@
 - [x] Biome désert, partie 1 : parcours, obstacles, transition, difficulté (IMP-014).
 - [x] Biome désert, partie 2 : prototype de bifurcation dans la zone de test, Studio uniquement (IMP-016).
 - [x] Bifurcation en Y à deux pistes de 5 voies, de 1 650 à 1 900 m, une par biome (IMP-017, remplace le prototype IMP-016).
+  - [x] Sol de la bifurcation refait : à plat, peint, bords en biseau, poteaux aux coudes, teinte progressive (demande du propriétaire du 2026-12-07, IMP-068).
 - [x] Étape 3 — Parcours et obstacles (génération, obstacles, collisions, pénalités IMP-030, difficulté). Audit de fin d'étape (AUDITS/ETAPE-03.md) : validé avec réserves.
 - [x] Étape 3 : problèmes P1 à P3 de l'audit corrigés (IMP-037).
 - [x] Étape 3 : validation du propriétaire (2026-12-06). Développement en pause, audit de fin de session : AUDITS/SESSION-2026-12-06.md. Étape suivante à choisir.
@@ -1466,5 +1467,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : fréquences par zone, remplacement, expiration, activation, refus, masquage, checkpoint, fin de course. Détail dans l'audit.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bouton à l'écran, vrai appui sur E, téléphone et deux joueurs non testés)
 - Commit : « feat: store one run bonus and activate it manually »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-068 — Sol de la bifurcation Sûr / Risqué
+
+- Date : 2026-12-07
+- Description : Sol de la bifurcation refait. Sol à plat avec le sol peint du biome, au lieu de blocs penchés qui faisaient des marches, des pointes et une falaise. Biseaux le long des diagonales, poteaux aux coudes des bordures, teinte verte et rouge progressive. Purement visuel : voies, distance et règles inchangées.
+- Fichiers créés : AUDITS/IMP-068.md
+- Fichiers modifiés : src/shared/Run/Fork.luau, src/shared/Run/Biomes/Common.luau, src/client/Run/SegmentManager.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk non concernée (modules du projet)
+- Tests réalisés : aperçus du désert, du volcan et des hautes terres (avant et après), course réelle dans la bifurcation du désert.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « fix: rebuild the fork ground »
 - Push GitHub : voir historique Git
 - Statut : Terminé

@@ -166,7 +166,7 @@ function SegmentManager.load(self: SegmentManager, plan: SegmentPlan, withObstac
 	local zone = plan.Fork
 	local shell = if zone
 		then self:_take(`{def.Id}:ForkShell{plan.Index}`, function()
-			return Fork.buildShell((def :: any).Colors, zone, plan.Index, (def :: any).decorateFork)
+			return Fork.buildShell((def :: any).Colors, zone, plan.Index, (def :: any).decorateFork, (def :: any).FloorTexture)
 		end)
 		else self:_take(def.Id .. ":Shell", def.buildShell)
 	shell:PivotTo(center)

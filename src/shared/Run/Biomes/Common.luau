@@ -30,6 +30,7 @@ export type StripOptions = {
 	InnerCurb: boolean?, -- branche : bordure aussi côté intérieur (branches séparées)
 	Lane: Color3?,
 	LaneCenter: Color3?,
+	NoGround: boolean?, -- branche : le sol est posé à part, droit (Fork.buildShell)
 }
 
 -- Un tronçon de socle de longueur `length`, posé en `cf` (centre de la piste, au niveau du sol, axe
@@ -64,7 +65,7 @@ function Common.strip(c: ShellColors, parent: Instance, cf: CFrame, length: numb
 		if outer or (opts and opts.InnerCurb) then
 			makePart({ Name = "Curb", Size = Vector3.new(1, 1.2, length), CFrame = cf * CFrame.new(s * (half + 0.5), 0, 0), Color = c.Curb }, parent)
 		end
-		if outer then
+		if outer and not (opts and opts.NoGround) then
 			-- Sol : bande proche (plus claire) puis sol lointain, jusque sous l'eau.
 			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, length), CFrame = cf * CFrame.new(s * (half + 1 + 12), -10, 0), Color = c.GroundNear, Studs = true }, parent)
 			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, length), CFrame = cf * CFrame.new(s * (half + 25 + 30), -10, 0), Color = c.GroundFar, Studs = true }, parent)
