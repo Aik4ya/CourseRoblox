@@ -1623,3 +1623,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: guarantee a creature on the risky path »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-079 — Gemmes un peu plus fréquentes que les légendaires
+
+- Date : 2026-12-07
+- Description : Chance de gemmes : 1,60 à 3,60 % par 100 m selon le niveau. Prix inchangés.
+- Fichiers créés : AUDITS/IMP-079.md
+- Fichiers modifiés : GemConfig, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : calcul des fréquences, construction Rojo.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (pas de nouvel essai en jeu)
+- Commit : « balance: make gems slightly more common than legendaries »
+- Push GitHub : voir historique Git
+- Statut : Terminé
