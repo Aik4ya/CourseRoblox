@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
+local PenAppearance = require(script.Parent.PenAppearance)
+
 local PlotService = {}
 
 local plots: { Model } = {}
@@ -45,6 +47,7 @@ local function release(player: Player)
 	owners[player] = nil
 	plot:SetAttribute("OwnerUserId", 0)
 	setSignText(plot, MapConfig.Plot.FreeText)
+	PenAppearance.set(plot, 1)
 end
 
 function PlotService.getPlot(player: Player): Model?

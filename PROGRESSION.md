@@ -89,7 +89,8 @@
   - [x] Audit général.
 - [ ] Étape 6 — Sanctuaires et économie.
   - [x] Panneau « Capacité » cliquable (IMP-059).
-  - [ ] Enclos qui évolue visuellement avec son niveau.
+  - [x] Panneau allumé à portée de clic (IMP-060).
+  - [x] Enclos qui évolue tous les 5 niveaux (IMP-061).
   - [ ] Ajustement des prix après de vraies parties.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1364,5 +1365,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : quatre distances, clic.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: light up the capacity panel within click range »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-061 — Enclos qui évolue avec son niveau
+
+- Date : 2026-12-07
+- Description : Bois (1 à 5), pierre (6 à 10), or (11 à 15), cristal (16 à 20) : clôture, arche, damier et ornements.
+- Fichiers créés : src/server/Map/PenAppearance.luau, AUDITS/IMP-061.md
+- Fichiers modifiés : Sanctuary, PlotService, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : paliers, achat du niveau 6, reconnexion, retour au bois.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: change pen look every five levels »
 - Push GitHub : voir historique Git
 - Statut : Terminé

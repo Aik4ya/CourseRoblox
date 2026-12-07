@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local PenAppearance = require(script.Parent.Parent.Map.PenAppearance)
 local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local PlotService = require(script.Parent.Parent.Map.PlotService)
@@ -63,6 +64,10 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("Pen", table.concat(out, ","))
 	player:SetAttribute("BagCapacity", CreatureConfig.bagCapacity(data.BagLevel))
 	player:SetAttribute("BagLevel", data.BagLevel)
+	local plot = PlotService.getPlot(player)
+	if plot then
+		PenAppearance.set(plot, data.PenLevel)
+	end
 end
 
 -- État envoyé au menu du joueur.
