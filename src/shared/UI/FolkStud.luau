@@ -295,19 +295,22 @@ end
 -- Effet de survol et d'appui d'un bouton (et de ceux créés plus tard : appeler sur chacun).
 function M.press(b: TextButton, onClick: (() -> ())?)
 	local pop = (b :: any).Pop :: UIScale
+	-- Croissance plafonnée en pixels : une large rangée grossit de 12 px au plus, sinon elle déborde.
+	local w = math.max(b.Size.X.Offset, 1)
+	local hover, down = 1 + math.min(0.06, 12 / w), 1 - math.min(0.08, 16 / w)
 	local function to(v: number, info: TweenInfo?)
 		if M.motion() then
 			TS:Create(pop, info or BACK, { Scale = v }):Play()
 		end
 	end
 	b.MouseEnter:Connect(function()
-		to(1.06)
+		to(hover)
 	end)
 	b.MouseLeave:Connect(function()
 		to(1)
 	end)
 	b.MouseButton1Down:Connect(function()
-		to(0.92, QUICK)
+		to(down, QUICK)
 	end)
 	b.MouseButton1Up:Connect(function()
 		to(1)

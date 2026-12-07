@@ -99,6 +99,7 @@
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
+    - [x] Survol des rangées sans débordement, créatures plus grandes dans les vignettes (IMP-064).
     - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
 - [ ] Étape 10 — Animations.
@@ -1409,5 +1410,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : hub, sanctuaire (récupérer, retirer, placer), réglages sauvegardés, HUD de course, checkpoint, bilan, arrondi des grands nombres.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vignettes 3D et téléphone non vérifiés)
 - Commit : « feat: restyle all screens in the Folk Stud style »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-064 — Survol des rangées du sanctuaire et cadrage des vignettes
+
+- Date : 2026-12-07
+- Description : Au survol, une rangée de créature grossissait de 50 px et débordait de la liste. Le grossissement d'un bouton est maintenant plafonné à 12 px, la liste a une marge et la caméra des vignettes est rapprochée.
+- Fichiers créés : AUDITS/IMP-064.md
+- Fichiers modifiés : src/shared/UI/FolkStud.luau, src/client/Creatures/SanctuaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (aucune API nouvelle)
+- Tests réalisés : mesure de la rangée survolée, vignettes en jeu.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (Graine errante invisible pendant la partie de test, problème séparé)
+- Commit : « fix: keep hovered sanctuary rows inside the list »
 - Push GitHub : voir historique Git
 - Statut : Terminé
