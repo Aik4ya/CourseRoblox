@@ -105,6 +105,7 @@
     - [x] Survol des rangées sans débordement, créatures plus grandes dans les vignettes (IMP-064).
     - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
+  - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée.
 - [ ] Étape 10 — Animations.
 - [ ] Étape 11 — Polissages.
 
