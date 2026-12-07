@@ -51,7 +51,7 @@ end
 local function buildVignette(): (ScreenGui, { GuiObject })
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RunLens"
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- tout l'écran, encoche comprise
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -10 -- sous l'interface de course
 	local edges = {}

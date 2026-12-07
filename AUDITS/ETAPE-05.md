@@ -43,7 +43,7 @@ L'étiquette du Colosse passe derrière le nom de la zone. Recommandation : éta
 ### P2 — Boutons du menu Sanctuaire trop petits au doigt
 26 à 28 pixels de haut, pour 44 conseillés. Recommandation : étape ATH, qui remplacera ce menu provisoire.
 
-### P3 — Bords assombris de la course visibles comme un cadre (téléphone à encoche)
+### P3 — Bords assombris de la course visibles comme un cadre (téléphone à encoche) — corrigé (IMP-058)
 L'effet de `RunCamera` s'arrête à la zone sûre de l'écran. Recommandation : correction courte, possible tout de suite.
 
 ### P4 — Début de partie rapide

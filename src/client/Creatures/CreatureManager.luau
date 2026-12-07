@@ -18,7 +18,6 @@ local RunnerController = require(script.Parent.Parent.Run.RunnerController)
 local SegmentManager = require(script.Parent.Parent.Run.SegmentManager)
 
 local DRAW_RANGE = 900
-local LABEL_PIXELS = Vector2.new(110, 42) -- nom et revenu lisibles avant d'arriver sur la créature
 local FULL_DELAY = 0.6 -- s avant de disparaître quand le sac est plein
 
 type Spot = { Id: number, X: number, Z: number, Model: Model? }
@@ -113,7 +112,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 			if not spot.Model then
 				local height = CreatureModel.heightOf(roll.Species, roll.Size)
 				local model = CreatureModel.new(roll.Species, height)
-				CreatureModel.label(model, roll.Species, roll.Size, height, 260, LABEL_PIXELS)
+				CreatureModel.label(model, roll.Species, roll.Size, height, 260)
 				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container
 				spot.Model = model

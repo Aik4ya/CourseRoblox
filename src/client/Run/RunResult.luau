@@ -69,7 +69,7 @@ function RunResult.show(summary: Summary)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "RunResult"
 	screen.ResetOnSpawn = false
-	screen.IgnoreGuiInset = true
+	screen.ScreenInsets = Enum.ScreenInsets.None -- fond sur tout l'écran, encoche comprise
 	screen.DisplayOrder = 20
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)

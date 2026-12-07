@@ -4,7 +4,7 @@
 --
 -- La pile est entièrement reconstruite à chaque changement, dans l'ordre des captures (la plus ancienne en
 -- bas). Chaque créature est posée sur le sommet réel de la précédente. Les pièces sont soudées au personnage,
--- sans masse ni collision : elles suivent tous ses mouvements. Au-delà de MAX_HEIGHT, les créatures rétrécissent ;
+-- sans masse ni collision : elles suivent tous ses mouvements. En course, au-delà de MAX_HEIGHT, les créatures rétrécissent ;
 -- elles se rangent en plusieurs piles côte à côte, sur la largeur du sac, dès qu'elles y sont plus grandes (arrange).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
@@ -125,7 +125,10 @@ local function refresh(player: Player)
 		local e = CreatureModel.extents(c.Species)
 		sizes[i] = Vector2.new(e.Width, 1 - e.Bottom) * carriedHeight(c)
 	end
-	local columns, shrink = arrange(sizes)
+	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
+	if running then
+		columns, shrink = arrange(sizes)
+	end
 	local tops = table.create(columns, BAG_Y + BAG_SIZE.Y / 2 + 0.2)
 	for i, c in bag do
 		local height = carriedHeight(c) * shrink

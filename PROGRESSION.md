@@ -85,6 +85,7 @@
   - [x] Piles côte à côte sur la largeur du sac (IMP-055).
   - [x] Pile portée au hub jusqu'à l'enclos, peaux détaillées (IMP-056).
   - [x] Revenu affiché sous le nom (IMP-057).
+  - [x] Correctifs avant validation : étiquettes, pile au hub, cadre sur téléphone (IMP-058).
   - [x] Audit général (`AUDITS/ETAPE-05.md`), en attente de validation du propriétaire.
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
@@ -1321,5 +1322,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : enclos, cinq espèces, course.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: show creature income under their names »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-058 — Étiquettes, pile complète au hub et cadre sur téléphone
+
+- Date : 2026-12-07
+- Description : Étiquettes de course revenues à leur taille d'avant, revenu sans « + », pile non réduite au hub, effets plein écran sur téléphone.
+- Fichiers créés : AUDITS/IMP-058.md
+- Fichiers modifiés : CreatureModel, CreatureManager, BagView, RunCamera, RunResult, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : course sécurisée sur téléphone simulé, pile de 6 et 48 créatures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « fix: restore run labels, keep full hub pile and cover phone notch »
 - Push GitHub : voir historique Git
 - Statut : Terminé
