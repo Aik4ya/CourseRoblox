@@ -1758,3 +1758,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: keep the guardian right behind in Last Chance »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-087 — Tête du gardien dans les bifurcations
+
+- Date : 2026-12-07
+- Description : La tête du gardien reste sur le côté de l'écran dans les bifurcations, au lieu d'arriver presque au milieu.
+- Fichiers créés : AUDITS/IMP-087.md
+- Fichiers modifiés : GuardianView, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : part de l'écran couverte mesurée avant et après, deux pistes, captures.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « fix: keep the guardian head aside in forks »
+- Push GitHub : voir historique Git
+- Statut : Terminé

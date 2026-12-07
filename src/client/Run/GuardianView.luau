@@ -9,6 +9,9 @@
 -- Tête (IMP-045) : quand il est tout près (LUNGE_GAP), elle se penche en avant d'un côté du joueur,
 -- tournée vers lui, au-dessus de la hauteur de la caméra : elle ne cache que le ciel et le décor. Elle
 -- choisit le côté du centre de la piste (jamais dans les arbres) et repasse par l'arrière pour en changer.
+--
+-- Bifurcation (IMP-087) : la caméra suit le joueur avec un retrait vers le centre du monde, donc la tête se retrouvait
+-- presque au milieu de l'écran. Elle y garde au moins FORK_CLEAR studs de côté avec la caméra.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -29,6 +32,7 @@ export type GuardianView = typeof(setmetatable(
 		_lunge: number, -- 0 = tête au repos, 1 = penchée
 		_lean: number, -- côté de la tête, -1 → 1
 		_leanTo: number,
+		_push: number, -- studs ajoutés sur le côté (bifurcation)
 		_zone: Fork.Zone?, -- bifurcation suivie
 		_side: number,
 	},
@@ -40,6 +44,8 @@ local ARM_X = 14
 local MAX_OFFSET = 12 -- suit le joueur sur le côté, sans sortir du couloir libre
 local HEAD_REST = Vector3.new(0, 21, ARM + 6)
 local HEAD_LUNGE = Vector3.new(20, 18, 12)
+local FORK_CLEAR = 23 -- studs entre la caméra et la tête ; 18 à 25 hors bifurcation
+local PUSH_SPEED = 30 -- studs/s
 local NECK_FROM = Vector3.new(0, 13, ARM + 5)
 local LUNGE_GAP = { 20, 6 } -- studs : début et fin du mouvement
 local SIDE_SPEED = 30 -- studs/s au plus sur le côté
@@ -67,7 +73,7 @@ function GuardianView.new(parent: Instance): GuardianView
 	end
 	model.WorldPivot, head.WorldPivot = CFrame.identity, CFrame.identity
 	root.Parent = parent
-	return setmetatable({ X = 0, _model = model, _head = head, _neck = neck, _root = root, _lunge = 0, _lean = 1, _leanTo = 1, _zone = nil, _side = 0 }, GuardianView)
+	return setmetatable({ X = 0, _model = model, _head = head, _neck = neck, _root = root, _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
 end
 
 local function smooth(t: number): number
@@ -84,7 +90,13 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, ga
 	self._lean += math.clamp(self._leanTo - self._lean, -4 * dt, 4 * dt)
 	local u = self._lunge * smooth(math.abs(self._lean))
 	local side = if self._lean < 0 then -1 else 1
-	local position = HEAD_REST:Lerp(HEAD_LUNGE * Vector3.new(side, 1, 1), u)
+	local push = 0
+	if self._zone then
+		push = math.max(0, FORK_CLEAR - side * (base.X + side * HEAD_LUNGE.X - workspace.CurrentCamera.CFrame.X))
+	end
+	-- Tête à l'arrière (changement de côté) : bonne place tout de suite, rien ne se voit.
+	self._push = if u < 0.1 then push else self._push + math.clamp(push - self._push, -PUSH_SPEED * dt, PUSH_SPEED * dt)
+	local position = HEAD_REST:Lerp(Vector3.new(side * (HEAD_LUNGE.X + self._push), HEAD_LUNGE.Y, HEAD_LUNGE.Z), u)
 	local look = (position + Vector3.new(0, 0, -20)):Lerp(Vector3.new(0, 6, 6), u) -- vers le joueur
 	self._head:PivotTo(base * CFrame.lookAt(position, look))
 	for k, part in self._neck do
