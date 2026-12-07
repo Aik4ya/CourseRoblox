@@ -117,6 +117,8 @@
   - [x] Événement Ruée vers l'or (IMP-085).
   - [x] Annonce de début d'événement (IMP-088).
   - [x] Difficulté décalée de 4 zones, montée prolongée en zones 17 à 20 (IMP-089).
+  - [x] Plus de lignes de pièces (IMP-092).
+  - [x] Gardien plus rapide après une erreur (IMP-093).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -127,6 +129,13 @@
 - [ ] Étape 10 — Animations.
 - [ ] Étape 11 — Polissages.
 - [ ] Étape 12 — Musique et sons (demande du propriétaire du 2026-12-07).
+  - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
+  - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
+  - [ ] Sons des bonus et du gardien, plus forts quand il approche.
+  - [ ] Sons du hub et des menus.
+  - [ ] Musique du hub, puis une par zone, avec des transitions douces.
+  - [ ] Musiques et annonces des événements.
+  - [ ] Équilibrage des volumes, test sur téléphone.
 - [ ] Étape 13 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07).
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
@@ -1840,5 +1849,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : pièces et Gold mesurés avant et après, course réelle pendant la Ruée (201 pièces client et serveur).
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé, quantité à juger en jeu)
 - Commit : « feat: spawn more coin lines »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-093 — Gardien plus rapide après une erreur
+
+- Date : 2026-12-07
+- Description : À chaque erreur, le gardien gagne en plus 2 m (zone 1) à 4 m (zone 20) en 1 s. Correction : après un checkpoint, il pouvait rester inoffensif, surtout à 30 images/s.
+- Fichiers créés : AUDITS/IMP-093.md
+- Fichiers modifiés : GuardianPursuit, RunSession, PROGRESSION.md
+- Bibliothèque utilisée : aucune API concernée
+- Tests réalisés : 5 400 cas de protection, simulations, quatre courses réelles sans commande, checkpoint réel.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé, difficulté à juger en jeu)
+- Commit : « feat: make the guardian surge after mistakes »
 - Push GitHub : voir historique Git
 - Statut : Terminé

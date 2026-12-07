@@ -480,7 +480,7 @@ local function watchGuardian(player: Player, session: Session, z: number, dt: nu
 	local meters = RunConfig.metersAt(z)
 	local speed = Difficulty.speedAt(meters)
 	if session.WatchZ - z < speed * dt * 0.75 then
-		pursuit:hit() -- nettement plus lent que la course : collision
+		pursuit:hit(true) -- nettement plus lent que la course : collision
 	end
 	session.WatchZ = z
 	pursuit:step(dt, z, (Difficulty.zoneAt(meters)), speed, session.Decision ~= nil)
@@ -674,7 +674,7 @@ function RunSession.start()
 	runBonusSlot = Net.Push("RunBonusSlot")
 	runBonusUsed = Net.Push("RunBonusUsed")
 	-- Pièces ramassées (IMP-033) : identifiants par lots de 40 au plus.
-	coinRate = RateLimit.new(20, 12) -- pièces par seconde : ~1,5 × le rythme maximal des formations
+	coinRate = RateLimit.new(30, 18) -- pièces par seconde : ~1,5 × le rythme maximal des formations (Ruée vers l'or en zone 20, IMP-092)
 	Net.Listen("RunCoinPickup", {
 		rate = { burst = 8, perSecond = 6 },
 		args = { Net.T.array(Net.T.integer(1, 10_000_000), 40) },
