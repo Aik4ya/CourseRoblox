@@ -91,6 +91,7 @@
   - [x] Panneau « Capacité » cliquable (IMP-059).
   - [x] Panneau allumé à portée de clic (IMP-060).
   - [x] Enclos qui évolue tous les 5 niveaux (IMP-061).
+  - [x] Panneau « Enclos », surbrillance quand l'achat est possible (IMP-062).
   - [ ] Ajustement des prix après de vraies parties.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1378,5 +1379,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : paliers, achat du niveau 6, reconnexion, retour au bois.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: change pen look every five levels »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-062 — Panneau « Enclos » et surbrillance quand l'achat est possible
+
+- Date : 2026-12-07
+- Description : Panneau d'achat pour l'enclos. Les panneaux s'allument quand le joueur a assez de pièces, à toute distance. Styles d'enclos IMP-061 validés par le propriétaire.
+- Fichiers créés : src/server/Map/VoxelProps/PenIcon.luau, AUDITS/IMP-062.md
+- Fichiers modifiés : UpgradePanels, UpgradePanelBuilder, Sanctuary, MapConfig, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : surbrillance à distance, achat, refus, chevauchements sur huit terrains.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add pen panel and highlight affordable upgrades »
 - Push GitHub : voir historique Git
 - Statut : Terminé

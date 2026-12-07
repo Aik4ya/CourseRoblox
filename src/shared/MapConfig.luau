@@ -195,7 +195,7 @@ local MapConfig = {
 	},
 
 	-- Panneaux d'amélioration, un jeu par terrain, devant l'enclos de part et d'autre de l'entrée (IMP-004, déplacés en IMP-005).
-	-- Purement visuels : aucun clic, aucune logique. LevelText / CostText sont des emplacements réservés.
+	-- Affichage et achat côté client (UpgradePanels) ; LevelText / CostText : terrain libre ou panneau pas encore actif.
 	UpgradePanels = {
 		Width = 14,
 		Height = 11,
@@ -207,6 +207,8 @@ local MapConfig = {
 		IconBobHeight = 0.6,
 		FrontOffset = 3, -- devant la clôture avant, côté centre (IMP-005)
 		EntranceMargin = 7, -- espace entre l'entrée de l'enclos et chaque panneau : hors de l'axe des piliers de l'arche (IMP-021)
+		SlotSpacing = 21, -- entre deux panneaux du même côté (toit de 20 studs)
+		SlotForward = 4, -- avancée de chaque rang vers le centre : dégage le poteau d'angle et ses ornements
 		LevelText = "Niveau —",
 		CostText = "Coût : —",
 		Skills = {
@@ -216,6 +218,17 @@ local MapConfig = {
 				Description = "Transporte plus de créatures",
 				Icon = "🎒",
 				Color = Color3.fromRGB(255, 150, 40),
+				Side = 1, -- vu du chemin : 1 = à gauche de l'entrée, -1 = à droite
+				Slot = 0, -- rang en partant de l'entrée
+			},
+			{
+				Id = "Pen",
+				Title = "ENCLOS",
+				Description = "Plus de places",
+				Icon = "🏡",
+				Color = Color3.fromRGB(60, 150, 240),
+				Side = 1,
+				Slot = 1,
 			},
 			{
 				Id = "Luck",
@@ -223,6 +236,8 @@ local MapConfig = {
 				Description = "Plus de créatures rares",
 				Icon = "🍀",
 				Color = Color3.fromRGB(70, 190, 90),
+				Side = -1,
+				Slot = 0,
 			},
 		},
 	},

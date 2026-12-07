@@ -1,6 +1,6 @@
 --!strict
--- Panneaux d'amélioration Capacité / Chance (IMP-004, déplacés devant l'enclos en IMP-005), un jeu par terrain.
--- Purement visuels ici : le panneau Capacité est rempli et rendu cliquable côté client (UpgradePanels, IMP-059).
+-- Panneaux d'amélioration Capacité / Enclos / Chance (IMP-004, déplacés devant l'enclos en IMP-005), un jeu par terrain.
+-- Purement visuels ici : Capacité et Enclos sont remplis et rendus cliquables côté client (UpgradePanels, IMP-059).
 -- Chaque panneau garde des TextLabels nommés « Level » et « Cost » pour afficher plus tard
 -- le niveau actuel et le coût de la prochaine amélioration (étape 7).
 -- Stand et icônes en voxel à studs depuis IMP-021 (art/blender/plot_props.py).
@@ -20,6 +20,7 @@ local makePart = PartUtil.makePart
 -- Icône voxel posée sur le toit de chaque stand.
 local ICONS: { [string]: VoxelModel.VoxelData } = {
 	Capacity = require(VoxelProps.BagIcon), -- sac magique d'où dépassent deux créatures
+	Pen = require(VoxelProps.PenIcon), -- créature dans un petit enclos
 	Luck = require(VoxelProps.CloverIcon), -- trèfle à quatre feuilles
 }
 
@@ -140,10 +141,9 @@ function UpgradePanelBuilder.build(origin: CFrame, half: number, parent: Instanc
 	folder.Name = "UpgradePanels"
 	local z = -half - cfg.FrontOffset
 	local x = MapConfig.Plot.EntranceWidth / 2 + cfg.EntranceMargin + cfg.Width / 2
-	for i, skill in cfg.Skills do
-		-- Vu du chemin (on regarde vers +Z local), +X est à gauche : Capacité à gauche, Chance à droite.
-		local side = if i == 1 then 1 else -1
-		buildPanel(skill, origin * CFrame.new(side * x, 0, z), folder)
+	for _, skill in cfg.Skills do
+		-- Vu du chemin (on regarde vers +Z local), +X est à gauche.
+		buildPanel(skill, origin * CFrame.new(skill.Side * (x + skill.Slot * cfg.SlotSpacing), 0, z - skill.Slot * cfg.SlotForward), folder)
 	end
 	folder.Parent = parent
 	return folder

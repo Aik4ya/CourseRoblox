@@ -307,6 +307,8 @@ Les améliorations sont achetées avec les pièces et conservées entre les cour
 
 Aucune amélioration de vitesse de course n'est prévue.
 
+Les panneaux d'amélioration devant le terrain sont eux-mêmes les boutons d'achat. Chaque panneau, présent ou futur, se met en surbrillance quand le joueur a assez de pièces pour l'amélioration (décision du propriétaire du 2026-12-07).
+
 ## Bonus temporaires
 
 Des bonus peuvent être récupérés pendant les courses.

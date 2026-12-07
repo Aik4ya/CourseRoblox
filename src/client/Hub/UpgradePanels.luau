@@ -1,9 +1,9 @@
 --!strict
--- Panneaux « Capacité » des terrains (IMP-059). Chacun affiche le niveau de sac du propriétaire du terrain ;
--- le panneau du joueur est aussi le bouton d'achat : clic ou toucher, à courte distance.
--- Le serveur vérifie et débite (commande « Sanctuary », action UpgradeBag).
--- À portée de clic (IMP-060), il s'allume : fond jaune vif, cadre blanc et main qui battent, prix en bouton coloré.
--- Vert : amélioration payable. Les panneaux peuvent être chargés et retirés par Roblox : relus régulièrement.
+-- Panneaux d'amélioration des terrains (Capacité : IMP-059, Enclos : IMP-062). Chacun affiche le niveau du
+-- propriétaire du terrain ; le panneau du joueur est aussi le bouton d'achat : clic ou toucher, à courte distance.
+-- Le serveur vérifie et débite (commande « Sanctuary »). Un panneau sans entrée dans UPGRADES reste décoratif.
+-- Dès que le joueur a assez de pièces, son panneau s'allume, même de loin : fond jaune vif, cadre blanc et main
+-- qui battent, prix en bouton vert (règle de tous les panneaux). Les panneaux peuvent être chargés et retirés par Roblox : relus régulièrement.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,15 +23,26 @@ local AFFORDABLE = Color3.fromRGB(30, 140, 50)
 local TOO_EXPENSIVE = Color3.fromRGB(190, 50, 40)
 local NEUTRAL = Color3.fromRGB(60, 60, 70)
 local WHITE = Color3.new(1, 1, 1)
-local LIT = Color3.fromRGB(255, 235, 50) -- fond allumé
+local LIT = Color3.fromRGB(255, 210, 47) -- fond allumé
 local PULSE = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 
 local MESSAGES = { NotEnough = "Pas assez !", MaxLevel = "Maximum" }
 
-local skill = MapConfig.UpgradePanels.Skills[1] -- Capacité
+type Skill = typeof(MapConfig.UpgradePanels.Skills[1])
+type Upgrade = {
+	Action: string, -- commande « Sanctuary »
+	Level: string, -- attribut du joueur
+	Costs: { number },
+	Places: (level: number) -> number,
+}
+
+local UPGRADES: { [string]: Upgrade } = {
+	Capacity = { Action = "UpgradeBag", Level = "BagLevel", Costs = CreatureConfig.BagCosts, Places = CreatureConfig.bagCapacity },
+	Pen = { Action = "UpgradePen", Level = "PenLevel", Costs = CreatureConfig.PenCosts, Places = CreatureConfig.penCapacity },
+}
+
 local busy = false
-local message: string? = nil -- remplace le prix pendant MESSAGE_TIME
-local messageId = 0
+local messages: { [string]: { Text: string } } = {} -- par panneau : remplace le prix pendant MESSAGE_TIME
 
 local function setText(gui: Instance, name: string, text: string, color: Color3?)
 	local label = gui:FindFirstChild(name, true)
@@ -75,16 +86,16 @@ local function buildGlow(gui: Instance): Frame
 	return glow
 end
 
-local function setReady(gui: Instance, ready: boolean, color: Color3)
+local function setReady(gui: Instance, skill: Skill, ready: boolean)
 	local glow = (gui:FindFirstChild("Glow") or buildGlow(gui)) :: Frame
 	glow.Visible = ready
 	local board = gui.Parent
 	if board and board:IsA("BasePart") then
-		board.Color = if ready then skill.Color:Lerp(LIT, 0.7) else skill.Color
+		board.Color = if ready then LIT else skill.Color
 	end
 	local info = gui:FindFirstChild("Info")
 	if info and info:IsA("Frame") then
-		info.BackgroundColor3 = if ready then color else WHITE
+		info.BackgroundColor3 = if ready then AFFORDABLE else WHITE
 		info.BackgroundTransparency = if ready then 0 else 0.15
 	end
 	if ready then
@@ -97,14 +108,46 @@ local function setReady(gui: Instance, ready: boolean, color: Color3)
 	end
 end
 
--- Même distance que le ClickDetector : personnage → panneau.
-local function inReach(gui: Instance): boolean
-	local board = gui.Parent
-	local character = Players.LocalPlayer.Character
-	if not character or not board or not board:IsA("BasePart") or Players.LocalPlayer:GetAttribute("RunState") ~= "Idle" then
-		return false
+local function refreshPanel(plot: Instance, owner: Player?, skill: Skill, upgrade: Upgrade)
+	local panel = plot:FindFirstChild("UpgradePanel_" .. skill.Id, true)
+	local gui = panel and panel:FindFirstChild("PanelGui", true)
+	if not panel or not gui then
+		return
 	end
-	return (character:GetPivot().Position - board.Position).Magnitude < CLICK_DISTANCE
+	local level = owner and owner:GetAttribute(upgrade.Level)
+	local clickable, payable = false, false
+	if type(level) == "number" then
+		local cost = CreatureConfig.upgradeCost(upgrade.Costs, level)
+		local places = upgrade.Places(level)
+		setText(gui, "Level", `Niveau {level}`, NEUTRAL)
+		setText(gui, "Description", if cost then `{places} → {upgrade.Places(level + 1)} places` else `{places} places`)
+		local text = if cost then `{SanctuaryMenu.number(cost)} pièces` else "Maximum"
+		if owner == Players.LocalPlayer then
+			local coins = Players.LocalPlayer:GetAttribute("Coins")
+			clickable = cost ~= nil
+			payable = cost ~= nil and type(coins) == "number" and coins >= cost
+			local message = messages[skill.Id]
+			text = if message then message.Text else text
+		end
+		setText(gui, "Cost", text, if clickable and not payable then TOO_EXPENSIVE else NEUTRAL)
+	else
+		setText(gui, "Level", MapConfig.UpgradePanels.LevelText, NEUTRAL)
+		setText(gui, "Description", skill.Description)
+		setText(gui, "Cost", MapConfig.UpgradePanels.CostText, NEUTRAL)
+	end
+	setReady(gui, skill, payable)
+	local click = panel:FindFirstChild("Buy")
+	if clickable and not click then
+		local detector = Instance.new("ClickDetector")
+		detector.Name = "Buy"
+		detector.MaxActivationDistance = CLICK_DISTANCE
+		detector.MouseClick:Connect(function()
+			UpgradePanels.buy(skill.Id)
+		end)
+		detector.Parent = panel
+	elseif not clickable and click then
+		click:Destroy()
+	end
 end
 
 local function refresh()
@@ -121,60 +164,30 @@ local function refresh()
 		end
 	end
 	for _, plot in plots:GetChildren() do
-		local panel = plot:FindFirstChild("UpgradePanel_" .. skill.Id, true)
-		local gui = panel and panel:FindFirstChild("PanelGui", true)
-		if not panel or not gui then
-			continue
-		end
 		local index = plot:GetAttribute("PlotIndex")
 		local owner = if type(index) == "number" then owners[index] else nil
-		local level = owner and owner:GetAttribute("BagLevel")
-		local mine = owner == Players.LocalPlayer and type(level) == "number"
-		local color, upgradable = NEUTRAL, false
-		if type(level) == "number" then
-			local cost = CreatureConfig.upgradeCost(CreatureConfig.BagCosts, level)
-			local places = CreatureConfig.bagCapacity(level)
-			setText(gui, "Level", `Niveau {level}`, NEUTRAL)
-			setText(gui, "Description", if cost then `{places} → {CreatureConfig.bagCapacity(level + 1)} places` else `{places} places`)
-			if mine and cost then
-				upgradable = true
-				local coins = Players.LocalPlayer:GetAttribute("Coins")
-				color = if type(coins) == "number" and coins >= cost then AFFORDABLE else TOO_EXPENSIVE
+		for _, skill in MapConfig.UpgradePanels.Skills do
+			local upgrade = UPGRADES[skill.Id]
+			if upgrade then
+				refreshPanel(plot, owner, skill, upgrade)
 			end
-			setText(gui, "Cost", if mine and message then message elseif cost then `{SanctuaryMenu.number(cost)} pièces` else "Maximum", color)
-		else
-			setText(gui, "Level", MapConfig.UpgradePanels.LevelText, NEUTRAL)
-			setText(gui, "Description", skill.Description)
-			setText(gui, "Cost", MapConfig.UpgradePanels.CostText, NEUTRAL)
-		end
-		setReady(gui, upgradable and inReach(gui), color)
-		local click = panel:FindFirstChild("Buy")
-		if upgradable and not click then
-			local detector = Instance.new("ClickDetector")
-			detector.Name = "Buy"
-			detector.MaxActivationDistance = CLICK_DISTANCE
-			detector.MouseClick:Connect(UpgradePanels.buy)
-			detector.Parent = panel
-		elseif not upgradable and click then
-			click:Destroy()
 		end
 	end
 end
 
-function UpgradePanels.buy()
+function UpgradePanels.buy(id: string)
 	if busy or Players.LocalPlayer:GetAttribute("RunState") ~= "Idle" then
 		return
 	end
 	busy = true
-	local result = Net.Request("Sanctuary", "UpgradeBag")
+	local result = Net.Request("Sanctuary", UPGRADES[id].Action)
 	busy = false
-	message = if result.ok then "Amélioré !" else MESSAGES[result.code] or "Réessaie"
-	messageId += 1
-	local id = messageId
+	local message = { Text = if result.ok then "Amélioré !" else MESSAGES[result.code] or "Réessaie" }
+	messages[id] = message
 	refresh()
 	task.delay(MESSAGE_TIME, function()
-		if messageId == id then
-			message = nil
+		if messages[id] == message then
+			messages[id] = nil
 			refresh()
 		end
 	end)
