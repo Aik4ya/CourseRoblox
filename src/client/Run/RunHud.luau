@@ -1,6 +1,6 @@
 --!strict
--- Interface de course (IMP-008) : distance, biome, messages, collisions, retour au hub.
--- Prototype fonctionnel : la mise en forme définitive est prévue à l'étape 9 (polissage).
+-- Interface de course (IMP-008, style Folk Stud en IMP-063) : distance et zone en haut, pièces, sac et
+-- chocs à gauche, bouton du hub et gardien à droite, bonus actifs, messages en bandeau.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
+local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 
 local RunHud = {}
 RunHud.__index = RunHud
@@ -18,139 +20,137 @@ export type RunHud = typeof(setmetatable(
 		Gui: ScreenGui,
 		ReturnRequested: Signal.Signal,
 		_return: TextButton,
-		_guardian: TextLabel,
+		_guardian: Frame,
+		_gap: TextLabel,
 		_distance: TextLabel,
 		_biome: TextLabel,
-		_toast: TextLabel,
+		_toast: Frame,
 		_hits: TextLabel,
 		_coins: TextLabel,
 		_coinPulse: Tween?,
 		_bag: TextLabel,
+		_bonus: Frame,
 		_bonusRows: { [string]: Frame }, -- IMP-035 : une ligne par bonus actif
-		_toastId: number,
 	},
 	RunHud
 ))
 
-local function text(name: string, parent: Instance, props: { [string]: any }): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	for key, value in props do
-		(label :: any)[key] = value
-	end
-	label.Parent = parent
-	return label
+local BONUS_ORDER = { Magnet = 1, Shield = 2, Jetpack = 3 }
+local BONUS_NAMES = { Magnet = "Aimant", Shield = "Bouclier", Jetpack = "Jetpack" }
+local BONUS_ICONS = { Magnet = Assets.Magnet, Shield = Assets.Shield, Jetpack = Assets.Rocket }
+local BONUS_COLORS = { Magnet = UI.COLOR.red, Shield = UI.COLOR.sky, Jetpack = UI.COLOR.orange }
+
+-- Ligne « icône + nombre » de la colonne de gauche.
+local function counter(parent: Frame, name: string, icon: string, y: number, size: number, col: Color3): TextLabel
+	UI.sticker(parent, name .. "Icon", icon, 34, y, size, 5)
+	return UI.text(parent, name, "0", 72, y, math.floor(size * 0.66), 6, col, "left")
 end
 
 function RunHud.new(): RunHud
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "RunHud"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.DisplayOrder = 5
-
-	local distance = text("Distance", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0.4, 0, 0, 56), Text = "0 m" })
-	local biome = text("Biome", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.new(0.4, 0, 0, 26), Text = "", TextColor3 = Color3.fromRGB(190, 255, 150) })
-	local toast = text("Toast", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.22, 0), Size = UDim2.new(0.8, 0, 0, 40), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, TextColor3 = Color3.fromRGB(255, 230, 90) })
-	-- Pièces ramassées (IMP-033) : sous le compteur de collisions, pulsation à chaque pièce.
-	local coins = text("Coins", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 42), Size = UDim2.new(0, 220, 0, 34), Text = "Pièces : 0", TextColor3 = Color3.fromRGB(255, 214, 60), TextXAlignment = Enum.TextXAlignment.Left })
-	local coinScale = Instance.new("UIScale")
-	coinScale.Parent = coins
-	local hits = text("Hits", gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 220, 0, 26), Text = "Collisions : 0", TextXAlignment = Enum.TextXAlignment.Left })
-
-	-- Distance du gardien (IMP-043, provisoire).
-	local guardian = text("Guardian", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.new(0, 200, 0, 28), Text = "", TextXAlignment = Enum.TextXAlignment.Right })
-
-	-- Places occupées dans le sac magique (IMP-050, provisoire).
-	local bag = text("Bag", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 94), Size = UDim2.new(0, 200, 0, 28), Text = "", TextXAlignment = Enum.TextXAlignment.Right })
-
-	local button = Instance.new("TextButton")
-	button.Name = "Return"
-	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -12, 0, 12)
-	button.Size = UDim2.new(0, 170, 0, 44)
-	button.BackgroundColor3 = Color3.fromRGB(255, 120, 60)
-	button.Font = Enum.Font.FredokaOne
-	button.TextScaled = true
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.Text = "Retour au hub"
-	button.AutoButtonColor = true
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = button
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 8), UDim.new(0, 8)
-	pad.Parent = button
-	button.Parent = gui
-
-	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local hint = text("Hint", gui, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.new(0.9, 0, 0, 30),
-		Text = if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser",
+	local gui = UI.new("ScreenGui", {
+		Name = "RunHud", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 	})
-	task.delay(5, function()
-		if hint.Parent then
-			TweenService:Create(hint, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		end
-	end)
+
+	-- Haut, au centre : distance (le plus gros) et zone.
+	local top = UI.corner(gui, "Top", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), 420, 110)
+	UI.sticker(top, "ShoeIcon", Assets.Shoe, 120, 40, 58, 5)
+	local distance = UI.text(top, "Distance", "0 m", 156, 38, 54, 6, UI.WHITE, "left")
+	local biome = UI.text(top, "Biome", "", 210, 88, 24, 6, UI.LIME)
+
+	-- Gauche : pièces, sac, chocs, puis bonus actifs.
+	local left = UI.corner(gui, "Left", Vector2.new(0, 0), UDim2.new(0, 12, 0, 60), 260, 420)
+	local coins = counter(left, "Coins", Assets.Coin, 34, 58, UI.GOLD)
+	UI.new("UIScale", { Name = "Bump" }, coins)
+	local bag = counter(left, "Bag", Assets.Bag, 100, 56, UI.WHITE)
+	local hits = counter(left, "Hits", Assets.Heart, 160, 44, UI.WHITE)
+	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 200), Size = UDim2.fromOffset(260, 220) }, left)
+
+	-- Droite : bouton du hub, puis distance du gardien.
+	local right = UI.corner(gui, "Right", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), 150, 220)
+	UI.shadow(right, "Return", 34, 4, 104, 100, 16, 2)
+	local button = UI.button(right, "Return", 34, 4, 104, 100, 16, UI.COLOR.red, 3, { lip = 6, studs = 0.72, action = "back" })
+	UI.art(button, "Icon", Assets.House, 52, 38, 62, button.ZIndex + 1)
+	local returnLabel = UI.text(button, "Label", "HUB", 52, 78, 20, button.ZIndex + 2)
+	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(86, 160), Size = UDim2.fromOffset(150, 60), Visible = false }, right)
+	UI.sticker(guardian, "Icon", Assets.Skull, 30, 30, 50, 5)
+	local gap = UI.text(guardian, "Gap", "", 62, 30, 30, 6, UI.WHITE, "left")
+
+	local toast = UI.banner(gui, "Toast", UDim.new(0.3, 0))
 
 	local self = setmetatable({
 		Gui = gui,
 		ReturnRequested = Signal.new(),
 		_return = button,
 		_guardian = guardian,
+		_gap = gap,
 		_distance = distance,
 		_biome = biome,
 		_toast = toast,
 		_hits = hits,
 		_coins = coins,
 		_bag = bag,
+		_bonus = bonus,
 		_coinPulse = nil,
 		_bonusRows = {},
-		_toastId = 0,
 	}, RunHud)
+
 	-- Quitter hors checkpoint perd le butin (IMP-041) : un second appui confirme, dans les 3 s.
 	local confirmUntil = 0
-	button.Activated:Connect(function()
+	UI.beat(button, false)
+	UI.beat(guardian, false)
+	UI.live(gui, { back = function()
 		if os.clock() < confirmUntil then
 			confirmUntil = 0
 			self.ReturnRequested:Fire()
 			return
 		end
 		confirmUntil = os.clock() + 3
-		button.Text = "Tout perdre ?"
+		returnLabel.Text = "SÛR ?"
+		UI.beat(button, true)
+		self:toast("Appuie encore pour rentrer : tu perds ton butin !", 3)
 		task.delay(3, function()
-			if button.Parent then
-				button.Text = "Retour au hub"
+			if button.Parent and os.clock() >= confirmUntil then
+				returnLabel.Text = "HUB"
+				UI.beat(button, false)
 			end
 		end)
-	end)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	end }, UI.HUD_HEIGHT)
+
+	-- Rappel des contrôles (réglage « Aide aux contrôles », activé par défaut).
+	local player = Players.LocalPlayer
+	if player:GetAttribute("SetHints") ~= false then
+		local hint = UI.banner(gui, "Hint", UDim.new(1, -50))
+		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		UI.flash(hint, if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser", 5)
+	end
+	gui.Parent = player:WaitForChild("PlayerGui")
 	return self
 end
 
-function RunHud.setGuardian(self: RunHud, gap: number, danger: boolean)
-	local label = `Gardien : {math.max(0, math.floor(gap / RunConfig.StudsPerMeter))} m`
-	if self._guardian.Text ~= label then
-		self._guardian.Text = label
-		self._guardian.TextColor3 = if danger then Color3.fromRGB(255, 90, 70) else Color3.new(1, 1, 1)
+function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean)
+	local label = `{math.max(0, math.floor(gapStuds / RunConfig.StudsPerMeter))} m`
+	self._guardian.Visible = true
+	if self._gap.Text ~= label then
+		UI.setText(self._gap, label)
+	end
+	if (self._guardian:GetAttribute("Beat") == true) ~= danger then
+		self._gap.TextColor3 = if danger then UI.WARN else UI.WHITE
+		UI.beat(self._guardian, danger)
 	end
 end
 
--- Bouton « Retour au hub » masqué pendant une décision de checkpoint (IMP-042).
+-- Bouton du hub masqué pendant une décision de checkpoint (IMP-042).
 function RunHud.setReturnVisible(self: RunHud, visible: boolean)
 	self._return.Visible = visible
+	local shadow = (self._return.Parent :: Instance):FindFirstChild("ReturnShadow")
+	if shadow then
+		(shadow :: Frame).Visible = visible
+	end
 end
 
 function RunHud.setDistance(self: RunHud, meters: number)
-	self._distance.Text = `{math.floor(meters)} m`
+	UI.setText(self._distance, `{math.floor(meters)} m`)
 end
 
 function RunHud.setBiome(self: RunHud, name: string)
@@ -158,32 +158,30 @@ function RunHud.setBiome(self: RunHud, name: string)
 end
 
 function RunHud.setHits(self: RunHud, count: number)
-	self._hits.Text = `Collisions : {count}`
+	self._hits.Text = tostring(count)
 end
 
 function RunHud.setBag(self: RunHud, used: number, capacity: number)
-	self._bag.Text = `Sac : {used}/{capacity}`
+	UI.setText(self._bag, `{used}/{capacity}`)
+	self._bag.TextColor3 = if used >= capacity then UI.WARN else UI.WHITE
 end
 
 function RunHud.setCoins(self: RunHud, count: number)
-	self._coins.Text = `Pièces : {count}`
-	local scale = self._coins:FindFirstChildOfClass("UIScale")
-	if scale then
-		if self._coinPulse then
-			self._coinPulse:Cancel()
-		end
-		scale.Scale = 1.25
-		local tween = TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
-		self._coinPulse = tween
-		tween:Play()
+	UI.setText(self._coins, UI.number(count))
+	if not UI.motion() then
+		return
 	end
+	local scale = (self._coins :: any).Bump :: UIScale
+	if self._coinPulse then
+		self._coinPulse:Cancel()
+	end
+	scale.Scale = 1.25
+	local tween = TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+	self._coinPulse = tween
+	tween:Play()
 end
 
--- Bonus actif (IMP-035) : nom et barre de temps restant ; `remaining` nil = terminé.
-local BONUS_ORDER = { Magnet = 1, Shield = 2, Jetpack = 3 }
-local BONUS_NAMES = { Magnet = "Aimant", Shield = "Bouclier", Jetpack = "Jetpack" }
-local BONUS_COLORS = { Magnet = Color3.fromRGB(235, 60, 60), Shield = Color3.fromRGB(70, 200, 255), Jetpack = Color3.fromRGB(255, 150, 40) }
-
+-- Bonus actif (IMP-035) : icône, nom et barre du temps restant ; `remaining` nil = terminé.
 function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: number?)
 	local row = self._bonusRows[kind]
 	if not remaining or not total then
@@ -194,47 +192,19 @@ function RunHud.setBonus(self: RunHud, kind: string, remaining: number?, total: 
 		return
 	end
 	if not row then
-		local frame = Instance.new("Frame")
-		frame.Name = "Bonus" .. kind
-		frame.BackgroundTransparency = 1
-		frame.Size = UDim2.new(0, 200, 0, 34)
-		frame.Position = UDim2.new(0, 12, 0, 84 + (BONUS_ORDER[kind] - 1) * 38)
-		text("Name", frame, { Size = UDim2.new(1, 0, 0, 20), Text = BONUS_NAMES[kind] or kind, TextColor3 = BONUS_COLORS[kind], TextXAlignment = Enum.TextXAlignment.Left })
-		local back = Instance.new("Frame")
-		back.Name = "Back"
-		back.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-		back.BackgroundTransparency = 0.4
-		back.BorderSizePixel = 0
-		back.Position = UDim2.new(0, 0, 0, 22)
-		back.Size = UDim2.new(1, 0, 0, 9)
-		back.Parent = frame
-		local bar = Instance.new("Frame")
-		bar.Name = "Bar"
-		bar.BackgroundColor3 = BONUS_COLORS[kind] or Color3.new(1, 1, 1)
-		bar.BorderSizePixel = 0
-		bar.Size = UDim2.new(1, 0, 1, 0)
-		bar.Parent = back
-		frame.Parent = self.Gui
-		row = frame
-		self._bonusRows[kind] = frame
+		local y = ((BONUS_ORDER[kind] or 1) - 1) * 66
+		local f = UI.new("Frame", { Name = "Bonus" .. kind, BackgroundTransparency = 1, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(240, 60) }, self._bonus)
+		UI.sticker(f, "Icon", BONUS_ICONS[kind] or Assets.Clock, 34, 30, 52, 5)
+		UI.text(f, "Name", BONUS_NAMES[kind] or kind, 70, 16, 20, 6, UI.WHITE, "left")
+		UI.bar(f, "Bar", 70, 34, 160, 20, BONUS_COLORS[kind] or UI.COLOR.lime, 4)
+		row = f
+		self._bonusRows[kind] = f
 	end
-	local bar = (row :: Frame):FindFirstChild("Back") and (row :: any).Back.Bar :: Frame
-	if bar then
-		bar.Size = UDim2.new(math.clamp(remaining / total, 0, 1), 0, 1, 0)
-	end
+	UI.setBar((row :: any).Bar, remaining / total)
 end
 
 function RunHud.toast(self: RunHud, message: string, duration: number?)
-	self._toastId += 1
-	local id = self._toastId
-	self._toast.Text = message
-	self._toast.TextTransparency = 0
-	self._toast.TextStrokeTransparency = 0.3
-	task.delay(duration or 2, function()
-		if id == self._toastId and self._toast.Parent then
-			TweenService:Create(self._toast, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		end
-	end)
+	UI.flash(self._toast, message, duration or 2)
 end
 
 function RunHud.Destroy(self: RunHud)

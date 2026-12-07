@@ -14,6 +14,7 @@ local RunSession = require(script.Parent.Run.RunSession)
 local CreatureTemplates = require(script.Parent.Creatures.CreatureTemplates)
 local Sanctuary = require(script.Parent.Creatures.Sanctuary)
 local PlayerStore = require(script.Parent.Data.PlayerStore)
+local Settings = require(script.Parent.Data.Settings)
 
 CreatureTemplates.start()
 local map = IslandBuilder.build()
@@ -29,4 +30,5 @@ SceneryBuilder.build(map)
 PlotService.start(plots)
 RunSession.start()
 Sanctuary.start()
+Settings.start()
 PlayerStore.start() -- en dernier : toutes les parties de la sauvegarde sont déclarées

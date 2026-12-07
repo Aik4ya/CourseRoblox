@@ -97,6 +97,9 @@
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
 - [ ] Étape 9 — ATH.
+  - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
+    - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
+    - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
 - [ ] Étape 10 — Animations.
 - [ ] Étape 11 — Polissages.
@@ -1393,5 +1396,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : surbrillance à distance, achat, refus, chevauchements sur huit terrains.
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: add pen panel and highlight affordable upgrades »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-063 — Interface au style Folk Stud : hub, sanctuaire, réglages et écrans de course
+
+- Date : 2026-12-07
+- Description : Tous les écrans sont refaits au style Folk Stud (feuille blanche à studs, gros contours noirs, couleurs vives, icônes du pack FOLK). Ajouts : compteur de pièces et barre de boutons au hub, fenêtre « Paramètres » sauvegardée (animations calmes, aide aux contrôles). Les mécaniques ne changent pas.
+- Fichiers créés : src/shared/UI/FolkStud.luau, src/shared/UI/UiAssets.luau, src/server/Data/Settings.luau, src/client/Hub/HubHud.luau, AUDITS/IMP-063.md
+- Fichiers modifiés : SanctuaryMenu, RunHud, CheckpointMenu, RunResult, Main.client, Main.server, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData par PlayerStore), skill folk-stud-ui, vault LihFolk
+- Tests réalisés : hub, sanctuaire (récupérer, retirer, placer), réglages sauvegardés, HUD de course, checkpoint, bilan, arrondi des grands nombres.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vignettes 3D et téléphone non vérifiés)
+- Commit : « feat: restyle all screens in the Folk Stud style »
 - Push GitHub : voir historique Git
 - Statut : Terminé
