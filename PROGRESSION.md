@@ -84,6 +84,7 @@
   - [x] Pile limitée à 5 studs, contour de rareté, modèles détaillés (IMP-054).
   - [x] Piles côte à côte sur la largeur du sac (IMP-055).
   - [x] Pile portée au hub jusqu'à l'enclos, peaux détaillées (IMP-056).
+  - [x] Revenu affiché sous le nom (IMP-057).
 - [ ] Étape 6 — Sanctuaires et économie.
 - [ ] Étape 7 — Progression et bonus.
 - [ ] Étape 8 — Multijoueur.
@@ -1308,3 +1309,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: carry secured creatures to the pen and detail their skins »
 - Push GitHub : voir historique Git
 - Statut : Terminé (à valider par le propriétaire)
+
+#### IMP-057 — Revenu affiché sous le nom des créatures
+
+- Date : 2026-12-07
+- Description : Revenu par minute sous le nom, en course et dans l'enclos. Installation automatique dans l'enclos validée par le propriétaire.
+- Fichiers créés : AUDITS/IMP-057.md
+- Fichiers modifiés : CreatureModel, CreatureManager, PROGRESSION.md
+- Bibliothèque utilisée : aucun module Lihfolk concerné
+- Tests réalisés : enclos, cinq espèces, course.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: show creature income under their names »
+- Push GitHub : voir historique Git
+- Statut : Terminé

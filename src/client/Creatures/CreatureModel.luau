@@ -63,24 +63,37 @@ function CreatureModel.outline(model: Model, species: string)
 	highlight.Parent = model
 end
 
--- Nom, taille et rareté au-dessus du modèle (provisoire).
-function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number)
+-- Nom, rareté, taille et revenu au-dessus du modèle (provisoire). Accroché au sommet réel : la position d'une
+-- pièce fusionnée est celle de son premier bloc. `minPixels` : taille ajoutée à l'écran, pour rester lisible de loin.
+function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number, minPixels: Vector2?)
 	local def = CreatureConfig.Species[species]
 	local rarity = CreatureConfig.Rarities[def.Rarity]
+	local body = model:FindFirstChildWhichIsA("BasePart")
+	if not body then
+		return
+	end
+	local top = Instance.new("Attachment")
+	top.Name = "LabelTop"
+	top.CFrame = body.CFrame:ToObjectSpace(model:GetPivot() * CFrame.new(0, height, 0))
+	top.Parent = body
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(9, 2.2)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height * 0.6 + 1.6, 0)
+	local pixels = minPixels or Vector2.zero
+	gui.Size = UDim2.new(9, pixels.X, 3.3, pixels.Y)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- le bas du texte reste au-dessus de la tête
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 0.4, 0)
 	gui.MaxDistance = maxDistance
+	gui.Adornee = top
 	local text = Instance.new("TextLabel")
 	text.BackgroundTransparency = 1
 	text.Size = UDim2.fromScale(1, 1)
 	text.Font = Enum.Font.FredokaOne
 	text.TextScaled = true
+	text.RichText = true
 	text.TextColor3 = rarity.Color
 	text.TextStrokeTransparency = 0
-	text.Text = `{def.Name}\n{rarity.Name} · {CreatureConfig.Sizes[size].Name}`
+	local income = string.gsub(string.format("%g", CreatureConfig.income(species, size)), "%.", ",")
+	text.Text = `{def.Name}\n{rarity.Name} · {CreatureConfig.Sizes[size].Name}\n<font color="#FFD63C">+{income} pièces/min</font>`
 	text.Parent = gui
-	gui.Adornee = model:FindFirstChildWhichIsA("BasePart")
 	gui.Parent = model
 end
 
