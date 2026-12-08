@@ -62,7 +62,7 @@ local function trot(pose: Pose, t: number, p: number, w: number, hop: number, sw
 end
 
 -- Vitesse de marche, en radians par seconde. Absente : WALK_RATE.
-CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14 } :: { [string]: number }
+CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9 } :: { [string]: number }
 CreatureMotion.WALK_RATE = 11
 
 local Species: { [string]: Motion } = {}
@@ -284,6 +284,44 @@ function Species.WindsockFerret(pose, t, p, w) -- porté par son tourbillon, la 
 		pose[`Tail{i}`] = angles(sin(t * 3.2 - i * 0.9) * 0.09 * i, sin(t * 2.5 - i * 0.9) * 0.1 * i, 0)
 	end
 	pose.Whirl = at(0, -sin(t * 2) * 1.2, 0, 0, t * 7, 0) -- reste au sol pendant que le corps monte
+end
+
+-- Zone 6 -----------------------------------------------------------------------------------------------------------
+
+function Species.GeodeFrog(pose, t, p, w) -- bonds de grenouille ; à l'arrêt, la gorge lumineuse gonfle et coasse
+	local rest = 1 - w
+	local croak = (pulse(t, 3.2, 0.45) + pulse(t - 0.55, 3.2, 0.45)) * rest
+	local air = max(0, sin(p))
+	pose.Body = at(0, air * 5.5 * w + sin(t * 2.4) * 0.15 * rest, 0, cos(p) * 0.22 * w * (if sin(p) > 0 then 1 else 0.2), 0, 0)
+	pose.Head = angles(croak * 0.1 + sin(t * 2.4 - 0.6) * 0.02 * rest - air * 0.06 * w, look(t) * 0.16 * rest, 0)
+	pose.Throat = at(0, -croak * 0.4, -croak * 2.2 - (0.5 + sin(t * 5) * 0.35) * rest, 0, 0, 0)
+	pair(pose, "FrontLeg", function(_s: number): CFrame
+		return angles(air * 0.6 * w, 0, 0)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return angles(-air * 0.85 * w, 0, s * air * 0.1 * w)
+	end)
+end
+
+function Species.CascadeSnail(pose, t, p, w) -- glisse par à-coups, coquille en retard, yeux qui se balancent
+	local rest = 1 - w
+	local hide = pulse(t, 5.3, 0.9) * rest
+	pose.Body = at(0, 0, sin(p) * 0.9 * w, 0, 0, 0)
+	pose.Head = at(0, 0, (-0.6 + sin(p - 0.6)) * -0.9 * w + hide * 1.6, sin(t * 1.8) * 0.04 * rest - hide * 0.1, look(t) * 0.28 * rest, sin(p * 0.5) * 0.05 * w)
+	pose.Shell = angles(sin(p - 1) * 0.06 * w + sin(t * 1.4) * 0.015, 0, sin(t * 1.1) * 0.025 * rest + sin(p * 0.5 - 0.6) * 0.06 * w)
+	pair(pose, "Eye", function(s: number): CFrame
+		return at(0, -hide * 4, 0, sin(t * 1.9 + s * 0.9) * 0.1 + sin(p - 1.2) * 0.1 * w, 0, -s * 0.05 + sin(t * 1.4 + s * 0.7) * 0.07)
+	end)
+end
+
+function Species.CrystalWolf(pose, t, p, w) -- trot souple ; la queue-cascade ondule, comme de l'eau qui coule
+	local rest = 1 - w
+	trot(pose, t, p, w, 1.8, 0.6)
+	local howl = pulse(t, 6.5, 1.6) * rest
+	pose.Head *= angles(howl * 0.5, 0, 0)
+	for i = 1, 3 do
+		pose[`Tail{i}`] = angles(sin(t * 2.6 - i * 0.9) * 0.07 * i + sin(2 * p - i * 0.8) * 0.06 * w + howl * 0.08, sin(t * 2 - i * 0.8) * 0.1 * i * rest + sin(p - i * 0.8) * 0.16 * w, 0)
+	end
 end
 
 return CreatureMotion

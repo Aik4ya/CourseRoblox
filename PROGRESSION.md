@@ -2329,7 +2329,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et course à vitesse réelle non testés)
 - Commit : « feat: add the snowy mountains zone »
 - Push GitHub : voir historique Git
-- Statut : Terminé pour la première version ; style à valider, puis embellissement par Aik4ya
+- Statut : Terminé pour la première version (style validé par le propriétaire le 2026-12-08) ; embellissement par Aik4ya à venir
 
 #### IMP-128 — Forêt montagneuse (zone 6) : props version 2 et effets
 
@@ -2343,3 +2343,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: dress the mountain forest with v2 props and effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé ; vérification visuelle par le propriétaire en attente
+
+#### IMP-129 — Créatures animées de la Forêt montagneuse (zone 6)
+
+- Date : 2026-12-08
+- Description : Grenode, Escarcade, Lougemme, Paoprisme et Trisource, avec squelettes et animations. Geste spectaculaire pour les deux dernières. Les zones 7 à 20 les utilisent en attendant les leurs.
+- Fichiers créés : mountain_forest_creatures.py, AUDITS/IMP-129.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, CreatureMotion, GrandMotion, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : squelettes, 100 000 tirages, animations filmées, course accélérée jusqu'à 6 010 m avec capture, sécurisation et enclos, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, jeu publié et vitesse réelle non testés)
+- Commit : « feat: add the animated mountain forest creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé ; style des animations à valider par le propriétaire

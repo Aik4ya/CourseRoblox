@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -617,6 +617,153 @@ function Species.MountainWhale(pose, t, p, w, x) -- se cambre comme une baleine 
 	end
 	for i = 1, 6 do
 		pose[`Rock{i}`] = at(0, sin(t * 1.1 + i * 1.3) * 1 + song * 1.5, 0, t * 0.15 * (if i % 2 == 0 then 1 else -1), t * 0.2, 0)
+	end
+end
+
+-- Zone 6 -----------------------------------------------------------------------------------------------------------
+
+function Species.PrismPeacock(pose, t, p, w, x) -- referme sa roue, la déploie d'un coup ; la lumière passe de plume en plume
+	local rest, breath = calm(w, x), sin(t * 1.8)
+	local fold = key(x, 0, 0, 0.6, 1, 0.95, 1, 1.3, -0.1, 1.6, 0, 3.6, 0) + 0.05 * w
+	local proud = key(x, 0, 0, 0.6, -0.5, 1.3, 1, 2.8, 1, 3.5, 0)
+	local show = key(x, 0, 0, 1.15, 0, 1.4, 1, 2.9, 1, 3.5, 0)
+	local shut = clamp(fold, 0, 1)
+	pose.Hips = at(0, abs(sin(p)) * 1 * w - shut * 0.6, 0, proud * 0.04, 0, sin(p) * 0.05 * w)
+	pose.Chest = angles(breath * 0.02 + proud * 0.08, -sin(p) * 0.04 * w, 0)
+	for i = 1, 3 do
+		pose[`Neck{i}`] = angles(proud * (if i == 1 then 0.14 else -0.02) + breath * 0.015 - sin(2 * p - i * 0.4) * 0.07 * w * (if i == 2 then -1 else 1), look(t) * 0.12 * rest, 0)
+	end
+	pose.Head = angles(-proud * 0.12 + sin(2 * p) * 0.05 * w, look(t) * 0.3 * rest, look(t + 0.6) * 0.1 * rest)
+	pose.Beak = angles(show * 0.12, 0, 0)
+	pose.Jaw = angles(-show * 0.4, 0, 0)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(-look(t + 0.3) * 0.2 * rest, 0, 0)
+	end)
+	pair(pose, "Brow", function(s: number): CFrame
+		return at(0, max(0, sin(t * 0.9) - 0.8) * 1.5 * rest, 0, 0, 0, s * show * 0.12)
+	end)
+	pose.Crown = at(0, show * 0.4, 0, 0, 0, 0)
+	for i = 1, 5 do
+		pose[`CrownTip{i}`] = CFrame.new(0, max(0, sin(t * 3 - i)) * 0.3 + show * (0.8 + sin(t * 13 + i * 1.7) * 0.4), 0)
+	end
+	pose.Gem = CFrame.new(0, 0, -max(0, sin(t * 2.4)) ^ 4 * 0.4 - show * 0.8)
+	for row, count in { 3, 4, 3 } do
+		for i = 1, count do
+			pose[`Scale{row}_{i}`] = angles(-max(0, sin(t * (2 + show * 8) - row * 0.9 - i * 0.3)) * (0.06 + show * 0.2), 0, 0)
+		end
+	end
+	for i = 1, 3 do
+		pair(pose, `Wing{i}`, function(s: number): CFrame
+			return angles(0, s * show * 0.12, s * (show * (0.2 + sin(t * 16 - i) * 0.04) + abs(sin(p)) * 0.03 * w + breath * 0.012))
+		end)
+	end
+	-- Roue : chaque plume se range vers le haut, puis l'éventail entier s'incline en arrière.
+	pose.FanBase = angles(shut * 0.5 + breath * 0.015 + sin(2 * p - 0.8) * 0.03 * w - show * 0.05, 0, sin(t * 1.1) * 0.015 + sin(p - 0.6) * 0.03 * w)
+	for name, fan in { Fan = { 10, 100 }, Small = { 7, 84 } } do
+		for i = 0, fan[1] do
+			local a = math.rad(fan[2] * (2 * i / fan[1] - 1))
+			local quiver = show * sin(t * 34 + i * 2) * 0.012
+			local glint = max(0, sin(t * 1.6 - i * 0.6)) ^ 6 * 0.5 + show * max(0, sin(t * 9 - i * 0.75)) ^ 2 * 2.2
+			pose[`{name}{i}`] = angles(sin(t * 1.5 - i * 0.5) * 0.015, 0, a * fold * 0.82 + sin(t * 1.3 - i * 0.5) * 0.012 + quiver)
+			pose[`{name}{i}Eye`] = CFrame.new(0, 0, -glint)
+			pose[`{name}{i}Tip`] = CFrame.new(sin(a) * glint * 0.8, cos(a) * glint * 0.8, glint)
+		end
+	end
+	for i = 1, 5 do
+		pose[`Train{i}`] = angles(sin(t * 1.6 - i * 0.6) * 0.02, sin(t * 1.2 - i * 0.5) * 0.04 * rest + sin(p - i * 0.5) * 0.05 * w, 0)
+		pair(pose, `TrainLeaf{i}`, function(s: number): CFrame
+			return angles(0, 0, s * (sin(t * 2.2 - i) * 0.12 + show * 0.25))
+		end)
+		pose[`TrainGem{i}`] = CFrame.new(0, max(0, sin(t * 3 - i)) * 0.3 + show * max(0, sin(t * 9 - i)) * 1.2, 0)
+	end
+	pair(pose, "Thigh", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return at(0, max(0, cos(phase)) * 1.2 * w, 0, sin(phase) * 0.42 * w, 0, 0)
+	end)
+	pair(pose, "Shin", function(s: number): CFrame
+		return angles(-max(0, cos(p + (if s > 0 then 0 else pi))) * 0.5 * w, 0, 0)
+	end)
+	pair(pose, "Foot", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return angles((max(0, cos(phase)) * 0.4 - sin(phase) * 0.4) * w, 0, 0)
+	end)
+end
+
+function Species.SpringHydra(pose, t, p, w, x) -- les trois têtes plongent, se dressent ensemble et rugissent ; l'eau et les cristaux s'agitent
+	local rest, breath = calm(w, x), sin(t * 1.4)
+	pose.Body = at(0, abs(sin(p)) * 0.9 * w, 0, sin(2 * p) * 0.012 * w, 0, sin(p) * 0.03 * w)
+	local loud = key(x, 0, 0, 1.25, 0, 1.5, 1, 2.7, 1, 3.2, 0)
+	local quake = loud * sin(t * 36)
+	pose.Chest = angles(breath * 0.012 + loud * 0.03, 0, 0)
+	for i = 1, 3 do
+		pose[`Plate{i}`] = CFrame.new(0, 0, -max(0, sin(t * 1.4 - i * 0.5)) * 0.2 - loud * 0.4)
+		pose[`Peak{i}`] = angles(quake * 0.006, 0, quake * 0.006)
+	end
+	for k, name in { "Proud", "Sleepy", "Fierce" } do
+		local y = max(0, x - (k - 1) * 0.06)
+		local dive = if x < 0 then 0 else key(y, 0, 0, 0.65, -1, 0.85, -1, 1.35, 1, 2.7, 0.85, 3.4, 0)
+		local speed = ({ 1.1, 0.8, 1.9 })[k]
+		local side = ({ 0, -1, 1 })[k]
+		local nod = if name == "Sleepy" then max(0, sin(t * 0.55)) ^ 3 * rest else 0 -- s'endort, puis sursaute
+		local snap = if name == "Fierce" then max(0, sin(t * 2.3)) ^ 8 * rest else 0
+		for i = 1, 9 do
+			local bend = if dive < 0 then 0.1 else 0.035
+			pose[`{name}Neck{i}`] = angles(
+				dive * bend - nod * 0.035 + sin(t * speed - i * 0.45) * 0.022 + snap * (if i > 5 then -0.05 else 0.02) - sin(2 * p - i * 0.35 - k) * 0.012 * w,
+				look(t * speed * 0.8 + k * 2) * 0.025 * rest - side * max(0, dive) * 0.01,
+				sin(t * speed * 0.8 - i * 0.4 + k) * 0.022 - side * max(0, dive) * 0.02 + sin(p - i * 0.35) * 0.012 * w
+			)
+		end
+		pose[`{name}Head`] = angles(-max(0, dive) * 0.1 + max(0, -dive) * 0.35 - nod * 0.2 + loud * 0.12, look(t * speed * 0.8 + k * 2) * 0.22 * rest, loud * sin(t * 15 + k) * 0.035 + sin(t * speed + k) * 0.04 * rest)
+		pose[`{name}Snout`] = angles(loud * 0.1, 0, 0)
+		local rest_jaw = if name == "Fierce" then 0.1 * snap else -max(0, sin(t * speed)) * 0.03
+		pose[`{name}Jaw`] = angles(rest_jaw - loud * (if name == "Fierce" then 0.25 else 0.5), 0, 0)
+		for d, s in { Right = 1, Left = -1 } do
+			pose[`{name}{d}Eye`] = CFrame.new(-look(t * speed + k) * 0.2 * rest, 0, 0)
+			pose[`{name}{d}Brow`] = at(0, if name == "Sleepy" then -nod * 1.7 + loud * 1 else 0, 0, 0, 0, if name == "Sleepy" then 0 else s * loud * 0.1)
+			for i = 1, 2 do
+				pose[`{name}{d}Fin{i}`] = angles(0, s * (sin(t * 2.2 - i + k) * 0.12 - loud * (0.15 + sin(t * 18 - i) * 0.1)), s * (sin(t * 1.8 - i + k) * 0.1 + loud * 0.2))
+			end
+		end
+		for i = 1, if name == "Proud" then 4 else 3 do
+			pose[`{name}Crest{i}`] = CFrame.new(0, max(0, sin(t * 2 - i + k)) * 0.25 + loud * (1 + sin(t * 14 + i * 2) * 0.5), 0)
+		end
+	end
+	pose.FierceTongue = angles(loud * sin(t * 18) * 0.12 + sin(t * 3) * 0.04, 0, 0)
+	pose.Flower = angles(0, sin(t * 1.3) * 0.3 + loud * t * 3 % 6.28, 0)
+	for i = 1, 4 do
+		pose[`BackFall{i}`] = CFrame.new(0, sin(t * 6 - i) * 0.15, sin(t * 5 - i * 1.3) * 0.12 + loud * (0.5 + sin(t * 15 - i) * 0.25))
+		pose[`Tree{i}`] = angles(sin(t * 1.4 + i) * 0.03 + quake * 0.03, 0, sin(t * 1.1 + i * 2) * 0.04 + sin(p - 0.6) * 0.03 * w)
+		pose[`TreeTop{i}`] = angles(sin(t * 1.4 + i - 0.7) * 0.05 + quake * 0.05, 0, sin(t * 1.1 + i * 2 - 0.7) * 0.06)
+	end
+	for i, name in { "SideFallTop", "SideFall" } do
+		pair(pose, name, function(s: number): CFrame
+			return CFrame.new(s * (sin(t * 6 - i) * 0.12 + loud * (0.5 + sin(t * 14 - i) * 0.2)), sin(t * 5 - i) * 0.12, 0)
+		end)
+	end
+	pair(pose, "SideFoam", function(s: number): CFrame
+		return CFrame.new(s * loud * 0.6, abs(sin(t * 5 + s)) * 0.35 + loud * 1, 0)
+	end)
+	for i = 1, 8 do
+		pose[`Crystal{i}`] = CFrame.new(0, max(0, sin(t * 1.5 - i)) * 0.25 + loud * (1.2 + sin(t * 15 + i * 2) * 0.5), 0)
+	end
+	for i = 1, 7 do
+		pose[`Tail{i}`] = angles(sin(t * 1.3 - i * 0.4) * 0.015 + loud * 0.05, sin(t * 1.2 - i * 0.45) * 0.07 * (1 - w) + sin(p - i * 0.45) * 0.07 * w, 0)
+	end
+	for i = 1, 3 do
+		pose[`TailCrystal{i}`] = CFrame.new(0, loud * (0.6 + sin(t * 15 + i) * 0.3), 0)
+		pose[`TailTip{i}`] = CFrame.new(0, loud * (0.8 + sin(t * 15 + i * 2) * 0.4), 0)
+	end
+	for k, name in { "Front", "Back" } do
+		for _, s in { 1, -1 } do
+			local side = if s > 0 then "Right" else "Left"
+			local phase = p + (if (k == 1) == (s > 0) then 0 else pi)
+			pose[`{side}{name}Leg`] = at(0, max(0, cos(phase)) * 1.6 * w, 0, sin(phase) * 0.3 * w, 0, 0)
+			pose[`{side}{name}Foot`] = angles(-sin(phase) * 0.22 * w, 0, 0)
+			for i = 1, 3 do
+				pose[`{side}{name}Toe{i}`] = angles(if k == 1 then -loud * 0.25 else 0, 0, 0)
+			end
+		end
 	end
 end
 

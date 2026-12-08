@@ -48,6 +48,11 @@ CreatureConfig.Species = {
 	WindsockFerret = { Name = "Furevent", Rarity = "Rare", Zone = 5, Height = 4 },
 	BridgeSpider = { Name = "Tissepont", Rarity = "Epic", Zone = 5, Height = 7.5 },
 	MountainWhale = { Name = "Balaltitude", Rarity = "Legendary", Zone = 5, Height = 10 },
+	GeodeFrog = { Name = "Grenode", Rarity = "Common", Zone = 6, Height = 3 },
+	CascadeSnail = { Name = "Escarcade", Rarity = "Uncommon", Zone = 6, Height = 3 },
+	CrystalWolf = { Name = "Lougemme", Rarity = "Rare", Zone = 6, Height = 4 },
+	PrismPeacock = { Name = "Paoprisme", Rarity = "Epic", Zone = 6, Height = 7.5 },
+	SpringHydra = { Name = "Trisource", Rarity = "Legendary", Zone = 6, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {

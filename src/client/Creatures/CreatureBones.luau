@@ -201,6 +201,34 @@ do -- Furevent
 	b("Whirl", "Body", 1, 5.5, 3.5, -6, 0, -2, 8, 10.2, 10)
 end
 
+do -- Grenode
+	local b = skeleton("GeodeFrog")
+	b("Body", nil, 0, 6, 2)
+	b("Head", "Body", 0, 10, -2, -11, 9, -12.5, 11, 24, -3.5)
+	b("Throat", "Body", 0, 6, -6, -1, 5, -12, 1, 7, -8)
+	b("*FrontLeg", "Body", 8.5, 6.4, -7, 5.9, 0, -12.8, 12, 5, -6)
+	b("*BackLeg", "Body", 11.3, 6, 7, 9.5, 0, -5.5, 16, 11, 7)
+end
+
+do -- Escarcade
+	local b = skeleton("CascadeSnail")
+	b("Body", nil, 0, 1, 0)
+	b("Shell", "Body", 0, 3.4, 4, -10, 3.2, -8, 10, 40, 18)
+	b("Head", "Body", 0, 4, -9.5, -7, 3, -21, 7, 19, -9)
+	b("*Eye", "Head", 3.4, 18, -16.6, 0.4, 19.5, -21, 6.5, 31, -15)
+end
+
+do -- Lougemme
+	local b = skeleton("CrystalWolf")
+	b("Body", nil, 0, 14, 2)
+	b("Head", "Body", 0, 22, -11, -9.5, 18.5, -28, 9.5, 37, -12.2)
+	b("*FrontLeg", "Body", 4.3, 11, -6.4, 2, 0, -11.5, 6.6, 8.2, -4)
+	b("*BackLeg", "Body", 4.9, 13, 11, 2.5, 0, 7.5, 8, 10.6, 15)
+	b("Tail1", "Body", 0, 15.5, 14.5, -5, 10, 15.3, 5, 28, 23.6)
+	b("Tail2", "Tail1", 0, 24, 23.6, -5, 10, 23.6, 5, 30, 31.6)
+	b("Tail3", "Tail2", 0, 24, 31.6, -5, 0, 31.6, 5, 30, 40)
+end
+
 -- Épiques et légendaires : le plus d'os possible -----------------------------------------------------------------
 
 do -- Ancien sylvestre
@@ -678,6 +706,166 @@ do -- Balaltitude
 	for i, p in { { -15.7, 5.6, 12.3 }, { 17.1, 3.6, 16.3 }, { -3.2, 6.5, -14.2 }, { 7.7, 7.5, -10.7 }, { -19.3, 21.4, 21.7 }, { 19.1, 18.8, 23.5 } } do -- rochers flottants
 		b(`Rock{i}`, "Body", p[1], p[2], p[3], around(p[1], p[2], p[3], 0.4, 1.6, 0.4))
 	end
+end
+
+do -- Paoprisme : chaque plume de la roue a sa tige, son œil et sa pointe
+	local b = skeleton("PrismPeacock")
+	b("Hips", nil, 0, 18, 1)
+	b("Chest", "Hips", 0, 21, -6, -6, 17, -13, 6, 27, -8)
+	b("Gem", "Chest", 0, 17.1, -10, around(0, 17.1, -11.2, 0.3, 0.3, 0.3))
+	for row, count in { 3, 4, 3 } do -- plastron
+		for i = 1, count do
+			local x, y = 2.5 * (i - (count + 1) / 2), 16.2 + 3 * row
+			b(`Scale{row}_{i}`, "Chest", x, y + 1, -11.4, around(x, y, -11.7, 0.2, 0.2, 0.2))
+		end
+	end
+	b("*Wing1", "Chest", 8.4, 25, -4, 8.5, 21, -3.5, 11, 27, -0.6)
+	b("*Wing2", "*Wing1", 9.4, 22, 1.5, 9.2, 19.8, 4.1, 10, 20.6, 4.9, around(10.9, 20.5, 1.4, 0.4, 0.4, 0.4))
+	b("*Wing3", "*Wing2", 9.8, 19.6, 7, 9.4, 18, 9.3, 10.2, 18.8, 10.1, around(10.9, 19, 5.6, 0.4, 0.4, 0.4))
+	b("*Thigh", "Hips", 4.3, 16.5, -0.8, around(4.3, 14.5, -0.8, 0.5, 0.5, 0.5))
+	b("*Shin", "*Thigh", 4.1, 12.5, -0.9, 3.5, 5, -2.5, 4.8, 9, 0)
+	b("*Foot", "*Shin", 4.1, 2.6, -0.4, around(4.2, 1.7, 0.3, 0.4, 0.4, 0.4))
+	b("*InnerToe", "*Foot", 2.7, 0.8, -0.6, around(2.7, 0.7, -2.6, 0.3, 0.3, 0.3))
+	b("*OuterToe", "*Foot", 5.1, 0.8, -0.6, around(5.1, 0.7, -2.3, 0.3, 0.3, 0.3))
+	b("Neck1", "Chest", 0, 26.5, -5.8, -1, 28, -7.2, 1, 31, -5)
+	b("Neck2", "Neck1", 0, 31, -6.8, -1, 32, -8.2, 1, 35.2, -6.5)
+	b("Neck3", "Neck2", 0, 35.3, -7.8, around(0, 37.3, -7.9, 0.5, 0.5, 0.5))
+	b("Head", "Neck3", 0, 39.4, -8.4, -6, 38.6, -14.4, 6, 47, -7.5)
+	b("Beak", "Head", 0, 41, -13.6, -0.5, 39.9, -17.5, 0.5, 41.5, -14.8)
+	b("Jaw", "Head", 0, 39.8, -13.2, around(0, 39.5, -14.6, 0.3, 0.3, 0.3))
+	b("*Eye", "Head", 3, 43.1, -13.8, 2.2, 42.9, -14.7, 3.2, 43.3, -13.95)
+	b("*Brow", "Head", 3, 45, -13.6, 1.5, 44.5, -14.5, 4.6, 46, -13.6)
+	b("Crown", "Head", 0, 47, -9.1, around(0, 47.5, -9.1, 0.3, 0.3, 0.3))
+	for i, x in { 0, -2.6, 2.6, -4.4, 4.4 } do
+		local z = -9.4 + math.abs(x) * 0.4
+		b(`CrownTip{i}`, "Crown", x, 47.8, z, x - 0.86, 48, z - 1.2, x + 0.4, 60, z + 0.5)
+	end
+	b("FanBase", "Hips", 0, 21, 10, -1, 20.5, 11, 1, 24.5, 14.5)
+	-- Mêmes formules que feather() dans mountain_forest_creatures.py.
+	local function feather(name: string, degrees: number, radius: number, z: number, size: number)
+		local dx, dy = math.sin(math.rad(degrees)) * radius * 0.8, math.cos(math.rad(degrees)) * radius
+		local boxes = {}
+		for _, stem in { { 0.28, 5.4 }, { 0.45, 7.6 }, { 0.63, 9.8 } } do
+			for _, v in { around(dx * stem[1], 23 + dy * stem[1] + stem[2] * size * 0.075, z, 0.15, 0.15, 0.1) } do
+				table.insert(boxes, v)
+			end
+		end
+		b(name, "FanBase", 0, 23, z, table.unpack(boxes))
+		b(`{name}Eye`, name, dx * 0.72, 23 + dy * 0.72, z, around(dx * 0.84, 23 + dy * 0.84, z, 0.15, 0.15, 0.1))
+		local function tip(f: number, up: number): (number, number, number, number, number, number)
+			return around(dx * f, 23 + dy * f + up * size, z, 0.15, 0.15, 0.1)
+		end
+		local t1, t2 = { tip(1.02, 0.1) }, { tip(1.08, 0.2) }
+		table.move(t2, 1, 6, 7, t1)
+		b(`{name}Tip`, `{name}Eye`, dx * 0.96, 23 + dy * 0.96, z, table.unpack(t1))
+	end
+	for i = 0, 10 do
+		feather(`Fan{i}`, -100 + 20 * i, 41, 13.6 + 0.35 * (i % 2) + 0.06 * i, 1)
+	end
+	for i = 0, 7 do
+		feather(`Small{i}`, -84 + 24 * i, 26, 11.2 + 0.35 * (i % 2) + 0.06 * i, 0.74)
+	end
+	for i = 0, 4 do -- traîne
+		local y, z, side = math.max(13.4 - 2.6 * i, 0.6), 15 + 3.6 * i, (11 - 1.5 * i) / 2 + 0.5
+		b(`Train{i + 1}`, if i == 0 then "Hips" else `Train{i}`, 0, y + 2, z, -0.5, y + 1, z + 2.1, 0.5, y + 2, z + 2.5)
+		b(`*TrainLeaf{i + 1}`, `Train{i + 1}`, side - 0.8, y + 1.4, z + 2.4, around(side, y + 1.4, z + 2.4, 0.2, 0.2, 0.2))
+		b(`TrainGem{i + 1}`, `Train{i + 1}`, 0, y + 3.2, z + 2, around(0, y + 3.5, z + 2, 0.2, 0.2, 0.2))
+	end
+end
+
+do -- Trisource : trois cous de neuf vertèbres
+	local b = skeleton("SpringHydra")
+	b("Body", nil, 0, 14, 2)
+	b("Chest", "Body", 0, 14, -12, -1, 10, -17, 1, 17, -14)
+	for i = 1, 3 do
+		b(`Plate{i}`, "Chest", 0, 7.5 + 3 * i, -16, around(0, 7.5 + 3 * i, -16.4, 0.3, 0.3, 0.3))
+	end
+	for name, leg in { Front = { -13, 1 }, Back = { 9, 1.05 } } do
+		local z, s = leg[1], leg[2]
+		b(`*{name}Leg`, "Body", 13, 16.5, z + 5 * s, 12.5, 10.5, z + 3, 19, 17.6, z + 6)
+		b(`*{name}Foot`, `*{name}Leg`, 14.8, 6, z + 4.5 * s, around(10 + 4.8 * s, 3, z - 1 + 5.5 * s, 0.4, 0.4, 0.4))
+		for i, x in { 11.45, 14.65, 17.85 } do
+			b(`*{name}Toe{i}`, `*{name}Foot`, x, 1.4, z - 0.6, around(x, 1.4, z - 1.5, 0.3, 0.3, 0.3))
+		end
+	end
+	b("Peak1", "Body", 0, 23.4, 7.5, -10, 26, -0.5, 10, 31, 9, around(0, 31.05, 15.2, 0.3, 0.3, 0.3))
+	b("Peak2", "Peak1", 0, 30.2, 7.5, -8, 32, 1.5, 8, 37, 9, around(0, 36.65, 13.2, 0.3, 0.3, 0.3))
+	b("Peak3", "Peak2", 0, 36, 7.5, -6, 38, 7, 6, 42, 8)
+	for i, p in { { 24, 15.4 }, { 31, 13.4 }, { 36.8, 11.4 } } do -- cascade du dos
+		b(`BackFall{i}`, `Peak{i}`, 0, p[1] + 5, p[2], -2, p[1] + 2, p[2] + 0.5, 2, p[1] + 4.5, p[2] + 1.6)
+	end
+	b("BackFall4", "Body", 0, 23, 18, around(0, 17.5, 18.1, 0.4, 0.4, 0.4))
+	b("*SideFallTop", "Peak1", 9.1, 30, 1.8, around(9.1, 27.1, 1.8, 0.3, 0.3, 0.3))
+	b("*SideFall", "Body", 14.4, 22, 1.1, 14.2, 16, -0.2, 15.6, 17.2, 2.7)
+	b("*SideFoam", "Body", 15.1, 10.4, 1.1, around(15.1, 10.4, 1.1, 0.3, 0.3, 0.3))
+	-- Cristal du générateur : fût, arête et pointe.
+	local function crystal(name: string, parent: string, x: number, y: number, z: number, w: number, h: number)
+		b(name, parent, x, y, z, x - w * 0.5, y + h * 0.2, z - w * 0.5, x + 0.3, y + h * 0.95, z + 0.3)
+	end
+	for i, c in { { 0, 41.6, 7.6, 5, 19, 3 }, { -4, 41.4, 9, 3, 10.6, 3 }, { 4, 41.4, 6, 3, 12, 3 }, { -8, 30.6, 6, 3, 9, 1 }, { 8.2, 30.6, 10, 3, 10, 1 }, { -6.6, 36.4, 5, 2, 5.6, 2 }, { 10.6, 23.4, 13, 2.8, 8, 0 }, { -11, 23.4, 13.6, 2.8, 7, 0 } } do
+		crystal(`Crystal{i}`, if c[6] == 0 then "Body" else `Peak{c[6]}`, c[1], c[2], c[3], c[4], c[5])
+	end
+	for i, t in { { -9.4, 23.4, -4.6, 0.95 }, { 9.6, 23.4, -6, 0.85 }, { 8.4, 30.8, 4.6, 0.8 }, { -8.2, 30.8, 11.4, 0.8 } } do
+		local x, y, z, s = t[1], t[2], t[3], t[4]
+		b(`Tree{i}`, if i <= 2 then "Body" else "Peak1", x, y, z, x - 0.2, y, z - 0.2, x + 0.2, y + 4.5 * s, z + 0.2)
+		b(`TreeTop{i}`, `Tree{i}`, x, y + 4.5 * s, z, x - 0.2, y + 4.5 * s, z - 0.2, x + 0.2, y + 9 * s, z + 0.2)
+	end
+	for i = 0, 6 do
+		local w, y, z = 14 - 1.7 * i, 8 - 0.95 * i + 0.17 * i * i, 17 + 4.3 * i
+		local top = y + 0.8 * w
+		b(`Tail{i + 1}`, if i == 0 then "Body" else `Tail{i}`, 0, y + 0.4 * w, z, -0.5, y, z + 2.1, 0.5, top + 0.9, z + 2.7)
+		if i % 2 == 1 then
+			crystal(`TailCrystal{(i + 1) // 2}`, `Tail{i + 1}`, 0, top, z + 2.4, 1.9, 5.4)
+		end
+	end
+	for i, x in { 0, -2.4, 2.4 } do
+		crystal(`TailTip{i}`, "Tail7", x, 8.6, 47.6, 2.2, if i == 1 then 9 else 6)
+	end
+	-- Cous : même courbe de Bézier que neck(). Têtes : mêmes décalages que head().
+	local function headAndNeck(name: string, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, open: number, gold: number, crest: { { number } })
+		for i = 1, 9 do
+			local t = (i - 1) / 8
+			local u = 1 - t
+			local c = p0 * u ^ 3 + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * t ^ 3
+			local w = 9.4 - 3 * t
+			b(`{name}Neck{i}`, if i == 1 then "Chest" else `{name}Neck{i - 1}`, c.X, c.Y - 2, c.Z, c.X - 0.2, c.Y - 0.2, c.Z - w / 2 - 0.2, c.X + 0.2, c.Y + 0.2, c.Z + 0.2)
+		end
+		local h = p3 + Vector3.yAxis
+		local function bone(suffix: string, parent: string, px: number, py: number, pz: number, ...: number)
+			local boxes = { ... }
+			for k, v in boxes do
+				boxes[k] = v + (h :: any)[({ "X", "Y", "Z" })[(k - 1) % 3 + 1]]
+			end
+			b(name .. suffix, name .. parent, h.X + px, h.Y + py, h.Z + pz, table.unpack(boxes))
+		end
+		bone("Head", "Neck9", 0, 1.5, 0, -6.2, -1.5, -8.5, 6.2, 11, 1)
+		bone("Snout", "Head", 0, 2.4, -6, -4, -0.3, -14.5, 4, 3.5, -8.9)
+		if open > 0 then
+			bone("Jaw", "Head", 0, -0.5, 0, -0.3, -1.2 - open, -6.6, 0.3, -0.6 - open, -6, 3.2, -2.3, -12.6, 3.5, -1.9, -12.1, -3.5, -2.3, -12.6, -3.2, -1.9, -12.1)
+			bone("Tongue", "Jaw", 0, -2.5, -6, around(0, -2.55, -9.8, 0.3, 0.3, 0.3))
+		else
+			bone("Jaw", "Head", 0, 0, 0, around(0, -0.9, -6.3, 0.2, 0.2, 0.2))
+		end
+		for side, s in { Right = 1, Left = -1 } do
+			local function across(x0: number, x1: number): (number, number)
+				return math.min(s * x0, s * x1), math.max(s * x0, s * x1)
+			end
+			local e0, e1 = across(2.2, 3.2)
+			bone(`{side}Eye`, "Head", s * 3, gold, -6.2, e0, gold - 0.2, -7.1, e1, gold + 0.2, -6.35)
+			local b0, b1 = across(1.5, 4.6)
+			bone(`{side}Brow`, "Head", s * 3, 8, -6, b0, 7.5, -6.7, b1, 9, -6.1)
+			bone(`{side}Fin1`, "Head", s * 5.6, 5.5, 1.4, around(s * 7.2, 6.1, 1.8, 0.3, 0.3, 0.3))
+			bone(`{side}Fin2`, `{side}Fin1`, s * 8.6, 6.4, 2.4, around(s * 9.6, 6.8, 2.7, 0.3, 0.3, 0.3))
+		end
+		for i, c in crest do
+			crystal(`{name}Crest{i}`, `{name}Head`, h.X + c[1], h.Y + 9.4, h.Z + c[2], c[3], c[4])
+		end
+	end
+	local V = Vector3.new
+	headAndNeck("Proud", V(0, 20, -11), V(0, 32, -20), V(0, 36, -2), V(0, 52, -11), 0, 6.2, { { 0, -2, 3.2, 13 }, { -3.4, -0.4, 2.4, 9 }, { 3.4, -0.4, 2.4, 9 }, { 0, 3, 2.4, 8 } })
+	headAndNeck("Sleepy", V(-8, 18, -11), V(-22, 20, -20), V(-17, 30, -8), V(-19, 37, -15), 0, 5.6, { { 0, 0, 2.6, 7 }, { -3, 1.6, 2, 5 }, { 3, 2, 2, 4.6 } })
+	headAndNeck("Fierce", V(8, 18, -11), V(22, 18, -22), V(17, 32, -8), V(19, 43, -17), 3.2, 6.2, { { 0, -3, 2.4, 8 }, { 0, 0, 2.4, 9.4 }, { 0, 3, 2.2, 7 } })
+	b("Flower", "SleepyHead", -14.3, 46.8, -18.5, -14.5, 47.2, -18.7, -14.1, 48.4, -18.3)
 end
 
 function CreatureBones.get(name: string): { Bone }?

@@ -8,7 +8,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 |---|---|---|---|
 | [PR-001](#pr-001--créatures-dune-zone) | Créer les 5 créatures d'une zone | Zone, nom, ambiance, illustrations | En premier, pour chaque nouvelle zone |
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
-| [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Décor fait ; reste les créatures et le gardien |
+| [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Décor et créatures faits ; reste le gardien |
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Décor fait ; reste les créatures et le gardien |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Quand le propriétaire lance la zone 9 |
@@ -19,7 +19,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | Zone | Décor et obstacles | Embellissement (Aik4ya) | Créatures | Gardien |
 |---|---|---|---|---|
 | 1 à 5 | Faits | — | Faites et animées | Faits et animés |
-| 6, Forêt montagneuse | Faits (IMP-117) | À faire | À faire, après l'embellissement | À faire, après les créatures |
+| 6, Forêt montagneuse | Faits (IMP-117) | Fait (IMP-128) | Faites et animées (IMP-129) | À faire |
 | 7, Montagnes enneigées | Faits (IMP-127) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 | 8, Royaume de glace | Pas lancés (PR-005) | — | — | — |
 | 9, Ruines dégelées | Pas lancés (PR-006) | — | — | — |
@@ -54,7 +54,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
 - **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette et leurs animations.
-- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4) et les Hautes terres rocheuses (zone 5).
+- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4), les Hautes terres rocheuses (zone 5) et la Forêt montagneuse (zone 6).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
@@ -234,7 +234,7 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 
 - **À quoi il sert :** donner l'identité de la zone 6, sur laquelle se basent ses 5 créatures et son gardien.
 - **Comment l'utiliser :** dire « lance la zone 6 ». Claude construit d'abord un décor de base avec ses obstacles, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance (ordre validé par le propriétaire le 2026-12-08). Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** décor et obstacles (IMP-117). Restent l'embellissement par Aik4ya, puis les créatures et le gardien.
+- **Déjà utilisé pour :** décor et obstacles (IMP-117), embellissement par Aik4ya (IMP-128), créatures (IMP-129). Reste le gardien.
 - **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Ne pas en tenir compte : pas de contour noir (confirmé par le propriétaire le 2026-12-08), pas de cel shading (décision du 2026-12-06), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text
