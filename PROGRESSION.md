@@ -2072,7 +2072,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Fichiers modifiés : GuardianSkins, PATCH.md, PROMPT.md, PROGRESSION.md
 - Bibliothèque utilisée : aucune
 - Tests réalisés : changement de gardien à 2 000 m et 3 000 m, gardien à 1 m (centre, voie de droite, bifurcation) et à 3 m
-- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et NO MERCY non testés ; avis du propriétaire attendu)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et NO MERCY non testés ; style validé par le propriétaire)
 - Commit : « feat: add the volcanic lands guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé
