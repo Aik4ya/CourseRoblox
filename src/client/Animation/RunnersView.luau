@@ -13,9 +13,11 @@ local RunnersView = {}
 
 local RANGE = 250 -- studs depuis la caméra
 local SMOOTH = 12 -- lissage des vitesses mesurées
+local SLIDE_PITCH = 0.4 -- au-delà de l'angle d'un choc
+local RISE_TIME = 0.4 -- s : encore penché après, c'est un choc
 local HIT_DELAY = 0.1 -- s : en se couchant pour glisser, le corps passe un instant par l'angle d'un choc
 
-type Runner = { Character: Model, Root: BasePart, Pose: RunnerPose.RunnerPose, Ground: number, Last: Vector3, Velocity: Vector3, State: RunnerPose.State, Tilted: number }
+type Runner = { Character: Model, Root: BasePart, Pose: RunnerPose.RunnerPose, Ground: number, Last: Vector3, Velocity: Vector3, State: RunnerPose.State, Tilted: number, Lying: boolean }
 
 local runners: { [Player]: Runner } = {}
 
@@ -43,13 +45,18 @@ local function find(player: Player): Runner?
 		Velocity = Vector3.zero,
 		State = "Run" :: RunnerPose.State,
 		Tilted = 0,
+		Lying = false, -- tout à fait couché : il ne peut plus que se relever
 	}
 end
 
 local function stateOf(runner: Runner): RunnerPose.State
 	local pitch = runner.Root.CFrame.LookVector.Y
-	if pitch > 0.7 then
+	local rising = pitch < 0.85 and (runner.State == "Slide" and runner.Lying or runner.State == "Rise")
+	runner.Lying = pitch > 0.85
+	if pitch > SLIDE_PITCH and not rising then
 		return "Slide"
+	elseif pitch > 0.1 and rising and runner.Tilted < RISE_TIME then
+		return "Rise"
 	elseif pitch > 0.1 then
 		return "Hit"
 	elseif pitch < -0.12 then
@@ -77,7 +84,7 @@ local function step(dt: number)
 		-- Avant l'élan, l'animation d'attente de Roblox reste en place.
 		if (position - eye).Magnitude < RANGE and (player:GetAttribute("RunState") == "Running" or -v.Z > 4) then
 			local state = stateOf(runner)
-			runner.Tilted = if state == "Hit" then runner.Tilted + dt else 0
+			runner.Tilted = if state == "Hit" or state == "Rise" then runner.Tilted + dt else 0
 			if state ~= "Hit" or runner.Tilted > HIT_DELAY then
 				runner.State = state
 			end

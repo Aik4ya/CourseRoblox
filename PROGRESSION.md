@@ -2290,7 +2290,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
 - Commit : « feat: give the guardians full skeletons and a longer capture »
 - Push GitHub : voir historique Git
-- Statut : En attente de validation du style
+- Statut : Terminé (style et durée validés par le propriétaire le 2026-12-08)
 
 #### IMP-125 — Zones 2 et suivantes durcies, pistes risquées plus risquées
 
@@ -2303,4 +2303,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai joueur, téléphone et jeu publié non testés)
 - Commit : « feat: harden zones 2 and up and the risky tracks »
 - Push GitHub : voir historique Git
-- Statut : En attente de validation de la difficulté ressentie
+- Statut : Terminé (difficulté validée par le propriétaire le 2026-12-08, à affiner au rééquilibrage)
+
+#### IMP-126 — Glissade progressive et titre de fin en NO MERCY
+
+- Date : 2026-12-08
+- Description : le personnage se couche et se relève progressivement (0,27 s chacun), collisions inchangées. En NO MERCY, la fin de course affiche « Attrapé ! ».
+- Fichiers créés : AUDITS/IMP-126.md
+- Fichiers modifiés : player_moves.py, PlayerMoves, RunnerPose, RunnersView, RunnerController, RunResult, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : planche d'images, glissade et saut pendant la glissade mesurés en course, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et vue par un autre joueur non testés)
+- Commit : « feat: ease the player in and out of the slide »
+- Push GitHub : voir historique Git
+- Statut : En attente de validation du style

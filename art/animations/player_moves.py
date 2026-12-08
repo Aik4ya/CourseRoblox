@@ -64,6 +64,19 @@ clip("Land", 2, [(0, squash), (2, squash)])
 def slide(a):
     return pose(hips=(0, 4, 0), chest=(-7, 8 + a, a), head=(-30, -8 - a, 0), ra=(14 + 3 * a, 14, 22), la=(-6, 58 + 3 * a, 14), rl=(6 + a, -6, -8), ll=(40 - a, -84, 10))
 clip("Slide", 8, [(0, slide(-1.5)), (4, slide(1.5))], True)
+# Entrée (0,27 s) : flexion, la jambe avant part, le buste bascule. Le corps se couche en même temps (RunnerController).
+clip("SlideIn", 8, [
+    (0, pose(drop=-0.2, hips=(-4, 4, 0), chest=(-16, -6, 0), head=(10, 4, 0), ra=(44, 16, 50), la=(-20, 24, 50), rl=(44, -52, 6), ll=(10, -60, -10))),
+    (4, pose(drop=-0.1, hips=(0, 10, 0), chest=(-24, 14, 0), head=(0, -8, 0), ra=(64, 22, 20), la=(-44, 46, 24), rl=(30, -14, -6), ll=(58, -104, 12))),
+    (8, slide(-1.5)),
+])
+# Sortie (0,27 s) : la main pousse au sol, un pied se plante sous le corps, le buste se relance vers l'avant.
+clip("SlideOut", 8, [
+    (0, slide(0)),
+    (3, pose(hips=(0, 10, 0), chest=(-34, 14, 0), head=(-4, -10, 0), ra=(70, 14, 40), la=(-52, 30, 8), rl=(34, -40, 0), ll=(62, -118, 10))),
+    (6, pose(drop=-0.35, hips=(-6, 4, 0), chest=(-26, 4, 0), head=(16, -4, 0), ra=(20, 14, 70), la=(10, 20, 60), rl=(52, -76, 10), ll=(8, -70, 6))),
+    (8, pose(drop=-0.2, hips=(-6, -6, 0), chest=(-16, 10, 0), head=(14, -5, 0), ra=(-30, 12, 76), la=(40, 10, 88), rl=(44, -50, 4), ll=(-12, -50, -16))),
+])
 # Choc : plié en deux par l'impact, bras et jambes projetés, moulinet, réception fléchie puis relance.
 clip("Hit", 22, [
     (0, pose(drop=-0.1, chest=(-8, 0, 0), ra=(40, 10, 40), la=(40, 10, 40), rl=(30, -40, 0), ll=(-10, -40, 0))),

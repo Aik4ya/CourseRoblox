@@ -30,7 +30,7 @@ export type Summary = {
 local TITLES = {
 	Secured = { "Butin sécurisé !", Assets.Check },
 	Caught = { "Attrapé !", Assets.Skull },
-	Hit = { "Touché !", Assets.Skull }, -- une seule vie (IMP-084)
+	Hit = { "Attrapé !", Assets.Skull }, -- une seule vie (IMP-084)
 }
 
 local W, H = 780, 600

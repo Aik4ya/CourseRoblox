@@ -12,21 +12,23 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunnerPose = {}
 RunnerPose.__index = RunnerPose
 
-export type State = "Run" | "Jump" | "Slide" | "Hit" | "Fly" | "Caught"
+export type State = "Run" | "Jump" | "Slide" | "Rise" | "Hit" | "Fly" | "Caught"
 
 local CLIPS: { [State]: Clip.Clip } = {
 	Run = Clip.load(require(script.Parent.Clips.PlayerRun).Run),
 	Jump = Clip.load(Moves.Jump),
 	Slide = Clip.load(Moves.Slide),
+	Rise = Clip.load(Moves.SlideOut), -- se relève d'une glissade (IMP-126)
 	Hit = Clip.load(Moves.Hit),
 	Fly = Clip.load(Moves.Fly),
 	Caught = Clip.load(Moves.Caught),
 }
+local SLIDE_IN = Clip.load(Moves.SlideIn)
 local LAND = Clip.load(Moves.Land)
 local WALK = Clip.load(Moves.Walk)
 local WALK_SPEED = 6 -- studs/s du clip
 local WALK_RANGE = { 8, 16 } -- studs/s : marche en dessous, course au-dessus, mélange entre les deux
-local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.1, Hit = 0.05, Fly = 0.2, Caught = 0.1 } -- s de fondu à l'entrée
+local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.06, Rise = 0.05, Hit = 0.05, Fly = 0.2, Caught = 0.1 } -- s de fondu à l'entrée
 local LAND_TIME = 0.2
 local LAND_WEIGHT = 0.7
 local LEAN = math.rad(16) -- inclinaison pendant un changement de voie
@@ -109,10 +111,11 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 	local bag = self._character:FindFirstChild("MagicBag")
 	local load = if state == "Run" and bag then (bag:GetAttribute("Load") :: number?) or 0 else 0
 
-	local clip = CLIPS[state]
+	local clip = if state == "Slide" and self._time < SLIDE_IN.Length then SLIDE_IN else CLIPS[state]
 	local time = if state == "Run"
 		then self._run
 		elseif state == "Jump" then clip.Length * math.clamp(0.5 - climb / (2 * RunConfig.JumpVelocity), 0, 1)
+		elseif clip.Loop and state == "Slide" then self._time - SLIDE_IN.Length
 		else self._time
 	local squash = LAND_WEIGHT * math.sin(self._land / LAND_TIME * math.pi)
 	local lean = self._lean

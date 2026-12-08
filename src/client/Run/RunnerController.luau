@@ -114,6 +114,7 @@ export type RunnerController = typeof(setmetatable(
 		_markZ: number,
 		_vy: number,
 		_slideTime: number,
+		_lie: number, -- corps couché : 0 debout, 1 en glissade (affichage, IMP-126)
 		_slideQueued: boolean,
 		_fastFall: boolean,
 		_clock: number, -- temps de course (s), base des délais (IMP-039)
@@ -216,6 +217,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_markZ = RunConfig.StartLineZ + RunConfig.StartMarkOffset,
 		_vy = 0,
 		_slideTime = 0,
+		_lie = 0,
 		_slideQueued = false,
 		_fastFall = false,
 		_clock = 0,
@@ -336,6 +338,10 @@ function RunnerController._bindInput(self: RunnerController)
 		end
 	end))
 end
+
+local LIE_TIME = 0.27 -- s pour se coucher, et pour se relever : durée des clips SlideIn et SlideOut
+local SLIDE_TILT = 70
+local SLIDE_ROOT = 1.2 -- hauteur du corps couché
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
@@ -504,7 +510,7 @@ end
 -- Capturé par le gardien, ou obstacle touché avec une seule vie : arrêt net, en attendant la fin de course du serveur.
 function RunnerController.capture(self: RunnerController)
 	self.Locked, self.Captured = true, true
-	self.Sliding, self._invulnerable = false, 0
+	self.Sliding, self._invulnerable, self._lie = false, 0, 0
 	self:_setFlash(0)
 end
 
@@ -688,20 +694,21 @@ function RunnerController._step(self: RunnerController, dt: number)
 	self.Sliding = self._slideTime > 0
 
 	-- Application au personnage (identité = regard vers -Z).
-	local height = RunConfig.FloorTop + self._rootOffset + self.Y
-	local pose = CFrame.new(self.X, height, self.Z)
-	if self.Sliding then
-		pose = CFrame.new(self.X, RunConfig.FloorTop + 1.2, self.Z) * CFrame.Angles(math.rad(70), 0, 0)
-	elseif self._knockTime > 0 or self._recoverTime > 0 then
+	-- La glissade compte dès l'appui (collisions : self.Sliding) ; le corps, lui, se couche et se relève en douceur.
+	self._lie = math.clamp(self._lie + (if self.Sliding then dt else -dt) / LIE_TIME, 0, 1)
+	local lie = smooth(self._lie)
+	local tilt = 0
+	if self._knockTime > 0 or self._recoverTime > 0 then
 		-- Impact : le corps bascule en arrière pendant le recul et se redresse pendant la reprise.
 		local lean = if self._knockTime > 0
 			then smooth(1 - self._knockTime / CollisionConfig.KnockbackTime + 0.5)
 			else self._recoverTime / CollisionConfig.RecoverTime
-		pose *= CFrame.Angles(math.rad(CollisionConfig.KnockbackTilt * lean), 0, 0)
+		tilt = CollisionConfig.KnockbackTilt * lean
 	elseif self._jetPhase then
-		pose *= CFrame.Angles(math.rad(-14), 0, 0) -- penché en avant pendant le vol
+		tilt = -14 -- penché en avant pendant le vol
 	end
-	self._root.CFrame = pose
+	local height = math.lerp(self._rootOffset + self.Y, SLIDE_ROOT, lie)
+	self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + height, self.Z) * CFrame.Angles(math.rad(math.lerp(tilt, SLIDE_TILT, lie)), 0, 0)
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
 	if self._runPose then
@@ -710,6 +717,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 			elseif self._knockTime > 0 or self._recoverTime > 0 then "Hit"
 			elseif self._jetPhase then "Fly"
 			elseif self.Y > 0 then "Jump"
+			elseif self._lie > 0 then "Rise"
 			else "Run"
 		local toLane = targetX - localX
 		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, self._vy)
