@@ -12,6 +12,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Quand le propriétaire lance la zone 7 |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Quand le propriétaire lance la zone 9 |
+| [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Quand le propriétaire lance la zone 10 |
 
 ## Comment s'en servir ?
 
@@ -840,4 +841,247 @@ L'environnement doit être fonctionnel, identifiable et cohérent avec l'univers
 Mon collègue interviendra uniquement après ton travail pour améliorer, enrichir et embellir la zone que tu auras créée.
 
 **Identité finale à retenir : une ancienne cité fantastique, partiellement effondrée et longtemps ensevelie sous la glace, désormais presque entièrement dégelée. Ses bâtiments de pierre ancienne, ses tours brisées et ses vestiges architecturaux témoignent de la grandeur d'une civilisation oubliée. La zone est lumineuse, ensoleillée, avec une végétation légère et aucune manifestation magique visible.**
+```
+
+---
+
+## PR-007 — Zone 10 : Jungle antique
+
+- **À quoi il sert :** créer la zone 10 : son décor et ses obstacles. Le collègue du propriétaire embellit le décor ensuite.
+- **Comment l'utiliser :** dire « lance la zone 10 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Déjà utilisé pour :** rien encore.
+- **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
+
+```text
+# GREEDRUSH — CRÉATION DE LA ZONE 10 : JUNGLE ANTIQUE
+
+## 1. Objectif
+
+Créer la zone 10 de GREEDRUSH : **la Jungle antique**.
+
+Cette zone représente une immense jungle tropicale qui a progressivement englouti les vestiges d'une ancienne civilisation.
+
+L'environnement doit être dense, luxuriant, coloré et humide, avec d'immenses temples antiques qui constituent les éléments majeurs du paysage.
+
+Cette description définit l'identité environnementale et artistique de la zone. Elle doit également servir de référence pour inspirer la création des 5 créatures et du gardien associés, qui seront conçus séparément grâce au prompt spécialisé déjà utilisé dans le projet.
+
+## 2. Méthode de création et répartition du travail
+
+**C'est toi, Claude, qui dois créer intégralement cette zone initiale, exactement comme tu as créé les zones précédentes.**
+
+Je souhaite que tu reprennes la même méthode de travail, les mêmes systèmes, les mêmes structures et les mêmes conventions que ceux que tu as utilisés pour créer les zones précédentes.
+
+- Tu es responsable de la création initiale de l'environnement.
+- Tu dois créer toi-même les éléments fondamentaux nécessaires à l'identité de cette zone.
+- Tu dois garantir que la zone fonctionne correctement et s'intègre à la progression existante de GREEDRUSH.
+- Réutilise les systèmes et méthodes déjà présents dans le projet.
+- Ne crée pas une nouvelle architecture ou un nouveau système de génération si les systèmes existants peuvent être réutilisés.
+- Ne cherche pas à réaliser une version définitive ou extrêmement détaillée de l'environnement.
+
+### Intervention de mon collègue
+
+Une fois que tu auras terminé la création initiale de la zone, mon collègue interviendra dans un second temps pour améliorer, enrichir et embellir l'environnement que tu auras créé.
+
+Il ne doit donc pas être considéré comme le responsable de la création initiale de la zone. **Cette responsabilité t'appartient entièrement.**
+
+Ton objectif est de livrer une première version fonctionnelle, cohérente et visuellement identifiable, que mon collègue pourra ensuite améliorer.
+
+Concentre-toi sur les fondamentaux, l'identité visuelle et la cohérence générale du biome, sans consacrer inutilement du temps à des détails décoratifs très poussés.
+
+## 3. Identité générale du biome
+
+La Jungle antique est une immense jungle tropicale dense et luxuriante, qui a progressivement recouvert les vestiges d'une ancienne civilisation.
+
+L'environnement doit donner l'impression que la nature a repris ses droits sur un territoire autrefois occupé par une civilisation possédant une architecture monumentale.
+
+La végétation est abondante, les arbres sont rapprochés et les feuillages imposants encadrent le paysage.
+
+D'immenses temples antiques, des statues monumentales et de grandes constructions de pierre dominent l'environnement. Ils sont progressivement envahis par les racines, les lianes et les plantes tropicales.
+
+La zone doit être vivante, colorée et visuellement riche, tout en conservant une identité ancienne et mystérieuse.
+
+Les trois éléments essentiels de cette zone sont :
+- Une jungle tropicale dense et humide.
+- Une végétation exotique particulièrement colorée.
+- D'immenses temples antiques engloutis par la nature.
+
+## 4. Caractéristiques fondamentales
+
+### Végétation et densité
+
+La jungle doit être dense.
+
+On doit notamment retrouver :
+- De grands arbres tropicaux rapprochés.
+- Des feuillages imposants et abondants.
+- De grandes plantes tropicales.
+- Des lianes suspendues entre les arbres et les constructions.
+- Des racines épaisses visibles à la surface du sol.
+- Des buissons et des plantes de différentes tailles.
+- Une végétation qui encadre fortement l'environnement.
+
+La jungle doit donner l'impression d'être sauvage et luxuriante.
+
+Il faut éviter les grandes zones totalement dégagées qui donneraient l'impression d'une forêt ouverte.
+
+### Eau et humidité
+
+La jungle doit avoir une atmosphère tropicale humide.
+
+On peut retrouver :
+- Des flaques d'eau entre les racines.
+- De petits marécages peu profonds.
+- Des sols boueux et humides.
+- Des zones où l'eau s'accumule naturellement.
+- Des feuilles et des plantes donnant une impression d'humidité.
+
+L'eau doit rester un élément secondaire du paysage.
+
+Ne transforme pas cette zone en marécage géant ou en région dominée par de grandes rivières.
+
+### Temples antiques et architecture
+
+**Les temples antiques doivent être des éléments majeurs du paysage.**
+
+Ils doivent être suffisamment imposants pour être immédiatement reconnaissables.
+
+On doit notamment retrouver :
+- D'immenses temples antiques en pierre.
+- De gigantesques escaliers.
+- De grandes colonnes anciennes.
+- Des statues monumentales.
+- Des plateformes et structures surélevées.
+- Des façades et constructions anciennes.
+- Des éléments architecturaux partiellement détruits ou usés par le temps.
+
+Les temples doivent sembler avoir été construits par une ancienne civilisation particulièrement avancée.
+
+La végétation doit progressivement avoir repris possession de ces constructions :
+- Racines épaisses entourant certaines structures.
+- Lianes recouvrant les colonnes et les murs.
+- Feuillages poussant sur les plateformes.
+- Plantes présentes entre les pierres et les escaliers.
+- Certaines parties des temples partiellement dissimulées par la végétation.
+
+**La jungle doit sembler s'être construite autour des temples et les avoir progressivement engloutis.**
+
+Les temples ne doivent pas être de simples petits éléments décoratifs placés en arrière-plan. Ils constituent une partie essentielle de l'identité visuelle de cette zone.
+
+Il faut cependant conserver une bonne lisibilité générale de l'environnement.
+
+### Touche fantastique
+
+La jungle doit rester principalement naturelle, mais quelques éléments légèrement fantastiques peuvent apporter de l'originalité.
+
+On peut retrouver :
+- Quelques plantes aux formes inhabituelles.
+- Des fleurs tropicales particulièrement originales.
+- Certains arbres aux silhouettes étranges.
+- Quelques végétaux ayant des formes ou des couleurs moins ordinaires.
+
+Cette touche fantastique doit rester subtile.
+
+**Aucun phénomène magique visible ne doit être ajouté.**
+
+Pas de plantes lumineuses magiques, de cristaux enchantés ou d'effets surnaturels.
+
+L'objectif est de créer une jungle tropicale originale, pas une dimension magique.
+
+## 5. Palette de couleurs
+
+La palette doit être riche, tropicale et colorée.
+
+Couleurs dominantes :
+- Vert intense.
+- Vert clair.
+- Vert profond.
+- Brun pour les troncs et les racines.
+- Gris et brun pierre pour les temples.
+
+Couleurs secondaires :
+- Rouge pour certaines fleurs.
+- Orange.
+- Jaune.
+- Quelques autres couleurs tropicales pour varier les plantes et les fleurs.
+
+Les fleurs et les plantes colorées doivent apporter de la diversité sans rendre l'environnement désordonné.
+
+L'ensemble doit être visuellement vivant et immédiatement identifiable comme une jungle tropicale.
+
+## 6. Ambiance et éclairage
+
+La zone doit se dérouler en pleine journée, dans une ambiance tropicale ensoleillée.
+
+- Ciel lumineux.
+- Lumière naturelle.
+- Rayons de soleil traversant les feuillages.
+- Jeux d'ombres naturels sur le sol.
+- Reflets lumineux sur les feuilles humides.
+- Bonne visibilité générale.
+
+Même si la végétation est dense, l'environnement ne doit pas devenir trop sombre.
+
+L'objectif est de créer une jungle chaleureuse, lumineuse et accueillante, tout en conservant son caractère sauvage.
+
+## 7. Direction artistique
+
+Respecter la direction artistique générale de GREEDRUSH :
+
+- Univers fantastique cartoon 3D.
+- Formes stylisées et expressives.
+- Textures peintes à la main avec des détails illustrés.
+- Cel shading.
+- Couleurs lisibles et visuellement attractives.
+- Environnement cohérent avec les proportions et l'identité visuelle générale du jeu.
+
+Les arbres, les plantes, les fleurs et les temples doivent être stylisés et facilement reconnaissables.
+
+Éviter un rendu trop réaliste ou trop détaillé qui ne correspondrait pas à l'identité visuelle de GREEDRUSH.
+
+## 8. Cohérence avec les créatures et le gardien
+
+Les 5 créatures et le gardien de cette zone seront conçus séparément à l'aide du prompt spécialisé déjà utilisé dans le projet.
+
+Leur conception devra s'inspirer directement de l'identité environnementale de la Jungle antique.
+
+Ils pourront notamment reprendre :
+- Les formes de la végétation tropicale.
+- Les plantes et les fleurs colorées.
+- Les arbres et les racines.
+- Les matériaux des temples antiques.
+- Les motifs de l'architecture ancienne.
+- L'identité d'une ancienne civilisation recouverte par la jungle.
+
+Leur apparence doit véritablement évoquer ce biome et ne pas se limiter à une simple coloration verte.
+
+Ne crée pas toi-même les créatures ou le gardien dans le cadre de ce travail environnemental si leur création relève du prompt spécialisé.
+
+L'environnement doit simplement fournir une identité suffisamment claire pour inspirer leur conception.
+
+## 9. Cohérence avec les autres zones
+
+Cette zone est la dixième étape de progression de GREEDRUSH.
+
+Elle doit :
+- Se distinguer clairement des Ruines dégelées de la zone 9.
+- Introduire une végétation tropicale dense et abondante.
+- Faire évoluer progressivement l'environnement vers un univers plus naturel.
+- Conserver les vestiges d'une ancienne civilisation à travers les temples monumentaux.
+- Préparer la transition vers la Jungle profonde de la zone 11.
+
+La zone 9 était principalement composée de constructions anciennes et de ruines exposées à la lumière du jour.
+
+La zone 10 doit représenter une évolution importante : la nature a progressivement recouvert ces constructions et domine désormais le paysage.
+
+Ne commence pas à intégrer les caractéristiques spécifiques de la Jungle profonde de la zone 11.
+
+## 10. Résultat attendu
+
+Tu dois livrer toi-même la création initiale complète de la zone 10, en reprenant exactement la méthode utilisée pour les zones précédentes.
+
+L'environnement doit être fonctionnel, identifiable et cohérent avec l'univers de GREEDRUSH.
+
+Mon collègue interviendra uniquement après ton travail pour améliorer, enrichir et embellir la zone que tu auras créée.
+
+**Identité finale à retenir : une jungle tropicale dense, luxuriante et humide, baignée de soleil, avec une végétation exotique colorée et d'immenses temples antiques progressivement engloutis par la nature. Quelques plantes aux formes inhabituelles apportent une légère touche fantastique, mais l'environnement reste principalement naturel et ne présente aucune manifestation magique visible.**
 ```
