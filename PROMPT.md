@@ -190,7 +190,7 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 
 - **À quoi il sert :** donner l'identité de la zone 6, sur laquelle se basent ses 5 créatures et son gardien.
 - **Comment l'utiliser :** dire « lance la zone 6 ». Claude construit d'abord un décor de base avec ses obstacles, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance (ordre validé par le propriétaire le 2026-12-08). Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** rien encore.
+- **Déjà utilisé pour :** décor et obstacles (IMP-117).
 - **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Ne pas en tenir compte : pas de contour noir (confirmé par le propriétaire le 2026-12-08), pas de cel shading (décision du 2026-12-06), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text

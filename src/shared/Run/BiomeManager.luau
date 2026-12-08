@@ -1,8 +1,8 @@
 --!strict
 -- Identification du biome selon la distance parcourue (IMP-008). Partagé client / serveur.
 --
--- Ordre des biomes (CLAUDE.md §5). Forêt et désert sont construits (désert : IMP-014) ; les
--- suivants sont « prévus » (nom uniquement). Au-delà du dernier biome construit, le système signale
+-- Ordre des biomes (CLAUDE.md §5). Les zones 1 à 6 sont construites ; les suivantes sont
+-- « prévues » (nom uniquement). Au-delà du dernier biome construit, le système signale
 -- que le biome suivant devrait commencer et continue avec le dernier biome construit.
 --
 -- Transitions (IMP-014, déterministes) : entre deux biomes construits, le dernier segment du premier
@@ -16,6 +16,7 @@ local Desert = require(script.Parent.Biomes.Desert)
 local Volcano = require(script.Parent.Biomes.Volcano)
 local AshDesert = require(script.Parent.Biomes.AshDesert)
 local Highlands = require(script.Parent.Biomes.Highlands)
+local MountainForest = require(script.Parent.Biomes.MountainForest)
 
 export type BiomeDef = typeof(Forest)
 
@@ -47,8 +48,22 @@ BiomeManager.Order = {
 	{ Id = "Volcano", DisplayName = Volcano.DisplayName, LengthMeters = Volcano.LengthMeters, Def = Volcano :: any },
 	{ Id = "AshDesert", DisplayName = AshDesert.DisplayName, LengthMeters = AshDesert.LengthMeters, Def = AshDesert :: any },
 	{ Id = "Highlands", DisplayName = Highlands.DisplayName, LengthMeters = Highlands.LengthMeters, Def = Highlands :: any },
-	{ Id = "Ice", DisplayName = "Montagnes glacées", LengthMeters = 1000 },
-	{ Id = "Titans", DisplayName = "Monde des titans", LengthMeters = 1000 },
+	{ Id = "MountainForest", DisplayName = MountainForest.DisplayName, LengthMeters = MountainForest.LengthMeters, Def = MountainForest :: any },
+	-- Zones prévues (liste de CLAUDE.md).
+	{ Id = "Zone7", DisplayName = "Montagnes enneigées", LengthMeters = 1000 },
+	{ Id = "Zone8", DisplayName = "Royaume de glace", LengthMeters = 1000 },
+	{ Id = "Zone9", DisplayName = "Ruines dégelées", LengthMeters = 1000 },
+	{ Id = "Zone10", DisplayName = "Jungle antique", LengthMeters = 1000 },
+	{ Id = "Zone11", DisplayName = "Jungle profonde", LengthMeters = 1000 },
+	{ Id = "Zone12", DisplayName = "Marais enchanté", LengthMeters = 1000 },
+	{ Id = "Zone13", DisplayName = "Cité oubliée", LengthMeters = 1000 },
+	{ Id = "Zone14", DisplayName = "Royaume des temples", LengthMeters = 1000 },
+	{ Id = "Zone15", DisplayName = "Montagnes suspendues", LengthMeters = 1000 },
+	{ Id = "Zone16", DisplayName = "Royaume céleste", LengthMeters = 1000 },
+	{ Id = "Zone17", DisplayName = "Royaume des cristaux", LengthMeters = 1000 },
+	{ Id = "Zone18", DisplayName = "Dimension instable", LengthMeters = 1000 },
+	{ Id = "Zone19", DisplayName = "Terres des titans", LengthMeters = 1000 },
+	{ Id = "Zone20", DisplayName = "Royaume des titans", LengthMeters = 1000 },
 } :: { Entry }
 
 local function lastBuiltIndex(): number

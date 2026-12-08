@@ -442,6 +442,23 @@ VfxPresets.List = {
 		Rotation = NR(0, 90), Locked = true,
 	},
 
+	-- Forêt montagneuse (IMP-117) : spores de cristal dans l'air, particules du ruisseau, éclats des cristaux.
+	ForestSpore = {
+		Texture = "Glow", Color = CS(rgb(170, 250, 255), rgb(60, 235, 190)), LightEmission = 0.9, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.5 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(3, 5), Rate = 14,
+		Speed = NR(0.4, 1.4), SpreadAngle = Vector2.new(180, 180), Drag = 0.4, Acceleration = Vector3.new(0, 0.5, 0),
+	},
+	BrookMote = {
+		Texture = "Glint", Color = CS(rgb(225, 255, 255), rgb(70, 230, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.8 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1.5, 2.5), Rate = 4,
+		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(20, 20), Rotation = NR(0, 90),
+	},
+	SapGlint = {
+		Texture = "Glint", Color = CS(rgb(235, 255, 255), rgb(60, 225, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.9 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1, 1.8), Rate = 2,
+		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -502,6 +519,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(205, 198, 190), rgb(150, 142, 136)),
 		SlideTrail = CS(rgb(200, 192, 184), rgb(140, 132, 128)),
 		HitDebris = CS(rgb(60, 56, 58), rgb(190, 182, 174)),
+	},
+	MountainForest = { -- terre claire et éclats de cristal (IMP-117)
+		Dust = CS(rgb(206, 226, 212), rgb(140, 176, 154)),
+		SlideTrail = CS(rgb(196, 220, 206), rgb(130, 168, 146)),
+		HitDebris = CS(rgb(122, 90, 70), rgb(82, 200, 230)),
 	},
 	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
 		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),

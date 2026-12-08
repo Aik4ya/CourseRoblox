@@ -137,7 +137,7 @@
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
     - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
     - [x] Zone 4 : Veilleur des cendres (IMP-112). Style validé par le propriétaire le 2026-12-08.
-    - [x] Zone 5 : Bélier des cimes (IMP-116). Style à valider par le propriétaire.
+    - [x] Zone 5 : Bélier des cimes (IMP-116). Style validé par le propriétaire le 2026-12-08.
     - [x] Yeux rouges en NO MERCY, gardiens futurs compris (IMP-114).
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
@@ -2185,5 +2185,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : course jusqu'à 5 100 m, changements de gardien, distances de 1 m et 4 m, bifurcation, téléphone simulé, checkpoint
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et course NO MERCY non testés)
 - Commit : « feat: add the highlands guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-117 — Décor et obstacles de la Forêt montagneuse (zone 6)
+
+- Date : 2026-12-08
+- Description : première version de la zone 6, de 5 000 à 6 000 m : décor, transition, repères, 11 obstacles, 23 enchaînements, bifurcation, effets. Mécanismes d'obstacles inchangés. Style à valider par le propriétaire.
+- Fichiers créés : MountainForest.luau, MountainForestProps.luau, art/blender/mountain_forest_props.py, AUDITS/IMP-117.md
+- Fichiers modifiés : BiomeManager, Common, Highlands, Fork, CollisionConfig, VfxPresets, SegmentManager, RunVFX, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : format voxel de LihFolk, avec un générateur autonome (script `bld.py` introuvable sur ce PC)
+- Tests réalisés : construction de tous les modèles, dégagements, deux courses sur PC et une sur téléphone simulé, checkpoint de 6 000 m
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (difficulté ressentie, vrai téléphone, multijoueur et NO MERCY non testés)
+- Commit : « feat: add the mountain forest zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé

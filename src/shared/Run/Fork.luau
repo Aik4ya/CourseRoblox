@@ -146,7 +146,7 @@ end
 
 -- Biseau de sol à plat : triangle de `w` studs de large (vers l'extérieur, à partir de `u`) sur un tronçon, dont
 -- le bout large (w studs) est du côté `tip` (-1 = vers l'avant), l'autre bout en pointe. Coin couché sur le flanc, sommet à -0,2 stud.
-local function bevel(u: number, w: number, side: number, zc: number, tip: number, color: Color3, texture: string?, tileU: number, parent: Instance)
+local function bevel(u: number, w: number, side: number, zc: number, tip: number, color: Color3, texture: string?, tint: Color3?, tileU: number, parent: Instance)
 	local strip = RunConfig.BendStrip
 	local up, back = Vector3.new(side, 0, 0), Vector3.new(0, 0, tip) -- côté haut du coin (+Z local) = bout large
 	local right = up:Cross(back)
@@ -167,6 +167,7 @@ local function bevel(u: number, w: number, side: number, zc: number, tip: number
 	if texture then
 		local t = Instance.new("Texture")
 		t.Texture = texture
+		t.Color3 = tint or Color3.new(1, 1, 1)
 		t.Face = face
 		t.StudsPerTileU = tileU
 		t.StudsPerTileV = strip
@@ -183,7 +184,7 @@ end
 -- (décor seulement : ne change ni les pistes, ni les distances, ni les collisions).
 -- `floorTexture` (optionnel) : sol peint du biome, posé aussi sur le sol de la bifurcation.
 export type Decorate = (model: Model, zone: Zone, index: number) -> ()
-function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decorate: Decorate?, floorTexture: string?): Model
+function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decorate: Decorate?, floorTexture: string?, floorTint: Color3?): Model
 	local L = RunConfig.segmentLength()
 	local strip = RunConfig.BendStrip
 	local segStart = index * L
@@ -237,8 +238,8 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decor
 			makePart({ Name = "GroundNear", Size = Vector3.new(24, 20, strip), CFrame = CFrame.new(side * (u + 12), -10.2, zc), Color = c.GroundNear, Studs = true }, model)
 			makePart({ Name = "GroundFar", Size = Vector3.new(60, 20, strip), CFrame = CFrame.new(side * (u + 54), -10.25, zc), Color = c.GroundFar, Studs = true }, model)
 			if w > 0 then
-				bevel(u + 24, w, side, zc, if o1 > o0 then -1 else 1, c.GroundNear, floorTexture, 24, model)
-				bevel(u + 84, w, side, zc, if o1 > o0 then -1 else 1, c.GroundFar, floorTexture, 30, model)
+				bevel(u + 24, w, side, zc, if o1 > o0 then -1 else 1, c.GroundNear, floorTexture, floorTint, 24, model)
+				bevel(u + 84, w, side, zc, if o1 > o0 then -1 else 1, c.GroundFar, floorTexture, floorTint, 30, model)
 			end
 		end
 		-- Ravin : fond de sable 7 studs plus bas, sous les bords des pistes (aucun vide visible).
@@ -270,7 +271,7 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decor
 		sign(zone, -(signDist - segStart), { { "◀ SÛR" }, { "RISQUÉ ▶" } }, model)
 	end
 	if floorTexture then
-		Common.paintFloor(model, floorTexture) -- avant l'habillage : seulement le sol du socle
+		Common.paintFloor(model, floorTexture, floorTint) -- avant l'habillage : seulement le sol du socle
 	end
 	if decorate then
 		decorate(model, zone, index)
@@ -281,8 +282,14 @@ end
 
 -- Écarte le décor d'un segment (construit à plat, repère du segment) vers l'extérieur de la piste
 -- de son côté, du même écart que les pistes : le décor reste au bord de chaque piste.
+-- Un repère « OverTrack » (au-dessus des voies) serait coupé en deux : il est retiré (IMP-117).
 function Fork.shiftDecor(model: Model, zone: Zone, index: number)
 	local segStart = index * RunConfig.segmentLength()
+	for _, d in model:GetChildren() do
+		if d:GetAttribute("OverTrack") then
+			d:Destroy()
+		end
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			local p = d.Position

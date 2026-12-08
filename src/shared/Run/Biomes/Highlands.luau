@@ -1,7 +1,7 @@
 --!strict
 -- Biome 5 : Hautes Terres Rocheuses (IMP-024). Même structure que Biomes/AshDesert.luau. Validé par
 -- le propriétaire le 2026-12-06 :
---   * de 4 000 à 5 000 m (il continue au-delà tant que les montagnes glacées n'existent pas) ;
+--   * de 4 000 à 5 000 m ;
 --   * transition depuis le désert de cendres de 3 900 à 4 100 m (variantes 7 et 8), prolongée par trois
 --     segments où les dernières cendres disparaissent et où les falaises grandissent (9 à 11) ;
 --   * ciel : seulement la teinte d'ambiance (plus claire que les cendres) ; falaises, montagnes,
@@ -972,5 +972,9 @@ function Highlands.decorateFork(model: Model, zone: any, index: number)
 		end
 	end
 end
+
+-- Éléments repris par la transition vers la Forêt montagneuse (IMP-117).
+Highlands.Props = { bigRock = bigRock, hoodoo = hoodoo }
+Highlands.Palettes = PALETTES
 
 return Highlands

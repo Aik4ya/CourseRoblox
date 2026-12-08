@@ -23,6 +23,7 @@ local AMBIENT: { [string]: { [string]: { string } } } = {
 	Desert = { Ambient = { "BlownSand", "SandMist", "GoldDust" }, Shafts = { "HeatShaft" }, DevilL = { "DustDevil" }, DevilR = { "DustDevil" } },
 	Volcano = { Ambient = { "Ember", "AshFall", "HeatMist" }, Shafts = { "LavaShaft" }, DevilL = { "VentSmoke" }, DevilR = { "VentSmoke" } },
 	AshDesert = { Ambient = { "AshFlake", "AshHaze", "SpiritWisp" }, Shafts = { "AshShaft" }, DevilL = { "AshColumn" }, DevilR = { "AshColumn" } },
+	MountainForest = { Ambient = { "ForestSpore", "Leaf" }, Shafts = { "Shaft" } },
 	Highlands = { Ambient = { "WindStreak", "AlpineFluff", "WindMote" }, Shafts = { "AlpineShaft" }, DevilL = { "MountainMist" }, DevilR = { "MountainMist" } },
 }
 local TINTED = { "Dust", "SlideTrail", "HitDebris" } -- effets du coureur recolorés selon le biome
