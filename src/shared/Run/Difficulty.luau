@@ -71,6 +71,15 @@ local GAPS: { { number } } = {
 	{ 24, 1.9, 1.9 }, -- IMP-089
 }
 
+-- Zones 2 et suivantes durcies (IMP-125, demande du propriétaire du 2026-12-08) : la zone 1 demandait plus de mouvements
+-- que toutes les autres. Par zone, la dernière valeur sert aux suivantes. Jamais dans un segment calme ; il reste toujours
+-- un passage atteignable depuis chaque voie. Le chemin risqué a toujours 1 et 1.
+-- Part des rangées réduites à une seule voie libre, placée loin du passage précédent.
+Difficulty.Crowd = { 0, 0.95, 0.95, 1, 1, 0.95, 0.7 } -- zones 7 et suivantes : provisoire, en attendant leurs obstacles
+-- Écart entre deux configurations resserré : 0 = normal, 1 = le plus petit qui reste juste.
+Difficulty.Tight = { 0, 0.1, 0.3, 1, 1, 0.6, 0.3 }
+Difficulty.SafeCrowd = 0.6 -- piste sûre d'une bifurcation : Crowd multiplié d'autant, écarts normaux
+
 -- Réglages particuliers d'une zone, s'il le faut : { Speed = …, LevelOffset = …, RiskyBonus = … }.
 Difficulty.Overrides = {} :: { [number]: { Speed: number?, LevelOffset: number?, RiskyBonus: number? } }
 
@@ -148,6 +157,8 @@ export type Params = {
 	GapMin: number, -- studs (à la vitesse du segment)
 	GapMax: number,
 	CalmEvery: number?, -- nil : aucun segment calme (chemin risqué)
+	Crowd: number, -- rangées réduites à une voie libre
+	Tight: number, -- écarts resserrés entre configurations
 	Scale: number, -- étirement de la géométrie des configurations (vitesse / Speed)
 	Speed: number,
 }
@@ -169,7 +180,9 @@ function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?, bonus: num
 		Weights = weights,
 		GapMin = interpolate(GAPS, level, 2) * speed,
 		GapMax = interpolate(GAPS, level, 3) * speed,
-		CalmEvery = if risky then nil elseif level < 2.5 then 4 elseif level < 8 then 5 else 6, -- IMP-028
+		CalmEvery = if risky then nil elseif level < 2.5 then 4 elseif level < 7.9 then 5 else 10, -- IMP-028 ; un par zone dès la zone 5 (IMP-125)
+		Crowd = if risky then 1 else Difficulty.Crowd[math.min((Difficulty.zoneAt(m0)), #Difficulty.Crowd)],
+		Tight = if risky then 1 else Difficulty.Tight[math.min((Difficulty.zoneAt(m0)), #Difficulty.Tight)],
 		Scale = speed / RunConfig.Speed,
 		Speed = speed,
 	}

@@ -2291,3 +2291,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: give the guardians full skeletons and a longer capture »
 - Push GitHub : voir historique Git
 - Statut : En attente de validation du style
+
+#### IMP-125 — Zones 2 et suivantes durcies, pistes risquées plus risquées
+
+- Date : 2026-12-08
+- Description : plus de voies fermées et des écarts plus courts à partir de la zone 2, zone 1 inchangée, vitesse inchangée. Les pistes risquées demandent 24 à 39 % de mouvements de plus que les pistes sûres. Zones 7 à 20 : réglage provisoire.
+- Fichiers créés : AUDITS/IMP-125.md
+- Fichiers modifiés : Difficulty, ObstacleGenerator, RunConfig, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 80 parcours simulés par zone (normal et NO MERCY), une course accélérée jusqu'en zone 6, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai joueur, téléphone et jeu publié non testés)
+- Commit : « feat: harden zones 2 and up and the risky tracks »
+- Push GitHub : voir historique Git
+- Statut : En attente de validation de la difficulté ressentie

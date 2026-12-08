@@ -49,6 +49,7 @@ local RunConfig = {
 	MinRowGap = 24, -- écart minimal entre deux rangées d'obstacles (studs)
 	MinActionGap = 33, -- écart minimal entre deux sauts / glissades (saut = 24 studs)
 	EntryGap = 57, -- écart minimal entre deux configurations : 4 voies de décalage possibles (IMP-011)
+	TightEntryGap = 42, -- le même, resserré quand le passage suivant est proche (IMP-125) : 1,4 s, délai de la glissade
 	EdgeBuffer = 30, -- début et fin de chaque segment sans obstacle (raccord)
 	CheckpointClear = 90, -- studs libres (obstacles, pièces, bonus) au début de chaque zone suivante, étirés comme le segment (IMP-042)
 	IntroClearMeters = 50, -- début du premier segment sans obstacle

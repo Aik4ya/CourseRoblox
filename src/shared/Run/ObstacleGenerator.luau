@@ -9,8 +9,9 @@
 --     (temps de réaction + changements de voie « confortables », RunConfig) ;
 --   * deux rangées sont espacées d'au moins MinRowGap, deux sauts / glissades de MinActionGap,
 --     et deux fois la même action d'au moins son délai (JumpCooldown, SlideCooldown, IMP-039) ;
---   * deux configurations sont séparées d'au moins EntryGap (assez pour traverser toutes les voies),
---     et chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments) ;
+--   * deux configurations sont séparées d'au moins EntryGap (assez pour traverser toutes les voies), ou, si l'écart est
+--     resserré (IMP-125), de TightEntryGap au moins et de quoi rejoindre le passage suivant depuis chaque voie praticable ;
+--   * chaque segment garde EdgeBuffer libre à ses deux bouts (raccord entre segments) ;
 --   * rocher roulant (IMP-014) : sa rangée est le point de rencontre (un mur pour l'équité) ; sa voie
 --     reste libre sur toute la course du rocher derrière ce point, et la course tient dans le segment.
 
@@ -172,10 +173,12 @@ local function rowRoll(def: BiomeDef, row: Row): number
 	return roll
 end
 
-local function patternLength(def: BiomeDef, pattern: any): number
+-- `closed` : des voies peuvent être fermées par un mur (IMP-125), dont la profondeur compte.
+local function patternLength(def: BiomeDef, pattern: any, closed: boolean?): number
+	local wall = if closed then codeDepth(def, "W") else 0
 	local length = 0
 	for _, row in pattern.Rows do
-		length = math.max(length, row.Z + rowDepth(def, row), row.Z + rowRoll(def, row))
+		length = math.max(length, row.Z + math.max(rowDepth(def, row), wall), row.Z + rowRoll(def, row))
 	end
 	return length
 end
@@ -230,7 +233,7 @@ end
 -- Tire une configuration selon les poids par niveau, parmi celles qui tiennent dans `room` studs
 -- (une fois étirées de `scale`). nil si aucune ne tient. Choisir parmi celles qui tiennent évite que
 -- les petites places ne reçoivent que des configurations faciles (souvent les plus courtes).
-local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoid: string?, room: number, scale: number): any
+local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoid: string?, room: number, scale: number, closed: boolean): any
 	local pools: { { any } } = {}
 	for d = 1, #weights do
 		pools[d] = {}
@@ -238,7 +241,7 @@ local function pickPattern(def: BiomeDef, weights: { number }, rng: Random, avoi
 	local any = false
 	for _, pattern in def.Patterns do
 		local pool = pools[pattern.Difficulty]
-		if pool and weights[pattern.Difficulty] > 0 and patternLength(def, pattern) * scale <= room then
+		if pool and weights[pattern.Difficulty] > 0 and patternLength(def, pattern, closed) * scale <= room then
 			table.insert(pool, pattern)
 			any = true
 		end
@@ -311,26 +314,147 @@ local function placeRow(def: BiomeDef, row: Row, offset: number, rng: Random, ou
 	end
 end
 
+-- Depuis chaque voie praticable de `a` (ou seulement `lane`), une voie praticable de `b` est atteignable.
+local function linked(def: BiomeDef, a: Row, b: Row, lane: number?): boolean
+	local shift = ObstacleGenerator.maxShift(b.Z - a.Z - rowDepth(def, a))
+	for from, code in a.Lanes do
+		if PASSABLE[code] and (lane == nil or lane == from) then
+			local ok = false
+			for to = math.max(1, from - shift), math.min(RunConfig.LaneCount, from + shift) do
+				ok = ok or PASSABLE[b.Lanes[to]] == true
+			end
+			if not ok then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Voie praticable la plus proche de `lane` : celle que prend le joueur.
+local function nearest(row: Row, lane: number): number
+	local best, distance = lane, math.huge
+	for to, code in row.Lanes do
+		local d = math.abs(to - lane) + (if code == "." then 0 else 0.5)
+		if PASSABLE[code] and d < distance then
+			best, distance = to, d
+		end
+	end
+	return best
+end
+
+-- Resserre une configuration (IMP-125) : chaque rangée a `chance` de ne garder qu'une voie libre, plutôt loin du passage
+-- précédent `last`, pour obliger à se déplacer. Seuls les murs fixes et les voies libres changent ; les sauts, glissades et
+-- obstacles mobiles restent. D'abord, une voie d'où la rangée suivante serait hors d'atteinte est fermée, ou cette rangée ouverte.
+-- Renvoie les rangées et le dernier passage.
+local function crowd(def: BiomeDef, source: { Row }, chance: number, last: number, rng: Random): ({ Row }, number)
+	if chance <= 0 then
+		return source, last
+	end
+	local rows: { Row } = {}
+	for i, row in source do
+		rows[i] = { Z = row.Z, Lanes = table.clone(row.Lanes) }
+	end
+	for i = #rows - 1, 1, -1 do
+		for lane, code in rows[i].Lanes do
+			if PASSABLE[code] and not linked(def, rows[i], rows[i + 1], lane) then
+				rows[i].Lanes[lane] = "W"
+				if not ObstacleGenerator.checkRows(def, rows, nil) or not checkRolls(def, rows) then
+					rows[i].Lanes[lane] = code
+					-- Voie à garder (course d'un rocher) : c'est la rangée suivante qui s'ouvre.
+					local shift = ObstacleGenerator.maxShift(rows[i + 1].Z - rows[i].Z - rowDepth(def, rows[i]))
+					for to = math.max(1, lane - shift), math.min(RunConfig.LaneCount, lane + shift) do
+						if rows[i + 1].Lanes[to] == "W" then
+							rows[i + 1].Lanes[to] = "."
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	local function fits(i: number): boolean
+		return (i == 1 or linked(def, rows[i - 1], rows[i])) and (i == #rows or linked(def, rows[i], rows[i + 1])) and (checkRolls(def, rows))
+	end
+	for i, row in rows do
+		local before = row.Lanes
+		local targets: { { number } } = {}
+		for lane, code in before do
+			if code == "." or code == "W" then
+				table.insert(targets, { lane, math.abs(lane - last) + rng:NextNumber() * 1.5 })
+			end
+		end
+		table.sort(targets, function(a, b)
+			return a[2] > b[2]
+		end)
+		if table.find(before, ".") and rng:NextNumber() < chance then
+			for _, target in targets do
+				row.Lanes = table.clone(before)
+				for _, other in targets do
+					row.Lanes[other[1]] = if other == target then "." else "W"
+				end
+				if fits(i) then
+					break
+				end
+				row.Lanes = before
+			end
+		end
+		last = nearest(row, last)
+	end
+	return rows, last
+end
+
+-- Plus petit écart juste entre deux configurations (studs, à Speed) : le passage suivant est atteignable depuis chaque voie
+-- praticable, délais des mouvements compris. Les deux rangées sont connues : inutile de toujours laisser traverser 5 voies.
+local function tightGap(def: BiomeDef, a: Row, b: Row): number
+	local gap = RunConfig.TightEntryGap
+	while gap < RunConfig.EntryGap and not linked(def, { Z = 0, Lanes = a.Lanes }, { Z = rowDepth(def, a) + gap, Lanes = b.Lanes }) do
+		gap += 1
+	end
+	return gap
+end
+
+local ANY_LEVEL = { 1, 1, 1, 1, 1 }
+
 -- Remplit [cursor, limit] (studs depuis le début du segment) de configurations, sur `side`.
 -- Les rangées sont écartées du facteur `plan.Scale` (vitesse / Speed) : mêmes temps de réaction à
 -- toute vitesse (IMP-019) ; les obstacles gardent leur taille.
-local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { number }, gapMin: number, gapMax: number, maxPatterns: number, cursor: number, limit: number, side: number?)
+local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { number }, gapMin: number, gapMax: number, maxPatterns: number, cursor: number, limit: number, params: Difficulty.Params, side: number?)
+	local closed, tight = params.Crowd, params.Tight
 	local scale = plan.Scale
 	local lastName: string? = nil
+	local previous: Row? = nil -- dernière rangée posée, et écart laissé après elle
+	local gap = 0
+	local last = (RunConfig.LaneCount + 1) // 2 -- passage laissé par la configuration précédente
 	local count = 0
 	while count < maxPatterns do
-		local pattern = pickPattern(def, weights, rng, lastName, limit - cursor, scale)
+		-- Écart resserré : place qu'il peut libérer, vérifiée plus bas. Fin de segment : une petite configuration, même facile.
+		local room = limit - cursor + tight * math.max(0, gap - RunConfig.TightEntryGap * scale)
+		local pattern = pickPattern(def, weights, rng, lastName, room, scale, closed > 0)
+		if not pattern and tight > 0 then
+			pattern = pickPattern(def, ANY_LEVEL, rng, lastName, room, scale, closed > 0)
+		end
 		if not pattern then
 			break -- plus aucune configuration ne tient dans la place restante
 		end
-		local len = patternLength(def, pattern) * scale
-		for _, row in pattern.Rows do
+		local len = patternLength(def, pattern, closed > 0) * scale
+		local rows: { Row }
+		rows, last = crowd(def, pattern.Rows, closed, last, rng)
+		if previous and tight > 0 then
+			cursor -= tight * math.max(0, gap - tightGap(def, previous, rows[1]) * scale)
+		end
+		if cursor + len > limit then
+			break
+		end
+		previous = rows[#rows]
+		for _, row in rows do
 			placeRow(def, row, cursor + row.Z * scale, rng, plan.Obstacles, side)
 		end
 		table.insert(plan.Patterns, if side then `{pattern.Name}@{side}` else pattern.Name)
 		count += 1
 		lastName = pattern.Name
-		cursor += len + rng:NextNumber(gapMin, gapMax)
+		gap = rng:NextNumber(gapMin, gapMax)
+		cursor += len + gap
 	end
 end
 
@@ -351,6 +475,7 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 	local maxPatterns = math.huge
 	if calm then
 		weights, gapMin, gapMax, maxPatterns = { 1, 0, 0, 0, 0 }, gapMin * 1.6, gapMax * 1.6, 2
+		params.Crowd, params.Tight = 0, 0
 	end
 	local scale = params.Scale
 	local edge = RunConfig.EdgeBuffer * scale
@@ -387,7 +512,7 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 	}
 	local zone = Fork.zoneForSegment(index)
 	if not zone then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - edge, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, L - edge, params, nil)
 		return plan
 	end
 
@@ -398,10 +523,10 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 	local segStart = index * L
 	local zs, ze = zone.Start - segStart, zone.End - segStart
 	if zs > 0 then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, math.min(zs, L) - edge, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, cursor, math.min(zs, L) - edge, params, nil)
 	end
 	if ze < L then
-		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + edge, L - edge, nil)
+		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + edge, L - edge, params, nil)
 	end
 	-- Piste sûre : difficulté normale de la zone (sans segment calme). Piste risquée : niveau
 	-- d'environ RiskyBonus zones plus loin, écarts plus serrés, même vitesse (IMP-019).
@@ -410,8 +535,11 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 		local m1 = startMeters + RunConfig.SegmentLengthMeters
 		for _, branch in { { false, Fork.SafeSide }, { true, Fork.RiskySide } } do
 			local b = Difficulty.paramsAt(startMeters, m1, branch[1], rules.LevelBonus)
+			if not branch[1] then
+				b.Crowd, b.Tight = b.Crowd * Difficulty.SafeCrowd, 0
+			end
 			local bMin = math.max(b.GapMin, RunConfig.EntryGap * scale)
-			fill(def, plan, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, branch[2])
+			fill(def, plan, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, b, branch[2])
 		end
 	end
 	return plan
