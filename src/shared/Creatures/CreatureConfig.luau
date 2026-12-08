@@ -38,6 +38,11 @@ CreatureConfig.Species = {
 	ObsidianMantis = { Name = "Mante d'obsidienne", Rarity = "Rare", Zone = 3, Height = 4 },
 	OrganLion = { Name = "Léorgue", Rarity = "Epic", Zone = 3, Height = 7.5 },
 	ForgeDragon = { Name = "Draconflagre", Rarity = "Legendary", Zone = 3, Height = 10 },
+	SootHedgehog = { Name = "Hérissuie", Rarity = "Common", Zone = 4, Height = 3 },
+	LanternCrab = { Name = "Bernanterne", Rarity = "Uncommon", Zone = 4, Height = 3 },
+	AshMoth = { Name = "Cendrelys", Rarity = "Rare", Zone = 4, Height = 4 },
+	OssuaryMammoth = { Name = "Mammossature", Rarity = "Epic", Zone = 4, Height = 7.5 },
+	AshPhoenix = { Name = "Phénécendre", Rarity = "Legendary", Zone = 4, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {

@@ -2090,3 +2090,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: merge creature models on the client »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-110 — Créatures du Désert de cendres (zone 4)
+
+- Date : 2026-12-08
+- Description : Hérissuie, Bernanterne, Cendrelys, Mammossature et Phénécendre. Utilisées aussi par les zones 5 à 20 en attendant les leurs.
+- Fichiers créés : art/creatures/ash_creatures.py, art/creatures/creature_kit.py, art/creatures/desert_de_cendres.png, AUDITS/IMP-110.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, volcano_creatures.py, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : tirages, course réelle en zone 4, dépôt, sauvegarde, revenus des 20 espèces
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés)
+- Commit : « feat: add the ash desert creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé
