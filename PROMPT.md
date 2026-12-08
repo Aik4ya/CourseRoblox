@@ -9,6 +9,8 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-001](#pr-001--créatures-dune-zone) | Créer les 5 créatures d'une zone | Zone, nom, ambiance, illustrations | En premier, pour chaque nouvelle zone |
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
 | [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Quand le propriétaire lance la zone 6 |
+| [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Quand le propriétaire lance la zone 7 |
+| [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
 
 ## Comment s'en servir ?
 
@@ -284,4 +286,320 @@ Elle doit :
 Ne pas anticiper les caractéristiques des zones suivantes.
 
 **Identité à retenir : une forêt montagneuse verdoyante, lumineuse et fantastique, dans laquelle la végétation et les cours d'eau sont imprégnés d'une mystérieuse énergie cristalline.**
+```
+
+---
+
+## PR-004 — Zone 7 : Montagnes enneigées
+
+- **À quoi il sert :** créer la zone 7 : son décor et ses obstacles, puis ses 5 créatures et son gardien. Le collègue du propriétaire embellit le décor ensuite.
+- **Comment l'utiliser :** dire « lance la zone 7 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Déjà utilisé pour :** rien encore.
+- **À savoir :** La partie 7 demande aussi du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
+
+```text
+# GREEDRUSH — CRÉATION DE LA ZONE 7 : MONTAGNES ENNEIGÉES
+
+## 1. Objectif
+
+Créer la zone 7 de GREEDRUSH : **les Montagnes enneigées**.
+
+Cette description définit l'identité environnementale et artistique de la zone. Elle doit servir de référence pour sa création ainsi que pour les 5 créatures et le gardien associés.
+
+## 2. Méthode de création et répartition du travail
+
+**C'est toi, Claude, qui dois créer intégralement cette zone, exactement comme tu as créé les zones précédentes.**
+
+Je souhaite que tu reprennes la même méthode de travail, les mêmes systèmes, les mêmes structures et les mêmes conventions que ceux que tu as utilisés pour créer les zones précédentes.
+
+- Tu es responsable de la création initiale de l'environnement de cette zone.
+- Tu dois créer toi-même les éléments nécessaires à son environnement, en respectant les méthodes déjà utilisées dans le projet.
+- Tu dois garantir que la zone fonctionne correctement et s'intègre à la progression existante de GREEDRUSH.
+- Ne crée pas une nouvelle architecture ou un nouveau système de génération si les systèmes existants peuvent être réutilisés.
+- Ne cherche pas à réaliser une version définitive ou extrêmement détaillée de l'environnement.
+
+**Intervention de mon collègue :**
+
+Une fois que tu auras terminé la création de la zone, mon collègue interviendra dans un second temps pour améliorer, enrichir et embellir l'environnement que tu auras créé.
+
+Il ne doit donc pas être considéré comme le responsable de la création initiale de la zone. Cette responsabilité t'appartient entièrement.
+
+Ton objectif est de livrer une première version fonctionnelle, cohérente et suffisamment aboutie visuellement pour que mon collègue puisse ensuite travailler dessus et l'améliorer.
+
+Concentre-toi sur les fondamentaux, l'identité visuelle et la cohérence générale du biome, sans consacrer inutilement du temps à des détails décoratifs très poussés.
+
+## 3. Identité générale du biome
+
+Les Montagnes enneigées constituent une immense région montagneuse sauvage et glaciale.
+
+L'environnement est dominé par de grandes montagnes recouvertes de neige, des vallées gelées et des forêts de sapins.
+
+La zone doit transmettre une sensation de froid intense, de nature sauvage et de conditions climatiques difficiles.
+
+Elle possède également quelques éléments fantastiques naturels qui lui donnent une identité propre à l'univers de GREEDRUSH.
+
+## 4. Caractéristiques fondamentales
+
+### Relief
+- Grandes montagnes aux sommets enneigés.
+- Vallées glacées.
+- Reliefs montagneux variés.
+- Sommets exposés aux vents et aux tempêtes.
+- Quelques glaciers et formations rocheuses recouvertes de neige.
+
+### Végétation
+- Forêts de sapins relativement denses dans les vallées.
+- Sapins recouverts de neige.
+- Végétation beaucoup plus clairsemée sur les sommets.
+- Quelques plantes hivernales aux formes inhabituelles.
+- Arbres présentant parfois des formes étranges et fantastiques.
+
+### Eau
+- Lacs gelés.
+- Rivières partiellement prises dans la glace.
+- Cascades entièrement ou partiellement figées.
+- Formations de glace naturelles autour des cours d'eau.
+
+### Éléments fantastiques
+- Quelques plantes hivernales inhabituelles.
+- Arbres aux formes mystérieuses.
+- Phénomènes naturels étranges liés au froid et aux tempêtes.
+- Quelques détails fantastiques intégrés naturellement à l'environnement.
+
+Attention à conserver une identité principalement montagneuse et hivernale. Les éléments fantastiques doivent enrichir le biome sans le transformer en royaume de glace magique : cette identité sera réservée à la zone 8.
+
+## 5. Palette de couleurs
+
+Couleurs dominantes :
+- Blanc neige.
+- Bleu glacier.
+- Bleu profond.
+- Vert sapin.
+
+Les nuances de gris et quelques couleurs secondaires peuvent être utilisées pour les rochers et les éléments naturels.
+
+L'ensemble doit rester froid et hivernal.
+
+## 6. Ambiance et éclairage
+
+La zone est constamment balayée par des tempêtes de neige.
+
+- Ciel couvert.
+- Lumière froide et diffuse.
+- Vent puissant.
+- Neige emportée dans l'air.
+- Atmosphère hivernale sauvage.
+- Visibilité pouvant être légèrement réduite par les chutes de neige, sans nuire à la lisibilité du parcours.
+
+Éviter une ambiance ensoleillée ou chaleureuse.
+
+## 7. Direction artistique
+
+Respecter la direction artistique générale de GREEDRUSH :
+
+- Univers fantastique cartoon 3D.
+- Formes stylisées et expressives.
+- Textures peintes à la main avec des détails illustrés.
+- Cel shading.
+- Couleurs lisibles et visuellement attractives.
+- Modèles cohérents avec l'univers et les proportions de GREEDRUSH.
+
+Ne pas ajouter de contours noirs comme contrainte artistique.
+
+## 8. Cohérence avec les créatures et le gardien
+
+Les 5 créatures et le gardien de cette zone doivent être directement inspirés de l'identité du biome.
+
+Ils peuvent notamment reprendre :
+- Les formes des sapins enneigés.
+- Les matériaux et textures de la neige et de la glace.
+- Les rochers et formations montagneuses.
+- Les plantes hivernales fantastiques.
+- Les phénomènes naturels liés au froid et aux tempêtes.
+
+Ne te contente pas de donner une apparence blanche et bleue aux créations. Leur anatomie, leurs matériaux, leurs motifs et leurs détails doivent véritablement évoquer les Montagnes enneigées.
+
+Le gardien doit lui aussi avoir une identité propre à cette zone tout en respectant les contraintes structurelles et fonctionnelles communes aux gardiens de GREEDRUSH.
+
+## 9. Cohérence avec les autres zones
+
+Cette zone est la septième étape de progression de GREEDRUSH.
+
+Elle doit :
+- Se distinguer clairement de la Forêt montagneuse de la zone 6.
+- Introduire un environnement hivernal sauvage et enneigé.
+- Conserver quelques éléments fantastiques naturels.
+- Préparer progressivement la transition vers le Royaume de glace de la zone 8.
+
+**Important :** ne pas anticiper les caractéristiques du Royaume de glace. Les Montagnes enneigées doivent rester un biome montagneux hivernal, tandis que la zone suivante aura une identité davantage centrée sur la glace et son univers fantastique.
+
+## 10. Résultat attendu
+
+Tu dois livrer toi-même la création initiale complète de la zone 7, en reprenant la même méthode que pour les zones précédentes.
+
+Mon collègue interviendra uniquement après ton travail pour améliorer et embellir l'environnement que tu auras créé.
+
+**Identité à retenir : une immense région montagneuse sauvage et glaciale, où les forêts de sapins occupent les vallées tandis que les sommets sont balayés par des tempêtes de neige. Quelques éléments naturels fantastiques viennent donner au biome une identité particulière.**
+```
+
+---
+
+## PR-005 — Zone 8 : Royaume de glace
+
+- **À quoi il sert :** créer la zone 8 : son décor et ses obstacles, puis ses 5 créatures et son gardien. Le collègue du propriétaire embellit le décor ensuite.
+- **Comment l'utiliser :** dire « lance la zone 8 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Déjà utilisé pour :** rien encore.
+- **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
+
+```text
+# GREEDRUSH — CRÉATION DE LA ZONE 8 : ROYAUME DE GLACE
+
+## 1. Objectif
+
+Créer la zone 8 de GREEDRUSH : **le Royaume de glace**.
+
+Cette description définit l'identité environnementale et artistique de la zone. Elle doit servir de référence pour sa création ainsi que pour les 5 créatures et le gardien associés.
+
+## 2. Méthode de création et répartition du travail
+
+**C'est toi, Claude, qui dois créer intégralement cette zone, exactement comme tu as créé les zones précédentes.**
+
+Je souhaite que tu reprennes la même méthode de travail, les mêmes systèmes, les mêmes structures et les mêmes conventions que ceux que tu as utilisés pour créer les zones précédentes.
+
+- Tu es responsable de la création initiale de l'environnement de cette zone.
+- Tu dois créer toi-même les éléments nécessaires à son environnement, en respectant les méthodes déjà utilisées dans le projet.
+- Tu dois garantir que la zone fonctionne correctement et s'intègre à la progression existante de GREEDRUSH.
+- Ne crée pas une nouvelle architecture ou un nouveau système de génération si les systèmes existants peuvent être réutilisés.
+- Ne cherche pas à réaliser une version définitive ou extrêmement détaillée de l'environnement.
+
+**Intervention de mon collègue :**
+
+Une fois que tu auras terminé la création de la zone, mon collègue interviendra dans un second temps pour améliorer, enrichir et embellir l'environnement que tu auras créé.
+
+Il ne doit donc pas être considéré comme le responsable de la création initiale de la zone. Cette responsabilité t'appartient entièrement.
+
+Ton objectif est de livrer une première version fonctionnelle, cohérente et suffisamment aboutie visuellement pour que mon collègue puisse ensuite travailler dessus et l'améliorer.
+
+Concentre-toi sur les fondamentaux, l'identité visuelle et la cohérence générale du biome, sans consacrer inutilement du temps à des détails décoratifs très poussés.
+
+## 3. Identité générale du biome
+
+Le Royaume de glace est un ancien royaume monumental entièrement construit autour de la glace.
+
+Il donne l'impression d'avoir autrefois accueilli une civilisation puissante, dont les palais, les bâtiments et les infrastructures sont restés intacts.
+
+Cependant, une mystérieuse magie temporelle a figé l'intégralité du royaume dans le temps.
+
+L'environnement doit donner l'impression que le temps s'est arrêté au milieu de la vie quotidienne de cette ancienne civilisation.
+
+La zone doit être majestueuse, mystérieuse et surnaturelle.
+
+Elle doit se distinguer clairement des Montagnes enneigées de la zone 7 : ici, l'environnement n'est plus principalement naturel, mais dominé par une ancienne architecture monumentale.
+
+## 4. Caractéristiques fondamentales
+
+### Relief
+- Grandes plaines gelées.
+- Montagnes de glace.
+- Immenses glaciers.
+- Espaces suffisamment vastes pour mettre en valeur les constructions monumentales du royaume.
+
+### Architecture
+- Palais de glace gigantesques.
+- Murailles épaisses et imposantes.
+- Immenses colonnes de glace.
+- Grandes portes monumentales.
+- Tours massives dominant le paysage.
+- Ponts et escaliers gelés.
+- Structures architecturales évoquant une ancienne civilisation puissante.
+
+L'architecture doit être immédiatement reconnaissable et donner une impression de grandeur.
+
+### Magie temporelle
+La particularité principale du royaume est sa magie temporelle.
+
+- Objets suspendus dans les airs.
+- Éléments architecturaux figés dans des positions impossibles.
+- Phénomènes donnant l'impression que le temps s'est arrêté.
+- Certains éléments du décor semblent avoir été immobilisés au moment précis où la magie a frappé le royaume.
+
+La magie temporelle doit être un élément central de l'identité de la zone, et pas simplement un détail décoratif.
+
+### État du royaume
+- Le royaume est intact dans son ensemble.
+- Les bâtiments ne sont pas principalement détruits ou abandonnés.
+- La civilisation semble avoir été figée instantanément.
+- L'environnement conserve l'impression d'un royaume qui existait autrefois normalement.
+
+## 5. Palette de couleurs
+
+Couleurs dominantes :
+- Blanc lumineux.
+- Bleu glacier.
+- Cyan.
+- Bleu profond.
+
+Quelques touches de violet peuvent être utilisées pour représenter les manifestations de la magie temporelle.
+
+L'ensemble doit évoquer un royaume entièrement dominé par la glace et une magie ancienne.
+
+## 6. Ambiance et éclairage
+
+L'ambiance doit être majestueuse, mystérieuse et surnaturelle.
+
+- Éclairage froid.
+- Reflets bleutés sur les structures de glace.
+- Atmosphère légèrement magique.
+- Impression de silence et d'immobilité.
+- Les constructions monumentales doivent rester bien visibles et lisibles.
+
+Éviter de donner l'impression d'une simple tempête de neige comme dans la zone 7.
+
+## 7. Direction artistique
+
+Respecter la direction artistique générale de GREEDRUSH :
+
+- Univers fantastique cartoon 3D.
+- Formes stylisées et expressives.
+- Textures peintes à la main avec des détails illustrés.
+- Cel shading.
+- Couleurs lisibles et visuellement attractives.
+- Modèles cohérents avec l'univers et les proportions de GREEDRUSH.
+
+## 8. Cohérence avec les créatures et le gardien
+
+Les 5 créatures et le gardien de cette zone doivent être directement inspirés de l'identité du biome.
+
+Ils peuvent notamment reprendre :
+- Les formes des palais et des architectures monumentales.
+- Les matériaux et textures de glace.
+- Les colonnes et structures cristallines.
+- Les phénomènes liés à la magie temporelle.
+- Les éléments figés dans le temps.
+
+Ne te contente pas de donner une apparence blanche et bleue aux créations. Leur anatomie, leurs matériaux, leurs motifs et leurs détails doivent véritablement évoquer le Royaume de glace.
+
+La magie temporelle peut également influencer leur apparence, avec des éléments visuellement suspendus, des formes figées ou des détails évoquant une distorsion du temps.
+
+Le gardien doit lui aussi avoir une identité propre à cette zone tout en respectant les contraintes structurelles et fonctionnelles communes aux gardiens de GREEDRUSH.
+
+## 9. Cohérence avec les autres zones
+
+Cette zone est la huitième étape de progression de GREEDRUSH.
+
+Elle doit :
+- Se distinguer clairement des Montagnes enneigées de la zone 7.
+- Introduire un environnement architectural monumental.
+- Donner une place centrale à la glace et à la magie temporelle.
+- Préparer progressivement la transition vers les Ruines dégelées de la zone 9.
+
+Ne pas anticiper les caractéristiques des zones suivantes.
+
+## 10. Résultat attendu
+
+Tu dois livrer toi-même la création initiale complète de la zone 8, en reprenant la même méthode que pour les zones précédentes.
+
+Mon collègue interviendra uniquement après ton travail pour améliorer et embellir l'environnement que tu auras créé.
+
+**Identité à retenir : un ancien royaume monumental entièrement construit autour de la glace, dont la civilisation et les structures ont été figées dans le temps par une mystérieuse magie temporelle.**
 ```

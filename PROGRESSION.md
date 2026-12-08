@@ -145,16 +145,17 @@
   - [ ] Musique du hub, puis une par zone, avec des transitions douces.
   - [ ] Musiques et annonces des événements.
   - [ ] Équilibrage des volumes, test sur téléphone.
-- [ ] Étape 12 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07).
+- [ ] Étape 12 — Microtransactions (demande du propriétaire du 2026-12-08, contenu à définir avec le propriétaire).
+- [ ] Étape 13 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07, ancienne étape 12 dans les audits).
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
-- [ ] Étape 13 — Polissages.
-- [ ] Étape 14 — Phase de test avec joueurs.
+- [ ] Étape 14 — Polissages.
+- [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
     - [ ] Glissements du doigt : gauche, droite, saut, glissade.
     - [ ] Fluidité, surtout pendant la Ruée vers l'or et en zone 5.
     - [ ] Boutons d'achat assez grands sur un petit écran.
-- [ ] Étape 15 — Lancement en bêta test.
+- [ ] Étape 16 — Lancement en bêta test.
 
 
 
@@ -1760,7 +1761,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Fichiers modifiés : RunRules, LastChance, EventConfig, Difficulty, ObstacleGenerator, CoinGenerator, CreatureSpawns, CreatureConfig, RunSession, RunController, RunnerController, TrackGenerator, RunHud, RunResult, CheckpointMenu, PROGRESSION.md
 - Bibliothèque utilisée : aucune API nouvelle
 - Tests réalisés : courses normales identiques, 2 400 trajets faisables, tirages, courses réelles.
-- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (triche sur les collisions : étape 12 ; téléphone non testé)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (triche sur les collisions : étape 12, devenue 13 ; téléphone non testé)
 - Commit : « feat: add the Last Chance event »
 - Push GitHub : voir historique Git
 - Statut : Terminé
