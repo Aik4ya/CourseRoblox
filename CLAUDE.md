@@ -112,7 +112,7 @@ Chaque créature doit posséder une silhouette reconnaissable et un élément di
 
 Dans toutes les zones, les créatures épiques et légendaires doivent être nettement plus impressionnantes que les autres (décision du propriétaire du 2026-12-07).
 
-Chaque créature doit avoir le plus d'os possible, pour faciliter les futures animations (décision du propriétaire du 2026-12-08).
+Squelettes pour les futures animations (décision du propriétaire du 2026-12-08) : le plus d'os possible pour les créatures épiques et légendaires, le strict nécessaire pour les communes, peu communes et rares.
 
 ---
 

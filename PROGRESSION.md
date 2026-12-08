@@ -137,7 +137,8 @@
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
     - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
-  - [ ] Créatures : le plus d'os possible sur chacune (demande du propriétaire du 2026-12-08, technique à valider).
+  - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
+  - [ ] Animations des créatures, avec la version articulée pour les créatures proches seulement.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
@@ -2102,5 +2103,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : tirages, course réelle en zone 4, dépôt, sauvegarde, revenus des 20 espèces
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés)
 - Commit : « feat: add the ash desert creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-111 — Squelettes des créatures
+
+- Date : 2026-12-08
+- Description : Squelette de chacune des 20 créatures, et version articulée prête pour les animations. Rien ne change en jeu.
+- Fichiers créés : CreatureBones, CreatureRig, AUDITS/IMP-111.md
+- Fichiers modifiés : CreatureTemplates, CLAUDE.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : construction et pose des 20 créatures, animation Roblox jouée sur le Phénécendre, enclos inchangé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé, coût à mesurer avec les animations)
+- Commit : « feat: add creature skeletons »
 - Push GitHub : voir historique Git
 - Statut : Terminé

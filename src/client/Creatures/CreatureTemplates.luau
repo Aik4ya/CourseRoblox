@@ -13,24 +13,30 @@ local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local CreatureTemplates = {}
 
 local SCALE = 0.25 -- studs par brique
+CreatureTemplates.Scale = SCALE
 
 local function merge(parts: { BasePart }, name: string, material: Enum.Material): BasePart
 	local first = table.remove(parts, 1) :: BasePart
-	local result = GeometryService:UnionAsync(first, parts, {
-		CollisionFidelity = Enum.CollisionFidelity.Box,
-		RenderFidelity = Enum.RenderFidelity.Automatic,
-		SplitApart = false,
-	})
-	local part = result[1] :: PartOperation
+	local part = first
+	if #parts > 0 then
+		local union = GeometryService:UnionAsync(first, parts, {
+			CollisionFidelity = Enum.CollisionFidelity.Box,
+			RenderFidelity = Enum.RenderFidelity.Automatic,
+			SplitApart = false,
+		})[1] :: PartOperation
+		union.UsePartColor = false -- garde la couleur de chaque bloc
+		part = union
+	end
 	part.Name = name
 	part.Material = material
-	part.UsePartColor = false -- garde la couleur de chaque bloc
+	part.TopSurface = Enum.SurfaceType.Smooth -- bloc seul : sans les studs de VoxelModel
 	part.Anchored, part.Massless = true, true
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 	return part
 end
 
-local function build(data: VoxelModel.VoxelData): Model
+-- Corps (Body) et lueur (Glow) fusionnés. Un modèle sans bloc de l'une des deux sortes n'a pas la pièce correspondante.
+function CreatureTemplates.fuse(data: VoxelModel.VoxelData): Model
 	local source = VoxelModel.build(data, SCALE, CFrame.new(), Instance.new("Folder"), { CanCollide = false })
 	local body, glow = {}, {}
 	for _, p in source:GetDescendants() do
@@ -40,8 +46,12 @@ local function build(data: VoxelModel.VoxelData): Model
 	end
 	local model = Instance.new("Model")
 	model.Name = data.Name
-	merge(body, "Body", Enum.Material.SmoothPlastic).Parent = model
-	merge(glow, "Glow", Enum.Material.Neon).Parent = model
+	if #body > 0 then
+		merge(body, "Body", Enum.Material.SmoothPlastic).Parent = model
+	end
+	if #glow > 0 then
+		merge(glow, "Glow", Enum.Material.Neon).Parent = model
+	end
 	model.WorldPivot = CFrame.new()
 	return model
 end
@@ -71,7 +81,7 @@ function CreatureTemplates.start()
 	task.spawn(function()
 		for _, species in order do
 			local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
-			local ok, result = pcall(build, data)
+			local ok, result = pcall(CreatureTemplates.fuse, data)
 			if ok then
 				result:SetAttribute("Height", data.Size.Y * SCALE)
 				settled[species] = result

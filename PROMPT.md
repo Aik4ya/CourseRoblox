@@ -41,6 +41,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
 - **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu.
 - **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3) et le Désert de cendres (zone 4).
+- **À savoir :** chaque nouvelle créature reçoit aussi son squelette dans `CreatureBones` : le plus d'os possible pour l'épique et la légendaire, le strict nécessaire pour les autres (décision du propriétaire du 2026-12-08).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
