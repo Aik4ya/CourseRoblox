@@ -16,7 +16,7 @@ export type Encounter = { At: number, Segment: number, Zone: number, Risky: bool
 export type Schedule = { List: { Encounter }, BySegment: { [number]: Encounter } }
 
 -- Rien ne peut être posé sur les diagonales d'une bifurcation ni juste après un checkpoint : la rencontre
--- est décalée au bord le plus proche (en gardant, si possible, 20 à 30 s depuis la précédente).
+-- est décalée au bord le plus proche (en gardant, si possible, 17 à 27 s depuis la précédente).
 local EDGE = 35 -- studs
 local function adjust(at: number, previous: number?): number
 	local from, to: number?
@@ -39,9 +39,9 @@ local function adjust(at: number, previous: number?): number
 	end
 	if previous then
 		local a, b = Difficulty.timeToReach(from) - previous, Difficulty.timeToReach(to) - previous
-		if a < 20 then
+		if a < 17 then
 			return to
-		elseif b > 30 then
+		elseif b > 27 then
 			return from
 		end
 	end

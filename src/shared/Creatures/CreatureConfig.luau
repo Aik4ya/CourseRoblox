@@ -60,10 +60,10 @@ CreatureConfig.LuckCosts = { 600, 1500, 3500, 7500, 15000, 28000, 55000, 105000,
 
 -- Rencontres (secondes de course à vitesse normale)
 CreatureConfig.FirstEncounter = { 11, 14 } -- rien pendant les 10 premières secondes
-CreatureConfig.IntervalStart = 27 -- entre deux rencontres, en début de zone…
-CreatureConfig.IntervalEnd = 23 -- …et en fin de zone
+CreatureConfig.IntervalStart = 24 -- entre deux rencontres, en début de zone…
+CreatureConfig.IntervalEnd = 20 -- …et en fin de zone (27 et 23 avant IMP-104 : un peu plus de créatures)
 CreatureConfig.IntervalJitter = 3 -- variation, en plus ou en moins
-CreatureConfig.MaxEncounters = 150 -- par course (plus d'une heure)
+CreatureConfig.MaxEncounters = 170 -- par course (plus d'une heure)
 
 -- Capture : même voie que la créature (studs sur le côté et dans l'axe).
 CreatureConfig.CaptureHalfWidth = 4.5

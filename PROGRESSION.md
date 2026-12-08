@@ -2011,3 +2011,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: adjust guardian appearance timing »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-104 — Gardien de la bonne zone au checkpoint et créatures plus fréquentes
+
+- Date : 2026-12-08
+- Description : Le gardien prend l'apparence de la nouvelle zone dès l'ouverture du menu du checkpoint, même tout près. Une créature toutes les 22 s en moyenne au lieu de 25 : environ 12 % de plus sur 20 km.
+- Fichiers créés : AUDITS/IMP-104.md
+- Fichiers modifiés : CreatureConfig, CreatureSpawns, RunController, PROGRESSION.md
+- Bibliothèque utilisée : aucun module concerné
+- Tests réalisés : 200 parcours comparés avant et après, placement de 1 583 rencontres, course réelle avec gardien à 1 m au checkpoint
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (fréquence à juger en jeu, téléphone non testé)
+- Commit : « feat: raise creature rate and fix guardian skin at checkpoints »
+- Push GitHub : voir historique Git
+- Statut : Terminé
