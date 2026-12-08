@@ -2024,3 +2024,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: raise creature rate and fix guardian skin at checkpoints »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-105 — Créatures des Terres volcaniques (zone 3)
+
+- Date : 2026-12-08
+- Description : Allumelotl, Enclumard, Mante d'obsidienne, Léorgue et Draconflagre, sur le thème de la forge. Concepts et images validés par le propriétaire. Les zones 4 à 20 les utilisent en attendant les leurs.
+- Fichiers créés : art/creatures/volcano_creatures.py, art/creatures/terres_volcaniques.png, AUDITS/IMP-105.md
+- Fichiers modifiés : src/shared/Creatures/CreatureProps.luau, src/shared/Creatures/CreatureConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : tirages par zone, course réelle avec captures en zone 3, checkpoint, dépôt, sauvegarde, enclos, menu, revenus
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés ; place du propriétaire à synchroniser avec Rojo)
+- Commit : « feat: add volcanic lands creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé

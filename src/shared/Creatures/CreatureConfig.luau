@@ -33,6 +33,11 @@ CreatureConfig.Species = {
 	MirageRay = { Name = "Raie des mirages", Rarity = "Rare", Zone = 2, Height = 4 },
 	SolarCobra = { Name = "Naja solaire", Rarity = "Epic", Zone = 2, Height = 7.5 },
 	LastOasis = { Name = "Dernière Oasis", Rarity = "Legendary", Zone = 2, Height = 10 },
+	MatchAxolotl = { Name = "Allumelotl", Rarity = "Common", Zone = 3, Height = 3 },
+	AnvilDuck = { Name = "Enclumard", Rarity = "Uncommon", Zone = 3, Height = 3 },
+	ObsidianMantis = { Name = "Mante d'obsidienne", Rarity = "Rare", Zone = 3, Height = 4 },
+	OrganLion = { Name = "Léorgue", Rarity = "Epic", Zone = 3, Height = 7.5 },
+	ForgeDragon = { Name = "Draconflagre", Rarity = "Legendary", Zone = 3, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
