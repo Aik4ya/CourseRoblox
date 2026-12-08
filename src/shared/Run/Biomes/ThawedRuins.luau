@@ -1,6 +1,6 @@
 --!strict
 -- Biome 9 : Ruines dégelées (IMP-132, PR-006). Même structure que Biomes/IceKingdom.luau.
---   * de 8 000 à 9 000 m (elles continuent au-delà tant que la Jungle antique n'existe pas) ;
+--   * de 8 000 à 9 000 m ;
 --   * transition depuis le royaume de glace de 7 900 à 8 100 m (variantes 7 et 8) ;
 --   * cité oubliée en plein soleil : tours évasées vers le haut, anneaux de pierre, temples ; une partie tient encore
 --     debout, le reste s'est effondré ; un peu d'herbe entre les pierres ;
@@ -526,5 +526,9 @@ function ThawedRuins.decorateFork(model: Model, zone: any, index: number)
 		makeDecor({ Name = "RavineRubble", Size = Vector3.new(rng:NextNumber(3, 6), 2.4, rng:NextNumber(4, 8)), CFrame = CFrame.new(rng:NextNumber(-w, w) * 0.35, -6, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0.15), Color = c.StoneDark }, model)
 	end
 end
+
+-- Éléments repris par la transition vers la Jungle antique (IMP-134).
+ThawedRuins.place = place
+ThawedRuins.Palettes = PALETTES
 
 return ThawedRuins

@@ -2408,3 +2408,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make the risky tracks of zones 7 to 9 more winding »
 - Push GitHub : voir historique Git
 - Statut : Terminé (difficulté ressentie à juger par le propriétaire)
+
+#### IMP-134 — Décor et obstacles de la Jungle antique (zone 10)
+
+- Date : 2026-12-09
+- Description : première version jouable de la zone 10 : jungle dense et ensoleillée, temples engloutis, 11 obstacles, 23 enchaînements, transition et bifurcation.
+- Fichiers créés : AncientJungle, AncientJungleProps, ancient_jungle_props.py, AUDITS/IMP-134.md
+- Fichiers modifiés : BiomeManager, ThawedRuins, CollisionConfig, Difficulty, VfxPresets, RunVFX, CLAUDE.md, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : parcours simulés, normal et NO MERCY ; couloir libre ; une course accélérée jusqu'à 10 080 m, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés ; décors plus lourds que la zone 9)
+- Commit : « feat: add the ancient jungle zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)

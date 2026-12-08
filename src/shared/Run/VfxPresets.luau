@@ -599,6 +599,25 @@ VfxPresets.List = {
 		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
 	},
 
+	-- Jungle antique (IMP-134) : feuilles et pétales tropicaux qui tombent, gouttes au soleil. Rien de magique.
+	JungleLeaf = {
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(126, 208, 74), rgb(46, 158, 62)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(1.4, 1.1), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.85, 0 }, { 1, 1 } }), Lifetime = NR(5, 7), Rate = 8,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(1, -2.5, 0), Drag = 0.8,
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 360),
+	},
+	JunglePetal = {
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(245, 138, 36), rgb(226, 58, 52)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(1, 0.8), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.85, 0 }, { 1, 1 } }), Lifetime = NR(5, 7), Rate = 4,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(1.2, -2.2, 0), Drag = 0.8,
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 360),
+	},
+	JungleDrop = {
+		Texture = "Glow", Color = CS(rgb(240, 255, 246), rgb(190, 232, 214)), LightEmission = 0.4, LightInfluence = 0.5,
+		Size = NS(0.28, 0.2), Transparency = NS(0.25), Lifetime = NR(1, 1.6), Rate = 14, Speed = NR(8, 12), SpreadAngle = Vector2.new(4, 4),
+		Acceleration = Vector3.new(0, -20, 0), Direction = Enum.NormalId.Bottom,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -679,6 +698,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(222, 202, 166), rgb(168, 142, 108)),
 		SlideTrail = CS(rgb(216, 196, 160), rgb(158, 132, 100)),
 		HitDebris = CS(rgb(200, 190, 168), rgb(208, 145, 60)),
+	},
+	AncientJungle = { -- terre humide et éclats de feuilles (IMP-134)
+		Dust = CS(rgb(170, 182, 128), rgb(112, 118, 80)),
+		SlideTrail = CS(rgb(160, 172, 118), rgb(104, 110, 74)),
+		HitDebris = CS(rgb(126, 208, 74), rgb(148, 138, 120)),
 	},
 	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
 		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),

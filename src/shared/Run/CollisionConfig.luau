@@ -35,6 +35,7 @@ CollisionConfig.Ground = {
 	SnowMountains = { FrozenStream = true, ThinIce = true },
 	IceKingdom = { RoyalCanal = true, TimeTiles = true },
 	ThawedRuins = { MeltGutter = true, CrackedPaving = true },
+	AncientJungle = { MudPuddle = true, LeafPit = true },
 } :: { [string]: { [string]: boolean } }
 
 function CollisionConfig.categoryOf(biomeId: string, typeName: string): string
