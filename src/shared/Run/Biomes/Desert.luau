@@ -751,7 +751,9 @@ function Desert.buildDecor(variant: number): Model
 				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + landmark.X), 0, landmarkZ)
 				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model)) -- l'avant regarde la piste
 			else
-				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model))
+				local over = prop(landmark.Prop, 1, CFrame.new(0, 0, landmarkZ), model)
+				over:SetAttribute("OverTrack", true) -- retiré des bifurcations (Fork.shiftDecor)
+				animateLandmark(landmark.Prop, over)
 			end
 		end
 		for _, side in { -1, 1 } do

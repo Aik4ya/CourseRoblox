@@ -2200,3 +2200,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the mountain forest zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-118 — Arches et ponts coupés dans les bifurcations
+
+- Date : 2026-12-08
+- Description : les repères placés au-dessus des voies sont retirés des bifurcations dans les zones 2 à 5, comme en zone 6. Ils s'y coupaient en deux.
+- Fichiers créés : AUDITS/IMP-118.md
+- Fichiers modifiés : Desert, Volcano, AshDesert, Highlands, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 30 décors des zones 2 à 6 écartés comme dans une bifurcation
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (non vu en course)
+- Commit : « fix: remove split arches from forks »
+- Push GitHub : voir historique Git
+- Statut : Terminé

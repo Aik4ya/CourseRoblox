@@ -990,7 +990,9 @@ function AshDesert.buildDecor(variant: number): Model
 				local pos = Vector3.new(landmark.Side * (RunConfig.trackHalfWidth() - 15 + (landmark.X or 0)), 0, z)
 				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.lookAt(pos, pos - Vector3.new(landmark.Side, 0, 0)), model)) -- l'avant regarde la piste
 			else
-				animateLandmark(landmark.Prop, prop(landmark.Prop, 1, CFrame.new(0, 0, z), model))
+				local over = prop(landmark.Prop, 1, CFrame.new(0, 0, z), model)
+				over:SetAttribute("OverTrack", true) -- retiré des bifurcations (Fork.shiftDecor)
+				animateLandmark(landmark.Prop, over)
 			end
 		end
 		local function free(side: number, z: number): boolean
