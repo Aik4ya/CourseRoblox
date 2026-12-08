@@ -112,6 +112,8 @@ Chaque créature doit posséder une silhouette reconnaissable et un élément di
 
 Dans toutes les zones, les créatures épiques et légendaires doivent être nettement plus impressionnantes que les autres (décision du propriétaire du 2026-12-07).
 
+Chaque créature doit avoir le plus d'os possible, pour faciliter les futures animations (décision du propriétaire du 2026-12-08).
+
 ---
 
 # 4. ARCHITECTURE DE LA MAP
@@ -421,6 +423,13 @@ Pour chaque implémentation, suivre obligatoirement ces étapes :
 12. Effectuer un push vers GitHub.
 
 Ne pas passer à une nouvelle fonctionnalité si la précédente présente des problèmes bloquants non résolus.
+
+### Fin d'une zone
+
+Une zone est complète quand son décor, ses créatures et son gardien sont faits. Il faut alors (décision du propriétaire du 2026-12-08) :
+
+1. Tester la zone sur téléphone. Claude n'a que le simulateur de Studio : le test sur un vrai téléphone se fait avec le propriétaire.
+2. Faire le rapport complet de la zone à voix haute avec Jarvis.
 
 ---
 

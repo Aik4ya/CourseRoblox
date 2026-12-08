@@ -137,6 +137,7 @@
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
     - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
+  - [ ] Créatures : le plus d'os possible sur chacune (demande du propriétaire du 2026-12-08, technique à valider).
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
