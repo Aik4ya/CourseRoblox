@@ -121,6 +121,7 @@
   - [x] Gardien plus rapide après une erreur (IMP-093).
   - [x] Ruée du gardien à partir de la zone 3 (IMP-094).
   - [x] Danger et « Tu l'as semé ! » après une dernière chance (IMP-095).
+  - [x] Gardien visible au départ et aux checkpoints (IMP-102).
 - [ ] Étape 9 — ATH.
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
@@ -1982,5 +1983,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : course réelle : changement à 1 000 m et à 2 000 m, gardien à 1 m et 4 m, voie du bord, bifurcation
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider, téléphone et NO MERCY non testés)
 - Commit : « feat: add the desert sand devourer guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-102 — Gardien visible au départ et aux checkpoints
+
+- Date : 2026-12-08
+- Description : Au départ et à chaque checkpoint, le gardien vient à 2 m du joueur, y reste 2 s une fois la course lancée ou reprise, puis se laisse distancer jusqu'à 30 m. Capture impossible pendant ce temps.
+- Fichiers créés : AUDITS/IMP-102.md
+- Fichiers modifiés : src/shared/Run/GuardianPursuit.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun module concerné
+- Tests réalisés : simulations avec et sans chocs, course réelle avec départ et checkpoint à 1 000 m, captures
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu à juger par le propriétaire, téléphone non testé)
+- Commit : « feat: show the guardian at run start and checkpoints »
 - Push GitHub : voir historique Git
 - Statut : Terminé

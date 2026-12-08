@@ -16,9 +16,9 @@
 --     l'amène à LastGap studs (1 m) et il y reste (Holding) ; le joueur s'échappe en regagnant du terrain
 --     normalement. Une autre erreur lève la retenue : capture s'il est encore trop proche. Pendant un
 --     recul, il recule avec le joueur au lieu de le traverser ;
---   * checkpoint (hold) : capture impossible ; le gardien avance moins vite que le joueur jusqu'à être
---     à StartGap, puis reprend sa poursuite normale (plafond remis à neuf).
-
+--   * départ et checkpoint (hold), capture impossible (IMP-102, demande du propriétaire du 2026-12-08) : il se montre
+--     en venant à ShowGap, y reste pendant la décision puis ShowTime s, se laisse distancer jusqu'à StartGap, et
+--     reprend sa poursuite normale (plafond remis à neuf).
 --
 -- Gardien collé (`close`, RunRules.GuardianClose, IMP-086) : il rejoint le joueur dès le départ (CloseSpeed), puis
 -- reste à LastGap toute la course, checkpoints compris. Il ne capture jamais : c'est le premier choc qui la termine.
@@ -28,7 +28,7 @@ local Difficulty = require(script.Parent.Difficulty)
 local GuardianPursuit = {}
 GuardianPursuit.__index = GuardianPursuit
 
-GuardianPursuit.StartGap = 90 -- studs au départ et après chaque checkpoint
+GuardianPursuit.StartGap = 90 -- studs quand la poursuite commence, au départ et après chaque checkpoint
 GuardianPursuit.CapStart = 120
 GuardianPursuit.CapEnd = 70
 GuardianPursuit.CapTime = 100
@@ -43,20 +43,23 @@ GuardianPursuit.RushAfter = 20 -- s sans collision
 GuardianPursuit.RushGap = 12 -- studs (4 m) : il s'arrête là
 GuardianPursuit.RushSpeed = 45 -- studs/s gagnés sur le joueur
 GuardianPursuit.RushTime = 2.5 -- s au plus
-GuardianPursuit.SafeFactor = 0.5 -- allure du gardien par rapport au joueur, tant qu'il est protégé
+GuardianPursuit.ShowGap = 6 -- studs (2 m) : tête penchée, bien visible au départ et au checkpoint (à 4 m, presque rien à l'écran ; IMP-102)
+GuardianPursuit.ShowTime = 2 -- s à cette distance, une fois la course lancée ou reprise
+GuardianPursuit.SafeFactor = 0.2 -- allure du gardien par rapport au joueur, quand il se laisse distancer
 GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
 
 GuardianPursuit.EscapeGap = 45 -- studs (15 m) : hors de danger après une dernière chance (affichage seulement, IMP-095)
-GuardianPursuit.CloseSpeed = 45 -- studs/s gagnés sur le joueur au départ : collé en 2 s environ
+GuardianPursuit.CloseSpeed = 45 -- studs/s gagnés sur le joueur pour le rejoindre : 2 s environ
 
 export type GuardianPursuit = typeof(setmetatable(
 	{} :: {
 		Z: number, -- avant du gardien (bout des mains)
 		Gap: number, -- studs entre lui et le joueur
-		Safe: boolean, -- capture impossible (checkpoint et retour à StartGap)
+		Safe: boolean, -- capture impossible (départ, checkpoint et retour à StartGap)
 		Charge: boolean, -- dernière chance disponible
 		Close: boolean, -- collé au joueur toute la course
 		Holding: boolean, -- retenu à LastGap par la dernière chance
+		_show: number, -- s restantes à se montrer
 		_clean: number,
 		_surge: number, -- s d'accélération restantes
 		_rush: number, -- s de ruée restantes
@@ -70,10 +73,11 @@ function GuardianPursuit.new(runnerZ: number, close: boolean?): GuardianPursuit
 	return setmetatable({
 		Z = runnerZ + GuardianPursuit.StartGap,
 		Gap = GuardianPursuit.StartGap,
-		Safe = false,
+		Safe = close ~= true,
 		Close = close == true,
 		Charge = close ~= true, -- collé : ni dernière chance, ni sa protection
 		Holding = false,
+		_show = GuardianPursuit.ShowTime,
 		_clean = 0,
 		_surge = 0,
 		_rush = 0,
@@ -115,16 +119,25 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 		return false
 	end
 	if hold then
-		self.Safe = true
+		self.Safe, self._show = true, G.ShowTime
 	end
 	if self.Safe then
-		-- Ralenti jusqu'à StartGap exactement, quel que soit le pas (IMP-093 : il restait bloqué juste avant à 30 images/s).
-		local target = math.min(gap - moved * G.SafeFactor, math.max(G.StartGap, gap - moved))
+		local target: number
+		if self._show > 0 then
+			-- Il vient à ShowGap ; déjà plus près, il attend que le joueur s'éloigne.
+			target = math.max(gap - moved - G.CloseSpeed * dt, math.min(gap, G.ShowGap))
+			if not hold and target <= G.ShowGap then
+				self._show -= dt
+			end
+		else
+			-- Ralenti jusqu'à StartGap exactement, quel que soit le pas (IMP-093 : il restait bloqué juste avant à 30 images/s).
+			target = math.min(gap - moved * G.SafeFactor, math.max(G.StartGap, gap - moved))
+		end
 		self.Z = runnerZ + math.max(target, G.LastGap)
 		self.Gap = self.Z - runnerZ
 		self._clock, self._clean, self._surge, self._rush = 0, 0, 0, 0
 		self.Charge, self.Holding = true, false
-		if not hold and self.Gap >= G.StartGap - 0.5 then
+		if self._show <= 0 and self.Gap >= G.StartGap - 0.5 then
 			self.Safe = false
 		end
 		return false
