@@ -286,33 +286,4 @@ function Species.WindsockFerret(pose, t, p, w) -- porté par son tourbillon, la 
 	pose.Whirl = at(0, -sin(t * 2) * 1.2, 0, 0, t * 7, 0) -- reste au sol pendant que le corps monte
 end
 
--- Légendaire de l'essai (IMP-119) : pas encore branché, décalages en studs ------------------------------------------
-
--- Détails du Draconflagre, en plus de ses clips. `power` : 0 au repos, 1 pendant le rugissement.
-function CreatureMotion.forgeDragon(time: number, power: number): Pose
-	local pose: Pose = {}
-	for side, s in { Left = -1, Right = 1 } do
-		for i = 1, 5 do
-			local wave = sin(time * 2.4 - i * 0.7 + s)
-			pose[`{side}Lava{i}`] = angles(wave * (0.05 + power * 0.12), 0, 0)
-			local fall = (time * (0.5 + power) + i * 0.37 + s * 0.2) % 1 -- goutte qui s'étire puis remonte
-			pose[`{side}LavaDrop{i}`] = CFrame.new(0, -fall * fall * 0.8, 0)
-		end
-		for i = 1, 3 do
-			local a = time * (1.6 + power * 2) + i * 2.1 + s
-			pose[`{side}Bomb{i}`] = angles(a, a * 0.7, 0) + Vector3.new(s * power, sin(a) * 0.25 + power * 1.2, 0)
-		end
-		pose[`{side}Splash`] = CFrame.new(0, abs(sin(time * 3 + s)) * (0.15 + power * 0.5), 0)
-	end
-	pose.Eruption1 = CFrame.new(0, sin(time * 5) * 0.12 + power * 0.5, 0) * angles(0, time * 0.8, 0)
-	pose.Eruption2 = CFrame.new(0, sin(time * 5 - 1) * 0.15 + power * 0.7, 0)
-	for i = 1, 4 do
-		pose[`Smoke{i}`] = CFrame.new(sin(time * 0.8 + i * 1.7) * 0.2, sin(time * 1.1 + i) * 0.2 + power * 0.5, 0)
-	end
-	for i = 1, 4 do
-		pose[`Crystal{i}`] = angles(0, 0, sin(time * 30 + i) * 0.03 * power)
-	end
-	return pose
-end
-
 return CreatureMotion

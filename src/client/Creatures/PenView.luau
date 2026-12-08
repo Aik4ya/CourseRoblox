@@ -92,7 +92,7 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 end
 
 local function walk(w: Walker, dt: number, origin: CFrame)
-	if w.Wait > 0 then
+	if w.Wait > 0 or w.Actor.Busy then
 		w.Wait -= dt
 		w.Actor.Walking = false
 		return

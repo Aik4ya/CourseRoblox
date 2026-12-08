@@ -2251,4 +2251,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
 - Commit : « feat: animate the simple creatures »
 - Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-122 — Animations des 10 créatures épiques et légendaires
+
+- Date : 2026-12-08
+- Description : repos, marche et un geste spectaculaire par espèce, dans l'enclos et à l'approche du joueur sur le parcours. 6 épiques ou légendaires animées au plus, parmi les 12.
+- Fichiers créés : GrandMotion, AUDITS/IMP-122.md
+- Fichiers modifiés : CreatureAnimator, CreatureMotion, CreatureManager, PenView, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 10 espèces filmées, enclos avec les 25 espèces, course et capture, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
+- Commit : « feat: animate the epic and legendary creatures »
+- Push GitHub : voir historique Git
 - Statut : En attente de validation du style
