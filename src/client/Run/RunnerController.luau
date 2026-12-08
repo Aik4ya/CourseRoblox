@@ -55,6 +55,7 @@ local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local RunnerPose = require(script.Parent.Parent.Animation.RunnerPose)
 local RunCamera = require(script.Parent.RunCamera)
 local SegmentManager = require(script.Parent.SegmentManager)
 local StartPose = require(script.Parent.StartPose)
@@ -139,6 +140,7 @@ export type RunnerController = typeof(setmetatable(
 		_track: TrackGenerator.TrackGenerator,
 		_janitor: Janitor.Janitor,
 		_runTrack: AnimationTrack?,
+		_runPose: RunnerPose.RunnerPose?,
 		_jumpTrack: AnimationTrack?,
 		_boxes: { ActiveObstacle },
 	},
@@ -242,6 +244,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_track = track,
 		_janitor = Janitor.new(),
 		_runTrack = nil,
+		_runPose = nil,
 		_jumpTrack = nil,
 		_boxes = {},
 	}, RunnerController)
@@ -695,6 +698,12 @@ function RunnerController._step(self: RunnerController, dt: number)
 	self._root.CFrame = pose
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
+	if self._runPose then
+		local running = self.Y <= 0 and not self.Sliding and not self._jetPhase and self._knockTime <= 0 and self._recoverTime <= 0
+		local toLane = targetX - localX
+		self._runPose:step(dt, running, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0)
+	end
+
 	self.Flying = self._jetPhase ~= nil
 	self:_checkCollisions()
 	if self._invulnerable > 0 then
@@ -790,6 +799,7 @@ function RunnerController.start(self: RunnerController)
 			playing:Stop(0)
 		end
 	end
+	self._runPose = RunnerPose.new(self._character, humanoid)
 	self._runTrack = loadAnimation(animator, animate, "run")
 	self._jumpTrack = loadAnimation(animator, animate, "jump")
 	self._idleTrack = loadAnimation(animator, animate, "idle")

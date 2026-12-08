@@ -2213,3 +2213,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: remove split arches from forks »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-119 — Essai d'animation : course du joueur, Fennépine, Draconflagre
+
+- Date : 2026-12-08
+- Description : nouvelle course du joueur, active en course. Fennépine et Draconflagre animés en maillage à os, pas encore branchés en jeu. Animations en données dans le code, rien à publier sur Roblox. Style à valider par le propriétaire.
+- Fichiers créés : art/animations/ (clipkit, player_run, forge_dragon), src/client/Animation/ (Clip, RunnerPose, CreatureMotion, Clips), CreatureMesh, AUDITS/IMP-119.md
+- Fichiers modifiés : RunnerController, PROGRESSION.md
+- Bibliothèque utilisée : notes d'animation de LihFolk
+- Tests réalisés : construction des 25 espèces, course réelle d'environ 150 m, mesures d'affichage et de calcul sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, jeu publié et multijoueur non testés)
+- Commit : « feat: add the animation trial »
+- Push GitHub : voir historique Git
+- Statut : En attente de validation du style
