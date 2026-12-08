@@ -2033,7 +2033,20 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Fichiers modifiés : src/shared/Creatures/CreatureProps.luau, src/shared/Creatures/CreatureConfig.luau, PROGRESSION.md
 - Bibliothèque utilisée : aucun nouvel usage de LihFolk
 - Tests réalisés : tirages par zone, course réelle avec captures en zone 3, checkpoint, dépôt, sauvegarde, enclos, menu, revenus
-- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés ; place du propriétaire à synchroniser avec Rojo)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés)
 - Commit : « feat: add volcanic lands creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-106 — Créature perdue au hasard
+
+- Date : 2026-12-08
+- Description : Chaque choc fait perdre une seule créature, tirée au hasard à chances égales, quel que soit l'obstacle. Impossible de choisir ses pertes en se cognant exprès.
+- Fichiers créés : AUDITS/IMP-106.md
+- Fichiers modifiés : RunBag, CreatureConfig, CLAUDE.md, PROGRESSION.md, AUDITS/IMP-105.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 5 000 chocs simulés, course réelle avec quatre pertes
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: lose one random creature per hit »
 - Push GitHub : voir historique Git
 - Statut : Terminé

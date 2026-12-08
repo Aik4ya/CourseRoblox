@@ -73,8 +73,8 @@ CreatureConfig.MaxEncounters = 170 -- par course (plus d'une heure)
 -- Capture : même voie que la créature (studs sur le côté et dans l'axe).
 CreatureConfig.CaptureHalfWidth = 4.5
 CreatureConfig.CaptureDepth = 3
--- Créatures perdues par collision, les plus anciennes d'abord.
-CreatureConfig.LossByCategory = { Ground = 1, Physical = 2 }
+-- Créatures perdues par collision, tirées au hasard (IMP-106 : 1 aussi pour un choc physique, 2 avant).
+CreatureConfig.LossByCategory = { Ground = 1, Physical = 1 }
 
 function CreatureConfig.slots(size: number): number
 	return CreatureConfig.Sizes[size].Slots

@@ -264,11 +264,11 @@ La capacité du sac est limitée et améliorable : 10 places au niveau 1, +2 par
 
 Une collision ne doit pas systématiquement mettre fin à la course.
 
-Selon la dangerosité de l'obstacle, le joueur perd une partie des créatures transportées.
+Le joueur perd une partie des créatures transportées.
 
 Les créatures perdues doivent tomber visuellement du sac.
 
-Le nombre perdu dépend du type d'obstacle : 1 pour un obstacle au sol, 2 pour un choc physique. Les plus anciennes captures sont perdues en premier. Le bouclier protège.
+Chaque choc fait perdre une créature, quel que soit l'obstacle. Elle est tirée au hasard dans le sac, à chances égales (décision du propriétaire du 2026-12-08). Le bouclier protège.
 
 ## Checkpoints
 

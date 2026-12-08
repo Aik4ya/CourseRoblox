@@ -11,6 +11,7 @@ local Sanctuary = require(script.Parent.Sanctuary)
 
 local RunBag = {}
 
+local rng = Random.new()
 local bags: { [Player]: { CreatureConfig.Carried } } = {}
 
 local function publish(player: Player)
@@ -34,14 +35,14 @@ function RunBag.tryAdd(player: Player, species: string, size: number): boolean
 	return true
 end
 
--- Collision : perd `count` créatures, les plus anciennes captures d'abord.
+-- Collision : perd `count` créatures tirées au hasard, à chances égales (IMP-106 : impossible de choisir laquelle).
 function RunBag.lose(player: Player, count: number)
 	local bag = bags[player]
 	if not bag or #bag == 0 then
 		return
 	end
 	for _ = 1, math.min(count, #bag) do
-		table.remove(bag, 1)
+		table.remove(bag, rng:NextInteger(1, #bag))
 	end
 	publish(player)
 end
