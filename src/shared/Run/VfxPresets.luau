@@ -459,6 +459,34 @@ VfxPresets.List = {
 		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
 	},
 
+	-- Montagnes enneigées (IMP-127) : neige emportée par le vent, voiles de tempête, boule de neige, givre vivant.
+	SnowFall = {
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(226, 240, 255)), LightEmission = 0.3, LightInfluence = 0.5,
+		Size = NS(0.55, 0.4), Transparency = nsk({ { 0, 1 }, { 0.15, 0.05 }, { 0.85, 0.15 }, { 1, 1 } }), Lifetime = NR(2, 3.2),
+		Rate = 70, Speed = NR(6, 11), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(7, -1.5, 0), Direction = Enum.NormalId.Bottom,
+	},
+	SnowStreak = {
+		Texture = "Streak", Color = CS(rgb(255, 255, 255), rgb(220, 236, 250)), LightEmission = 0.3, LightInfluence = 0.6,
+		Size = NS(1.6, 0.8), Squash = NS(-0.6), Transparency = nsk({ { 0, 1 }, { 0.25, 0.45 }, { 0.75, 0.5 }, { 1, 1 } }),
+		Lifetime = NR(0.7, 1.1), Rate = 18, Speed = NR(34, 46), SpreadAngle = Vector2.new(6, 6), Direction = Enum.NormalId.Right,
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+	},
+	SnowVeil = { -- voiles de neige très légers, au-dessus des voies
+		Texture = "Glow", Color = CS(rgb(244, 249, 255)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = NS(12, 18), Squash = NS(0.8), Transparency = nsk({ { 0, 1 }, { 0.3, 0.86 }, { 0.7, 0.86 }, { 1, 1 } }),
+		Lifetime = NR(3, 4), Rate = 2, Speed = NR(10, 16), SpreadAngle = Vector2.new(5, 5), Direction = Enum.NormalId.Right,
+	},
+	SnowRoll = { -- émetteur nommé « RollDust » : TrackGenerator l'allume pendant que la boule roule
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(206, 224, 244)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.5, 0.9), Rate = 16,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
+	},
+	FrostGlint = {
+		Texture = "Glint", Color = CS(rgb(240, 252, 255), rgb(140, 228, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.9 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1, 1.8), Rate = 2,
+		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -524,6 +552,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(206, 226, 212), rgb(140, 176, 154)),
 		SlideTrail = CS(rgb(196, 220, 206), rgb(130, 168, 146)),
 		HitDebris = CS(rgb(122, 90, 70), rgb(82, 200, 230)),
+	},
+	SnowMountains = { -- neige et éclats de roche (IMP-127)
+		Dust = CS(rgb(255, 255, 255), rgb(206, 224, 244)),
+		SlideTrail = CS(rgb(250, 253, 255), rgb(198, 218, 240)),
+		HitDebris = CS(rgb(242, 248, 255), rgb(102, 118, 140)),
 	},
 	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
 		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),

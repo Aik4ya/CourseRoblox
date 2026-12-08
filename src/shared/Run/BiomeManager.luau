@@ -1,14 +1,14 @@
 --!strict
 -- Identification du biome selon la distance parcourue (IMP-008). Partagé client / serveur.
 --
--- Ordre des biomes (CLAUDE.md §5). Les zones 1 à 6 sont construites ; les suivantes sont
+-- Ordre des biomes (CLAUDE.md §5). Les zones 1 à 7 sont construites ; les suivantes sont
 -- « prévues » (nom uniquement). Au-delà du dernier biome construit, le système signale
 -- que le biome suivant devrait commencer et continue avec le dernier biome construit.
 --
 -- Transitions (IMP-014, déterministes) : entre deux biomes construits, le dernier segment du premier
 -- (TransitionMeters avant la limite) et le premier segment du second reçoivent un décor de transition
 -- fourni par le biome qui arrive (variantes DecorVariants + 1 et + 2). Les obstacles et le socle
--- restent ceux du biome de chaque segment. La teinte d'ambiance (tintAt) fond sur ces 2 segments.
+-- restent ceux du biome de chaque segment. La teinte d'ambiance (ambienceAt) fond sur ces 2 segments.
 -- Avant IMP-014, le biome d'un segment de la zone était tiré au hasard (alternances possibles).
 
 local Forest = require(script.Parent.Biomes.Forest)
@@ -17,6 +17,7 @@ local Volcano = require(script.Parent.Biomes.Volcano)
 local AshDesert = require(script.Parent.Biomes.AshDesert)
 local Highlands = require(script.Parent.Biomes.Highlands)
 local MountainForest = require(script.Parent.Biomes.MountainForest)
+local SnowMountains = require(script.Parent.Biomes.SnowMountains)
 
 export type BiomeDef = typeof(Forest)
 
@@ -49,8 +50,8 @@ BiomeManager.Order = {
 	{ Id = "AshDesert", DisplayName = AshDesert.DisplayName, LengthMeters = AshDesert.LengthMeters, Def = AshDesert :: any },
 	{ Id = "Highlands", DisplayName = Highlands.DisplayName, LengthMeters = Highlands.LengthMeters, Def = Highlands :: any },
 	{ Id = "MountainForest", DisplayName = MountainForest.DisplayName, LengthMeters = MountainForest.LengthMeters, Def = MountainForest :: any },
+	{ Id = "SnowMountains", DisplayName = SnowMountains.DisplayName, LengthMeters = SnowMountains.LengthMeters, Def = SnowMountains :: any },
 	-- Zones prévues (liste de CLAUDE.md).
-	{ Id = "Zone7", DisplayName = "Montagnes enneigées", LengthMeters = 1000 },
 	{ Id = "Zone8", DisplayName = "Royaume de glace", LengthMeters = 1000 },
 	{ Id = "Zone9", DisplayName = "Ruines dégelées", LengthMeters = 1000 },
 	{ Id = "Zone10", DisplayName = "Jungle antique", LengthMeters = 1000 },
@@ -154,13 +155,13 @@ end
 
 local WHITE = Color3.new(1, 1, 1)
 
-local function tintOf(def: BiomeDef?): Color3
+local function ambienceOf(def: BiomeDef?): (Color3, number)
 	local ambience = def and (def :: any).Ambience
-	return if ambience then ambience.Tint else WHITE
+	return if ambience then ambience.Tint else WHITE, if ambience then ambience.Storm or 0 else 0
 end
 
--- Teinte d'ambiance à la distance `meters` : fondu sur les deux segments de transition.
-function BiomeManager.tintAt(meters: number): Color3
+-- Teinte d'ambiance et force de la tempête (0 à 1, IMP-127) à la distance `meters` : fondu sur les deux segments de transition.
+function BiomeManager.ambienceAt(meters: number): (Color3, number)
 	local start = 0
 	for i, entry in BiomeManager.Order do
 		local finish = start + entry.LengthMeters
@@ -168,12 +169,14 @@ function BiomeManager.tintAt(meters: number): Color3
 		if entry.Def and nextEntry and nextEntry.Def then
 			local t = (meters - (finish - BiomeManager.TransitionMeters)) / (2 * BiomeManager.TransitionMeters)
 			if t >= 0 and t <= 1 then
-				return tintOf(entry.Def):Lerp(tintOf(nextEntry.Def), t)
+				local tintA, stormA = ambienceOf(entry.Def)
+				local tintB, stormB = ambienceOf(nextEntry.Def)
+				return tintA:Lerp(tintB, t), math.lerp(stormA, stormB, t)
 			end
 		end
 		start = finish
 	end
-	return tintOf(BiomeManager.getInfo(meters).Def)
+	return ambienceOf(BiomeManager.getInfo(meters).Def)
 end
 
 -- Fins de biome (m) : seuils détectés par DistanceManager.

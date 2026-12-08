@@ -2316,4 +2316,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et vue par un autre joueur non testés)
 - Commit : « feat: ease the player in and out of the slide »
 - Push GitHub : voir historique Git
-- Statut : En attente de validation du style
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-127 — Décor et obstacles des Montagnes enneigées (zone 7)
+
+- Date : 2026-12-08
+- Description : première version de la zone 7, de 6 000 à 7 000 m : décor, transition, ciel couvert et neige, 9 repères, 11 obstacles, 23 enchaînements, bifurcation. Mécanismes d'obstacles inchangés. Prompts des créatures et des gardiens complétés avec les animations, suivi des zones ajouté dans PROMPT.md.
+- Fichiers créés : SnowMountains, SnowMountainsProps, snow_mountains_props.py, AUDITS/IMP-127.md
+- Fichiers modifiés : BiomeManager, MountainForest, Difficulty, CollisionConfig, VfxPresets, RunVFX, RunController, PROMPT.md, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : textures d'effets LihFolk déjà en place
+- Tests réalisés : constructions, 80 parcours simulés (normal et NO MERCY), deux courses accélérées de 0 à 7 000 m, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et course à vitesse réelle non testés)
+- Commit : « feat: add the snowy mountains zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé pour la première version ; style à valider, puis embellissement par Aik4ya

@@ -8,11 +8,22 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 |---|---|---|---|
 | [PR-001](#pr-001--créatures-dune-zone) | Créer les 5 créatures d'une zone | Zone, nom, ambiance, illustrations | En premier, pour chaque nouvelle zone |
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
-| [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Quand le propriétaire lance la zone 6 |
-| [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Quand le propriétaire lance la zone 7 |
+| [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Décor fait ; reste les créatures et le gardien |
+| [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Décor fait ; reste les créatures et le gardien |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Quand le propriétaire lance la zone 9 |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Quand le propriétaire lance la zone 10 |
+
+## Où en sont les zones ?
+
+| Zone | Décor et obstacles | Embellissement (Aik4ya) | Créatures | Gardien |
+|---|---|---|---|---|
+| 1 à 5 | Faits | — | Faites et animées | Faits et animés |
+| 6, Forêt montagneuse | Faits (IMP-117) | À faire | À faire, après l'embellissement | À faire, après les créatures |
+| 7, Montagnes enneigées | Faits (IMP-127) | À faire | À faire, après l'embellissement | À faire, après les créatures |
+| 8, Royaume de glace | Pas lancés (PR-005) | — | — | — |
+| 9, Ruines dégelées | Pas lancés (PR-006) | — | — | — |
+| 10, Jungle antique | Pas lancés (PR-007) | — | — | — |
 
 ## Comment s'en servir ?
 
@@ -27,6 +38,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 - Quand un numéro PR est cité, lire ce prompt en entier et le suivre comme si le propriétaire l'avait écrit dans son message.
 - S'il manque une information à remplir, la demander avant de commencer.
 - Ne jamais lancer un prompt de ce fichier sans demande.
+- Dès qu'une partie d'une zone est finie (décor, embellissement, créatures, gardien), mettre à jour ce fichier dans le même commit : le tableau « Où en sont les zones ? » et la ligne « Déjà utilisé pour » du prompt (demande du propriétaire du 2026-12-08).
 - Si un prompt contredit `CLAUDE.md` ou une décision plus récente, le signaler.
 
 ## Ajouter un prompt
@@ -41,7 +53,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 ## PR-001 — Créatures d'une zone
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
-- **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette.
+- **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette et leurs animations.
 - **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4) et les Hautes terres rocheuses (zone 5).
 
 ```text
@@ -96,15 +108,17 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
   L'épique et la légendaire sont nettement plus impressionnantes.
 - Prévois des éléments qui pourront inspirer le gardien de la zone, sans le
   concevoir maintenant.
-- Pas d'animations élaborées, d'effets, de sons ou de nouvelle interface.
+- Pas d'effets, de sons ou de nouvelle interface.
 - Dès la conception, découpe les membres en blocs séparés aux articulations
-  que le squelette devra plier (voir la partie 6).
+  que le squelette devra plier, et pense à la façon dont la créature bouge
+  (voir la partie 6).
 
 ## 5. Ce que tu me présentes
 A. État actuel : systèmes réutilisables et valeurs réelles.
 B. Les créatures, chacune avec : nom provisoire, rareté, concept, silhouette,
    anatomie, matériaux, couleurs, détail reconnaissable, justification de la
-   rareté, lien avec le biome.
+   rareté, lien avec le biome, idée de repos et de marche. Pour l'épique et
+   la légendaire, ajoute leur geste spectaculaire.
 C. Cohérence entre elles, et différences avec les zones précédentes.
 D. Intégration, gestion de la zone d'origine et éléments manquants.
 E. Risques techniques, économiques et de sauvegarde.
@@ -125,12 +139,25 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
    Construis chaque version articulée avec CreatureRig et mets-la en pose :
    même aspect au repos, aucun os vide, aucun bloc oublié ou détaché. Donne
    le nombre d'os de chacune dans l'audit.
-4. Teste l'apparition, la capture, le sac, l'enclos, les revenus, la
+4. Anime les cinq créatures avec le système existant (CreatureAnimator), sans
+   me le redemander :
+   - toutes : un repos et une marche propres à l'espèce, jamais un mouvement
+     recopié d'une autre créature ;
+   - commune, peu commune et rare : simples et expressifs, dans
+     CreatureMotion ;
+   - épique et légendaire : dans GrandMotion, avec en plus un geste
+     spectaculaire qui utilise leurs nombreux os et raconte leur identité ;
+   - rien ne se détache, ne traverse le corps ou ne s'enfonce dans le sol ;
+   - garde les limites de créatures animées en même temps, pour les
+     téléphones.
+   Vérifie-les dans l'enclos et sur le parcours, puis montre-moi une vidéo et
+   attends mon avis sur le style.
+5. Teste l'apparition, la capture, le sac, l'enclos, les revenus, la
    sauvegarde et les créatures des autres zones. Ne déclare jamais réussi un
    test non effectué.
-5. Mets à jour PROGRESSION.md, crée l'audit dans AUDITS/, puis fais le commit
-   et le push selon CLAUDE.md.
-6. Attends mon accord avant de passer au gardien de la zone, qui s'inspirera
+6. Mets à jour PROGRESSION.md et PROMPT.md, crée l'audit dans AUDITS/, puis
+   fais le commit et le push selon CLAUDE.md.
+7. Attends mon accord avant de passer au gardien de la zone, qui s'inspirera
    de ces créatures.
 ```
 
@@ -138,8 +165,8 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
 
 ## PR-002 — Gardien d'une zone
 
-- **À quoi il sert :** créer l'apparence du gardien d'une zone, inspirée de ses créatures.
-- **Ce qu'on obtient :** le gardien dans le jeu, testé en course, et des images pour donner son avis.
+- **À quoi il sert :** créer l'apparence et les animations du gardien d'une zone, inspirées de ses créatures.
+- **Ce qu'on obtient :** le gardien animé dans le jeu, sa scène de capture, testés en course, avec des images et une vidéo pour donner son avis.
 - **Déjà utilisé pour :** les Terres volcaniques (zone 3), le Désert de cendres (zone 4) et les Hautes terres rocheuses (zone 5). Il reprend la méthode des gardiens de la Forêt et du Désert.
 
 ```text
@@ -166,22 +193,39 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 - Mets la partie lumineuse des yeux dans `Eyes` (GuardianSkins) : elle devient
   rouge toute seule en NO MERCY. Vérifie qu'ils se lisent bien en rouge.
 
-## 3. À ne pas changer
-- Le squelette commun, la marche rampante et les règles de poursuite
-  (distances, vitesses, capture).
+- Dès la conception, découpe la mâchoire, les sourcils, les pupilles, les
+  doigts et les ornements en blocs séparés, pour pouvoir les animer.
+
+## 3. Squelette et animations
+- Ajoute ses os détaillés dans GuardianBones, presque autant que possible,
+  comme ceux des gardiens déjà animés : mâchoire, sourcils, pupilles, chaque
+  phalange, ornements, queue... Aucun os vide, aucun bloc détaché. Donne le
+  nombre d'os dans l'audit.
+- En course : la gueule, les yeux, les doigts et les ornements vivent, sans
+  gêner la vue des voies.
+- Capture : donne-lui sa propre prise et son propre dernier geste dans
+  CaptureScene, inspirés de sa zone et différents des autres gardiens. Garde
+  le déroulé commun et sa durée : il se dresse et rugit, saisit le joueur, le
+  soulève, fait son dernier geste.
+
+## 4. À ne pas changer
+- Les 13 os communs, la marche rampante et les règles de poursuite
+  (distances, vitesses, moment de la capture).
 - Respecte les limites écrites au début de GuardianSkins.luau. Utilise le
   moins de blocs possible, pour les téléphones.
 
-## 4. Tests dans une vraie course
+## 5. Tests dans une vraie course
 - Changement de gardien à l'entrée et à la sortie de la zone.
 - Gardien à 1 m et à 4 m, au centre, sur une voie du bord et dans la
   bifurcation de la zone : visage lisible et voies visibles.
+- Une vraie capture dans la zone, en course normale et en NO MERCY : scène
+  complète, yeux rouges en NO MERCY, retour au hub.
 - Ne déclare jamais réussi un test non effectué.
 
-## 5. À la fin
-1. Mets à jour PROGRESSION.md et PATCH.md, crée l'audit dans AUDITS/, puis
-   fais le commit et le push selon CLAUDE.md.
-2. Montre-moi les images, et attends mon avis avant la zone suivante.
+## 6. À la fin
+1. Mets à jour PROGRESSION.md, PATCH.md et PROMPT.md, crée l'audit dans
+   AUDITS/, puis fais le commit et le push selon CLAUDE.md.
+2. Montre-moi les images et une vidéo de la course et de la capture, et attends mon avis avant la zone suivante.
 ```
 
 ---
@@ -190,7 +234,7 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 
 - **À quoi il sert :** donner l'identité de la zone 6, sur laquelle se basent ses 5 créatures et son gardien.
 - **Comment l'utiliser :** dire « lance la zone 6 ». Claude construit d'abord un décor de base avec ses obstacles, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance (ordre validé par le propriétaire le 2026-12-08). Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** décor et obstacles (IMP-117).
+- **Déjà utilisé pour :** décor et obstacles (IMP-117). Restent l'embellissement par Aik4ya, puis les créatures et le gardien.
 - **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Ne pas en tenir compte : pas de contour noir (confirmé par le propriétaire le 2026-12-08), pas de cel shading (décision du 2026-12-06), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text
@@ -309,7 +353,7 @@ Ne pas anticiper les caractéristiques des zones suivantes.
 
 - **À quoi il sert :** créer la zone 7 : son décor et ses obstacles, puis ses 5 créatures et son gardien. Le collègue du propriétaire embellit le décor ensuite.
 - **Comment l'utiliser :** dire « lance la zone 7 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** rien encore.
+- **Déjà utilisé pour :** décor et obstacles (IMP-127). Restent l'embellissement par Aik4ya, puis les créatures et le gardien.
 - **À savoir :** La partie 7 demande aussi du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text

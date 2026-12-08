@@ -1,6 +1,6 @@
 --!strict
 -- Biome 6 : Forêt montagneuse (IMP-117, PR-003). Même structure que Biomes/Highlands.luau.
---   * de 5 000 à 6 000 m (elle continue au-delà tant que les Montagnes enneigées n'existent pas) ;
+--   * de 5 000 à 6 000 m ;
 --   * transition depuis les hautes terres de 4 900 à 5 100 m (variantes 7 et 8) ;
 --   * forêt verte gagnée par une énergie cristalline : arbres et rochers à cristaux, ruisseau turquoise le long de la
 --     piste, cascades, collines rondes ; cristaux cyan, sève turquoise ;
@@ -601,5 +601,9 @@ function MountainForest.decorateFork(model: Model, zone: any, index: number)
 		makeDecor({ Name = "RavineWater", Size = Vector3.new(1, 0.6, 14), CFrame = CFrame.new(rng:NextNumber(-w, w) * 0.35, -6.4, z), Color = c.Glow, Material = NEON }, model)
 	end
 end
+
+-- Éléments repris par la transition vers les Montagnes enneigées (IMP-127).
+MountainForest.plant = plant
+MountainForest.Palettes = PALETTES
 
 return MountainForest

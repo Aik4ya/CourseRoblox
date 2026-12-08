@@ -82,6 +82,24 @@ local testBendScale = 1 -- banc de test Studio : comparer avec / sans courbure
 
 local GHOST_TRANSPARENCY = 0.6
 
+-- Tempête (IMP-127) : l'atmosphère du jeu se couvre, chez ce joueur seulement. `weight` : 0 = temps normal, 1 = ciel couvert.
+local STORM = { Density = 0.38, Haze = 2.6, Offset = 0.5, Color = Color3.fromRGB(206, 218, 234), Decay = Color3.fromRGB(176, 192, 214) }
+local clear: { [string]: any }? = nil
+local stormWeight = 0
+
+local function setStorm(weight: number)
+	local atmosphere = game:GetService("Lighting"):FindFirstChildOfClass("Atmosphere") :: any
+	if weight == stormWeight or not atmosphere then
+		return
+	end
+	stormWeight = weight
+	local base = clear or { Density = atmosphere.Density, Haze = atmosphere.Haze, Offset = atmosphere.Offset, Color = atmosphere.Color, Decay = atmosphere.Decay }
+	clear = base
+	for name, value in STORM :: { [string]: any } do
+		atmosphere[name] = if typeof(value) == "Color3" then base[name]:Lerp(value, weight) else math.lerp(base[name], value, weight)
+	end
+end
+
 -- Courbure appliquée aux obstacles animés (rocher roulant, IMP-014).
 local function bendCFrame(flat: CFrame, z: number): CFrame
 	return bend:bendCFrame(flat, z)
@@ -157,7 +175,9 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 		creatures:update(runner, bendCFrame)
 		gems:update(runner, bendCFrame)
 		if run.Ambience then
-			run.Ambience.TintColor = BiomeManager.tintAt(distance.Meters)
+			local tint, storm = BiomeManager.ambienceAt(distance.Meters)
+			run.Ambience.TintColor = tint
+			setStorm(storm)
 		end
 		if run.Vfx then
 			run.Vfx:update(dt, distance.Biome.Entry.Id)
@@ -233,10 +253,13 @@ function RunController._beginRun(run: Current)
 	-- Teinte d'ambiance du biome : effet local au client, créé ici et détruit en fin de course.
 	local ambience = Instance.new("ColorCorrectionEffect")
 	ambience.Name = "RunAmbience"
-	ambience.TintColor = BiomeManager.tintAt(0)
+	ambience.TintColor = BiomeManager.ambienceAt(0)
 	ambience.Parent = game:GetService("Lighting")
 	run.Ambience = ambience
 	janitor:Add(ambience)
+	janitor:Add(function()
+		setStorm(0)
+	end)
 	track:startRun(run.Seed, run.Rules)
 	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
 	local distance = DistanceManager.new()
