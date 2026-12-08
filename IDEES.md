@@ -38,6 +38,8 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 
 - [ ] **I-009** — Happening pour les créatures de rareté secrète, dans les niveaux un peu plus avancés : si l'une d'elles doit apparaître, le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir la créature secrète. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
 
+- [ ] **I-010** — Happening : aux zones très avancées comme la zone 20, un autre gardien apparaît, mais dans les airs, et fait apparaître des obstacles très tard et très proches du joueur. (Yaokiz, 2026-12-08)
+
 ## Retenues, à faire un jour
 
 _Aucune idée pour l'instant._

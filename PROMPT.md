@@ -172,9 +172,9 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 ## PR-003 — Zone 6 : Forêt montagneuse
 
 - **À quoi il sert :** donner l'identité de la zone 6, sur laquelle se basent ses 5 créatures et son gardien.
-- **Comment l'utiliser :** dire « lance la zone 6 ». Claude suit alors PR-001 (créatures), puis PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Comment l'utiliser :** dire « lance la zone 6 ». Claude construit d'abord un décor de base avec ses obstacles, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance (ordre validé par le propriétaire le 2026-12-08). Les validations de ces deux prompts restent valables.
 - **Déjà utilisé pour :** rien encore.
-- **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Cela contredit la décision du 2026-12-06 (ni contour noir ni cel shading, pour toutes les zones) et le style cubique aux textures discrètes de `CLAUDE.md`. Sans nouvelle décision du propriétaire, ce sont ces règles qui s'appliquent.
+- **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Ne pas en tenir compte : pas de contour noir (confirmé par le propriétaire le 2026-12-08), pas de cel shading (décision du 2026-12-06), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text
 # GREEDRUSH — IDENTITÉ DE LA ZONE 6 : FORÊT MONTAGNEUSE
