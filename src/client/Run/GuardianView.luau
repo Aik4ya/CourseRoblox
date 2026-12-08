@@ -61,8 +61,9 @@ local DUCK_AT = { 5, 9 } -- studs entre le gardien et la caméra : début et fin
 local SHOULDER_DUCK = Vector3.new(12.5, 4, ARM + 6)
 local ELBOW_DUCK = Vector3.new(1, 0, 0)
 
-function GuardianView.new(parent: Instance): GuardianView
-	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
+-- `redEyes` : yeux rouges toute la course (NO MERCY, IMP-114).
+function GuardianView.new(parent: Instance, redEyes: boolean?): GuardianView
+	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent, redEyes == true), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
 	self:setZone(1)
 	return self
 end

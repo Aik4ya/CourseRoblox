@@ -350,6 +350,8 @@ Les gardiens poursuivent le joueur et représentent une menace permanente.
 
 Leurs attaques doivent être annoncées suffisamment tôt pour rester justes.
 
+Pendant une course NO MERCY, tous les gardiens, présents et futurs, ont les yeux rouges (décision du propriétaire du 2026-12-08).
+
 ---
 
 # 6. MULTIJOUEUR

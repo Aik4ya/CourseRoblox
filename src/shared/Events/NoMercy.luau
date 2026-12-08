@@ -15,6 +15,7 @@ return {
 		Calm = false,
 		OneLife = true,
 		GuardianClose = true, -- demande du propriétaire (IMP-086)
+		RedEyes = true, -- demande du propriétaire (IMP-114)
 		BlockedBonus = { Shield = true },
 		Encounters = { Start = 12, End = 10.5, Jitter = 0.5, Max = 340 }, -- une créature toutes les 11 s environ
 		RarityBoost = 1.5, -- sans amélioration « Chance » : 35,8 / 24,4 / 14,6 / 15,4 / 9,9 %

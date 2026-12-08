@@ -137,6 +137,7 @@
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
     - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
     - [x] Zone 4 : Veilleur des cendres (IMP-112). Style validé par le propriétaire le 2026-12-08.
+    - [x] Yeux rouges en NO MERCY, gardiens futurs compris (IMP-114).
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
   - [ ] Animations des créatures, avec la version articulée pour les créatures proches seulement.
@@ -2143,5 +2144,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : checkpoint de 1 000 m sur téléphone simulé (Galaxy A06), choix « Continuer »
 - Résultat de l'audit : VALIDÉ
 - Commit : « fix: hide the distance behind the checkpoint title »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-114 — Yeux rouges des gardiens en NO MERCY
+
+- Date : 2026-12-08
+- Description : Tous les gardiens ont les yeux rouges pendant une course NO MERCY, gardiens provisoires et futurs compris.
+- Fichiers créés : AUDITS/IMP-114.md
+- Fichiers modifiés : RunRules, NoMercy, GuardianSkins, GuardianRig, GuardianView, RunController, CLAUDE.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : têtes comparées (normal et NO MERCY), course NO MERCY jusqu'à 3 150 m
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: give guardians red eyes in NO MERCY »
 - Push GitHub : voir historique Git
 - Statut : Terminé

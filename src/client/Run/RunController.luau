@@ -113,7 +113,7 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 		runner:stop()
 	end)
 	-- Gardien (IMP-043) : déjà là pendant la séquence de départ, immobile derrière le joueur.
-	local guardian = GuardianView.new(workspace)
+	local guardian = GuardianView.new(workspace, rules.RedEyes)
 	guardian:update(0, RunConfig.StartLineZ + GuardianPursuit.StartGap, RunConfig.StartLineZ, 0, 0, 0)
 	janitor:Add(function()
 		guardian:Destroy()

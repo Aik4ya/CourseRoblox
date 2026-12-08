@@ -13,6 +13,7 @@ export type Rules = {
 	Calm: boolean, -- segments calmes
 	OneLife: boolean, -- le premier obstacle touché termine la course, sans bouclier possible
 	GuardianClose: boolean, -- gardien collé au joueur toute la course (GuardianPursuit)
+	RedEyes: boolean, -- gardiens aux yeux rouges (GuardianRig, affichage seulement)
 	BlockedBonus: { [string]: boolean }, -- bonus qui n'apparaissent pas (non remplacés)
 	Encounters: { Start: number?, End: number?, Jitter: number?, Max: number? }, -- rythme des créatures (CreatureConfig)
 	RarityBoost: number, -- chaque rareté est favorisée d'autant par rapport à la précédente (CreatureConfig.rarityWeight)
@@ -26,6 +27,7 @@ RunRules.Normal = table.freeze({
 	Calm = true,
 	OneLife = false,
 	GuardianClose = false,
+	RedEyes = false,
 	BlockedBonus = {},
 	Encounters = {},
 	RarityBoost = 1,

@@ -161,6 +161,8 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 - Style : cubique, coloré, lisible, sans contour noir ni cel shading.
 - Soigne d'abord ce que le joueur voit en course : la tête, les avant-bras
   et les mains.
+- Mets la partie lumineuse des yeux dans `Eyes` (GuardianSkins) : elle devient
+  rouge toute seule en NO MERCY. Vérifie qu'ils se lisent bien en rouge.
 
 ## 3. À ne pas changer
 - Le squelette commun, la marche rampante et les règles de poursuite

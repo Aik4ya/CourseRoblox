@@ -23,6 +23,7 @@ GuardianRig.Forearm = 15
 GuardianRig.Hand = Vector3.new(5, 3.6, 6)
 
 local BARK, DARK, EYE = Color3.fromRGB(96, 66, 44), Color3.fromRGB(64, 44, 32), Color3.fromRGB(255, 80, 50)
+local RED_EYE = Color3.fromRGB(255, 0, 0) -- NO MERCY (IMP-114)
 
 -- Nom, pièce parente, taille, couleur. Un parent est toujours avant ses enfants.
 local BONES: { { any } } = {
@@ -49,6 +50,7 @@ export type GuardianRig = typeof(setmetatable(
 		_parts: { [string]: BasePart },
 		_blocks: { BasePart }, -- blocs provisoires
 		_skin: Model?,
+		_redEyes: boolean,
 	},
 	GuardianRig
 ))
@@ -71,7 +73,7 @@ local function attach(to: BasePart, name: string, size: Vector3, color: Color3, 
 	return part
 end
 
-function GuardianRig.new(parent: Instance): GuardianRig
+function GuardianRig.new(parent: Instance, redEyes: boolean): GuardianRig
 	local model = Instance.new("Model")
 	model.Name = "Guardian"
 	local root = bone("Root", Vector3.one, DARK, model)
@@ -91,10 +93,10 @@ function GuardianRig.new(parent: Instance): GuardianRig
 		part.Anchored = false -- seule la racine est ancrée : tout le squelette la suit
 	end
 	for _, s in { -1, 1 } do
-		table.insert(blocks, attach(parts.Head, "Eye", Vector3.new(3, 3, 1), EYE, true, CFrame.new(s * 3.5, 1, -6), parts.Head))
+		table.insert(blocks, attach(parts.Head, "Eye", Vector3.new(3, 3, 1), if redEyes then RED_EYE else EYE, true, CFrame.new(s * 3.5, 1, -6), parts.Head))
 	end
 	model.Parent = parent
-	return setmetatable({ Model = model, Root = root, _motors = motors, _parts = parts, _blocks = blocks, _skin = nil }, GuardianRig)
+	return setmetatable({ Model = model, Root = root, _motors = motors, _parts = parts, _blocks = blocks, _skin = nil, _redEyes = redEyes }, GuardianRig)
 end
 
 -- Remplace l'apparence. nil = blocs provisoires.
@@ -111,12 +113,13 @@ function GuardianRig.setSkin(self: GuardianRig, skin: GuardianSkins.Skin?)
 	end
 	local model = Instance.new("Model")
 	model.Name = "Skin"
-	local function dress(boneName: string, list: { { number } }, mirror: number)
+	local function dress(boneName: string, list: { { number } }, mirror: number, color: Color3?)
 		for _, b in list do
 			local turn = CFrame.Angles(math.rad(b[8] or 0), math.rad(b[9] or 0) * mirror, math.rad(b[10] or 0) * mirror)
-			attach(self._parts[boneName], boneName, Vector3.new(b[4], b[5], b[6]), skin.Palette[b[7]], skin.Glow[b[7]] == true, CFrame.new(b[1] * mirror, b[2], b[3]) * turn, model)
+			attach(self._parts[boneName], boneName, Vector3.new(b[4], b[5], b[6]), color or skin.Palette[b[7]], color ~= nil or skin.Glow[b[7]] == true, CFrame.new(b[1] * mirror, b[2], b[3]) * turn, model)
 		end
 	end
+	dress("Head", skin.Eyes, 1, if self._redEyes then RED_EYE else nil)
 	for name, list in skin.Bones do
 		if name == "Neck" then
 			for k = 1, 3 do
