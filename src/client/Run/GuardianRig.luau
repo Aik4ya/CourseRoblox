@@ -5,14 +5,17 @@
 --   Root → Torso → Neck1 → Neck2 → Neck3 → Head
 --                → LeftShoulder → LeftUpperArm → LeftForearm → LeftHand (idem Right)
 --
--- Apparence d'un gardien (setSkin, GuardianSkins, IMP-098) : chaque morceau est soudé à la pièce du même nom, sans
+-- Apparence d'un gardien (setZone, GuardianSkins, IMP-098) : chaque morceau est soudé à la pièce du même nom, sans
 -- collision et Massless ; les blocs provisoires du squelette sont alors cachés. Avant = -Z. Le centre d'une pièce est le
--- milieu de son os. GuardianView place les pièces par Motor6D.C0 ; Transform reste libre pour de futures animations
--- (rugissement, attaque).
+-- milieu de son os. GuardianView place les pièces par Motor6D.C0.
+--
+-- Os détaillés (IMP-124, GuardianBones) : mâchoire, sourcils, doigts, ornements… Chacun est une petite pièce invisible qui
+-- porte ses blocs ; `animate` les fait bouger par Motor6D.Transform.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local GuardianBones = require(script.Parent.GuardianBones)
 local GuardianSkins = require(script.Parent.GuardianSkins)
 
 local GuardianRig = {}
@@ -42,6 +45,24 @@ end
 
 export type Pose = { [string]: CFrame } -- pièce → position dans le monde
 
+-- Expression des os détaillés. Valeurs de 0 à 1 sauf indication.
+export type Grip = { Curl: number, Reach: number } -- flexion de chaque phalange (degrés), allongement des doigts
+export type Mood = {
+	Time: number, -- s
+	Jaw: number, -- gueule ouverte
+	Flare: number, -- ornements déployés
+	Tremble: number, -- vibration (rugissement, coup de gong)
+	Anger: number, -- sourcils
+	Look: Vector2, -- pupilles, studs
+	Left: Grip,
+	Right: Grip,
+	ThumbIn: boolean?, -- pouces de l'autre côté des mains (prise à deux mains)
+}
+
+local JAW = math.rad(30)
+local SWAY = 2.4 -- rad/s
+local rad = math.rad
+
 export type GuardianRig = typeof(setmetatable(
 	{} :: {
 		Model: Model,
@@ -50,6 +71,7 @@ export type GuardianRig = typeof(setmetatable(
 		_parts: { [string]: BasePart },
 		_blocks: { BasePart }, -- blocs provisoires
 		_skin: Model?,
+		_bones: { { Bone: GuardianBones.Bone, Motor: Motor6D, Kind: string, Phase: number } },
 		_redEyes: boolean,
 	},
 	GuardianRig
@@ -96,11 +118,22 @@ function GuardianRig.new(parent: Instance, redEyes: boolean): GuardianRig
 		table.insert(blocks, attach(parts.Head, "Eye", Vector3.new(3, 3, 1), if redEyes then RED_EYE else EYE, true, CFrame.new(s * 3.5, 1, -6), parts.Head))
 	end
 	model.Parent = parent
-	return setmetatable({ Model = model, Root = root, _motors = motors, _parts = parts, _blocks = blocks, _skin = nil, _redEyes = redEyes }, GuardianRig)
+	return setmetatable({ Model = model, Root = root, _motors = motors, _parts = parts, _blocks = blocks, _skin = nil, _bones = {}, _redEyes = redEyes }, GuardianRig)
 end
 
--- Remplace l'apparence. nil = blocs provisoires.
-function GuardianRig.setSkin(self: GuardianRig, skin: GuardianSkins.Skin?)
+local function kindOf(name: string): string
+	for _, kind in { "Jaw", "Brow", "Pupil", "Finger", "Thumb" } do
+		if string.find(name, kind, 1, true) then
+			return kind
+		end
+	end
+	return "Detail"
+end
+
+-- Remplace l'apparence et les os détaillés. Zone sans apparence = blocs provisoires.
+function GuardianRig.setZone(self: GuardianRig, zone: number)
+	local skin = GuardianSkins[zone]
+	table.clear(self._bones)
 	if self._skin then
 		self._skin:Destroy()
 		self._skin = nil
@@ -113,10 +146,34 @@ function GuardianRig.setSkin(self: GuardianRig, skin: GuardianSkins.Skin?)
 	end
 	local model = Instance.new("Model")
 	model.Name = "Skin"
+	local details = GuardianBones.get(zone)
+	local carriers: { [string]: BasePart } = {}
+	local pivots: { [string]: Vector3 } = {}
+	for k, b in details do
+		local carrier = bone(b.Name, Vector3.one * 0.2, DARK, model)
+		carrier.Transparency = 1
+		local motor = Instance.new("Motor6D")
+		motor.Name = b.Name
+		motor.Part0, motor.Part1 = carriers[b.Parent] or self._parts[b.Parent], carrier
+		motor.C0 = CFrame.new(b.Pivot - (pivots[b.Parent] or Vector3.zero))
+		motor.Parent = carrier
+		carrier.Anchored = false
+		carriers[b.Name], pivots[b.Name] = carrier, b.Pivot
+		table.insert(self._bones, { Bone = b, Motor = motor, Kind = kindOf(b.Name), Phase = (k % 7) * 0.5 - b.Depth * 0.9 })
+	end
+	local colors: { [string]: Color3 } = {} -- couleur du premier bloc de chaque os
 	local function dress(boneName: string, list: { { number } }, mirror: number, color: Color3?)
 		for _, b in list do
 			local turn = CFrame.Angles(math.rad(b[8] or 0), math.rad(b[9] or 0) * mirror, math.rad(b[10] or 0) * mirror)
-			attach(self._parts[boneName], boneName, Vector3.new(b[4], b[5], b[6]), color or skin.Palette[b[7]], color ~= nil or skin.Glow[b[7]] == true, CFrame.new(b[1] * mirror, b[2], b[3]) * turn, model)
+			local center = Vector3.new(b[1] * mirror, b[2], b[3])
+			local detail = GuardianBones.find(details, boneName, center)
+			local to, paint = self._parts[boneName], color or skin.Palette[b[7]]
+			if detail then
+				to = carriers[detail.Name]
+				colors[detail.Name] = colors[detail.Name] or paint
+				center -= detail.Pivot
+			end
+			attach(to, boneName, Vector3.new(b[4], b[5], b[6]), paint, color ~= nil or skin.Glow[b[7]] == true, CFrame.new(center) * turn, model)
 		end
 	end
 	dress("Head", skin.Eyes, 1, if self._redEyes then RED_EYE else nil)
@@ -132,6 +189,12 @@ function GuardianRig.setSkin(self: GuardianRig, skin: GuardianSkins.Skin?)
 			dress("Left" .. name, list, -1)
 		end
 	end
+	for _, b in details do
+		if b.Fill then
+			-- Au repos, la phalange est dans celle du parent, devant son articulation.
+			attach(carriers[b.Name], b.Part, b.Fill, colors[b.Parent] or DARK, false, CFrame.new(0, 0, -1.1), model)
+		end
+	end
 	model.Parent = self.Model
 	self._skin = model
 end
@@ -142,6 +205,46 @@ function GuardianRig.apply(self: GuardianRig, base: CFrame, pose: Pose)
 	for _, b in BONES do
 		local from = if b[2] == "Root" then base else pose[b[2]]
 		self._motors[b[1]].C0 = from:ToObjectSpace(pose[b[1]])
+	end
+end
+
+-- Doigts et pouces. `joint` : A, B ou C.
+local function finger(bone: GuardianBones.Bone, joint: string, thumb: boolean, grip: Grip, thumbIn: boolean?): CFrame
+	local r, curl = grip.Reach, -rad(grip.Curl)
+	if thumb then
+		if joint == "A" then
+			return CFrame.new(if thumbIn then -2 * bone.Pivot.X else 0, 0, -0.6 * r) * CFrame.Angles(curl * 0.8, 0, 0)
+		end
+		return CFrame.new(0, 0, -1.9 * r) * CFrame.Angles(curl, 0, 0)
+	elseif joint == "A" then
+		return CFrame.new(0, 0, -0.7 * r) * CFrame.Angles(curl, 0, 0)
+	elseif joint == "B" then
+		return CFrame.new(0, 0, -2 * r) * CFrame.Angles(curl, 0, 0)
+	end
+	return CFrame.new(0, 0.8 * r, -0.3 * r) * CFrame.Angles(curl, 0, 0)
+end
+
+function GuardianRig.animate(self: GuardianRig, mood: Mood)
+	local t = mood.Time
+	for _, entry in self._bones do
+		local bone, name = entry.Bone, entry.Bone.Name
+		local transform: CFrame
+		if entry.Kind == "Jaw" then
+			transform = CFrame.Angles(-JAW * mood.Jaw + math.sin(t * 46) * 0.03 * mood.Tremble, 0, 0)
+		elseif entry.Kind == "Brow" then
+			transform = CFrame.new(0, -0.5 * mood.Anger, 0) * CFrame.Angles(0, 0, rad(9) * bone.Side * mood.Anger)
+		elseif entry.Kind == "Pupil" then
+			transform = CFrame.new(mood.Look.X, mood.Look.Y, 0)
+		elseif entry.Kind == "Finger" or entry.Kind == "Thumb" then
+			local grip = if string.sub(name, 1, 1) == "L" then mood.Left else mood.Right
+			transform = finger(bone, string.sub(name, -1), entry.Kind == "Thumb", grip, mood.ThumbIn)
+		else
+			local wave = math.sin(t * SWAY + entry.Phase)
+			local shake = math.sin(t * 44 + entry.Phase * 3) * 0.05 * mood.Tremble
+			local a = bone.Sway * wave + bone.Flare * mood.Flare
+			transform = CFrame.Angles(a.X + shake, a.Y, a.Z + shake)
+		end
+		entry.Motor.Transform = transform
 	end
 end
 

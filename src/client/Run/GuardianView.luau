@@ -20,7 +20,6 @@ local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local GuardianGait = require(script.Parent.GuardianGait)
 local GuardianRig = require(script.Parent.GuardianRig)
-local GuardianSkins = require(script.Parent.GuardianSkins)
 
 local GuardianView = {}
 GuardianView.__index = GuardianView
@@ -37,6 +36,7 @@ export type GuardianView = typeof(setmetatable(
 		_push: number, -- studs ajoutés sur le côté (bifurcation)
 		_zone: Fork.Zone?, -- bifurcation suivie
 		_side: number,
+		_time: number,
 	},
 	GuardianView
 ))
@@ -63,7 +63,7 @@ local ELBOW_DUCK = Vector3.new(1, 0, 0)
 
 -- `redEyes` : yeux rouges toute la course (NO MERCY, IMP-114).
 function GuardianView.new(parent: Instance, redEyes: boolean?): GuardianView
-	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent, redEyes == true), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0 }, GuardianView)
+	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent, redEyes == true), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0, _time = 0 }, GuardianView)
 	self:setZone(1)
 	return self
 end
@@ -72,7 +72,7 @@ end
 function GuardianView.setZone(self: GuardianView, zone: number)
 	if zone ~= self.Zone then
 		self.Zone = zone
-		self._rig:setSkin(GuardianSkins[zone])
+		self._rig:setZone(zone)
 	end
 end
 
@@ -141,20 +141,36 @@ function GuardianView._poseArms(self: GuardianView, base: CFrame, body: CFrame, 
 end
 
 -- Pose libre (scène de capture, IMP-123) : tête et mains dans le monde, cou et bras suivent.
-function GuardianView.pose(self: GuardianView, base: CFrame, body: CFrame, head: CFrame, left: CFrame, right: CFrame)
+function GuardianView.pose(self: GuardianView, base: CFrame, body: CFrame, head: CFrame, left: CFrame, right: CFrame, mood: GuardianRig.Mood)
 	local chest = base * body
 	local pose: GuardianRig.Pose = { Torso = chest * TORSO, Head = head }
 	local from = chest * NECK_FROM
 	local to = (head * CFrame.new(0, 0, 4)).Position
-	for k = 1, 3 do
-		local at = from:Lerp(to, (k - 0.5) / 3)
-		pose["Neck" .. k] = CFrame.lookAt(at, at + to - from, Vector3.zAxis)
+	for k = 1, 3 do -- cou en arc
+		local t = (k - 0.5) / 3
+		local at = from:Lerp(to, t) + Vector3.new(0, 10 * t * (1 - t), 0)
+		pose["Neck" .. k] = CFrame.lookAt(at, at + to - from + Vector3.new(0, 10 - 20 * t, 0), Vector3.zAxis)
 	end
 	for side, hand in { [-1] = left, [1] = right } do
 		local mirror = Vector3.new(side, 1, 1)
 		poseArm(pose, side, chest * CFrame.new(SHOULDER * mirror), hand, ELBOW * mirror)
 	end
 	self._rig:apply(base, pose)
+	self._rig:animate(mood)
+end
+
+-- Pendant la course (IMP-124) : gueule qui respire, pupilles vers le joueur, doigts qui se replient à chaque pas.
+function GuardianView._animate(self: GuardianView, dt: number)
+	self._time += dt
+	local t, near = self._time, self._lunge
+	local grips = {}
+	for _, hand in self._gait.Hands do
+		grips[hand.Side] = { Curl = 22 * hand.Air, Reach = 0 }
+	end
+	self._rig:animate({
+		Time = t, Jaw = 0.12 + 0.12 * math.sin(t * 3) + 0.15 * near, Flare = 0.1 + 0.1 * math.sin(t * 1.3) + 0.2 * near, Tremble = 0, Anger = 0.3 + 0.5 * near,
+		Look = Vector2.new(0.3 * math.sin(t * 0.9) * (1 - near), -0.25 * near), Left = grips[-1], Right = grips[1],
+	})
 end
 
 -- `z` : avant du gardien ; `runnerX` / `runnerCenter` : position du joueur et centre de sa piste.
@@ -182,6 +198,7 @@ function GuardianView.update(self: GuardianView, dt: number, z: number, runnerZ:
 	self:_poseHead(dt, base, body, pose, z - runnerZ, runnerX - runnerCenter)
 	self:_poseArms(base, body, pose)
 	self._rig:apply(base, pose)
+	self:_animate(dt)
 end
 
 function GuardianView.Destroy(self: GuardianView)

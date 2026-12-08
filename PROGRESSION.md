@@ -2277,4 +2277,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
 - Commit : « feat: add the capture scenes »
 - Push GitHub : voir historique Git
+- Statut : Style refusé par le propriétaire le 2026-12-08, repris dans IMP-124
+
+#### IMP-124 — Squelettes détaillés des gardiens et capture allongée
+
+- Date : 2026-12-08
+- Description : 72 à 103 os par gardien au lieu de 13 (mâchoire, sourcils, pupilles, doigts, ornements, queue), animés en course et pendant la capture. Capture d'environ 3,5 s avec rugissement, prise, soulèvement et dernier geste propre à chaque gardien.
+- Fichiers créés : GuardianBones, AUDITS/IMP-124.md
+- Fichiers modifiés : GuardianRig, GuardianView, CaptureScene, RunSession, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : os contrôlés, 5 scènes filmées, vraies captures en zone 1 (normale et NO MERCY), sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
+- Commit : « feat: give the guardians full skeletons and a longer capture »
+- Push GitHub : voir historique Git
 - Statut : En attente de validation du style
