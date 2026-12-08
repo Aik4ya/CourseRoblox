@@ -11,6 +11,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Quand le propriétaire lance la zone 6 |
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Quand le propriétaire lance la zone 7 |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
+| [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Quand le propriétaire lance la zone 9 |
 
 ## Comment s'en servir ?
 
@@ -40,7 +41,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
 - **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette.
-- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3) et le Désert de cendres (zone 4).
+- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4) et les Hautes terres rocheuses (zone 5).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
@@ -615,4 +616,228 @@ Tu dois livrer toi-même la création initiale complète de la zone 8, en repren
 Mon collègue interviendra uniquement après ton travail pour améliorer et embellir l'environnement que tu auras créé.
 
 **Identité à retenir : un ancien royaume monumental entièrement construit autour de la glace, dont la civilisation et les structures ont été figées dans le temps par une mystérieuse magie temporelle.**
+```
+
+---
+
+## PR-006 — Zone 9 : Ruines dégelées
+
+- **À quoi il sert :** créer la zone 9 : son décor et ses obstacles. Le collègue du propriétaire embellit le décor ensuite.
+- **Comment l'utiliser :** dire « lance la zone 9 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Déjà utilisé pour :** rien encore.
+- **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
+
+```text
+# GREEDRUSH — CRÉATION DE LA ZONE 9 : RUINES DÉGELÉES
+
+## 1. Objectif
+
+Créer la zone 9 de GREEDRUSH : **les Ruines dégelées**.
+
+Cette zone représente les vestiges d'une ancienne civilisation fantastique, longtemps ensevelie sous la glace et désormais presque entièrement libérée de celle-ci.
+
+L'objectif est de créer un environnement qui marque une transition visuelle nette avec le Royaume de glace de la zone 8.
+
+Cette description définit uniquement l'identité environnementale et artistique de la zone. Les créatures et le gardien seront conçus séparément à partir de cette identité grâce au prompt spécialisé déjà utilisé dans le projet.
+
+## 2. Méthode de création et répartition du travail
+
+**C'est toi, Claude, qui dois créer intégralement cette zone initiale, exactement comme tu as créé les zones précédentes.**
+
+Je souhaite que tu reprennes la même méthode de travail, les mêmes systèmes, les mêmes structures et les mêmes conventions que ceux que tu as utilisés pour créer les zones précédentes.
+
+- Tu es responsable de la création initiale de l'environnement.
+- Tu dois créer toi-même les éléments fondamentaux nécessaires à l'identité de cette zone.
+- Tu dois garantir que la zone fonctionne correctement et s'intègre à la progression existante de GREEDRUSH.
+- Réutilise les systèmes et méthodes déjà présents dans le projet.
+- Ne crée pas une nouvelle architecture ou un nouveau système de génération si les systèmes existants peuvent être réutilisés.
+- Ne cherche pas à réaliser une version définitive ou extrêmement détaillée de l'environnement.
+
+### Intervention de mon collègue
+
+Une fois que tu auras terminé la création initiale de la zone, mon collègue interviendra dans un second temps pour améliorer, enrichir et embellir l'environnement que tu auras créé.
+
+Il ne doit donc pas être considéré comme le responsable de la création initiale de la zone. **Cette responsabilité t'appartient entièrement.**
+
+Ton objectif est de livrer une première version fonctionnelle, cohérente et visuellement identifiable, que mon collègue pourra ensuite améliorer.
+
+Concentre-toi sur les fondamentaux, l'identité visuelle et la cohérence générale du biome, sans consacrer inutilement du temps à des détails décoratifs très poussés.
+
+## 3. Identité générale du biome
+
+La zone 9 est une ancienne cité fantastique retrouvée après avoir été longtemps ensevelie sous la glace.
+
+La glace a désormais presque entièrement disparu, laissant apparaître les vestiges d'une civilisation oubliée.
+
+Cette cité possède une architecture fantastique et originale, différente des constructions classiques. Elle doit donner l'impression d'avoir autrefois appartenu à une civilisation avancée et mystérieuse.
+
+Cependant, la cité est aujourd'hui partiellement détruite et abandonnée.
+
+Certains bâtiments sont encore debout, tandis que d'autres se sont effondrés avec le temps.
+
+L'environnement doit principalement être composé de pierres anciennes, de constructions abandonnées et de vestiges architecturaux.
+
+L'identité de cette zone repose sur trois éléments essentiels :
+- Une ancienne civilisation fantastique.
+- Des ruines partiellement effondrées.
+- Une cité désormais dégelée, dont l'histoire a été oubliée.
+
+## 4. Caractéristiques fondamentales
+
+### Architecture
+
+L'architecture doit être fantastique, originale et reconnaissable.
+
+On doit notamment retrouver :
+- D'anciens bâtiments en pierre.
+- Des tours partiellement détruites.
+- De grandes arches anciennes.
+- Des colonnes brisées.
+- Des structures architecturales originales.
+- Des murs fissurés et des morceaux de bâtiments effondrés.
+- Des vestiges de rues et d'anciennes constructions.
+
+L'ensemble doit évoquer une ancienne cité qui possédait autrefois une véritable civilisation organisée.
+
+Il faut conserver un équilibre entre les bâtiments encore debout et les structures détruites.
+
+Ne transforme pas toute la zone en un immense champ de décombres : le joueur doit pouvoir reconnaître les vestiges d'une véritable cité.
+
+### État des ruines
+
+La cité est partiellement effondrée.
+
+- Certains bâtiments sont encore relativement bien conservés.
+- D'autres sont partiellement détruits.
+- Certaines structures sont complètement effondrées.
+- Des pierres et fragments architecturaux peuvent être dispersés dans l'environnement.
+- Les rues et les anciennes infrastructures doivent rester identifiables.
+
+L'environnement doit donner l'impression que la civilisation a disparu depuis longtemps.
+
+### Glace
+
+**La glace doit être presque totalement absente de cette zone.**
+
+C'est un point très important pour différencier cette zone du Royaume de glace précédent.
+
+- La majorité des surfaces doivent être constituées de pierre et de terre.
+- Les bâtiments ne doivent plus être recouverts de glace.
+- Les rues et les espaces doivent être largement dégagés.
+- Quelques traces de glace peuvent exceptionnellement subsister dans certains recoins, mais elles doivent rester très discrètes.
+
+Ne crée surtout pas une zone enneigée ou glacée.
+
+Le joueur doit immédiatement comprendre qu'il a quitté le Royaume de glace.
+
+### Végétation
+
+La végétation doit rester légère et discrète.
+
+On peut retrouver :
+- Quelques petites herbes.
+- De petits buissons.
+- Des plantes poussant entre les pierres.
+- Quelques touches de verdure dans les fissures et les zones abandonnées.
+
+Ne crée pas une végétation abondante.
+
+La cité doit rester principalement minérale et architecturale. Elle ne doit pas donner l'impression d'être envahie par une forêt ou une jungle.
+
+### Magie
+
+Contrairement au Royaume de glace, cette zone ne doit présenter aucune manifestation magique visible.
+
+- Pas de cristaux lumineux.
+- Pas de phénomènes temporels.
+- Pas de magie glaciale résiduelle.
+- Pas d'effets surnaturels visibles.
+
+Il s'agit désormais de vestiges d'une ancienne civilisation, et non d'un royaume encore enchanté.
+
+Le mystère doit provenir de l'histoire oubliée de la cité et de son architecture.
+
+## 5. Palette de couleurs
+
+La palette doit principalement s'inspirer des matériaux anciens.
+
+Couleurs dominantes :
+- Gris pierre.
+- Brun.
+- Ocre.
+- Tons de pierre ancienne.
+- Quelques touches de vert provenant de la végétation.
+
+Évite les couleurs bleues et cyan dominantes de la zone précédente.
+
+L'ensemble doit donner une impression de pierre ancienne, de bâtiments abandonnés et d'une civilisation disparue.
+
+## 6. Ambiance et éclairage
+
+La zone doit se dérouler en pleine journée.
+
+- Ciel bleu.
+- Lumière naturelle et ensoleillée.
+- Bonne visibilité sur les bâtiments et les ruines.
+- Ombres naturelles.
+- Ambiance lumineuse malgré l'ancienneté et l'abandon de la cité.
+
+Il faut éviter une ambiance trop sombre, nocturne ou inquiétante.
+
+Le contraste recherché est celui d'une ancienne cité mystérieuse, mais désormais exposée à la lumière du jour après la disparition de la glace.
+
+## 7. Direction artistique
+
+Respecter la direction artistique générale de GREEDRUSH :
+
+- Univers fantastique cartoon 3D.
+- Formes stylisées et expressives.
+- Textures peintes à la main avec des détails illustrés.
+- Cel shading.
+- Couleurs lisibles et visuellement attractives.
+- Environnement cohérent avec les proportions et l'identité visuelle générale du jeu.
+
+Les ruines doivent être stylisées et agréables visuellement, sans chercher un réalisme architectural excessif.
+
+## 8. Cohérence avec les créatures et le gardien
+
+Les 5 créatures et le gardien de cette zone seront conçus séparément à l'aide du prompt spécialisé déjà utilisé dans le projet.
+
+Leur conception devra s'inspirer de l'identité environnementale de cette zone.
+
+Ils pourront notamment reprendre :
+- Les formes de l'architecture fantastique.
+- Les matériaux de pierre ancienne.
+- Les motifs des anciennes constructions.
+- Les éléments architecturaux brisés.
+- L'identité d'une civilisation oubliée.
+
+Ne crée pas toi-même les créatures ou le gardien dans le cadre de ce travail environnemental si leur création relève du prompt spécialisé.
+
+L'environnement doit simplement fournir une identité suffisamment claire pour inspirer leur conception.
+
+## 9. Cohérence avec les autres zones
+
+Cette zone est la neuvième étape de progression de GREEDRUSH.
+
+Elle doit :
+- Se distinguer clairement du Royaume de glace de la zone 8.
+- Faire disparaître presque totalement la glace.
+- Introduire un environnement dominé par les anciennes constructions et les ruines.
+- Donner l'impression de découvrir une civilisation oubliée.
+- Préparer progressivement la transition vers la Jungle antique de la zone 10.
+
+La transition doit être cohérente : après les ruines dégelées, le joueur pourra progressivement découvrir un environnement plus ancien, naturel et végétal.
+
+Ne commence pas à intégrer massivement la jungle dans cette zone. Cela appartient à la zone suivante.
+
+## 10. Résultat attendu
+
+Tu dois livrer toi-même la création initiale complète de la zone 9, en reprenant exactement la méthode utilisée pour les zones précédentes.
+
+L'environnement doit être fonctionnel, identifiable et cohérent avec l'univers de GREEDRUSH.
+
+Mon collègue interviendra uniquement après ton travail pour améliorer, enrichir et embellir la zone que tu auras créée.
+
+**Identité finale à retenir : une ancienne cité fantastique, partiellement effondrée et longtemps ensevelie sous la glace, désormais presque entièrement dégelée. Ses bâtiments de pierre ancienne, ses tours brisées et ses vestiges architecturaux témoignent de la grandeur d'une civilisation oubliée. La zone est lumineuse, ensoleillée, avec une végétation légère et aucune manifestation magique visible.**
 ```

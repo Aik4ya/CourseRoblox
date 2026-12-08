@@ -140,6 +140,7 @@
     - [x] Yeux rouges en NO MERCY, gardiens futurs compris (IMP-114).
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
+  - [x] Créatures de la zone 5 et leurs squelettes (IMP-115). Images validées par le propriétaire le 2026-12-08.
   - [ ] Animations des créatures, avec la version articulée pour les créatures proches seulement.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
@@ -2157,5 +2158,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : têtes comparées (normal et NO MERCY), course NO MERCY jusqu'à 3 150 m
 - Résultat de l'audit : VALIDÉ
 - Commit : « feat: give guardians red eyes in NO MERCY »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-115 — Créatures des Hautes terres rocheuses (zone 5)
+
+- Date : 2026-12-08
+- Description : Marmocairn, Tatougong, Furevent, Tissepont et Balaltitude, avec leurs squelettes. Utilisées aussi par les zones 6 à 20 en attendant les leurs. Prompt de la zone 9 ajouté (PR-006).
+- Fichiers créés : art/creatures/highlands_creatures.py, art/creatures/hautes_terres.png, AUDITS/IMP-115.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : tirages, course jusqu'à 5 000 m, dépôt, sauvegarde, enclos avec les 25 espèces, revenus, poses des squelettes
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et multijoueur non testés)
+- Commit : « feat: add the highlands creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé

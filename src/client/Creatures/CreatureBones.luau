@@ -168,6 +168,39 @@ do -- Cendrelys
 	b("*LowerWing", "Body", 2.4, 13, 2.9, 4, 2, 1.7, 18, 19, 4)
 end
 
+do -- Marmocairn
+	local b = skeleton("CairnMarmot")
+	b("Body", nil, 0, 5, 0)
+	b("*Foot", "Body", 4, 1.8, -4, 2.5, 0, -9, 5.6, 1.5, -5)
+	b("Tail", "Body", 0, 4.2, 6, -1, 3, 7, 1, 6, 13)
+	b("Chest", "Body", 0, 9, 0, -8.6, 9.3, -9, 8.6, 16.2, 6)
+	b("*Arm", "Chest", 6.8, 12, -2, 3, 10.2, -9, 9, 13.4, -1.5)
+	b("Head", "Chest", 0, 16.2, 0, -8.5, 16.3, -9, 8.5, 25, 6, -1, 15.5, -8, 1, 16.3, -7)
+	b("Hat", "Head", 0.6, 24.8, 0, -1, 25.5, -4, 5, 32, 1)
+end
+
+do -- Tatougong
+	local b = skeleton("GongArmadillo")
+	b("Body", nil, 0, 7, 1)
+	b("Head", "Body", 0, 7, -7.6, -5, 3, -20, 5, 16, -9)
+	b("*FrontLeg", "Body", 5.1, 4.6, -5, 3.5, 0, -9, 6.7, 3.2, -4.5)
+	b("*BackLeg", "Body", 5.1, 4.6, 7, 3.5, 0, 3, 6.7, 3.2, 7.5)
+	b("Gong", "Body", 0, 28.4, 1.2, -4, 19, 0.8, 4, 28, 1.6)
+	b("Tail1", "Body", 0, 6.2, 12.4, -1, 5.5, 13.5, 1, 14.5, 18)
+	b("Tail2", "Tail1", 0, 15.5, 17, -1, 16, 10, 1, 21.5, 19)
+end
+
+do -- Furevent
+	local b = skeleton("WindsockFerret")
+	b("Body", nil, 0, 25, -1)
+	b("Head", "Body", 0, 25.2, -6, -7, 20, -20, 7, 36, -7.7)
+	b("*Paw", "Body", 4, 22.2, -7.6, 3, 17, -10.5, 4.8, 20.5, -7.5)
+	b("Tail1", "Body", 2, 22, 5.5, -6, 14, 6, 8, 23, 11)
+	b("Tail2", "Tail1", -1.5, 14.5, 12.2, -9, 11, 12, 5, 17, 18)
+	b("Tail3", "Tail2", -1.6, 14.8, 19, -7, 11, 20, 6, 18, 41)
+	b("Whirl", "Body", 1, 5.5, 3.5, -6, 0, -2, 8, 10.2, 10)
+end
+
 -- Épiques et légendaires : le plus d'os possible -----------------------------------------------------------------
 
 do -- Ancien sylvestre
@@ -532,6 +565,118 @@ do -- Phénécendre
 			b(`{name}Toe{i}`, name .. "Foot", toe[1] * s, 1.4, z + 0.4, around(toe[1] * s, 1, z + toe[2] / 2, 0.5, 0.6, -toe[2] / 2 + 1.5))
 		end
 		b(name .. "ToeBack", name .. "Foot", x, 1.2, z + 2.6, around(x, 0.9, z + 5.3, 0.5, 0.5, 2))
+	end
+end
+
+do -- Tissepont
+	local b = skeleton("BridgeSpider")
+	b("Body", nil, 0, 28, -3)
+	b("Abdomen", "Body", 0, 30, 5, -13, 21.6, 6, 13, 44, 28)
+	b("Crystal", "Abdomen", 0, 43.4, 14.6, -1, 47, 10, 1, 59, 15)
+	b("*CrystalFront", "Abdomen", 6.4, 43.4, 10.9, around(6.4, 48, 10.9, 0.4, 3, 0.4))
+	b("*CrystalBack", "Abdomen", 5.7, 43.4, 19.3, around(5.7, 47, 19.3, 0.4, 2.5, 0.4))
+	b("CrystalTail", "Abdomen", 0, 43.4, 21.1, around(0, 44.9, 21.1, 0.4, 0.5, 0.4))
+	b("Spinneret", "Abdomen", 0, 28.6, 27, -1, 28, 28, 1, 29.2, 30.8)
+	b("Rope", "Spinneret", 0, 27.2, 31.1, around(0, 20.7, 31.1, 0.4, 0.5, 0.4))
+	b("Coil", "Rope", 0, 14.2, 31.1, around(0, 12.3, 31.1, 0.4, 0.6, 0.4))
+	b("Head", "Body", 0, 29, -10.4, -11, 16, -23, 11, 38, -14.7)
+	b("*Eye", "Head", 4.5, 29, -21.4, 2.8, 27, -22.5, 6.4, 31.5, -21.5)
+	b("*SmallEye1", "Head", 3.2, 36.4, -19.8, around(3.2, 36.4, -20.2, 0.3, 0.3, 0.3))
+	b("*SmallEye2", "Head", 6.2, 35.6, -19.8, around(6.2, 35.6, -20.1, 0.3, 0.3, 0.3))
+	b("*Fang", "Head", 4, 21.2, -19.2, around(3.9, 18.5, -19.2, 0.3, 2, 0.3))
+	b("*Palp1", "Head", 8.1, 20, -16.8, around(8.1, 19.9, -19.9, 0.3, 0.3, 0.3))
+	b("*Palp2", "*Palp1", 8.2, 18.8, -23, around(8.2, 15.5, -23, 0.3, 2, 0.3))
+	b("*Tassel", "Head", 10, 33, -14.9, around(10, 27.5, -14.9, 0.2, 2.6, 0.2))
+	-- Pattes : position du pied en z, hauteur du genou (Z et H de highlands_creatures.py).
+	for i, p in { { -22, 40 }, { -8, 45 }, { 9, 45 }, { 25, 41 } } do
+		local foot, h = p[1], p[2]
+		local hip = foot * 0.28 - 2
+		local function at(along: number): number
+			return hip + (foot - hip) * along
+		end
+		local leg = `Leg{i}`
+		b(`*{leg}Hip`, "Body", 7.8, 28.8, hip, around(9.9, 28.8, hip, 0.5, 0.5, 0.6))
+		b(`*{leg}Femur`, `*{leg}Hip`, 11.8, 31, at(0.1), 12.4, 31.5, at(0.28) - 2, 16.6, h - 3, at(0.28) + 2)
+		b(`*{leg}Knee`, `*{leg}Femur`, 17.4, h - 2, at(0.43), around(19.5, h + 2.1, at(0.5), 0.5, 3.6, 0.8))
+		b(`*{leg}Tibia`, `*{leg}Knee`, 21.4, h - 3.6, at(0.6), around(22, h - 10.7, at(0.62), 0.5, 3.4, 0.8))
+		b(`*{leg}Shin`, `*{leg}Tibia`, 23.2, h - 13.8, at(0.72), around(24.2, 20, at(0.8), 0.4, 4, 0.8))
+		b(`*{leg}Ankle`, `*{leg}Shin`, 25.4, 13.4, at(0.88), around(26.1, 8.5, at(0.93), 0.4, 0.5, 0.8))
+		b(`*{leg}Foot`, `*{leg}Ankle`, 26.6, 3.2, at(0.97), 26.5, 0.5, foot - 3.8, 27.6, 2.2, foot + 0.6)
+	end
+	-- Pont de devant : hauteur de chaque planche, de gauche à droite. Drapeaux à part.
+	for i, y in { 17.6, 14.4, 12, 10.6, 10, 10.6, 12, 14.4, 17.6 } do
+		local x = (i - 5) * 5
+		b(`Plank{i}`, "Body", x, y + 0.5, -19.5, x - 0.6, y, -22.1, x + 0.6, y + 4.6, -16.8)
+		b(`PlankFlag{i}`, `Plank{i}`, x, y + 4, -22.3, x - 0.3, y + 2, -22.6, x + 0.3, y + 3, -22.2)
+	end
+	-- Ponts des côtés : trois planches entre deux pattes, avec leur drapeau.
+	for i, zs in { { -15.4, -12.8, -10.1 }, { -3.1, 0.4, 3.9 }, { 11.2, 14.4, 17.6 } } do
+		for j, z in zs do
+			b(`*Side{i}Plank{j}`, "Body", 24, 21, z, 23.5, 19.8, z - 0.6, 26.8, 25.5, z + 0.6)
+		end
+	end
+end
+
+do -- Balaltitude
+	local b = skeleton("MountainWhale")
+	b("Body", nil, 0, 26, 1)
+	b("Neck", "Body", 0, 28, -4.5, around(0, 29, -7, 0.5, 0.5, 0.5))
+	b("Head", "Neck", 0, 31, -8, -13.5, 29.9, -30, 13.5, 46, -14.9, -11.5, 28.3, -18, 11.5, 28.7, -17)
+	b("Jaw", "Neck", 0, 27, -7.4, -12, 17, -28.5, 12, 27, -15)
+	b("*Eye", "Head", 9.2, 33.7, -28.8, 8, 32, -29.5, 10, 35.5, -28.9)
+	b("*SideEye", "Head", 12, 33.7, -24.7, 12, 32, -26.5, 13, 35.5, -24)
+	b("*Brow", "Head", 9.6, 37, -28, around(9.6, 37, -28.3, 0.3, 0.3, 0.3))
+	for i = 1, 5 do
+		local x = 2.2 * i - 1.15
+		b(`*Baleen{i}`, "Head", x, 30, -27, around(x, 28.6, -27, 0.3, 0.3, 0.3))
+	end
+	b("Shrine", "Head", -5.9, 44.3, -12.5, -8, 44.4, -15, -4, 48, -12)
+	b("ShrineRoof", "Shrine", -5.9, 48.6, -12.5, -10.5, 48.5, -16, -1.5, 53.5, -12)
+	b("Spout", "Head", 2.6, 44.6, -18.8, around(2.6, 48.1, -18.8, 0.4, 0.5, 0.4))
+	b("SpoutTop", "Spout", 2.6, 51.4, -18.8, around(2.6, 52.3, -18.8, 0.4, 0.5, 0.4))
+	b("SpoutDrop", "SpoutTop", 2.6, 53.4, -18.8, around(2.6, 54.1, -18.8, 0.4, 0.4, 0.4))
+	for name, s in { Left = -1, Right = 1 } do
+		b(`Spout{name}1`, "SpoutTop", 2.6 + 2.6 * s, 52, -18.9, around(2.6 + 3.7 * s, 51, -18.9, 0.3, 0.3, 0.3))
+		b(`Spout{name}2`, `Spout{name}1`, 2.6 + 4.5 * s, 49.8, -18.9, around(2.6 + 5.2 * s, 48.7, -18.9, 0.3, 0.3, 0.3))
+	end
+	b("Rear", "Body", 0, 22, 9.5, -11.5, 8.6, 13, 11.5, 33, 15)
+	b("Tail1", "Rear", 0, 17, 18.7, -9, 14, 22, 9, 20, 22.8)
+	b("Tail2", "Tail1", 0, 14, 26.2, around(0, 12.5, 29.5, 0.5, 0.8, 0.5))
+	b("Tail3", "Tail2", 0, 13.4, 32.7, around(0, 13.7, 35.2, 0.5, 0.5, 0.5))
+	b("Tail4", "Tail3", 0, 17, 37.6, around(0, 18.6, 39.5, 0.5, 0.5, 0.5))
+	b("Fluke", "Tail4", 0, 23.2, 39.5, around(0, 25.5, 39.1, 0.5, 0.5, 0.5))
+	b("*Fluke1", "Fluke", 4.3, 26.5, 38.7, 6.5, 22.5, 37, 8, 30.2, 39)
+	b("*Fluke2", "*Fluke1", 10.3, 28.2, 38, 12, 24.5, 37, 13.5, 31.8, 38)
+	b("*Fluke3", "*Fluke2", 15.7, 30.2, 36.8, around(17.6, 31, 36.3, 0.3, 0.3, 0.3))
+	b("*FlukeTip", "*Fluke3", 19.5, 32.8, 35, around(20.3, 33.4, 34.7, 0.3, 0.3, 0.3))
+	b("*Fin1", "Body", 12.6, 21.5, -4, 15, 20, -5, 16.8, 25, -4)
+	b("*Fin2", "*Fin1", 18.5, 19.8, -3.4, 21, 18, -3, 21.8, 22.4, -2)
+	b("*Fin3", "*Fin2", 24, 17, -1, 26, 15, -0.5, 26.8, 19, 0.5)
+	b("*Fin4", "*Fin3", 28.4, 14, 1.4, around(29.3, 12.8, 1.7, 0.3, 0.3, 0.3))
+	for i, p in { { 20.2, 13.6, -4.6, 2 }, { 22.8, 14.2, 1.4, 2 }, { 25.8, 11.1, -1.6, 3 }, { 27.6, 11.5, 3.4, 3 }, { 15.6, 16.6, -5.6, 1 } } do -- rochers pendants
+		b(`*FinRock{i}`, `*Fin{p[4]}`, p[1], p[2] + 1.5, p[3], around(p[1], p[2], p[3], 0.3, 0.3, 0.3))
+	end
+	b("Mountain", "Body", 0, 40.2, 4.6, -7.5, 42, 4.2, 7.5, 51, 5.4)
+	b("Peak", "Mountain", 0, 51, 5.2, -4, 52, 0.5, 4, 55.5, 10)
+	b("Snow", "Peak", 0, 55.8, 5.3, -1, 57, 5, 1, 61.5, 5.6)
+	b("Waterfall1", "Mountain", 4.4, 50.2, -2.4, 3.5, 45, -3.4, 4.8, 46, -2)
+	b("Waterfall2", "Body", 13.2, 40, -4.4, 13.2, 32, -4.8, 14.2, 33, -4)
+	b("Foam", "Waterfall2", 14, 24.4, -4.4, around(14.1, 23.8, -4.4, 0.3, 0.3, 0.3))
+	b("Isle", "Body", 22, 43, 5, 21.7, 36, 4.6, 22.3, 46, 5.4)
+	b("IsleTree", "Isle", 21.9, 46, 4.7, 21.6, 46.5, 4.4, 22.2, 51.6, 5)
+	for i = 1, 4 do
+		local x = 7.4 + 2.4 * i
+		b(`Bridge{i}`, "Body", x, 45, 4.8, x - 0.5, 44, 2.5, x + 0.5, 48.6, 7)
+	end
+	b("CrystalIsle", "Body", -21.9, 37, 1.5, -22.3, 33, 1, -21.5, 39.5, 2)
+	b("CrystalGem", "CrystalIsle", -21.9, 39.3, 1.5, -22.3, 40, 1, -19.3, 46, 3.8)
+	for i = 0, 8 do -- guirlande, du sommet vers la queue
+		local y, z = 52.35 - 3.5 * i + 0.16 * i * i, 12.2 + 2.75 * i
+		b(`Garland{i + 1}`, if i == 0 then "Peak" else `Garland{i}`, 0, y, z - 1.5, around(0, y, z, 0.2, 0.3, 0.3))
+		b(`GarlandFlag{i + 1}`, `Garland{i + 1}`, 0, y - 0.3, z, around(0, y - 1.8, z, 0.2, 0.3, 0.3))
+	end
+	for i, p in { { -15.7, 5.6, 12.3 }, { 17.1, 3.6, 16.3 }, { -3.2, 6.5, -14.2 }, { 7.7, 7.5, -10.7 }, { -19.3, 21.4, 21.7 }, { 19.1, 18.8, 23.5 } } do -- rochers flottants
+		b(`Rock{i}`, "Body", p[1], p[2], p[3], around(p[1], p[2], p[3], 0.4, 1.6, 0.4))
 	end
 end
 

@@ -43,6 +43,11 @@ CreatureConfig.Species = {
 	AshMoth = { Name = "Cendrelys", Rarity = "Rare", Zone = 4, Height = 4 },
 	OssuaryMammoth = { Name = "Mammossature", Rarity = "Epic", Zone = 4, Height = 7.5 },
 	AshPhoenix = { Name = "Phénécendre", Rarity = "Legendary", Zone = 4, Height = 10 },
+	CairnMarmot = { Name = "Marmocairn", Rarity = "Common", Zone = 5, Height = 3 },
+	GongArmadillo = { Name = "Tatougong", Rarity = "Uncommon", Zone = 5, Height = 3 },
+	WindsockFerret = { Name = "Furevent", Rarity = "Rare", Zone = 5, Height = 4 },
+	BridgeSpider = { Name = "Tissepont", Rarity = "Epic", Zone = 5, Height = 7.5 },
+	MountainWhale = { Name = "Balaltitude", Rarity = "Legendary", Zone = 5, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
