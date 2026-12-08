@@ -139,7 +139,7 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
 
 - **À quoi il sert :** créer l'apparence du gardien d'une zone, inspirée de ses créatures.
 - **Ce qu'on obtient :** le gardien dans le jeu, testé en course, et des images pour donner son avis.
-- **Déjà utilisé pour :** les Terres volcaniques (zone 3) et le Désert de cendres (zone 4). Il reprend la méthode des gardiens de la Forêt et du Désert.
+- **Déjà utilisé pour :** les Terres volcaniques (zone 3), le Désert de cendres (zone 4) et les Hautes terres rocheuses (zone 5). Il reprend la méthode des gardiens de la Forêt et du Désert.
 
 ```text
 # GREEDRUSH — Gardien d'une zone

@@ -61,7 +61,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 2, Désert : Dévoreur des sables (IMP-101, style validé le 2026-12-08)
   - [x] Zone 3, Terres volcaniques : Colosse incandescent (IMP-108, style validé le 2026-12-08)
   - [x] Zone 4, Désert de cendres : Veilleur des cendres (IMP-112, style validé le 2026-12-08)
-  - [ ] Zone 5, Hautes Terres Rocheuses : à définir
+  - [x] Zone 5, Hautes Terres Rocheuses : Bélier des cimes (IMP-116, style à valider)
   - [ ] Zone 6, Montagnes glacées : Prédateur du givre (zone pas encore construite)
   - [ ] Zone 7, Monde des titans : à définir (zone pas encore construite)
 - À respecter :
