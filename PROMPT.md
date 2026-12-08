@@ -8,6 +8,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 |---|---|---|---|
 | [PR-001](#pr-001--créatures-dune-zone) | Créer les 5 créatures d'une zone | Zone, nom, ambiance, illustrations | En premier, pour chaque nouvelle zone |
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
+| [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Quand le propriétaire lance la zone 6 |
 
 ## Comment s'en servir ?
 
@@ -164,4 +165,123 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 1. Mets à jour PROGRESSION.md et PATCH.md, crée l'audit dans AUDITS/, puis
    fais le commit et le push selon CLAUDE.md.
 2. Montre-moi les images, et attends mon avis avant la zone suivante.
+```
+
+---
+
+## PR-003 — Zone 6 : Forêt montagneuse
+
+- **À quoi il sert :** donner l'identité de la zone 6, sur laquelle se basent ses 5 créatures et son gardien.
+- **Comment l'utiliser :** dire « lance la zone 6 ». Claude suit alors PR-001 (créatures), puis PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
+- **Déjà utilisé pour :** rien encore.
+- **À savoir :** la partie 6 demande des contours noirs, du cel shading et des textures peintes à la main. Cela contredit la décision du 2026-12-06 (ni contour noir ni cel shading, pour toutes les zones) et le style cubique aux textures discrètes de `CLAUDE.md`. Sans nouvelle décision du propriétaire, ce sont ces règles qui s'appliquent.
+
+```text
+# GREEDRUSH — IDENTITÉ DE LA ZONE 6 : FORÊT MONTAGNEUSE
+
+## 1. Objectif
+
+La zone 6 de GREEDRUSH est une Forêt montagneuse fantastique.
+
+Cette description sert de référence environnementale et artistique pour la création des 5 créatures et du gardien de cette zone.
+
+Tu dois utiliser cette identité comme base pour concevoir les créatures et le gardien, afin que leurs apparences soient directement inspirées de l'environnement dans lequel ils vivent.
+
+**Important :** cette description définit la direction artistique et les fondamentaux du biome. Elle ne constitue pas un cahier des charges détaillé pour construire l'intégralité du décor. L'environnement sera ensuite enrichi et embelli séparément.
+
+## 2. Identité générale du biome
+
+La Forêt montagneuse est une région verdoyante et fantastique dans laquelle la végétation, les cristaux et les cours d'eau sont imprégnés d'une mystérieuse énergie cristalline.
+
+L'environnement doit donner l'impression d'une forêt naturelle qui aurait évolué au contact d'une énergie magique.
+
+La zone doit être lumineuse, colorée et accueillante visuellement, tout en conservant une identité fantastique distincte de la première zone, la Forêt verdoyante.
+
+## 3. Caractéristiques fondamentales
+
+### Relief
+- Montagnes aux formes douces et verdoyantes.
+- Collines couvertes de végétation.
+- Vallées naturelles.
+- Relief montagneux sans falaises excessivement abruptes.
+
+### Végétation
+- Arbres et plantes intégrant naturellement des cristaux.
+- Feuillages pouvant présenter des propriétés translucides ou lumineuses.
+- Végétation majoritairement verte.
+- Quelques éléments végétaux aux formes inhabituelles évoquant l'énergie cristalline.
+
+### Cristaux
+- Petits cristaux intégrés naturellement dans les arbres, les plantes et les rochers.
+- Quelques grandes formations cristallines dans le paysage.
+- Cristaux principalement turquoise et cyan.
+- Les cristaux doivent sembler faire partie intégrante de la nature et non être simplement déposés dans le décor.
+
+### Eau
+- Rivières et cascades turquoise.
+- Eau légèrement lumineuse.
+- Petites particules lumineuses présentes à la surface et dans les cours d'eau.
+- L'eau semble elle aussi imprégnée de l'énergie cristalline.
+
+## 4. Palette de couleurs
+
+Couleurs dominantes :
+- Vert émeraude.
+- Vert profond.
+- Turquoise.
+- Cyan lumineux.
+
+Les couleurs secondaires peuvent inclure quelques nuances naturelles supplémentaires, mais le vert et les teintes cristallines doivent rester immédiatement reconnaissables.
+
+## 5. Ambiance et éclairage
+
+La zone se déroule en pleine journée.
+
+- Ciel lumineux.
+- Lumière naturelle abondante.
+- Végétation verdoyante.
+- Bioluminescence visible même en plein jour.
+- Cristaux et plantes diffusant une lumière douce.
+
+Éviter une ambiance nocturne ou trop sombre.
+
+## 6. Direction artistique
+
+Respecter la direction artistique générale de GREEDRUSH :
+- Univers fantastique cartoon 3D.
+- Formes stylisées et expressives.
+- Contours noirs suivant les formes.
+- Textures peintes à la main avec des détails illustrés.
+- Cel shading.
+- Couleurs lisibles et visuellement attractives.
+
+Les créations doivent être originales et ne pas reprendre directement le design de créatures ou personnages issus d'autres licences.
+
+## 7. Ligne directrice pour les créatures et le gardien
+
+Les 5 créatures et le gardien de cette zone doivent être directement inspirés de l'identité du biome.
+
+Ils peuvent notamment reprendre :
+- Les formes de végétaux cristallisés.
+- Les cristaux turquoise et cyan.
+- Les racines et les arbres fantastiques.
+- Les particules lumineuses.
+- L'énergie mystérieuse présente dans les rivières et la végétation.
+
+Attention : ne pas simplement donner une apparence verte et bleue aux créations. Leur anatomie, leurs matériaux, leurs motifs et leurs détails doivent véritablement évoquer la Forêt montagneuse.
+
+Le gardien doit lui aussi avoir une identité propre à cette zone tout en respectant les contraintes structurelles et fonctionnelles communes aux gardiens de GREEDRUSH.
+
+## 8. Cohérence avec les autres zones
+
+Cette zone est la sixième étape de progression de GREEDRUSH.
+
+Elle doit :
+- Se distinguer clairement de la Forêt verdoyante de la zone 1.
+- Introduire une identité cristalline et bioluminescente forte.
+- Préparer progressivement la transition vers les Montagnes enneigées de la zone 7.
+
+Ne pas anticiper les caractéristiques des zones suivantes.
+
+**Identité à retenir : une forêt montagneuse verdoyante, lumineuse et fantastique, dans laquelle la végétation et les cours d'eau sont imprégnés d'une mystérieuse énergie cristalline.**
 ```
