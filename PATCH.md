@@ -62,7 +62,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 3, Terres volcaniques : Colosse incandescent (IMP-108, style validé le 2026-12-08)
   - [x] Zone 4, Désert de cendres : Veilleur des cendres (IMP-112, style validé le 2026-12-08)
   - [x] Zone 5, Hautes Terres Rocheuses : Bélier des cimes (IMP-116, style validé le 2026-12-08)
-  - [ ] Zone 6, Forêt montagneuse : à définir, après ses créatures (décor : IMP-117)
+  - [x] Zone 6, Forêt montagneuse : Ours des cascades (IMP-130, style à valider)
   - [ ] Zone 7, Montagnes enneigées : à définir, après ses créatures (décor : IMP-127)
   - [ ] Zones 8 à 20 : à définir (zones pas encore construites ; Prédateur du givre prévu pour la glace)
 - À respecter :

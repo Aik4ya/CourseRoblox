@@ -7,7 +7,7 @@
 -- GuardianRig (avant = -Z). Un nom commençant par « * » crée la paire Right / Left, valeurs du côté droit ; « * » devant
 -- le parent désigne le même côté.
 -- Balancement : amplitude permanente. Déploiement : angle atteint quand le gardien rugit.
--- Noms compris par GuardianRig : Jaw, *Brow, *Pupil, Gong, *Finger<n>A/B/C, *ThumbA/B.
+-- Noms compris par GuardianRig : Jaw, *Brow, *Pupil, Gong, *Finger<n>A/B/C, *ThumbA/B, CrystalBurst<n> et RayBurst (sortent à la capture).
 
 local GuardianBones = {}
 
@@ -293,6 +293,66 @@ do -- Zone 5 : Bélier des cimes
 	b("*Sleeve5", "*Forearm", v(0, 0, -5.8), v(2, 2, 4), v(5, 0, 0), v(0, 0, -6.6), v(0, 2.6, -6.4))
 	fingers(b, bones, "Left", -1.8, v(0, 0.5, -1.2), v(0, -0.85, -2.1), v(-3, -0.6, 0.6))
 	b("Mallet", "RightHand", v(0, 0.4, 2.6), v(1, 0, 2), v(0, 0, 0), v(0, 0.4, 0.2), v(-2.2, 0.4, 0.2), v(2.2, 0.4, 0.2), v(3.2, 0.4, 0.2), v(-2.95, 0.4, 0.2), v(0, 2.8, 0.2))
+end
+
+do -- Zone 6 : Ours des cascades
+	local b, bones = skeleton(6)
+	b("Jaw", "Head", v(0, -4.9, 3), NONE, NONE, v(0, -5.7, -0.6), v(0, -5.6, -6.4), v(1.9, -4.1, -7.5), v(-1.9, -4.1, -7.5))
+	b("Tongue", "Jaw", v(0, -4.6, -2.4), v(4, 3, 0), v(8, 0, 0), v(0, -4.5, -4.6))
+	b("*Brow", "Head", v(1, 3.4, -5), NONE, NONE, v(3.7, 4.1, -5.3))
+	b("*Pupil", "Head", v(3, 1.5, -5.45), NONE, NONE, v(3, 1.5, -5.45), v(3.9, 2.3, -5.45))
+	b("Snout", "Head", v(0, 0, -4), v(1, 0, 0), v(8, 0, 0), v(0, -0.6, -6.6), v(0, 1.6, -5.8), v(2.3, -3.3, -8.4), v(-2.3, -3.3, -8.4), v(0.8, -2.9, -8.8), v(-0.8, -2.9, -8.8))
+	b("Nose", "Snout", v(0, 1.2, -8.6), v(4, 2, 0), v(12, 0, 0), v(0, 0.9, -9.3), v(0.7, 1.4, -9.95))
+	b("*Ear", "Head", v(5.8, 5.6, 1), v(3, 4, 4), v(14, 0, -14), v(6.6, 7.6, 1), v(6.6, 7.6, -0.4), v(6.6, 10.4, 1))
+	b("*Mane1", "Head", v(6.4, 2, -1.6), v(0, 3, 3), v(0, 10, 18), v(7.3, -0.6, -1.6))
+	b("*Mane2", "Head", v(6.8, 0.8, 1.6), v(0, 3, 4), v(0, 10, 22), v(8.3, -2.2, 1.6))
+	b("*Mane3", "Head", v(5.4, -3.2, -1.4), v(0, 3, 4), v(0, 10, 20), v(6.2, -5, -1.4))
+	b("*Mane4", "Head", v(7, 1.6, 2.4), v(0, 3, 3), v(0, 8, -16), v(8.6, 3.4, 2.4))
+	b("Crown", "Head", v(0, 6.6, -2.8), v(1, 0, 1), v(-8, 0, 0), v(0, 9, -2.8))
+	b("*Crown", "Head", v(2, 6.6, -2.6), v(1, 0, 1), v(0, 0, -16), v(2.1, 7.9, -2.6))
+	b("Rune", "Head", v(0, 6.1, -4.9), v(0, 0, 12), v(0, 0, 90), v(0, 6.1, -4.9))
+	-- Éventail : 7 plumes de 3 os, repliées vers l'arrière ; il s'ouvre quand l'ours rugit.
+	b("Fan", "Head", v(0, 3.4, 4.6), v(1.5, 0, 0), v(-24, 0, 0), v(0, 4.2, 6.4))
+	for k = 0, 3 do
+		local star = if k == 0 then "" else "*"
+		local angle, tilt, length = math.rad(9 * k), math.rad(28), 14.5 - 0.9 * k
+		local function at(r: number, depth: number): Vector3
+			local up = math.cos(angle) * r * length
+			return v(math.sin(angle) * r * length, 3.4 + up * math.cos(tilt) - depth * math.sin(tilt), 4.6 + 0.45 * k + up * math.sin(tilt) + depth * math.cos(tilt))
+		end
+		local n = "Feather" .. k
+		b(star .. n .. "A", "Fan", at(0, 0), v(0, 0, 1), v(0, 9.4 * k, -17.7 * k), at(0.36, 0))
+		b(star .. n .. "B", star .. n .. "A", at(0.5, 0), v(3, 0, 1), v(-5, 0, 0), at(0.7, 0), at(0.76, -0.6), at(0.76, -0.95))
+		b(star .. n .. "C", star .. n .. "B", at(0.89, 0), v(5, 0, 2), v(-10, 0, 0), at(0.98, 0))
+	end
+	b("*Bib", "Torso", v(4.2, 8, -5), v(3, 0, 2), v(-12, 0, 8), v(4.6, 6.6, -5.6))
+	b("Bib", "Torso", v(0, 8, -5), v(3, 0, 0), v(-12, 0, 0), v(0, 6, -5.8))
+	b("*Tuft1", "Torso", v(8, -3.4, -5.6), v(3, 0, 3), v(-8, 0, 12), v(8.6, -5.4, -5.9))
+	b("*Tuft2", "Torso", v(4.8, -5.4, -5.6), v(3, 0, 3), v(-8, 0, 8), v(5, -7, -5.8))
+	b("*Tuft3", "Torso", v(10, 1, -5.2), v(2, 0, 3), v(0, 0, 12), v(10.4, -1.4, -5.4))
+	b("RayBurst", "Torso", v(0, -0.6, -5.6), NONE, NONE, v(0, -0.6, -5.6))
+	for k, c in { v(0, 10.2, 4.2), v(3.4, 8.7, 2.6), v(-3.6, 9.1, 3.4), v(2.1, 8.6, 7.2), v(-2.1, 8, 7.4) } do
+		local size, turn = ({ 19, 15, 16, 15, 14 })[k], math.rad(({ 0, -16, 15, -9, 10 })[k])
+		local d = size / 2 + 0.8
+		b("CrystalBurst" .. k, "Torso", v(c.X, 8.6, c.Z), v(0.5, 0, 0.5), NONE, c, c + v(-math.sin(turn) * d, math.cos(turn) * d, 0))
+	end
+	b("Rump", "Torso", v(0, -2, 6.8), v(0.6, 2, 0), v(3, 0, 0), v(0, -3, 10), v(0, 2.1, 10))
+	b("Tail", "Rump", v(0, 0.6, 13), v(6, 14, 0), v(24, 0, 0), v(0, 0.6, 14.4))
+	b("LeftFalls", "LeftShoulder", v(-0.6, 5.6, -4), v(1.5, 0, 1.5), v(-5, 0, 0), v(-0.6, 3, -4), v(-0.2, 2.4, -4.5))
+	b("LeftSpiral", "LeftShoulder", v(-3.8, -0.4, 0.4), v(0, 0, 0), v(40, 0, 0), v(-3.8, 2.6, 0), v(-3.8, 0, 2.6), v(-3.8, -2.4, -0.4), v(-3.8, -0.6, -2.6), v(-3.8, 0.8, -1), v(-3.8, -0.4, 0.4))
+	b("LeftShard1", "LeftShoulder", v(1.6, 5.6, 1), v(1, 0, 1), v(0, 0, -12), v(1.6, 7.2, 1))
+	b("LeftShard2", "LeftShoulder", v(-1.4, 5.6, 1.6), v(1, 0, 1), v(0, 0, 14), v(-1.4, 6.9, 1.6))
+	b("RightShard1", "RightShoulder", v(1.2, 4.2, 0.4), v(1, 0, 1), v(0, 0, -14), v(1.4, 6, 0.4))
+	b("RightShard2", "RightShoulder", v(-0.8, 4.2, -1.4), v(1, 0, 1), v(0, 0, 14), v(-0.9, 5.5, -1.4))
+	b("LeftLeaf1", "LeftForearm", v(0, 0.6, -1.6), v(0, 0, 4), v(0, 0, 10), v(0, 0.6, -2.6))
+	b("LeftLeaf2", "LeftForearm", v(0, 0.6, -4), v(0, 0, 5), v(0, 0, -12), v(0, 0.6, -5.2))
+	for k, z in { -6, -3.6, -1, 1.6, 4.2, 6.6 } do -- l'eau ondule le long du bras
+		b("RightUpperWave" .. k, "RightUpperArm", v(0, 0, z), v(2, 2, 10), v(0, 0, 20), v(0, 0, z))
+	end
+	for k, z in { 5.6, 3, 0.4, -2.2, -4.6, -7 } do
+		b("RightWave" .. k, "RightForearm", v(0, 0, z), v(2, 2, 10), v(0, 0, 20), v(0, 0, z))
+	end
+	fingers(b, bones, "*", 1.8, v(0, 0.5, -1.2), v(0, -0.85, -2.1), v(-3, -0.6, 0.6))
 end
 
 -- Os d'une zone, et leur choix pour un bloc : celui dont un point est au centre du bloc.

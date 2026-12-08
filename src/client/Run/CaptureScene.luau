@@ -36,7 +36,7 @@ local HIPS = 2.4 -- studs : une main fermée tient le joueur par les jambes, sou
 local rad = math.rad
 
 -- Prise de chaque gardien, par zone.
-local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook" }
+local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug" }
 local JUMP: { [string]: number } = { Clasp = 2.7, Hook = 3.8 } -- studs : il saute de peur, les mains se referment sur ses jambes
 local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Clasp = Vector3.new(0, 7.6, -2),
@@ -44,6 +44,7 @@ local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Palm = Vector3.new(2, 10, -1.5),
 	Claw = Vector3.new(10, 10, 0),
 	Hook = Vector3.new(-6, 11, -3),
+	Hug = Vector3.new(0, 10, 0),
 }
 local MOUTH = CFrame.new(0, -4.5, -11) -- bout de la gueule, dans le repère de la tête
 local THROAT = CFrame.new(0, -3, 0.5) -- où il avale le joueur
@@ -101,7 +102,7 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 	local swing = CFrame.Angles(sin(t * 9) * 0.08 * raise, 0, sin(t * 11) * 0.1 * raise)
 	local mood = {
 		Time = t, Jaw = math.max(rear, 0.25 * close), Flare = math.max(rear, 0.25 * close), Tremble = rear, Anger = 1, Look = Vector2.new(0.35, -0.35),
-		Left = { Curl = -14 * rear, Reach = roar }, Right = { Curl = -14 * rear, Reach = roar }, ThumbIn = style == "Clasp",
+		Left = { Curl = -14 * rear, Reach = roar }, Right = { Curl = -14 * rear, Reach = roar }, ThumbIn = style == "Clasp", Burst = 0,
 	}
 	local curl = smooth(t, CURL)
 	local shakes = pulse(t, CLOSE[2], 0.18) * 0.5 + rear * 0.12 -- secousses de l'image
@@ -116,6 +117,7 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 	local left, right = idle(-1), idle(1)
 	local headAt = Vector3.new(0, 22, 20):Lerp(Vector3.new(0, 25, 23), rear):Lerp(Vector3.new(0, 19, 14), close):Lerp(Vector3.new(0, 20, 11), raise)
 	local wide = 0 -- la caméra recule et monte
+	local back = 0 -- studs : la caméra recule encore
 	local forward = 0 -- studs : le corps s'avance
 	local tilt = 0
 	local nod = 0
@@ -165,6 +167,36 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 		body += Vector3.new(sin(t * 70) * 0.22, 0, 0) * ring
 		swing *= CFrame.Angles(0, 0, sin(t * 70) * 0.12 * ring)
 		shakes += ring * 0.35
+	elseif style == "Hug" then -- cueilli d'un coup de patte, comme un saumon, rattrapé, puis serré contre le poitrail
+		local fly = math.clamp((t - 1.08) / 0.82, 0, 1)
+		local hug = smooth(t, { 2.45, 2.85 })
+		local squeeze = hug * (0.5 + 0.5 * sin((t - 2.85) * 12))
+		body = BODY:Lerp(TOP.Hug, fly) + Vector3.new(0, 28 * fly * (1 - fly), 0)
+		body = body:Lerp(Vector3.new(0, 10.5, 2.4), hug) + Vector3.new(0, 0, 0.3 * squeeze)
+		swing = CFrame.Angles(-math.pi * 2 * fly, 0, sin(t * 11) * 0.1 * fly * (1 - hug))
+		forward = 13 * hug
+		local function catch(side: number): CFrame -- paume ouverte sous lui
+			return CFrame.new(TOP.Hug + Vector3.new(side * 2.8, -BODY.Y - 1.5, 1)) * CFrame.Angles(0, 0, math.pi)
+		end
+		local function embrace(side: number): CFrame -- patte refermée devant lui
+			return CFrame.fromMatrix(body + Vector3.new(side * 3.6, -4.2 - 0.6 * side, -2.4), Vector3.new(0, -side, 0), -Vector3.zAxis, Vector3.new(side, 0, 0))
+		end
+		local scoop = CFrame.new(3, 2.4, 1) * CFrame.Angles(0, rad(30), rad(90))
+		local follow = CFrame.new(-8, 15, 4) * CFrame.Angles(rad(30), rad(60), rad(120))
+		local ready = smooth(t, { 1.5, 1.82 })
+		right = idle(1):Lerp(CFrame.new(17, 4, 4) * CFrame.Angles(0, rad(-30), rad(60)), smooth(t, { 0.65, 0.85 })):Lerp(scoop, smooth(t, { 0.88, 1.1 }))
+		right = right:Lerp(follow, smooth(t, { 1.1, 1.3 })):Lerp(catch(1), ready):Lerp(embrace(1), hug)
+		left = idle(-1):Lerp(catch(-1), ready):Lerp(embrace(-1), hug)
+		local curl6 = -14 * rear + 10 * ready + 16 * hug
+		mood.Left.Curl, mood.Right.Curl = curl6, curl6
+		headAt = headAt:Lerp(Vector3.new(0, 22, 12), raise):Lerp(Vector3.new(-3.5, 23, 11.5), hug)
+		tilt = 12 * sin((t - SHOW[1]) * 5) * show * (1 - hug) + 10 * hug
+		mood.Burst = smooth(t, { 2.75, 2.95 })
+		mood.Flare = math.max(mood.Flare, mood.Burst)
+		mood.Jaw = math.max(mood.Jaw, 0.5 * hug)
+		wide = 0.6 * hug
+		back = 6 * hug
+		shakes += pulse(t, 1.1, 0.12) * 0.4 + pulse(t, 2.9, 0.15) * 0.4
 	end
 	local head = CFrame.lookAt(headAt, body:Lerp(EYE_TOP, 0.4)) * CFrame.Angles(rad(10) * rear - rad(nod), 0, rad(tilt) + sin(t * 44) * 0.02 * mood.Tremble)
 	if style == "Jaws" then -- mordu par le sac, secoué, lancé en l'air et avalé
@@ -193,7 +225,7 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 	runner:setLift(CFrame.new(body - BODY) * swing)
 
 	local shake = if UI.motion() then shakes else 0
-	local eye = EYE:Lerp(EYE_TOP, raise):Lerp(EYE_WIDE, wide) + Vector3.new(sin(t * 91), sin(t * 77), 0) * shake
+	local eye = EYE:Lerp(EYE_TOP, raise):Lerp(EYE_WIDE, wide) + Vector3.new(sin(t * 91), sin(t * 77), 0) * shake - Vector3.new(0, 0, back)
 	local look = LOOK:Lerp(LOOK_TOP, raise):Lerp(LOOK_WIDE, wide)
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable

@@ -54,6 +54,7 @@ export type Mood = {
 	Tremble: number, -- vibration (rugissement, coup de gong)
 	Anger: number, -- sourcils
 	Look: Vector2, -- pupilles, studs
+	Burst: number?, -- cristaux et rayons sortis (zone 6)
 	Left: Grip,
 	Right: Grip,
 	ThumbIn: boolean?, -- pouces de l'autre côté des mains (prise à deux mains)
@@ -61,6 +62,7 @@ export type Mood = {
 
 local JAW = math.rad(30)
 local SWAY = 2.4 -- rad/s
+local BURST: { [string]: Vector3 } = { Crystal = Vector3.new(1, 7, 0), Ray = Vector3.new(0, 0, -1.3) } -- studs (x : écartement des cristaux)
 local rad = math.rad
 
 export type GuardianRig = typeof(setmetatable(
@@ -243,6 +245,10 @@ function GuardianRig.animate(self: GuardianRig, mood: Mood)
 			local shake = math.sin(t * 44 + entry.Phase * 3) * 0.05 * mood.Tremble
 			local a = bone.Sway * wave + bone.Flare * mood.Flare
 			transform = CFrame.Angles(a.X + shake, a.Y, a.Z + shake)
+			local out = BURST[string.match(name, "^(%a+)Burst") or ""]
+			if out then
+				transform += out * Vector3.new(bone.Pivot.X, 1, 1) * (mood.Burst or 0)
+			end
 		end
 		entry.Motor.Transform = transform
 	end

@@ -2355,4 +2355,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, jeu publié et vitesse réelle non testés)
 - Commit : « feat: add the animated mountain forest creatures »
 - Push GitHub : voir historique Git
-- Statut : Terminé ; style des animations à valider par le propriétaire
+- Statut : Terminé (style des animations validé par le propriétaire le 2026-12-08)
+
+#### IMP-130 — Gardien de la Forêt montagneuse : Ours des cascades
+
+- Date : 2026-12-08
+- Description : gardien de la zone 6, inspiré de ses cinq créatures, avec 116 os, un éventail qui s'ouvre et sa capture : coup de patte, rattrapage et câlin d'ours. Poursuite inchangée.
+- Fichiers créés : AUDITS/IMP-130.md
+- Fichiers modifiés : GuardianSkins, GuardianBones, GuardianRig, CaptureScene, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : courses accélérées, captures en course normale et en NO MERCY, sur PC ; course sur téléphone simulé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et jeu publié non testés)
+- Commit : « feat: add the mountain forest guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé ; style à valider par le propriétaire
