@@ -39,9 +39,8 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 ## PR-001 — Créatures d'une zone
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
-- **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu.
+- **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette.
 - **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3) et le Désert de cendres (zone 4).
-- **À savoir :** chaque nouvelle créature reçoit aussi son squelette dans `CreatureBones` : le plus d'os possible pour l'épique et la légendaire, le strict nécessaire pour les autres (décision du propriétaire du 2026-12-08).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
@@ -96,6 +95,8 @@ ILLUSTRATIONS : [nom du fichier dans Illustrations/, ou « aucune »]
 - Prévois des éléments qui pourront inspirer le gardien de la zone, sans le
   concevoir maintenant.
 - Pas d'animations élaborées, d'effets, de sons ou de nouvelle interface.
+- Dès la conception, découpe les membres en blocs séparés aux articulations
+  que le squelette devra plier (voir la partie 6).
 
 ## 5. Ce que tu me présentes
 A. État actuel : systèmes réutilisables et valeurs réelles.
@@ -113,12 +114,21 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
 1. Modélise les créatures, aussi détaillées que celles du Désert, et montre-moi
    les images avec le contour de rareté.
 2. Après mon accord sur les images, ajoute-les à la zone.
-3. Teste l'apparition, la capture, le sac, l'enclos, les revenus, la
+3. Crée le squelette de chaque créature dans CreatureBones, sans me le
+   redemander :
+   - épique et légendaire : le plus d'os possible (colonne, cou, mâchoire,
+     yeux, doigts, queue, ailes, plumes, accessoires...) ;
+   - commune, peu commune et rare : le strict nécessaire (corps, tête,
+     membres, et ce qui doit vraiment bouger).
+   Construis chaque version articulée avec CreatureRig et mets-la en pose :
+   même aspect au repos, aucun os vide, aucun bloc oublié ou détaché. Donne
+   le nombre d'os de chacune dans l'audit.
+4. Teste l'apparition, la capture, le sac, l'enclos, les revenus, la
    sauvegarde et les créatures des autres zones. Ne déclare jamais réussi un
    test non effectué.
-4. Mets à jour PROGRESSION.md, crée l'audit dans AUDITS/, puis fais le commit
+5. Mets à jour PROGRESSION.md, crée l'audit dans AUDITS/, puis fais le commit
    et le push selon CLAUDE.md.
-5. Attends mon accord avant de passer au gardien de la zone, qui s'inspirera
+6. Attends mon accord avant de passer au gardien de la zone, qui s'inspirera
    de ces créatures.
 ```
 

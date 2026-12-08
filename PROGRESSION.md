@@ -136,7 +136,7 @@
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
     - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
-    - [x] Zone 4 : Veilleur des cendres (IMP-112). Images à valider par le propriétaire.
+    - [x] Zone 4 : Veilleur des cendres (IMP-112). Style validé par le propriétaire le 2026-12-08.
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
   - [ ] Animations des créatures, avec la version articulée pour les créatures proches seulement.
@@ -2131,4 +2131,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et NO MERCY non testés)
 - Commit : « feat: add the ash desert guardian »
 - Push GitHub : voir historique Git
-- Statut : Terminé, images à valider par le propriétaire
+- Statut : Terminé, style validé par le propriétaire le 2026-12-08
+
+#### IMP-113 — Titre du checkpoint sur téléphone
+
+- Date : 2026-12-08
+- Description : La distance et le nom de la zone sont masqués pendant le choix au checkpoint : sur petit écran, le titre du menu les recouvrait. Le prompt PR-001 demande maintenant le squelette des créatures.
+- Fichiers créés : AUDITS/IMP-113.md
+- Fichiers modifiés : RunHud, RunController, PROMPT.md, PATCH.md, AUDITS/IMP-112.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : checkpoint de 1 000 m sur téléphone simulé (Galaxy A06), choix « Continuer »
+- Résultat de l'audit : VALIDÉ
+- Commit : « fix: hide the distance behind the checkpoint title »
+- Push GitHub : voir historique Git
+- Statut : Terminé

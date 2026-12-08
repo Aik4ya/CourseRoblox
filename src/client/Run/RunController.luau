@@ -336,7 +336,7 @@ function RunController._beginRun(run: Current)
 			return
 		end
 		runner:enterCheckpoint()
-		hud:setReturnVisible(false)
+		hud:setDeciding(true)
 		local menu: CheckpointMenu.CheckpointMenu
 		menu = CheckpointMenu.new(zone, function(choice: string)
 			coins:_send(true) -- dernières pièces comptées avant la décision
@@ -344,7 +344,7 @@ function RunController._beginRun(run: Current)
 			if choice == "Continue" then
 				menu:Destroy()
 				run.Menu = nil
-				hud:setReturnVisible(true)
+				hud:setDeciding(false)
 				runner:leaveCheckpoint()
 			else
 				-- Filet : si le serveur n'a pas terminé la course (distance refusée), on l'abandonne.

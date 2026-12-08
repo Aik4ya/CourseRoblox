@@ -225,8 +225,10 @@ function RunHud.setEscape(self: RunHud, progress: number?)
 	end
 end
 
--- Bouton du hub masqué pendant une décision de checkpoint (IMP-042).
-function RunHud.setReturnVisible(self: RunHud, visible: boolean)
+-- Décision de checkpoint : bouton du hub masqué (IMP-042), et distance, que le titre du menu recouvrait (IMP-113).
+function RunHud.setDeciding(self: RunHud, deciding: boolean)
+	local visible = not deciding;
+	(self._distance.Parent :: Frame).Visible = visible
 	self._return.Visible = visible
 	local shadow = (self._return.Parent :: Instance):FindFirstChild("ReturnShadow")
 	if shadow then
