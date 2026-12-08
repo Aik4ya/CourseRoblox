@@ -38,7 +38,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
 - **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu.
-- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version.
+- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, et les Terres volcaniques (zone 3).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
@@ -125,7 +125,7 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
 
 - **À quoi il sert :** créer l'apparence du gardien d'une zone, inspirée de ses créatures.
 - **Ce qu'on obtient :** le gardien dans le jeu, testé en course, et des images pour donner son avis.
-- **Déjà utilisé pour :** rien encore. Il reprend la méthode des gardiens de la Forêt et du Désert.
+- **Déjà utilisé pour :** les Terres volcaniques (zone 3). Il reprend la méthode des gardiens de la Forêt et du Désert.
 
 ```text
 # GREEDRUSH — Gardien d'une zone

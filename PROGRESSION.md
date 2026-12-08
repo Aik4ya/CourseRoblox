@@ -2063,3 +2063,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: show the creature lost on a hit »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-108 — Gardien des Terres volcaniques : Colosse incandescent
+
+- Date : 2026-12-08
+- Description : Golem de forge inspiré des cinq créatures de la zone 3 : gueule-fourneau, enclumes, crinière d'orgues basaltiques, cornes-allumettes, lames d'obsidienne, volcan sur le dos.
+- Fichiers créés : AUDITS/IMP-108.md
+- Fichiers modifiés : GuardianSkins, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : changement de gardien à 2 000 m et 3 000 m, gardien à 1 m (centre, voie de droite, bifurcation) et à 3 m
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et NO MERCY non testés ; avis du propriétaire attendu)
+- Commit : « feat: add the volcanic lands guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé
