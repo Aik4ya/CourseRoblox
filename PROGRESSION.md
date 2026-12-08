@@ -2420,4 +2420,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés ; décors plus lourds que la zone 9)
 - Commit : « feat: add the ancient jungle zone »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style à valider par le propriétaire)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-09)
