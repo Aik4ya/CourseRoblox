@@ -3,6 +3,7 @@
 -- Le serveur annonce l'espèce et la taille de chaque rencontre (announce) ; la place vient de CoinGenerator.
 -- Toucher une créature l'enlève du parcours et prévient le serveur, qui seul remplit le sac.
 -- Sac trop plein : la créature reste en place, puis disparaît après un court délai.
+-- Créature capturée : elle bondit du parcours jusque sur la pile du sac (IMP-135, BagView.expect et landing).
 -- Créature perdue (drop, IMP-107) : elle saute du sac, rebondit à côté du joueur et roule derrière lui.
 
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local BagView = require(script.Parent.BagView)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
@@ -22,6 +24,9 @@ local SegmentManager = require(script.Parent.Parent.Run.SegmentManager)
 local DRAW_RANGE = 900
 local FULL_DELAY = 0.6 -- s avant de disparaître quand le sac est plein
 
+local LEAP_TIME = 0.45 -- s
+local LEAP_ARC = 5 -- studs au-dessus de la ligne droite
+
 local DROP_TIME = 1.5 -- s
 local DROP_HEIGHT = 2.6 -- studs en taille Normale, un peu plus grande que sur le sac
 local DROP_FROM = Vector3.new(0, 5, 1.35) -- par rapport au joueur, depuis le sol
@@ -29,6 +34,7 @@ local DROP_SIDE, DROP_BACK = 6.5, 24 -- studs sur le côté, puis vers l'arrièr
 local DROP_BOUNCES = { { 0, 0.6, 3 }, { 0.6, 1, 1.8 }, { 1, 1.25, 0.6 } } -- début, fin (s), hauteur (studs)
 
 type Drop = { Model: Model, Height: number, Side: number, Start: number }
+type Leap = { Model: Model, From: Vector3, Scale: number, Shrink: number, Start: number } -- From : par rapport au joueur
 type Spot = { Id: number, X: number, Z: number, Model: Model? }
 
 local CreatureManager = {}
@@ -43,6 +49,7 @@ export type CreatureManager = typeof(setmetatable(
 		_rolls: { [number]: CreatureConfig.Carried },
 		_gone: { [number]: number }, -- segment → heure de disparition (os.clock)
 		_drops: { Drop },
+		_leaps: { Leap },
 	},
 	CreatureManager
 ))
@@ -51,7 +58,7 @@ function CreatureManager.new(parent: Instance): CreatureManager
 	local container = Instance.new("Folder")
 	container.Name = "RunCreatures"
 	container.Parent = parent
-	return setmetatable({ Full = Signal.new(), _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {}, _drops = {} }, CreatureManager)
+	return setmetatable({ Full = Signal.new(), _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {}, _drops = {}, _leaps = {} }, CreatureManager)
 end
 
 -- `seed` nil : fin de course.
@@ -63,6 +70,7 @@ function CreatureManager.startRun(self: CreatureManager, seed: number?)
 	table.clear(self._rolls)
 	table.clear(self._gone)
 	table.clear(self._drops)
+	table.clear(self._leaps)
 end
 
 -- Tombe du côté du centre de la piste, jamais dans le décor.
@@ -97,6 +105,35 @@ function CreatureManager._updateDrops(self: CreatureManager, runner: RunnerContr
 		local half = drop.Height / 2
 		local center = Vector3.new(runner.X + x, RunConfig.FloorTop + half + y, runner.Z + z)
 		drop.Model:PivotTo(CFrame.new(center) * CFrame.Angles(t * 7, math.pi, 0) * CFrame.new(0, -half, 0))
+	end
+end
+
+-- Le modèle quitte le parcours. Le sac, lui, n'est rempli que par le serveur.
+function CreatureManager._leap(self: CreatureManager, spot: Spot, roll: CreatureConfig.Carried, runner: RunnerController.RunnerController, now: number)
+	local model = spot.Model :: Model
+	spot.Model = nil
+	local label = model:FindFirstChild("Label")
+	if label then
+		label:Destroy()
+	end
+	local shrink = BagView.expect(roll, now + LEAP_TIME) / CreatureModel.heightOf(roll.Species, roll.Size)
+	table.insert(self._leaps, { Model = model, From = Vector3.new(spot.X - runner.X, -runner.Y, spot.Z - runner.Z), Scale = model:GetScale(), Shrink = shrink, Start = now })
+end
+
+function CreatureManager._updateLeaps(self: CreatureManager, runner: RunnerController.RunnerController, now: number)
+	for i = #self._leaps, 1, -1 do
+		local leap = self._leaps[i]
+		local u = (now - leap.Start) / LEAP_TIME
+		local goal = BagView.landing()
+		if u >= 1 or not goal then
+			leap.Model:Destroy()
+			table.remove(self._leaps, i)
+			continue
+		end
+		local from = Vector3.new(runner.X, RunConfig.FloorTop + runner.Y, runner.Z) + leap.From
+		local at = from:Lerp(goal.Position, u) + Vector3.yAxis * LEAP_ARC * 4 * u * (1 - u)
+		leap.Model:ScaleTo(leap.Scale * math.lerp(1, leap.Shrink, u))
+		leap.Model:PivotTo(CFrame.new(at) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(-2 * math.pi * u * u * (3 - 2 * u), 0, 0))
 	end
 end
 
@@ -148,6 +185,7 @@ end
 function CreatureManager.update(self: CreatureManager, runner: RunnerController.RunnerController, bendCFrame: (CFrame, number) -> CFrame)
 	local now = os.clock()
 	self:_updateDrops(runner, now)
+	self:_updateLeaps(runner, now)
 	for index, spots in self._spots do
 		local roll = self._rolls[index]
 		local gone = self._gone[index]
@@ -182,6 +220,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 					self.Full:Fire()
 				else
 					self._gone[index] = now
+					self:_leap(spot, roll, runner, now)
 					Net.Send("RunCreaturePickup", spot.Id)
 				end
 				break

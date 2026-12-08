@@ -142,7 +142,14 @@
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
   - [x] Créatures de la zone 5 et leurs squelettes (IMP-115). Images validées par le propriétaire le 2026-12-08.
-  - [ ] Animations des créatures, avec la version articulée pour les créatures proches seulement.
+  - [x] Animations des créatures des zones 1 à 6, avec la version articulée pour les créatures proches seulement (IMP-121, IMP-122, IMP-129).
+  - [ ] Animations manquantes (choix du propriétaire du 2026-12-09).
+    - [x] Bond de la créature capturée, créatures du sac animées, coup d'œil en arrière (IMP-135).
+    - [ ] Hub : démarche de porteur, créatures qui sautent une par une dans l'enclos.
+    - [ ] Bonus : gestes du bouclier et de l'aimant, décollage et atterrissage du Jetpack.
+    - [ ] Départ : respiration, impulsion, gardien qui arrive à toute vitesse vers le joueur.
+    - [ ] Portique du checkpoint qui s'illumine.
+    - Pas pour l'instant : sac qui s'enfonce dans le sol en glissade. Refusés : créature perdue qui se débat, scène de victoire.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
@@ -2421,3 +2428,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the ancient jungle zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-09)
+
+#### IMP-135 — Créatures vivantes sur le sac, bond de capture, coup d'œil en arrière
+
+- Date : 2026-12-09
+- Description : la créature capturée bondit sur le sac, la pile bouge avec le coureur et ses créatures sont animées, le joueur se retourne en dernière chance (I-007).
+- Fichiers créés : AUDITS/IMP-135.md
+- Fichiers modifiés : BagView, CreatureAnimator, CreatureManager, RunnerPose, RunnerController, RunController, IDEES.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : deux vraies captures, piles de 3, 7 et 48 créatures, dernière chance forcée, pile au hub, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
+- Commit : « feat: animate the bag creatures, the capture leap and the look back »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)

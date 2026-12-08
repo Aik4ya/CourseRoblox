@@ -514,6 +514,13 @@ function RunnerController.capture(self: RunnerController)
 	self:_setFlash(0)
 end
 
+-- Gardien tout proche, après une dernière chance : le coureur jette des coups d'œil en arrière (IMP-135).
+function RunnerController.setWary(self: RunnerController, wary: boolean)
+	if self._runPose then
+		self._runPose.Wary = wary
+	end
+end
+
 -- Corps porté par le gardien (CaptureScene), par rapport à sa place sur le parcours.
 function RunnerController.setLift(self: RunnerController, lift: CFrame)
 	if self._runPose then

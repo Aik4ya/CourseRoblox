@@ -36,6 +36,8 @@ local LEAN_SPEED = 14
 local LOAD_LEAN = math.rad(12) -- buste penché quand le sac est plein
 local BAG_FOLLOW = 0.5 -- part de la rotation du buste suivie par le sac : la pile ne bascule pas sur la tête
 local BAG_HIP = CFrame.new(0, -1, 0)
+local GLANCE_TIME, GLANCE_EVERY = 0.9, 3.5 -- s : coup d'œil en arrière, puis intervalle (IMP-135)
+local GLANCE_HEAD, GLANCE_BODY = CFrame.Angles(0, math.rad(78), 0) * CFrame.Angles(math.rad(12), 0, 0), CFrame.Angles(0, math.rad(32), 0)
 local HIP_HEIGHT = 2.19 -- avatar standard, sur lequel les clips sont réglés
 
 type Joint = Motor6D | AnimationConstraint
@@ -43,6 +45,8 @@ type Joint = Motor6D | AnimationConstraint
 export type RunnerPose = typeof(setmetatable(
 	{} :: {
 		Lift: CFrame, -- corps porté par le gardien (IMP-123), par rapport à sa place normale
+		Wary: boolean, -- gardien tout proche : coups d'œil en arrière
+		_glance: number,
 		_character: Model,
 		_joints: { [string]: Joint },
 		_state: State?,
@@ -72,6 +76,8 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 	end
 	return setmetatable({
 		Lift = CFrame.identity,
+		Wary = false,
+		_glance = 0,
 		_character = character,
 		_joints = joints,
 		_state = nil :: State?,
@@ -117,6 +123,9 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 		elseif state == "Jump" then clip.Length * math.clamp(0.5 - climb / (2 * RunConfig.JumpVelocity), 0, 1)
 		elseif clip.Loop and state == "Slide" then self._time - SLIDE_IN.Length
 		else self._time
+	-- Seulement en courant tout droit ; un coup d'œil interrompu par une action reprend après.
+	self._glance = if not self.Wary then 0 elseif state == "Run" or self._glance >= GLANCE_TIME then (self._glance + dt) % GLANCE_EVERY else 0
+	local glance = if state == "Run" and self._glance < GLANCE_TIME then math.min(1, 1.6 * math.sin(self._glance / GLANCE_TIME * math.pi)) else 0
 	local squash = LAND_WEIGHT * math.sin(self._land / LAND_TIME * math.pi)
 	local lean = self._lean
 	local shown = self._shown
@@ -134,9 +143,9 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 				pose = self.Lift * pose
 			end
 		elseif name == "UpperTorso" then
-			pose = CFrame.Angles(-LOAD_LEAN * load, 0, -lean * 0.6) * pose
+			pose = CFrame.Angles(-LOAD_LEAN * load, 0, -lean * 0.6) * CFrame.identity:Lerp(GLANCE_BODY, glance) * pose
 		elseif name == "Head" then
-			pose = CFrame.Angles(LOAD_LEAN * load, 0, lean * 0.7) * pose
+			pose = CFrame.Angles(LOAD_LEAN * load, 0, lean * 0.7) * CFrame.identity:Lerp(GLANCE_HEAD, glance) * pose
 		end
 		if self._blend < 1 and self._from[name] and not (state == "Caught" and name == "LowerTorso") then
 			pose = self._from[name]:Lerp(pose, self._blend)

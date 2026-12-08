@@ -30,10 +30,6 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 - [ ] **I-005** — Bonus : ralentissement du temps. (Yaokiz, 2026-12-07)
 - [ ] **I-006** — Voir pour changer la pile de créatures dans le dos. (Yaokiz, 2026-12-07)
 
-### Animations
-
-- [ ] **I-007** — Quand le joueur est en phase dernière chance, il jette un coup d'œil en arrière. (Yaokiz, 2026-12-07)
-
 ### Créatures et parcours
 
 - [ ] **I-009** — Happening pour les créatures de rareté secrète, dans les niveaux un peu plus avancés : si l'une d'elles doit apparaître, le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir la créature secrète. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
@@ -46,6 +42,8 @@ _Aucune idée pour l'instant._
 
 ## Réalisées
 
+- [x] **I-007** — Quand le joueur est en phase dernière chance, il jette un coup d'œil en arrière. (Yaokiz, 2026-12-07)
+  - Réalisée : IMP-135.
 - [x] **I-008** — Animation : pendant les courses, le gardien se déplace comme s'il rampait, en s'aidant de ses bras pour avancer. (Yaokiz, 2026-12-07)
   - Réalisée : IMP-097.
 

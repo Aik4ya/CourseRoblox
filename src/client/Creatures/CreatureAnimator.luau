@@ -2,6 +2,7 @@
 -- Créatures animées (IMP-121) : les plus proches de la caméra passent du modèle fusionné au maillage à os (CreatureMesh),
 -- et leurs os suivent CreatureMotion, ou GrandMotion pour les épiques et légendaires, qui font un geste spectaculaire de
 -- temps en temps (IMP-122). Les autres gardent le modèle fusionné, bien moins cher à afficher.
+-- Créatures du sac du joueur local (`ride`, IMP-135) : les dernières capturées, en plus des autres, sans grand geste.
 -- Maillages indisponibles (option « Allow Mesh / Image APIs » coupée) : tout reste en modèle fusionné, immobile comme avant.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local CreatureAnimator = {}
 
 local MAX_ACTIVE = 12
 local MAX_GRAND = 6 -- dont épiques et légendaires : 50 à 120 os chacune
+local MAX_RIDE, MAX_RIDE_GRAND = 6, 2 -- en plus, sur le sac
 local GESTURE_WAIT = { 7, 15 } -- s entre deux gestes
 local GREET_DISTANCE = 100 -- studs : sur le parcours, premier geste à l'approche du joueur
 local RANGE = 130 -- studs depuis la caméra
@@ -31,6 +33,7 @@ export type Actor = {
 	Walking: boolean, -- réglé par l'appelant
 	Active: boolean, -- animée en ce moment
 	Busy: boolean, -- geste en cours : l'appelant la laisse sur place
+	_seat: BasePart?, -- créature du sac : pièce qui la porte, au niveau de ses pieds
 	_grand: GrandMotion.Motion?,
 	_gesture: number, -- temps depuis le début du geste, -1 hors geste
 	_wait: number, -- s avant le prochain
@@ -57,6 +60,7 @@ function CreatureAnimator.add(model: Model, species: string, height: number, gre
 		Walking = false,
 		Active = false,
 		Busy = false,
+		_seat = nil,
 		_grand = GrandMotion.Species[species],
 		_gesture = -1,
 		_wait = rng:NextNumber(1, GESTURE_WAIT[2]),
@@ -74,6 +78,20 @@ function CreatureAnimator.add(model: Model, species: string, height: number, gre
 		table.insert(actors, actor)
 	end
 	return actor
+end
+
+-- Pièce soudée à `seat`, sans collision ni masse.
+function CreatureAnimator.weld(part: BasePart, seat: BasePart, offset: CFrame, parent: Instance)
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.Massless = true
+	part.Anchored = false
+	part.CFrame = seat.CFrame * offset
+	part.LocalTransparencyModifier = seat.LocalTransparencyModifier -- autre coureur : déjà en transparence
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1 = seat, part
+	weld.C0 = offset
+	weld.Parent = part
+	part.Parent = parent
 end
 
 local function setActive(actor: Actor, active: boolean)
@@ -94,7 +112,8 @@ local function setActive(actor: Actor, active: boolean)
 	end
 	local copy = meshes[actor.Species]:Clone()
 	copy:ScaleTo(actor._unit / CreatureTemplates.Scale)
-	copy:PivotTo(actor.Model:GetPivot())
+	local seat = actor._seat
+	copy:PivotTo(if seat then CFrame.identity else actor.Model:GetPivot())
 	for _, part in copy:GetChildren() do
 		if part:IsA("BasePart") then
 			table.insert(actor._meshes, part)
@@ -103,7 +122,11 @@ local function setActive(actor: Actor, active: boolean)
 					actor._bones[bone] = bone.Name
 				end
 			end
-			part.Parent = actor.Model
+			if seat then
+				CreatureAnimator.weld(part, seat, part.CFrame, actor.Model)
+			else
+				part.Parent = actor.Model
+			end
 		end
 	end
 	copy:Destroy()
@@ -118,6 +141,9 @@ local function select()
 			actors[i] = actors[#actors]
 			actors[#actors] = nil
 			continue
+		end
+		if actor._seat then
+			continue -- choisie par ride
 		end
 		local distance = (actor.Model:GetPivot().Position - eye).Magnitude / (if actor.Active then KEEP else 1)
 		actor._distance = distance
@@ -140,8 +166,27 @@ local function select()
 		end
 	end
 	for _, actor in actors do
-		if actor.Active ~= (chosen[actor] == true) then
+		if not actor._seat and actor.Active ~= (chosen[actor] == true) then
 			setActive(actor, chosen[actor] == true)
+		end
+	end
+end
+
+-- Créatures du sac, de la plus ancienne à la plus récente. Celles de l'appel précédent sont oubliées avec leur modèle.
+-- Temps commun : la pile est reconstruite à chaque capture sans que les poses sautent.
+function CreatureAnimator.ride(riders: { { Model: Model, Seat: BasePart, Species: string, Height: number } })
+	local count, grand = 0, 0
+	for i = #riders, 1, -1 do
+		local r = riders[i]
+		local isGrand = GrandMotion.Species[r.Species] ~= nil
+		if count >= MAX_RIDE then
+			return
+		elseif meshes[r.Species] and (not isGrand or grand < MAX_RIDE_GRAND) then
+			local actor = CreatureAnimator.add(r.Model, r.Species, r.Height)
+			actor._seat, actor._wait, actor._time = r.Seat, math.huge, os.clock() % 1000 + i * 1.7
+			setActive(actor, true)
+			count += 1
+			grand += if isGrand then 1 else 0
 		end
 	end
 end

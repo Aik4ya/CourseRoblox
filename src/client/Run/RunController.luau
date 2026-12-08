@@ -323,6 +323,7 @@ function RunController._beginRun(run: Current)
 			hud:toast("Tu l'as semé !", 1.5, UI.LIME)
 		end
 		wasDanger = progress ~= nil
+		runner:setWary(wasDanger)
 		danger:update(dt, progress)
 		hud:setEscape(progress or if os.clock() < escapedUntil and not pursuit.Safe then 1 else nil)
 	end

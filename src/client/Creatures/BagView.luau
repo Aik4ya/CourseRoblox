@@ -6,13 +6,18 @@
 -- bas). Chaque créature est posée sur le sommet réel de la précédente. Les pièces sont soudées au personnage,
 -- sans masse ni collision : elles suivent tous ses mouvements. En course, au-delà de MAX_HEIGHT, les créatures rétrécissent ;
 -- elles se rangent en plusieurs piles côte à côte, sur la largeur du sac, dès qu'elles y sont plus grandes (arrange).
+-- Chaque créature est portée par son siège, une pièce invisible soudée au pivot du sac : la pile rebondit, penche et
+-- s'étire avec les mouvements du coureur (sway, IMP-135). Celles du joueur local ont aussi leurs os (CreatureAnimator.ride).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local BagView = {}
 
@@ -24,6 +29,33 @@ local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -
 local MAX_COLUMNS = 6
 local HEAVY = 20 -- places occupées à partir desquelles le coureur est penché au maximum
 local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
+
+local RANGE = 150 -- studs depuis la caméra : au-delà, la pile reste droite
+local STIFF, DAMP = 90, 9 -- ressort de la pile
+local PUSH = Vector3.new(0.04, 0.02, 0.03) -- effet d'un changement de vitesse (côté, saut, avant)
+local LIMIT = 0.2 -- rad, et part d'étirement : la pile ne doit pas masquer la voie
+local HOP = 0.07 -- rebond par étage, en part de la hauteur de la créature
+local CADENCE = 18 -- rad/s à 30 studs/s
+
+type Seat = { Part: BasePart, Weld: Weld, Rest: CFrame, Level: number, Height: number, Phase: number }
+type Rider = { Model: Model, Seat: BasePart, Species: string, Height: number }
+type Pile = {
+	Holder: Model?,
+	Root: BasePart?,
+	Seats: { Seat },
+	Riders: { Rider },
+	Top: CFrame, -- place de la prochaine créature, par rapport à la racine
+	Count: number,
+	Hidden: { BasePart }, -- dernière créature capturée, encore en train de bondir vers le sac
+	Last: Vector3?,
+	Velocity: Vector3,
+	Bend: Vector3, -- côté, étirement, avant-arrière
+	Rate: Vector3,
+	Clock: number,
+}
+
+local piles: { [Player]: Pile } = {}
+local arrival = 0 -- heure (os.clock) où la créature en plein bond arrive sur le sac
 
 local bagColor = Color3.fromRGB(125, 70, 190)
 local flapColor = Color3.fromRGB(255, 200, 60)
@@ -82,21 +114,16 @@ local function setBackHidden(character: Model, hidden: boolean)
 	end
 end
 
--- `root` : le pivot du sac, que RunnerPose fait suivre le buste en course (IMP-120).
-local function attach(part: BasePart, root: BasePart, offset: CFrame, parent: Instance)
-	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-	part.Massless = true
-	part.Anchored = false
-	part.CFrame = root.CFrame * offset
-	part.LocalTransparencyModifier = root.LocalTransparencyModifier -- autre coureur : déjà en transparence
-	local weld = Instance.new("Weld")
-	weld.Part0, weld.Part1 = root, part
-	weld.C0 = offset
-	weld.Parent = part
-	part.Parent = parent
-end
+local attach = CreatureAnimator.weld
 
 local function refresh(player: Player)
+	local pile = piles[player]
+	if not pile then
+		return
+	end
+	local before = pile.Count
+	pile.Holder, pile.Root, pile.Count = nil, nil, 0
+	pile.Seats, pile.Riders, pile.Hidden = {}, {}, {}
 	local character = player.Character
 	if not character then
 		return
@@ -118,6 +145,7 @@ local function refresh(player: Player)
 	local holder = Instance.new("Model")
 	holder.Name = "MagicBag"
 	holder:SetAttribute("Load", if running then math.min(1, CreatureConfig.usedSlots(bag) / HEAVY) else 0)
+	-- `pivot` : RunnerPose lui fait suivre le buste en course (IMP-120).
 	local pivot = Instance.new("Part")
 	pivot.Name = "Pivot"
 	pivot.Size, pivot.Transparency = Vector3.one * 0.1, 1
@@ -145,20 +173,101 @@ local function refresh(player: Player)
 		local x = (column - (columns + 1) / 2) * BAG_SIZE.X / columns
 		local base = CFrame.new(x, tops[column] - CreatureModel.extents(c.Species).Bottom * height, BACK) * CFrame.Angles(0, math.pi, 0)
 		tops[column] += sizes[i].Y * shrink
+		local seat = Instance.new("Part")
+		seat.Name = "Seat"
+		seat.Size, seat.Transparency = Vector3.one * 0.1, 1
+		attach(seat, pivot, base, holder)
+		table.insert(pile.Seats, { Part = seat, Weld = seat:FindFirstChildOfClass("Weld") :: Weld, Rest = base, Level = math.min(6, (i - 1) // columns + 1), Height = height, Phase = i * 1.7 })
+		local leaping = i == #bag and #bag > before and player == Players.LocalPlayer and os.clock() < arrival
 		local group = Instance.new("Model")
 		group.Name = `{i}_{c.Species}_{c.Size}`
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") then
-				attach(p, pivot, base * p.CFrame, group)
+				attach(p, seat, p.CFrame, group)
+				if leaping then
+					p.Transparency = 1
+					table.insert(pile.Hidden, p)
+				end
 			end
 		end
 		group.Parent = holder
+		if not leaping then
+			table.insert(pile.Riders, { Model = group, Seat = seat, Species = c.Species, Height = height })
+		end
 		model:Destroy()
 	end
 	holder.Parent = character
+	pile.Holder, pile.Root, pile.Count = holder, root, #bag
+	pile.Top = CFrame.new(0, math.min(table.unpack(tops)), BACK)
+	if player == Players.LocalPlayer then
+		CreatureAnimator.ride(pile.Riders)
+	end
+end
+
+-- Ressort commun à la pile, poussé par les changements de vitesse du coureur. Affichage seulement.
+local function sway(pile: Pile, root: BasePart, dt: number, calm: number)
+	local position = root.Position
+	local moved = (position - (pile.Last or position)) / dt
+	pile.Last = position
+	if moved.Magnitude > 300 then
+		moved = pile.Velocity -- téléportation
+	end
+	local velocity = pile.Velocity:Lerp(moved, math.min(1, 18 * dt))
+	local change = root.CFrame:VectorToObjectSpace(velocity - pile.Velocity)
+	pile.Velocity = velocity
+	pile.Rate += (-pile.Bend * STIFF - pile.Rate * DAMP) * dt - change * PUSH
+	local bend = pile.Bend + pile.Rate * dt
+	pile.Bend = Vector3.new(math.clamp(bend.X, -LIMIT, LIMIT), math.clamp(bend.Y, -LIMIT / 2, LIMIT), math.clamp(bend.Z, -LIMIT, LIMIT))
+	local pace = math.min(1.4, (velocity * Vector3.new(1, 0, 1)).Magnitude / 30)
+	pile.Clock += dt * CADENCE * pace
+	local x, y, z = pile.Bend.X * calm, pile.Bend.Y * calm, pile.Bend.Z * calm
+	local now = os.clock()
+	for _, seat in pile.Seats do
+		local rest = seat.Rest
+		local up = rest.Y - BAG_Y - BAG_SIZE.Y / 2
+		local hop = HOP * calm * math.min(1, pace) * seat.Level * seat.Height * (0.5 + 0.5 * math.sin(pile.Clock - seat.Level * 0.6))
+		local wiggle = 0.05 * calm * math.sin(now * 2.2 + seat.Phase)
+		seat.Weld.C0 = CFrame.new(x * up, hop + y * up, z * up) * CFrame.new(rest.Position) * CFrame.Angles(z, 0, wiggle - x) * rest.Rotation
+	end
+end
+
+local function step(dt: number)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local calm = if UI.motion() then 1 else 0.25
+	dt = math.clamp(dt, 1e-3, 1 / 30)
+	for player, pile in piles do
+		local root = pile.Root
+		if not root or #pile.Seats == 0 or not root.Parent or (root.Position - eye).Magnitude > RANGE then
+			pile.Last = nil
+			continue
+		end
+		if #pile.Hidden > 0 and os.clock() >= arrival then
+			pile.Rate -= Vector3.yAxis * 1.5 -- la pile encaisse la créature qui se pose
+			refresh(player)
+		end
+		sway(pile, root, dt, calm)
+	end
+end
+
+-- Le joueur local vient de toucher une créature, qui se posera sur le sac à l'heure `at` (os.clock). Renvoie sa hauteur une fois portée.
+function BagView.expect(c: CreatureConfig.Carried, at: number): number
+	arrival = at
+	return carriedHeight(c)
+end
+
+-- Où elle doit se poser.
+function BagView.landing(): CFrame?
+	local pile = piles[Players.LocalPlayer]
+	local root = pile and pile.Root
+	if not root then
+		return nil
+	end
+	local seat = pile.Seats[#pile.Seats]
+	return if #pile.Hidden > 0 and seat then seat.Part.CFrame else root.CFrame * pile.Top
 end
 
 local function watch(player: Player)
+	piles[player] = { Seats = {}, Riders = {}, Hidden = {}, Top = CFrame.identity, Count = 0, Velocity = Vector3.zero, Bend = Vector3.zero, Rate = Vector3.zero, Clock = 0 }
 	for _, name in { "RunState", "RunBag", "HubBag" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			refresh(player)
@@ -183,6 +292,10 @@ function BagView.start()
 		watch(player)
 	end
 	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		piles[player] = nil
+	end)
+	RunService.PreSimulation:Connect(step)
 end
 
 return BagView
