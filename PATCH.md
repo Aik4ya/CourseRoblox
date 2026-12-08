@@ -58,7 +58,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [ ] Choisir avec Yaokiz le concept des gardiens marqués « à définir »
   - [x] Choisir avec Yaokiz comment un gardien remplace l'autre au changement de zone
   - [x] Zone 1, Forêt verdoyante : Gardien des racines (IMP-098, IMP-099)
-  - [x] Zone 2, Désert : Dévoreur des sables (IMP-101, style à valider)
+  - [x] Zone 2, Désert : Dévoreur des sables (IMP-101, style validé le 2026-12-08)
   - [ ] Zone 3, Terres volcaniques : Colosse incandescent
   - [ ] Zone 4, Désert de cendres : à définir
   - [ ] Zone 5, Hautes Terres Rocheuses : à définir

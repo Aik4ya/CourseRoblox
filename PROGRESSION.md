@@ -129,12 +129,12 @@
   - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
   - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée. Non reproduit le 2026-12-07, même avec un très mauvais réseau simulé (IMP-100) : à surveiller.
-  - [x] Playtest « buggé, impossible de jouer » signalé le 2026-12-08 : cause très probable, Studio était lancé en mode « Run » (aucun joueur) et non en mode « Play » (F5). Aucun bug du jeu trouvé.
+  - [x] Playtest « buggé, impossible de jouer » signalé le 2026-12-08 : Studio était lancé en mode « Run » (aucun joueur) et non en mode « Play » (F5). Le propriétaire confirme le 2026-12-08 que tout marche avec F5.
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
   - [ ] Gardien : apparence des 20 gardiens sur ce squelette.
     - [x] Zone 1 : Gardien des racines, et changement de gardien à chaque zone (IMP-098, tête : IMP-099). Style validé par le propriétaire.
-    - [x] Zone 2 : Dévoreur des sables (IMP-101). Style à valider.
+    - [x] Zone 2 : Dévoreur des sables (IMP-101). Style validé par le propriétaire le 2026-12-08.
     - [ ] Zones suivantes : créer d'abord les créatures de la zone, puis le gardien inspiré d'elles (décision du propriétaire du 2026-12-07).
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
