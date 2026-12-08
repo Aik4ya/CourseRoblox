@@ -126,7 +126,6 @@ export type RunnerController = typeof(setmetatable(
 		_knockTime: number, -- recul : temps restant (IMP-030)
 		_recoverTime: number, -- reprise de vitesse après le recul : temps restant
 		_slowTime: number, -- ralentissement : temps restant (palier + reprise)
-		_animRate: number,
 		_touching: { [ActiveObstacle]: boolean }, -- boîtes en contact (collision déjà comptée)
 		_touchNext: { [ActiveObstacle]: boolean },
 		_forkShift: number, -- décalage latéral appliqué à X (piste de bifurcation)
@@ -139,9 +138,7 @@ export type RunnerController = typeof(setmetatable(
 		_root: BasePart,
 		_track: TrackGenerator.TrackGenerator,
 		_janitor: Janitor.Janitor,
-		_runTrack: AnimationTrack?,
 		_runPose: RunnerPose.RunnerPose?,
-		_jumpTrack: AnimationTrack?,
 		_boxes: { ActiveObstacle },
 	},
 	RunnerController
@@ -230,7 +227,6 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_knockTime = 0,
 		_recoverTime = 0,
 		_slowTime = 0,
-		_animRate = 1,
 		_touching = {},
 		_touchNext = {},
 		_forkShift = 0,
@@ -243,9 +239,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_root = root,
 		_track = track,
 		_janitor = Janitor.new(),
-		_runTrack = nil,
 		_runPose = nil,
-		_jumpTrack = nil,
 		_boxes = {},
 	}, RunnerController)
 	return self
@@ -300,9 +294,6 @@ function RunnerController._flushInput(self: RunnerController)
 		self._slideTime = 0
 		self._slideQueued = false
 		self._vy = RunConfig.JumpVelocity
-		if self._jumpTrack then
-			self._jumpTrack:Play(0.05)
-		end
 	elseif wanted == "RunSlide" and now >= self._slideReady then
 		self._actionWanted = nil
 		self._slideReady = self._clock + RunConfig.SlideCooldown
@@ -543,9 +534,6 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 		if self._idleTrack then
 			self._idleTrack:Stop(0.15)
 		end
-		if self._runTrack then
-			self._runTrack:Play(0.15)
-		end
 	end
 	local sprint = t - (self._sprintTime :: number)
 	if pivot then
@@ -553,9 +541,6 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 	end
 	local accel = RunConfig.Speed ^ 2 / (2 * RunConfig.StartMarkOffset)
 	self._speed = math.min(RunConfig.Speed, self._speed + accel * dt)
-	if self._runTrack then
-		self._runTrack:AdjustSpeed(math.max(0.3, self._speed / RunConfig.Speed))
-	end
 	self.Z -= self._speed * dt
 	self.X = RunConfig.laneX(self.Lane)
 	if self.Z <= RunConfig.StartLineZ then
@@ -565,14 +550,14 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 		if pivot then
 			pivot:restore()
 		end
-		if self._runTrack then
-			self._runTrack:AdjustSpeed(1)
-		end
 		self.LineCrossed:Fire()
 		return false
 	end
 	self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + self._rootOffset, self.Z)
 	self._root.AssemblyLinearVelocity = Vector3.new(0, 0, -self._speed)
+	if self._runPose then
+		self._runPose:step(dt, "Run", self._speed, 0, 0)
+	end
 	return true
 end
 
@@ -597,7 +582,6 @@ function RunnerController._step(self: RunnerController, dt: number)
 		end
 		-- Vitesse de la zone (IMP-019) : constante dans une zone, fondue pendant les transitions.
 		local speed = Difficulty.speedAt(RunConfig.metersAt(self.Z))
-		local rate
 		if self._knockTime > 0 then
 			-- Recul (IMP-030) : dans l'axe, vers l'arrière, distance identique pour tous les obstacles.
 			local T = CollisionConfig.KnockbackTime
@@ -609,19 +593,13 @@ function RunnerController._step(self: RunnerController, dt: number)
 			if self._knockTime <= 0 then
 				self._recoverTime = CollisionConfig.RecoverTime
 			end
-			rate = 0.3
 		else
 			local pace = speed * self:_speedFactor()
 			self._recoverTime = math.max(0, self._recoverTime - dt)
 			self._speed = pace
 			self.Z -= pace * RunConfig.TestSpeedMultiplier * dt
-			rate = math.max(0.3, pace / RunConfig.Speed)
 		end
 		self._slowTime = math.max(0, self._slowTime - dt)
-		if self._runTrack and math.abs(rate - self._animRate) > 0.02 then
-			self._animRate = rate
-			self._runTrack:AdjustSpeed(rate)
-		end
 	end
 	self.FurthestZ = math.min(self.FurthestZ, self.Z)
 	self._clock += dt
@@ -699,9 +677,14 @@ function RunnerController._step(self: RunnerController, dt: number)
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
 	if self._runPose then
-		local running = self.Y <= 0 and not self.Sliding and not self._jetPhase and self._knockTime <= 0 and self._recoverTime <= 0
+		local state: RunnerPose.State = if self.Sliding
+			then "Slide"
+			elseif self._knockTime > 0 or self._recoverTime > 0 then "Hit"
+			elseif self._jetPhase then "Fly"
+			elseif self.Y > 0 then "Jump"
+			else "Run"
 		local toLane = targetX - localX
-		self._runPose:step(dt, running, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0)
+		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, self._vy)
 	end
 
 	self.Flying = self._jetPhase ~= nil
@@ -785,7 +768,7 @@ function RunnerController.start(self: RunnerController)
 		end
 	end)
 
-	-- Animations : on reprend celles du script Animate du personnage (aucun asset ajouté).
+	-- Animations : RunnerPose, sauf l'attente avant le départ, reprise du script Animate du personnage.
 	local animate = self._character:FindFirstChild("Animate")
 	local animator = humanoid:FindFirstChildOfClass("Animator")
 	if animate and animate:IsA("LocalScript") then
@@ -800,15 +783,7 @@ function RunnerController.start(self: RunnerController)
 		end
 	end
 	self._runPose = RunnerPose.new(self._character, humanoid)
-	self._runTrack = loadAnimation(animator, animate, "run")
-	self._jumpTrack = loadAnimation(animator, animate, "jump")
 	self._idleTrack = loadAnimation(animator, animate, "idle")
-	if self._runTrack then
-		self._runTrack.Looped = true
-		if self.Phase == "Run" then
-			self._runTrack:Play(0.1)
-		end
-	end
 	if self._idleTrack and self.Phase == "Prep" then
 		self._idleTrack.Looped = true
 		self._idleTrack:Play(0.2)
@@ -816,12 +791,6 @@ function RunnerController.start(self: RunnerController)
 	self._janitor:Add(function()
 		if self._idleTrack then
 			self._idleTrack:Stop(0)
-		end
-		if self._runTrack then
-			self._runTrack:Stop(0.1)
-		end
-		if self._jumpTrack then
-			self._jumpTrack:Stop(0)
 		end
 	end)
 

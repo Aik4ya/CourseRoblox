@@ -2225,4 +2225,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone, jeu publié et multijoueur non testés)
 - Commit : « feat: add the animation trial »
 - Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-120 — Animations du joueur
+
+- Date : 2026-12-08
+- Description : marche au checkpoint, saut, atterrissage, glissade, choc, vol et course avec un sac lourd. Le sac suit le buste. Les autres joueurs voient les mêmes animations, sans donnée réseau en plus. Style d'IMP-119 validé par le propriétaire le 2026-12-08.
+- Fichiers créés : art/animations/player_moves.py, Clips/PlayerMoves, RunnersView, AUDITS/IMP-120.md
+- Fichiers modifiés : RunnerPose, RunnerController, BagView, Main.client, PROGRESSION.md
+- Bibliothèque utilisée : notes d'animation de LihFolk
+- Tests réalisés : deux courses réelles sur PC, checkpoint, retour au hub, vue d'un autre joueur simulée par le serveur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (deux vrais joueurs, téléphone et jeu publié non testés)
+- Commit : « feat: add the player animations »
+- Push GitHub : voir historique Git
 - Statut : En attente de validation du style

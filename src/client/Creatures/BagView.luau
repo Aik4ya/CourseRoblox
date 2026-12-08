@@ -22,6 +22,7 @@ local BAG_Y = 0.2
 local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
 local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
 local MAX_COLUMNS = 6
+local HEAVY = 20 -- places occupées à partir desquelles le coureur est penché au maximum
 local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
 
 local bagColor = Color3.fromRGB(125, 70, 190)
@@ -81,6 +82,7 @@ local function setBackHidden(character: Model, hidden: boolean)
 	end
 end
 
+-- `root` : le pivot du sac, que RunnerPose fait suivre le buste en course (IMP-120).
 local function attach(part: BasePart, root: BasePart, offset: CFrame, parent: Instance)
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 	part.Massless = true
@@ -115,10 +117,15 @@ local function refresh(player: Player)
 	end
 	local holder = Instance.new("Model")
 	holder.Name = "MagicBag"
+	holder:SetAttribute("Load", if running then math.min(1, CreatureConfig.usedSlots(bag) / HEAVY) else 0)
+	local pivot = Instance.new("Part")
+	pivot.Name = "Pivot"
+	pivot.Size, pivot.Transparency = Vector3.one * 0.1, 1
+	attach(pivot, root, CFrame.identity, holder)
 	for _, piece in { { BAG_SIZE, BAG_Y, bagColor }, { Vector3.new(BAG_SIZE.X + 0.1, 0.35, BAG_SIZE.Z + 0.1), BAG_Y + BAG_SIZE.Y / 2, flapColor } } do
 		local p = Instance.new("Part")
 		p.Size, p.Color, p.Material, p.CastShadow = piece[1] :: any, piece[3] :: any, Enum.Material.SmoothPlastic, false
-		attach(p, root, CFrame.new(0, piece[2] :: any, BACK), holder)
+		attach(p, pivot, CFrame.new(0, piece[2] :: any, BACK), holder)
 	end
 	local sizes: { Vector2 } = {}
 	for i, c in bag do
@@ -142,7 +149,7 @@ local function refresh(player: Player)
 		group.Name = `{i}_{c.Species}_{c.Size}`
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") then
-				attach(p, root, base * p.CFrame, group)
+				attach(p, pivot, base * p.CFrame, group)
 			end
 		end
 		group.Parent = holder

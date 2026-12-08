@@ -1,54 +1,147 @@
 --!strict
--- Course du joueur (IMP-119) : même animation pour tous les avatars R15, par-dessus celle de l'Animator.
--- Elle s'efface en fondu (saut, glissade, vol, recul, départ) : les animations précédentes reprennent alors la main.
+-- Corps du coureur (IMP-119, IMP-120) : mêmes animations pour tous les avatars R15, jouées chez chaque client.
+-- Le coureur local donne son état exact (RunnerController) ; celui des autres est déduit de leur mouvement (RunnersView).
+-- Affichage seulement : la position et les collisions restent à RunnerController.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Clip = require(script.Parent.Clip)
-local RunConfig = require(game:GetService("ReplicatedStorage").Shared.Run.RunConfig)
+local Moves = require(script.Parent.Clips.PlayerMoves)
+local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 
 local RunnerPose = {}
 RunnerPose.__index = RunnerPose
 
-local RUN = Clip.load(require(script.Parent.Clips.PlayerRun).Run)
-local FADE = 10 -- vitesse du fondu, par seconde
+export type State = "Run" | "Jump" | "Slide" | "Hit" | "Fly"
+
+local CLIPS: { [State]: Clip.Clip } = {
+	Run = Clip.load(require(script.Parent.Clips.PlayerRun).Run),
+	Jump = Clip.load(Moves.Jump),
+	Slide = Clip.load(Moves.Slide),
+	Hit = Clip.load(Moves.Hit),
+	Fly = Clip.load(Moves.Fly),
+}
+local LAND = Clip.load(Moves.Land)
+local WALK = Clip.load(Moves.Walk)
+local WALK_SPEED = 6 -- studs/s du clip
+local WALK_RANGE = { 8, 16 } -- studs/s : marche en dessous, course au-dessus, mélange entre les deux
+local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.1, Hit = 0.05, Fly = 0.2 } -- s de fondu à l'entrée
+local LAND_TIME = 0.2
+local LAND_WEIGHT = 0.7
 local LEAN = math.rad(16) -- inclinaison pendant un changement de voie
 local LEAN_SPEED = 14
-local HIP_HEIGHT = 2.19 -- avatar standard, sur lequel le clip est réglé
+local LOAD_LEAN = math.rad(12) -- buste penché quand le sac est plein
+local BAG_FOLLOW = 0.5 -- part de la rotation du buste suivie par le sac : la pile ne bascule pas sur la tête
+local BAG_HIP = CFrame.new(0, -1, 0)
+local HIP_HEIGHT = 2.19 -- avatar standard, sur lequel les clips sont réglés
 
 type Joint = Motor6D | AnimationConstraint
 
-export type RunnerPose = typeof(setmetatable({} :: { _joints: { [string]: Joint }, _time: number, _weight: number, _lean: number, _scale: number }, RunnerPose))
+export type RunnerPose = typeof(setmetatable(
+	{} :: {
+		_character: Model,
+		_joints: { [string]: Joint },
+		_state: State?,
+		_time: number,
+		_run: number, -- la foulée continue pendant les autres mouvements
+		_walk: number,
+		_blend: number,
+		_from: { [string]: CFrame },
+		_shown: { [string]: CFrame },
+		_land: number,
+		_lean: number,
+		_scale: number,
+	},
+	RunnerPose
+))
 
 function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 	local joints: { [string]: Joint } = {}
-	for name in RUN.Joints do
+	local shown: { [string]: CFrame } = {}
+	for name in CLIPS.Run.Joints do
 		local part = character:FindFirstChild(name)
 		local joint = part and (part:FindFirstChildOfClass("AnimationConstraint") or part:FindFirstChildOfClass("Motor6D"))
 		if joint then
 			joints[name] = joint :: Joint
+			shown[name] = (joint :: Joint).Transform
 		end
 	end
-	local scale = if humanoid.HipHeight > 0 then humanoid.HipHeight / HIP_HEIGHT else 1
-	return setmetatable({ _joints = joints, _time = 0, _weight = 0, _lean = 0, _scale = scale }, RunnerPose)
+	return setmetatable({
+		_character = character,
+		_joints = joints,
+		_state = nil :: State?,
+		_time = 0,
+		_run = 0,
+		_walk = 0,
+		_blend = 1,
+		_from = shown,
+		_shown = shown,
+		_land = 0,
+		_lean = 0,
+		_scale = if humanoid.HipHeight > 0 then humanoid.HipHeight / HIP_HEIGHT else 1,
+	}, RunnerPose)
 end
 
--- À appeler dans PreSimulation. `side` : -1 vers la gauche, 1 vers la droite, 0 tout droit.
-function RunnerPose.step(self: RunnerPose, dt: number, running: boolean, speed: number, side: number)
-	self._time += dt * math.max(0.3, speed / RunConfig.Speed) / self._scale
-	self._weight = math.clamp(self._weight + (if running then dt else -dt) * FADE, 0, 1)
-	self._lean += (side * LEAN - self._lean) * math.min(1, LEAN_SPEED * dt)
-	if self._weight <= 0 then
-		return
-	end
-	for name, joint in self._joints do
-		local pose = Clip.sample(RUN, name, self._time) :: CFrame
-		if name == "LowerTorso" then
-			pose = CFrame.Angles(0, -self._lean * 0.5, -self._lean * 0.4) * (pose.Rotation + pose.Position * self._scale)
-		elseif name == "UpperTorso" then
-			pose = CFrame.Angles(0, 0, -self._lean * 0.6) * pose
-		elseif name == "Head" then
-			pose = CFrame.Angles(0, 0, self._lean * 0.7) * pose
+-- À appeler dans PreSimulation. `side` : -1 vers la gauche, 1 vers la droite, 0 tout droit. `climb` : vitesse verticale.
+function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: number, side: number, climb: number)
+	if state ~= self._state then
+		if self._state == "Jump" and state == "Run" then
+			self._land = LAND_TIME
 		end
-		joint.Transform = joint.Transform:Lerp(pose, self._weight)
+		self._state = state
+		self._time, self._blend = 0, 0
+		self._from = table.clone(self._shown)
+	end
+	self._time += dt
+	self._run += dt * math.max(0.3, speed / RunConfig.Speed) / self._scale
+	local slow = if state == "Run" then math.clamp((WALK_RANGE[2] - speed) / (WALK_RANGE[2] - WALK_RANGE[1]), 0, 1) else 0
+	-- Même phase que la course pendant le mélange : les jambes ne se croisent pas.
+	self._walk = if slow < 1 then self._run / CLIPS.Run.Length * WALK.Length else self._walk + dt * speed / WALK_SPEED / self._scale
+	if slow >= 1 then
+		self._run = self._walk / WALK.Length * CLIPS.Run.Length
+	end
+	self._blend = math.min(1, self._blend + dt / FADE[state])
+	self._land = math.max(0, self._land - dt)
+	self._lean += (side * LEAN - self._lean) * math.min(1, LEAN_SPEED * dt)
+	local bag = self._character:FindFirstChild("MagicBag")
+	local load = if state == "Run" and bag then (bag:GetAttribute("Load") :: number?) or 0 else 0
+
+	local clip = CLIPS[state]
+	local time = if state == "Run"
+		then self._run
+		elseif state == "Jump" then clip.Length * math.clamp(0.5 - climb / (2 * RunConfig.JumpVelocity), 0, 1)
+		else self._time
+	local squash = LAND_WEIGHT * math.sin(self._land / LAND_TIME * math.pi)
+	local lean = self._lean
+	local shown = self._shown
+	for name, joint in self._joints do
+		local pose = Clip.sample(clip, name, time) or CFrame.identity
+		if slow > 0 then
+			pose = pose:Lerp(Clip.sample(WALK, name, self._walk) or CFrame.identity, slow)
+		end
+		if squash > 0 and state == "Run" then
+			pose = pose:Lerp(Clip.sample(LAND, name, 0) or CFrame.identity, squash)
+		end
+		if name == "LowerTorso" then
+			pose = CFrame.Angles(0, -lean * 0.5, -lean * 0.4) * (pose.Rotation + pose.Position * self._scale)
+		elseif name == "UpperTorso" then
+			pose = CFrame.Angles(-LOAD_LEAN * load, 0, -lean * 0.6) * pose
+		elseif name == "Head" then
+			pose = CFrame.Angles(LOAD_LEAN * load, 0, lean * 0.7) * pose
+		end
+		if self._blend < 1 and self._from[name] then
+			pose = self._from[name]:Lerp(pose, self._blend)
+		end
+		shown[name] = pose
+		joint.Transform = pose
+	end
+
+	local pivot = bag and bag:FindFirstChild("Pivot")
+	local weld = pivot and pivot:FindFirstChildOfClass("Weld")
+	if weld and shown.LowerTorso and shown.UpperTorso then
+		local hips = shown.LowerTorso
+		local turn = CFrame.identity:Lerp(hips.Rotation * shown.UpperTorso.Rotation, BAG_FOLLOW)
+		weld.C0 = BAG_HIP * (turn + hips.Position) * BAG_HIP:Inverse()
 	end
 end
 
