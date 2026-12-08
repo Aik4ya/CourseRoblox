@@ -2394,4 +2394,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés ; piste risquée peu différente de la piste sûre)
 - Commit : « feat: add the thawed ruins zone »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style à valider par le propriétaire)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-133 — Pistes risquées des zones 7 à 9 rééquilibrées
+
+- Date : 2026-12-08
+- Description : sur les pistes risquées, à partir de la zone 7, le passage change plus souvent de côté. Elles demandent 25 à 43 % de mouvements de plus que les pistes sûres (1 à 19 % avant).
+- Fichiers créés : AUDITS/IMP-133.md
+- Fichiers modifiés : ObstacleGenerator, Difficulty, AUDITS/IMP-132.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 200 parcours simulés par zone, zones 2 à 9, normal et NO MERCY ; une course accélérée par les pistes risquées, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai joueur et téléphone non testés)
+- Commit : « feat: make the risky tracks of zones 7 to 9 more winding »
+- Push GitHub : voir historique Git
+- Statut : Terminé (difficulté ressentie à juger par le propriétaire)

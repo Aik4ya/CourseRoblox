@@ -346,8 +346,11 @@ end
 -- Resserre une configuration (IMP-125) : chaque rangée a `chance` de ne garder qu'une voie libre, plutôt loin du passage
 -- précédent `last`, pour obliger à se déplacer. Seuls les murs fixes et les voies libres changent ; les sauts, glissades et
 -- obstacles mobiles restent. D'abord, une voie d'où la rangée suivante serait hors d'atteinte est fermée, ou cette rangée ouverte.
+-- `winding` (IMP-133, `Difficulty.WindingFrom`) : le passage peut aussi s'ouvrir à la place d'un obstacle de MOVABLE.
 -- Renvoie les rangées et le dernier passage.
-local function crowd(def: BiomeDef, source: { Row }, chance: number, last: number, rng: Random): ({ Row }, number)
+local MOVABLE = { ["."] = true, W = true, F = true, G = true, V = true }
+
+local function crowd(def: BiomeDef, source: { Row }, chance: number, last: number, rng: Random, winding: boolean): ({ Row }, number)
 	if chance <= 0 then
 		return source, last
 	end
@@ -380,7 +383,7 @@ local function crowd(def: BiomeDef, source: { Row }, chance: number, last: numbe
 		local before = row.Lanes
 		local targets: { { number } } = {}
 		for lane, code in before do
-			if code == "." or code == "W" then
+			if code == "." or code == "W" or (winding and MOVABLE[code]) then
 				table.insert(targets, { lane, math.abs(lane - last) + rng:NextNumber() * 1.5 })
 			end
 		end
@@ -391,7 +394,8 @@ local function crowd(def: BiomeDef, source: { Row }, chance: number, last: numbe
 			for _, target in targets do
 				row.Lanes = table.clone(before)
 				for _, other in targets do
-					row.Lanes[other[1]] = if other == target then "." else "W"
+					local code = before[other[1]]
+					row.Lanes[other[1]] = if other == target then "." elseif code == "." then "W" else code
 				end
 				if fits(i) then
 					break
@@ -439,7 +443,7 @@ local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { nu
 		end
 		local len = patternLength(def, pattern, closed > 0) * scale
 		local rows: { Row }
-		rows, last = crowd(def, pattern.Rows, closed, last, rng)
+		rows, last = crowd(def, pattern.Rows, closed, last, rng, params.Winding)
 		if previous and tight > 0 then
 			cursor -= tight * math.max(0, gap - tightGap(def, previous, rows[1]) * scale)
 		end

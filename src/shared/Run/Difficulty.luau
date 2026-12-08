@@ -80,6 +80,9 @@ Difficulty.Crowd = { 0, 0.95, 0.95, 1, 1, 0.95, 1, 1, 1, 0.7 } -- zones 10 et su
 Difficulty.Tight = { 0, 0.1, 0.3, 1, 1, 0.6, 1, 1, 1, 0.3 }
 Difficulty.SafeCrowd = 0.6 -- piste sûre d'une bifurcation : Crowd multiplié d'autant, écarts normaux
 
+-- Pistes risquées sinueuses à partir de cette zone (IMP-133) : leur passage change plus souvent de côté.
+Difficulty.WindingFrom = 7
+
 -- Réglages particuliers d'une zone, s'il le faut : { Speed = …, LevelOffset = …, RiskyBonus = … }.
 Difficulty.Overrides = {} :: { [number]: { Speed: number?, LevelOffset: number?, RiskyBonus: number? } }
 
@@ -159,6 +162,7 @@ export type Params = {
 	CalmEvery: number?, -- nil : aucun segment calme (chemin risqué)
 	Crowd: number, -- rangées réduites à une voie libre
 	Tight: number, -- écarts resserrés entre configurations
+	Winding: boolean, -- passage qui change plus souvent de côté (piste risquée)
 	Scale: number, -- étirement de la géométrie des configurations (vitesse / Speed)
 	Speed: number,
 }
@@ -183,6 +187,7 @@ function Difficulty.paramsAt(m0: number, m1: number, risky: boolean?, bonus: num
 		CalmEvery = if risky then nil elseif level < 2.5 then 4 elseif level < 7.9 then 5 else 10, -- IMP-028 ; un par zone dès la zone 5 (IMP-125)
 		Crowd = if risky then 1 else Difficulty.Crowd[math.min((Difficulty.zoneAt(m0)), #Difficulty.Crowd)],
 		Tight = if risky then 1 else Difficulty.Tight[math.min((Difficulty.zoneAt(m0)), #Difficulty.Tight)],
+		Winding = risky == true and (Difficulty.zoneAt(m0)) >= Difficulty.WindingFrom,
 		Scale = speed / RunConfig.Speed,
 		Speed = speed,
 	}
