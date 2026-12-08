@@ -1,8 +1,8 @@
 --!strict
--- Créature en maillage à os (essai d'animation, IMP-119) : un maillage pour le corps, un pour la lueur, au lieu d'une
+-- Créature en maillage à os (IMP-119) : un maillage pour le corps, un pour la lueur, au lieu d'une
 -- pièce par os (CreatureRig). Chaque bloc suit un seul os de CreatureBones : il reste parfaitement cubique.
 -- Construit en mémoire avec EditableMesh, sans asset. En jeu publié, il faut activer « Allow Mesh / Image APIs ».
--- Pas encore utilisé en jeu.
+-- Utilisé par CreatureAnimator.
 
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

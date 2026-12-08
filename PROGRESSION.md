@@ -2238,4 +2238,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (deux vrais joueurs, téléphone et jeu publié non testés)
 - Commit : « feat: add the player animations »
 - Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-121 — Animations des 15 créatures simples
+
+- Date : 2026-12-08
+- Description : communes, peu communes et rares des zones 1 à 5 animées dans l'enclos et sur le parcours. Les 12 plus proches sont animées, les autres sautillent d'un bloc dans l'enclos.
+- Fichiers créés : CreatureAnimator, AUDITS/IMP-121.md
+- Fichiers modifiés : CreatureMotion, CreatureMesh, CreatureManager, PenView, Main.client, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 15 espèces à l'arrêt et en marche, enclos avec les 25 espèces, course et capture, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
+- Commit : « feat: animate the simple creatures »
+- Push GitHub : voir historique Git
 - Statut : En attente de validation du style

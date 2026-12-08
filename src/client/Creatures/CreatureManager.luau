@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local Net = require(ReplicatedStorage.LihFolk.Net)
@@ -161,6 +162,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				CreatureModel.label(model, roll.Species, roll.Size, height, 260)
 				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container
+				CreatureAnimator.add(model, roll.Species, height)
 				spot.Model = model
 			end
 			local model = spot.Model :: Model
