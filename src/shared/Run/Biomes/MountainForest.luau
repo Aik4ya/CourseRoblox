@@ -22,7 +22,11 @@ local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.Mountain
 local makeDecor = PartUtil.makeDecor
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
+local byColor = VfxPresets.byColor
 local vfx = VfxPresets.attach
+
+-- Couleurs des props (mountain_forest_props.py) : lueurs cyan (cristal) et turquoise (sève), eau et écume (IMP-128).
+local CYAN, SAP, WATER, FOAM = "28dcff", "14e6b4", "28b4d2", "e4faff"
 
 local rgb = Color3.fromRGB
 local NEON = Enum.Material.Neon
@@ -264,6 +268,11 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, CastShadow = shadow })
 end
 
+-- Plus grand bloc d'une couleur, parmi les blocs lumineux (glow) ou ordinaires.
+local function partOf(model: Model, hex: string, glow: boolean): BasePart?
+	return largest(byColor(propParts(model, glow), hex))
+end
+
 -- Obstacle de type `typeName` couvrant `span` voies voisines. Repère : face avant en z = 0, vers -z.
 -- Pièces animées par TrackGenerator : « Prep » et « Jet » (invisibles au repos), « Rock » (chute), « RollDust ».
 function MountainForest.buildObstacle(typeName: string, span: number, rng: Random): Model
@@ -281,7 +290,10 @@ function MountainForest.buildObstacle(typeName: string, span: number, rng: Rando
 		-- Trois tronçons courts à la suite : la courbure de l'horizon abaisse chaque pièce selon son centre.
 		local len = (d - 1) / 3
 		for k = 1, 3 do
-			prop(`Torrent{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			local piece = prop(`Torrent{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("StreamSplash", partOf(piece, WATER, false), math.min(span, 3) * 0.7) -- écume du torrent (IMP-128)
+			end
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 1, 0.8), CFrame = CFrame.new(0, 0.5, z), Color = c.Foam }, model)
@@ -297,13 +309,14 @@ function MountainForest.buildObstacle(typeName: string, span: number, rng: Rando
 		local rock = prop(`CrystalFall{v}`, scale, CFrame.new(0, 0, -d / 2), model, true)
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("ShardTrail", largest(propParts(rock, false))) -- traînée scintillante pendant la chute (IMP-128)
 		return finish(model, CFrame.new())
 	end
 
 	local wide = typeName == "Stream" or typeName == "RootLog" or typeName == "CrystalSheet" or typeName == "LowBranch"
 	local voxel = prop(if wide then `{typeName}{v}_{span}` else typeName .. v, scale, CFrame.new(0, 0, -d / 2), model, true)
 	if typeName == "RollingGeode" then
-		local dust = vfx("RockRoll", largest(propParts(voxel, false)))
+		local dust = vfx("GeodeRoll", largest(propParts(voxel, false)))
 		if dust then
 			dust.Name = "RollDust" -- allumé par TrackGenerator pendant qu'elle roule
 			dust.Enabled = false
@@ -314,7 +327,11 @@ function MountainForest.buildObstacle(typeName: string, span: number, rng: Rando
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.6, 0.26, 0.8), CFrame = CFrame.new(rng:NextNumber(-2, 2), 1, -i * d / 4), Color = c.Glow, Material = NEON }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.WaterDeep }, model)
+		local hole = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.WaterDeep }, model)
+		local burst = vfx("ShardBurst", hole, math.min(span, 3)) -- éclats qui jaillissent (IMP-128)
+		if burst then
+			burst.Enabled = false -- TrackGenerator l'allume avec la fosse
+		end
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 1.4, 1), CFrame = CFrame.new(0, 0.7, z), Color = c.CrystalLight }, model)
 		end
@@ -324,12 +341,29 @@ function MountainForest.buildObstacle(typeName: string, span: number, rng: Rando
 			hidden({ Name = "Prep", Size = Vector3.new(1.6, 1, 1.6), CFrame = CFrame.new((i - 2) * 1.7, 1.2, -d / 2 + (i % 2) * 0.8), Color = c.Foam }, model)
 		end
 		local h = t.Height :: number
-		hidden({ Name = "Jet", Size = Vector3.new(4, h - 1, 3.4), CFrame = CFrame.new(0, (h - 1) / 2 + 0.6, -d / 2), Color = c.Water }, model)
+		local column = hidden({ Name = "Jet", Size = Vector3.new(4, h - 1, 3.4), CFrame = CFrame.new(0, (h - 1) / 2 + 0.6, -d / 2), Color = c.Water }, model)
+		local spray = vfx("SpringSpray", column) -- gerbe d'eau (IMP-128)
+		if spray then
+			spray.Enabled = false -- TrackGenerator l'allume avec le jet
+		end
 		hidden({ Name = "Jet", Size = Vector3.new(1.4, h - 1, 3.8), CFrame = CFrame.new(0.5, (h - 1) / 2 + 0.6, -d / 2), Color = c.Glow, Material = NEON }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(7, 1.6, 4.6), CFrame = CFrame.new(0, h - 0.4, -d / 2), Color = c.Foam }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(6.4, 1, 4.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Foam }, model)
-	elseif typeName == "CrystalRock" or typeName == "CrystalCluster" then
+	elseif typeName == "CrystalRock" then
 		vfx("SapGlint", largest(propParts(voxel, true)))
+	elseif typeName == "CrystalCluster" then
+		vfx("SapGlint", largest(propParts(voxel, true)))
+		vfx("CrystalHum", partOf(voxel, CYAN, true)) -- halo qui bat (IMP-128)
+	elseif typeName == "CrystalTrunk" then
+		vfx("SapDrip", partOf(voxel, SAP, true)) -- sève qui coule (version 2)
+		vfx("SapGlint", partOf(voxel, CYAN, true))
+	elseif typeName == "Stream" then
+		vfx("StreamSplash", partOf(voxel, WATER, false), math.min(span, 3) * 0.5)
+	elseif typeName == "RootLog" then
+		vfx("SapGlint", largest(propParts(voxel, true)), 0.6)
+	elseif typeName == "LowBranch" then
+		vfx("EmeraldLeaf", largest(propParts(voxel, false)), 0.1 * math.min(span, 3)) -- quelques feuilles qui tombent
+		vfx("SapDrip", partOf(voxel, SAP, true))
 	end
 	return finish(model, CFrame.new())
 end
@@ -463,7 +497,7 @@ local function forestSide(side: number, u0: number, rng: Random, parent: Instanc
 			if r < 0.66 then
 				plant("MfTree", 0.9, 1.25, p, rng, parent, true)
 			elseif r < 0.84 then
-				plant("MfSpire", 0.7, 1, p, rng, parent, true)
+				vfx("SapGlint", partOf(plant("MfSpire", 0.7, 1, p, rng, parent, true), CYAN, true), 0.5)
 			else
 				plant("MfRock", 0.9, 1.2, p, rng, parent, true)
 			end
@@ -474,6 +508,26 @@ end
 
 local function always(_side: number, _z: number): boolean
 	return true
+end
+
+-- Repères animés (IMP-128) : grands cristaux qui battent, sève qui coule des arbres géants, embruns des cascades,
+-- spores qui montent des cœurs de la forêt.
+local function animateLandmark(name: string, model: Model)
+	local base = string.sub(name, 1, -2)
+	vfx("CrystalHum", partOf(model, CYAN, true))
+	if base == "MfArch" then
+		for _, part in byColor(propParts(model, true), SAP) do
+			if part.Size.Y > 4 then
+				vfx("SapDrip", part, 0.5) -- veines de sève des troncs
+			end
+		end
+		vfx("FallMist", partOf(model, FOAM, false)) -- pied des cascades de l'arche de roche
+	elseif base == "MfWaterfall" then
+		vfx("FallMist", partOf(model, FOAM, false), 1.5)
+		vfx("BrookMote", partOf(model, WATER, false))
+	elseif base == "MfHeart" then
+		vfx("SporeRise", partOf(model, CYAN, true))
+	end
 end
 
 -- Variante 7, posée sur le sol des HAUTES TERRES : l'herbe gagne la pierre, premiers arbres et cristaux.
@@ -555,6 +609,7 @@ function MountainForest.buildDecor(variant: number): Model
 			local voxel = prop(landmark.Prop, 1, cf, model, true)
 			voxel:SetAttribute("OverTrack", not landmark.Side) -- retiré des bifurcations (Fork.shiftDecor)
 			vfx("SapGlint", largest(propParts(voxel, true)), 2)
+			animateLandmark(landmark.Prop, voxel)
 		end
 		local function free(side: number, z: number): boolean
 			for _, landmark in landmarks do

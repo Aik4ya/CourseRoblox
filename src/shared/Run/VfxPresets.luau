@@ -458,6 +458,79 @@ VfxPresets.List = {
 		Size = nsk({ { 0, 0 }, { 0.3, 0.9 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1, 1.8), Rate = 2,
 		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
 	},
+	-- Forêt montagneuse en voxel (IMP-128). Ambiance : feuilles émeraude, éclats de cristal qui dérivent, rayons verts
+	-- sous les arbres, et deux nappes de brume de vallée sur les côtés (ancres de RunVFX).
+	EmeraldLeaf = {
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(86, 204, 114), rgb(44, 190, 160)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(1.3, 1), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.85, 0 }, { 1, 1 } }), Lifetime = NR(5, 7), Rate = 7,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(1.2, -2.5, 0), Drag = 0.8,
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 360),
+	},
+	CrystalDrift = { -- éclats de cristal cyan qui dérivent lentement : l'énergie de la forêt
+		Texture = "Glint", Color = CS(rgb(225, 255, 255), rgb(40, 220, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.6 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(2, 3), Rate = 4,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.5, Acceleration = Vector3.new(0, 0.8, 0),
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
+	},
+	CanopyShaft = {
+		Texture = "Glow", Color = CS(rgb(235, 255, 225)), LightEmission = 0.6, LightInfluence = 0,
+		Size = NS(9, 12), Squash = NS(-2.2), Transparency = nsk({ { 0, 1 }, { 0.3, 0.88 }, { 0.7, 0.88 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 0.5, Speed = NR(0, 0), Rotation = NR(-28, -18), ZOffset = -2,
+	},
+	ValleyMist = { -- nappes de brume qui montent des vallées au loin (ancres des côtés)
+		Texture = "Glow", Color = CS(rgb(240, 255, 250), rgb(200, 236, 222)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = nsk({ { 0, 6 }, { 1, 14 } }), Transparency = nsk({ { 0, 1 }, { 0.25, 0.62 }, { 0.75, 0.68 }, { 1, 1 } }),
+		Lifetime = NR(5, 7), Rate = 2.5, Speed = NR(2, 4), SpreadAngle = Vector2.new(20, 20), Acceleration = Vector3.new(0.8, 0.4, 0),
+		Direction = Enum.NormalId.Top, RotSpeed = NR(-20, 20), Rotation = NR(0, 360),
+	},
+	-- Obstacles et repères de la forêt montagneuse.
+	CrystalHum = { -- grands cristaux (amas, arches, cœurs) : halo cyan qui bat
+		Texture = "Glow", Color = CS(rgb(120, 235, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 5 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(1.5, 1.5), Rate = 0.7,
+		Locked = true, Speed = NR(0, 0),
+	},
+	SapDrip = { -- gouttes de sève turquoise qui tombent des troncs et des lianes
+		Texture = "Glow", Color = CS(rgb(150, 255, 225), rgb(20, 230, 180)), LightEmission = 1, LightInfluence = 0,
+		Size = NS(0.35, 0.2), Transparency = nsk({ { 0, 0.1 }, { 0.8, 0.2 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 2,
+		Speed = NR(0, 0.3), SpreadAngle = Vector2.new(10, 10), Acceleration = Vector3.new(0, -12, 0), Direction = Enum.NormalId.Bottom,
+	},
+	StreamSplash = { -- ruisseau et torrent : petites gerbes d'écume
+		Texture = "Glow", Color = CS(rgb(240, 255, 255), rgb(120, 220, 240)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 0.5 }, { 1, 0.2 } }), Transparency = nsk({ { 0, 0.2 }, { 1, 1 } }), Lifetime = NR(0.5, 0.8), Rate = 6,
+		Speed = NR(3, 5), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -18, 0), Locked = true,
+	},
+	ShardBurst = { -- plaque de cristal qui cède : éclats qui jaillissent du trou (allumé avec la fosse)
+		Texture = "Glint", Color = CS(rgb(235, 255, 255), rgb(82, 200, 230)), LightEmission = 0.8, LightInfluence = 0.2,
+		Size = nsk({ { 0, 0.9 }, { 1, 0.2 } }), Transparency = nsk({ { 0, 0 }, { 0.8, 0.2 }, { 1, 1 } }), Lifetime = NR(0.7, 1), Rate = 20,
+		Speed = NR(5, 9), SpreadAngle = Vector2.new(45, 45), Acceleration = Vector3.new(0, -20, 0), RotSpeed = NR(-300, 300),
+		Rotation = NR(0, 360), Locked = true,
+	},
+	ShardTrail = { -- traînée scintillante des cristaux qui tombent
+		Texture = "Glint", Color = CS(rgb(235, 255, 255), rgb(40, 220, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.8 }, { 1, 0 } }), Transparency = NS(0.15), Lifetime = NR(0.4, 0.7), Rate = 16,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 2, RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
+	},
+	GeodeRoll = { -- géode roulante (émetteur nommé « RollDust » : TrackGenerator l'allume pendant qu'elle roule)
+		Texture = "Glow", Color = CS(rgb(190, 214, 206), rgb(110, 200, 220)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.5, 0.9), Rate = 16,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
+	},
+	SpringSpray = { -- source qui jaillit : gerbe d'eau turquoise (allumée à l'éruption par TrackGenerator, avec le jet)
+		Texture = "Glow", Color = CS(rgb(235, 255, 255), rgb(60, 200, 230)), LightEmission = 0.3, LightInfluence = 0.7,
+		Size = nsk({ { 0, 1.2 }, { 1, 0.4 } }), Transparency = nsk({ { 0, 0.15 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 30,
+		Speed = NR(8, 13), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, -25, 0), Locked = true,
+	},
+	FallMist = { -- pied des cascades : embruns qui montent
+		Texture = "Glow", Color = CS(rgb(245, 255, 255), rgb(190, 235, 245)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 2 }, { 1, 6 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.55 }, { 1, 1 } }), Lifetime = NR(1.5, 2.5),
+		Rate = 4, Speed = NR(1.5, 3), SpreadAngle = Vector2.new(40, 40), Drag = 0.5, Locked = true,
+	},
+	SporeRise = { -- cœurs de la forêt : spores turquoise qui montent en spirale
+		Texture = "Glow", Color = CS(rgb(180, 255, 235), rgb(20, 230, 180)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.5 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(2.5, 4), Rate = 6,
+		Speed = NR(1, 2), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, 1.2, 0), RotSpeed = NR(-120, 120),
+		Locked = true,
+	},
 
 	-- Montagnes enneigées (IMP-127) : neige emportée par le vent, voiles de tempête, boule de neige, givre vivant.
 	SnowFall = {

@@ -2330,3 +2330,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the snowy mountains zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé pour la première version ; style à valider, puis embellissement par Aik4ya
+
+#### IMP-128 — Forêt montagneuse (zone 6) : props version 2 et effets
+
+- Date : 2026-12-08
+- Description : props voxel de la zone 6 refaits (version 2, auto-contrôle par prop) et effets de la zone : feuilles émeraude, éclats de cristal, rayons sous les arbres, brume de vallée, écume du ruisseau et du torrent, sève, éclats des plaques qui cèdent, gerbe des sources, embruns des cascades, spores des cœurs. Mécanismes des obstacles inchangés.
+- Fichiers créés : AUDITS/IMP-128.md
+- Fichiers modifiés : mountain_forest_props.py, voxel_to_luau.py, MountainForestProps, MountainForest, VfxPresets, RunVFX, PROGRESSION.md
+- Bibliothèque utilisée : pipeline stud-voxel et textures d'effets LihFolk déjà en place
+- Tests réalisés : typecheck strict (aucune nouvelle erreur), régénération des props identique avec auto-contrôles OK ; pas de Play Studio
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu en jeu et téléphone non testés)
+- Commit : « feat: dress the mountain forest with v2 props and effects »
+- Push GitHub : voir historique Git
+- Statut : Terminé ; vérification visuelle par le propriétaire en attente
