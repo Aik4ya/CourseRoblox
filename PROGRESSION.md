@@ -145,9 +145,9 @@
   - [x] Animations des créatures des zones 1 à 6, avec la version articulée pour les créatures proches seulement (IMP-121, IMP-122, IMP-129).
   - [ ] Animations manquantes (choix du propriétaire du 2026-12-09).
     - [x] Bond de la créature capturée, créatures du sac animées, coup d'œil en arrière (IMP-135).
-    - [ ] Hub : démarche de porteur, créatures qui sautent une par une dans l'enclos.
+    - [x] Hub : démarche de porteur, créatures qui sautent une par une dans l'enclos ; pile du sac resserrée (IMP-136).
     - [ ] Bonus : gestes du bouclier et de l'aimant, décollage et atterrissage du Jetpack.
-    - [ ] Départ : respiration, impulsion, gardien qui arrive à toute vitesse vers le joueur.
+    - [ ] Départ : respiration, impulsion, gardien qui arrive à toute vitesse d'un côté de la piste, bien visible ; pareil à chaque checkpoint avec le gardien de la nouvelle zone (précision du 2026-12-09).
     - [ ] Portique du checkpoint qui s'illumine.
     - Pas pour l'instant : sac qui s'enfonce dans le sol en glissade. Refusés : créature perdue qui se débat, scène de victoire.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
@@ -2439,5 +2439,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : deux vraies captures, piles de 3, 7 et 48 créatures, dernière chance forcée, pile au hub, sur PC
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
 - Commit : « feat: animate the bag creatures, the capture leap and the look back »
+- Push GitHub : voir historique Git
+- Statut : Terminé (validé par le propriétaire le 2026-12-09, sauf le vide entre les créatures, corrigé par IMP-136)
+
+#### IMP-136 — Pile resserrée, démarche de porteur, dépôt à l'enclos
+
+- Date : 2026-12-09
+- Description : plus de vide entre les créatures du sac ; au hub, le joueur marche comme un porteur et ses créatures sautent une par une dans l'enclos.
+- Fichiers créés : CarrierPose, AUDITS/IMP-136.md
+- Fichiers modifiés : BagView, PenView, CreatureModel, CreatureAnimator, Main.client, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : piles de 7 à 48 créatures, marche et dépôt filmés, sur PC, avec un contenu de sac forcé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vraie course, téléphone et plusieurs joueurs non testés)
+- Commit : « feat: tighten the bag pile and animate the hub delivery »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style à valider par le propriétaire)

@@ -32,6 +32,7 @@ export type Actor = {
 	Species: string,
 	Walking: boolean, -- réglé par l'appelant
 	Active: boolean, -- animée en ce moment
+	Held: boolean, -- en plein bond, à une autre échelle : pas d'os (réglé par l'appelant)
 	Busy: boolean, -- geste en cours : l'appelant la laisse sur place
 	_seat: BasePart?, -- créature du sac : pièce qui la porte, au niveau de ses pieds
 	_grand: GrandMotion.Motion?,
@@ -59,6 +60,7 @@ function CreatureAnimator.add(model: Model, species: string, height: number, gre
 		Species = species,
 		Walking = false,
 		Active = false,
+		Held = false,
 		Busy = false,
 		_seat = nil,
 		_grand = GrandMotion.Species[species],
@@ -147,7 +149,7 @@ local function select()
 		end
 		local distance = (actor.Model:GetPivot().Position - eye).Magnitude / (if actor.Active then KEEP else 1)
 		actor._distance = distance
-		if distance < RANGE and meshes[actor.Species] then
+		if distance < RANGE and not actor.Held and meshes[actor.Species] then
 			table.insert(near, actor)
 		end
 	end

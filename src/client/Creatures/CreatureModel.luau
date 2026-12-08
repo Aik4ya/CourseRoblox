@@ -26,11 +26,34 @@ function CreatureModel.new(species: string, height: number): Model
 	return model
 end
 
-local extentsCache: { [string]: { Width: number, Bottom: number } } = {}
+-- Back : hauteur du dos, où une autre créature peut se poser (IMP-136).
+type Extents = { Width: number, Bottom: number, Back: number }
+local extentsCache: { [string]: Extents } = {}
+local BACK_WINDOW, BACK_CELLS = 0.3, 8 -- part de la hauteur autour du centre, cases par côté
+local BACK_MIN = 0.72 -- au moins cette part de la créature reste visible sous la suivante
+
+-- Hauteur médiane du dessus autour du centre : ni les cornes ni les ailes dressées ne comptent.
+local function backOf(data: VoxelModel.VoxelData): number
+	local tops = {}
+	local step = 2 * BACK_WINDOW * data.Size.Y / BACK_CELLS
+	for i = 0, BACK_CELLS ^ 2 - 1 do
+		local x = (i % BACK_CELLS + 0.5 - BACK_CELLS / 2) * step
+		local z = (i // BACK_CELLS + 0.5 - BACK_CELLS / 2) * step
+		local top = 0
+		for b = 1, #data.Boxes, 7 do
+			if x >= data.Boxes[b] and x <= data.Boxes[b] + data.Boxes[b + 3] and z >= data.Boxes[b + 2] and z <= data.Boxes[b + 2] + data.Boxes[b + 5] then
+				top = math.max(top, data.Boxes[b + 1] + data.Boxes[b + 4])
+			end
+		end
+		table.insert(tops, top)
+	end
+	table.sort(tops)
+	return tops[#tops // 2] / data.Size.Y
+end
 
 -- Largeur du modèle et vide sous ses pieds (la Graine errante flotte), pour 1 stud de haut. Calculés depuis les
 -- blocs : la position d'une pièce fusionnée est celle de son premier bloc, GetBoundingBox serait décalé.
-function CreatureModel.extents(species: string): { Width: number, Bottom: number }
+function CreatureModel.extents(species: string): Extents
 	local cached = extentsCache[species]
 	if cached then
 		return cached
@@ -41,7 +64,8 @@ function CreatureModel.extents(species: string): { Width: number, Bottom: number
 		side = math.max(side, -data.Boxes[b], data.Boxes[b] + data.Boxes[b + 3])
 		bottom = math.min(bottom, data.Boxes[b + 1])
 	end
-	local extents = { Width = side * 2 / data.Size.Y, Bottom = bottom / data.Size.Y }
+	local extents = { Width = side * 2 / data.Size.Y, Bottom = bottom / data.Size.Y, Back = 0 }
+	extents.Back = math.max(extents.Bottom + BACK_MIN * (1 - extents.Bottom), backOf(data))
 	extentsCache[species] = extents
 	return extents
 end

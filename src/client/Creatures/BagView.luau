@@ -3,11 +3,12 @@
 -- l'attribut RunBag publié par le serveur : rien d'autre n'est répliqué.
 --
 -- La pile est entièrement reconstruite à chaque changement, dans l'ordre des captures (la plus ancienne en
--- bas). Chaque créature est posée sur le sommet réel de la précédente. Les pièces sont soudées au personnage,
+-- bas). Chaque créature est posée sur le dos de la précédente, en s'y enfonçant un peu (IMP-136). Les pièces sont soudées au personnage,
 -- sans masse ni collision : elles suivent tous ses mouvements. En course, au-delà de MAX_HEIGHT, les créatures rétrécissent ;
 -- elles se rangent en plusieurs piles côte à côte, sur la largeur du sac, dès qu'elles y sont plus grandes (arrange).
 -- Chaque créature est portée par son siège, une pièce invisible soudée au pivot du sac : la pile rebondit, penche et
 -- s'étire avec les mouvements du coureur (sway, IMP-135). Celles du joueur local ont aussi leurs os (CreatureAnimator.ride).
+-- Dépôt à l'enclos (IMP-136) : les créatures quittent la pile une par une, du haut vers le bas ; PenView les fait bondir (takeOff).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
 local Players = game:GetService("Players")
@@ -34,11 +35,16 @@ local RANGE = 150 -- studs depuis la caméra : au-delà, la pile reste droite
 local STIFF, DAMP = 90, 9 -- ressort de la pile
 local PUSH = Vector3.new(0.04, 0.02, 0.03) -- effet d'un changement de vitesse (côté, saut, avant)
 local LIMIT = 0.2 -- rad, et part d'étirement : la pile ne doit pas masquer la voie
-local HOP = 0.07 -- rebond par étage, en part de la hauteur de la créature
+local STRETCH = 0.04 -- étirement vers le haut : sans vide visible entre deux créatures
+local SINK = 0.06 -- part de sa hauteur enfoncée dans la créature du dessous
+local FLEX = 6 -- studs : au-delà, une très haute pile (hub) se balance à peine plus
+local LEAVE_GAP, LEAVE_TIME = 0.22, 3 -- s entre deux départs vers l'enclos, durée totale au plus
+local HOP = 0.04 -- rebond par étage, en part de la hauteur de la créature
 local CADENCE = 18 -- rad/s à 30 studs/s
 
 type Seat = { Part: BasePart, Weld: Weld, Rest: CFrame, Level: number, Height: number, Phase: number }
-type Rider = { Model: Model, Seat: BasePart, Species: string, Height: number }
+export type Leave = { Key: string, At: number, Seat: BasePart, Model: Model, Height: number, Taken: boolean }
+type Rider = { Key: string, Model: Model, Seat: BasePart, Species: string, Height: number }
 type Pile = {
 	Holder: Model?,
 	Root: BasePart?,
@@ -46,6 +52,8 @@ type Pile = {
 	Riders: { Rider },
 	Top: CFrame, -- place de la prochaine créature, par rapport à la racine
 	Count: number,
+	Hub: boolean, -- créatures portées au hub
+	Leaving: { Leave }, -- dépôt en cours, la prochaine à partir en dernier
 	Hidden: { BasePart }, -- dernière créature capturée, encore en train de bondir vers le sac
 	Last: Vector3?,
 	Velocity: Vector3,
@@ -66,14 +74,14 @@ end
 
 -- Nombre de piles et réduction commune qui laissent les créatures les plus grandes possible.
 -- Rangement par lignes : la créature i va dans la pile (i - 1) % piles, les plus anciennes en bas.
-local function arrange(sizes: { Vector2 }): (number, number)
+local function arrange(sizes: { Vector2 }, crown: number): (number, number)
 	local widest = 0.01
 	for _, size in sizes do
 		widest = math.max(widest, size.X)
 	end
 	local bestColumns, bestShrink = 1, 0
 	for columns = 1, math.clamp(#sizes, 1, MAX_COLUMNS) do
-		local heights = table.create(columns, 0)
+		local heights = table.create(columns, crown)
 		for i, size in sizes do
 			heights[(i - 1) % columns + 1] += size.Y
 		end
@@ -121,9 +129,21 @@ local function refresh(player: Player)
 	if not pile then
 		return
 	end
+	local state = player:GetAttribute("RunState")
+	local running = state == "Running" or state == "Preparing"
+	if pile.Hub and not running and #pile.Riders > 0 and pile.Holder and pile.Holder.Parent and (player:GetAttribute("HubBag") or "") == "" then
+		if #pile.Leaving == 0 then
+			local gap = math.min(LEAVE_GAP, LEAVE_TIME / #pile.Riders)
+			for i, r in pile.Riders do
+				pile.Leaving[i] = { Key = r.Key, At = os.clock() + 0.15 + (#pile.Riders - i) * gap, Seat = r.Seat, Model = r.Model, Height = r.Height, Taken = false }
+			end
+		end
+		return
+	end
 	local before = pile.Count
 	pile.Holder, pile.Root, pile.Count = nil, nil, 0
-	pile.Seats, pile.Riders, pile.Hidden = {}, {}, {}
+	pile.Seats, pile.Riders, pile.Hidden, pile.Leaving = {}, {}, {}, {}
+	pile.Hub = not running
 	local character = player.Character
 	if not character then
 		return
@@ -132,8 +152,6 @@ local function refresh(player: Player)
 	if old then
 		old:Destroy()
 	end
-	local state = player:GetAttribute("RunState")
-	local running = state == "Running" or state == "Preparing"
 	-- Au hub : créatures sécurisées, portées jusqu'à l'enclos (IMP-056).
 	local bag = CreatureConfig.decodeBag(player:GetAttribute(if running then "RunBag" else "HubBag"))
 	local active = running or #bag > 0
@@ -144,7 +162,7 @@ local function refresh(player: Player)
 	end
 	local holder = Instance.new("Model")
 	holder.Name = "MagicBag"
-	holder:SetAttribute("Load", if running then math.min(1, CreatureConfig.usedSlots(bag) / HEAVY) else 0)
+	holder:SetAttribute("Load", math.min(1, CreatureConfig.usedSlots(bag) / HEAVY))
 	-- `pivot` : RunnerPose lui fait suivre le buste en course (IMP-120).
 	local pivot = Instance.new("Part")
 	pivot.Name = "Pivot"
@@ -156,13 +174,15 @@ local function refresh(player: Player)
 		attach(p, pivot, CFrame.new(0, piece[2] :: any, BACK), holder)
 	end
 	local sizes: { Vector2 } = {}
+	local crown = 0 -- ce qui dépasse au-dessus du dos de la dernière
 	for i, c in bag do
 		local e = CreatureModel.extents(c.Species)
-		sizes[i] = Vector2.new(e.Width, 1 - e.Bottom) * carriedHeight(c)
+		sizes[i] = Vector2.new(e.Width, e.Back - e.Bottom - SINK) * carriedHeight(c)
+		crown = math.max(crown, (1 - e.Back + SINK) * carriedHeight(c))
 	end
 	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
 	if running then
-		columns, shrink = arrange(sizes)
+		columns, shrink = arrange(sizes, crown)
 	end
 	local tops = table.create(columns, BAG_Y + BAG_SIZE.Y / 2 + 0.2)
 	for i, c in bag do
@@ -192,7 +212,7 @@ local function refresh(player: Player)
 		end
 		group.Parent = holder
 		if not leaping then
-			table.insert(pile.Riders, { Model = group, Seat = seat, Species = c.Species, Height = height })
+			table.insert(pile.Riders, { Key = `{c.Species}:{c.Size}`, Model = group, Seat = seat, Species = c.Species, Height = height })
 		end
 		model:Destroy()
 	end
@@ -217,7 +237,7 @@ local function sway(pile: Pile, root: BasePart, dt: number, calm: number)
 	pile.Velocity = velocity
 	pile.Rate += (-pile.Bend * STIFF - pile.Rate * DAMP) * dt - change * PUSH
 	local bend = pile.Bend + pile.Rate * dt
-	pile.Bend = Vector3.new(math.clamp(bend.X, -LIMIT, LIMIT), math.clamp(bend.Y, -LIMIT / 2, LIMIT), math.clamp(bend.Z, -LIMIT, LIMIT))
+	pile.Bend = Vector3.new(math.clamp(bend.X, -LIMIT, LIMIT), math.clamp(bend.Y, -LIMIT / 2, STRETCH), math.clamp(bend.Z, -LIMIT, LIMIT))
 	local pace = math.min(1.4, (velocity * Vector3.new(1, 0, 1)).Magnitude / 30)
 	pile.Clock += dt * CADENCE * pace
 	local x, y, z = pile.Bend.X * calm, pile.Bend.Y * calm, pile.Bend.Z * calm
@@ -225,7 +245,8 @@ local function sway(pile: Pile, root: BasePart, dt: number, calm: number)
 	for _, seat in pile.Seats do
 		local rest = seat.Rest
 		local up = rest.Y - BAG_Y - BAG_SIZE.Y / 2
-		local hop = HOP * calm * math.min(1, pace) * seat.Level * seat.Height * (0.5 + 0.5 * math.sin(pile.Clock - seat.Level * 0.6))
+		up = math.min(up, FLEX + (up - FLEX) * 0.1)
+		local hop = HOP * calm * math.min(1, pace) * seat.Level * seat.Height * (0.5 + 0.5 * math.sin(pile.Clock - seat.Level * 0.25))
 		local wiggle = 0.05 * calm * math.sin(now * 2.2 + seat.Phase)
 		seat.Weld.C0 = CFrame.new(x * up, hop + y * up, z * up) * CFrame.new(rest.Position) * CFrame.Angles(z, 0, wiggle - x) * rest.Rotation
 	end
@@ -246,7 +267,30 @@ local function step(dt: number)
 			refresh(player)
 		end
 		sway(pile, root, dt, calm)
+		local leave = pile.Leaving[#pile.Leaving]
+		while leave and os.clock() >= leave.At do
+			leave.Model:Destroy()
+			table.remove(pile.Leaving)
+			leave = pile.Leaving[#pile.Leaving]
+			if not leave then
+				pile.Hub = false -- sac vide
+				refresh(player)
+			end
+		end
 	end
+end
+
+-- Créature de l'enclos qui vient du sac de `player` : son départ, ou nil si elle n'y était pas.
+function BagView.takeOff(player: Player, key: string): Leave?
+	local pile = piles[player]
+	for i = if pile then #pile.Leaving else 0, 1, -1 do
+		local leave = pile.Leaving[i]
+		if leave.Key == key and not leave.Taken then
+			leave.Taken = true
+			return leave
+		end
+	end
+	return nil
 end
 
 -- Le joueur local vient de toucher une créature, qui se posera sur le sac à l'heure `at` (os.clock). Renvoie sa hauteur une fois portée.
@@ -267,7 +311,7 @@ function BagView.landing(): CFrame?
 end
 
 local function watch(player: Player)
-	piles[player] = { Seats = {}, Riders = {}, Hidden = {}, Top = CFrame.identity, Count = 0, Velocity = Vector3.zero, Bend = Vector3.zero, Rate = Vector3.zero, Clock = 0 }
+	piles[player] = { Seats = {}, Riders = {}, Hub = false, Leaving = {}, Hidden = {}, Top = CFrame.identity, Count = 0, Velocity = Vector3.zero, Bend = Vector3.zero, Rate = Vector3.zero, Clock = 0 }
 	for _, name in { "RunState", "RunBag", "HubBag" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			refresh(player)

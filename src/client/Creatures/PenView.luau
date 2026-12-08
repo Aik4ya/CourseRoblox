@@ -3,6 +3,7 @@
 -- joueurs : aucun modèle ni mouvement répliqué. Chaque créature marche vers un point au hasard, fait une
 -- pause, et recommence. Les points sont tirés à l'intérieur de la clôture : elle ne peut pas en sortir.
 -- Les plus proches sont animées (CreatureAnimator, IMP-121) et avancent à chaque image ; les autres sautillent d'un bloc.
+-- Créature déposée au retour de course : elle bondit du sac de son propriétaire jusque dans l'enclos (IMP-136).
 -- Enclos lointain ou joueur en course : créatures immobiles ; très loin : retirées.
 
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local BagView = require(script.Parent.BagView)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
@@ -25,10 +27,14 @@ local WALK_SPEED = 3 -- studs/s
 local FLOOR_Y = 0.5 -- dessus du damier, au-dessus de l'origine du terrain
 local MOVE_INTERVAL = 1 / 20
 local TURN_SPEED = 7 -- rad/s
+local LEAP_TIME, LEAP_ARC, LEAP_RANGE = 0.7, 6, { 4, 16 } -- s, studs, studs autour du joueur
 local HOP_HEIGHT, HOP_RATE = 0.35, 9 -- studs, rad/s : créature non animée en marche
 
-type Walker = { Key: string, Model: Model, Actor: CreatureAnimator.Actor, Hop: number, Label: BillboardGui?, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
-type Pen = { Walkers: { [string]: Walker }, Dirty: boolean, Origin: CFrame? } -- Origin : seulement quand ses créatures bougent
+local LEAVE_EARLY = 1 / 20 -- s : un passage de sync au plus tôt, pour partir de la pile encore en place
+
+type Leap = { Start: number, From: Vector3, Scale: number, Shrink: number }
+type Walker = { Leap: Leap?, Key: string, Model: Model, Actor: CreatureAnimator.Actor, Hop: number, Label: BillboardGui?, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
+type Pen = { Walkers: { [string]: Walker }, Leaves: { [string]: BagView.Leave }, Dirty: boolean, Origin: CFrame? } -- Origin : seulement quand ses créatures bougent
 
 local pens: { [Player]: Pen } = {}
 local rng = Random.new()
@@ -56,6 +62,21 @@ local function place(w: Walker, origin: CFrame)
 	w.Model:PivotTo(origin * CFrame.new(w.X, FLOOR_Y + hop, w.Z) * CFrame.Angles(0, w.Yaw, 0))
 end
 
+-- Du sac à l'enclos, en reprenant sa vraie taille, avec une pirouette.
+local function fly(w: Walker, leap: Leap, origin: CFrame)
+	local u = math.clamp((os.clock() - leap.Start) / LEAP_TIME, 0, 1)
+	w.Model:ScaleTo(leap.Scale * math.lerp(leap.Shrink, 1, u))
+	if u >= 1 then
+		w.Leap, w.Actor.Held = nil, false
+		w.Wait = rng:NextNumber(0.5, 2)
+		place(w, origin)
+		return
+	end
+	local goal = origin * Vector3.new(w.X, FLOOR_Y, w.Z)
+	local at = leap.From:Lerp(goal, u) + Vector3.yAxis * LEAP_ARC * 4 * u * (1 - u)
+	w.Model:PivotTo(CFrame.new(at) * origin.Rotation * CFrame.Angles(0, w.Yaw, 0) * CFrame.Angles(-2 * math.pi * u * u * (3 - 2 * u), 0, 0))
+end
+
 local function sync(player: Player, pen: Pen, origin: CFrame, container: Instance)
 	pen.Dirty = false
 	local seen: { [string]: boolean } = {}
@@ -69,6 +90,13 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 		if not CreatureTemplates.isSettled(c.Species) then
 			pen.Dirty = true -- fusion en cours à l'arrivée : un enclos plein en blocs serait trop lourd
 		elseif not pen.Walkers[id] then
+			local leave = pen.Leaves[id] or BagView.takeOff(player, key)
+			if leave and os.clock() < leave.At - LEAVE_EARLY then
+				pen.Leaves[id] = leave
+				pen.Dirty = true -- encore sur le sac
+				continue
+			end
+			pen.Leaves[id] = nil
 			local height = CreatureModel.heightOf(c.Species, c.Size)
 			local model = CreatureModel.new(c.Species, height)
 			local label = CreatureModel.label(model, c.Species, c.Size, height, LABEL_DISTANCE, true)
@@ -76,9 +104,25 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 			local margin = Vector2.new(size.X, size.Z).Magnitude / 2 + 0.5
 			local limit = half - margin
 			local x, z = rng:NextNumber(-limit, limit), rng:NextNumber(-limit, limit)
+			local leap: Leap? = nil
+			if leave and leave.Seat:IsDescendantOf(workspace) then
+				local from = leave.Seat.Position
+				local at = origin:PointToObjectSpace(from)
+				-- Autour du joueur, jamais sur lui, en restant du côté du centre de l'enclos.
+				local toward = math.atan2(-at.X, -at.Z) + rng:NextNumber(-1.3, 1.3)
+				local reach = margin + rng:NextNumber(LEAP_RANGE[1], LEAP_RANGE[2])
+				x = math.clamp(at.X + math.sin(toward) * reach, -limit, limit)
+				z = math.clamp(at.Z + math.cos(toward) * reach, -limit, limit)
+				leap = { Start = os.clock(), From = from, Scale = model:GetScale(), Shrink = leave.Height / height }
+			end
 			local actor = CreatureAnimator.add(model, c.Species, height)
-			local w = { Key = key, Model = model, Actor = actor, Hop = 0, Label = label, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
-			place(w, origin)
+			actor.Held = leap ~= nil
+			local w: Walker = { Leap = leap, Key = key, Model = model, Actor = actor, Hop = 0, Label = label, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
+			if leap then
+				fly(w, leap, origin)
+			else
+				place(w, origin)
+			end
 			model.Parent = container
 			pen.Walkers[id] = w
 		end
@@ -92,7 +136,9 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 end
 
 local function walk(w: Walker, dt: number, origin: CFrame)
-	if w.Wait > 0 or w.Actor.Busy then
+	if w.Leap then
+		return
+	elseif w.Wait > 0 or w.Actor.Busy then
 		w.Wait -= dt
 		w.Actor.Walking = false
 		return
@@ -123,7 +169,7 @@ function PenView.start()
 	container.Parent = workspace
 
 	local function watch(player: Player)
-		local pen: Pen = { Walkers = {}, Dirty = true }
+		local pen: Pen = { Walkers = {}, Leaves = {}, Dirty = true }
 		pens[player] = pen
 		for _, name in { "Pen", "PlotIndex" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
@@ -173,7 +219,13 @@ function PenView.start()
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
-		for _, pen in pens do
+		for player, pen in pens do
+			for _, w in pen.Walkers do
+				local floor = w.Leap and floorOf(player)
+				if w.Leap and floor then
+					fly(w, w.Leap, floor.CFrame * CFrame.new(0, -floor.Size.Y / 2, 0))
+				end
+			end
 			if pen.Origin then
 				for _, w in pen.Walkers do
 					if w.Actor.Active then
