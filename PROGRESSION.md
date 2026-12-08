@@ -2382,3 +2382,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the ice kingdom zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-132 — Décor et obstacles des Ruines dégelées (zone 9)
+
+- Date : 2026-12-08
+- Description : première version jouable de la zone 9 : cité oubliée de pierre en plein soleil, 11 obstacles, 23 enchaînements, transition et bifurcation.
+- Fichiers créés : ThawedRuins, ThawedRuinsProps, thawed_ruins_props.py, AUDITS/IMP-132.md
+- Fichiers modifiés : BiomeManager, IceKingdom, CollisionConfig, Difficulty, VfxPresets, RunVFX, CLAUDE.md, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 80 parcours simulés, normal et NO MERCY ; couloir libre ; une course accélérée jusqu'à 9 080 m, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés ; piste risquée peu différente de la piste sûre)
+- Commit : « feat: add the thawed ruins zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)

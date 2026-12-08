@@ -1,7 +1,7 @@
 --!strict
 -- Identification du biome selon la distance parcourue (IMP-008). Partagé client / serveur.
 --
--- Ordre des biomes (CLAUDE.md §5). Les zones 1 à 8 sont construites ; les suivantes sont
+-- Ordre des biomes (CLAUDE.md §5). Les zones 1 à 9 sont construites ; les suivantes sont
 -- « prévues » (nom uniquement). Au-delà du dernier biome construit, le système signale
 -- que le biome suivant devrait commencer et continue avec le dernier biome construit.
 --
@@ -19,6 +19,7 @@ local Highlands = require(script.Parent.Biomes.Highlands)
 local MountainForest = require(script.Parent.Biomes.MountainForest)
 local SnowMountains = require(script.Parent.Biomes.SnowMountains)
 local IceKingdom = require(script.Parent.Biomes.IceKingdom)
+local ThawedRuins = require(script.Parent.Biomes.ThawedRuins)
 
 export type BiomeDef = typeof(Forest)
 
@@ -53,8 +54,8 @@ BiomeManager.Order = {
 	{ Id = "MountainForest", DisplayName = MountainForest.DisplayName, LengthMeters = MountainForest.LengthMeters, Def = MountainForest :: any },
 	{ Id = "SnowMountains", DisplayName = SnowMountains.DisplayName, LengthMeters = SnowMountains.LengthMeters, Def = SnowMountains :: any },
 	{ Id = "IceKingdom", DisplayName = IceKingdom.DisplayName, LengthMeters = IceKingdom.LengthMeters, Def = IceKingdom :: any },
+	{ Id = "ThawedRuins", DisplayName = ThawedRuins.DisplayName, LengthMeters = ThawedRuins.LengthMeters, Def = ThawedRuins :: any },
 	-- Zones prévues (liste de CLAUDE.md).
-	{ Id = "Zone9", DisplayName = "Ruines dégelées", LengthMeters = 1000 },
 	{ Id = "Zone10", DisplayName = "Jungle antique", LengthMeters = 1000 },
 	{ Id = "Zone11", DisplayName = "Jungle profonde", LengthMeters = 1000 },
 	{ Id = "Zone12", DisplayName = "Marais enchanté", LengthMeters = 1000 },

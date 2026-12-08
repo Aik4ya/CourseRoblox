@@ -1,6 +1,6 @@
 --!strict
 -- Biome 8 : Royaume de glace (IMP-131, PR-005). Même structure que Biomes/SnowMountains.luau.
---   * de 7 000 à 8 000 m (il continue au-delà tant que les Ruines dégelées n'existent pas) ;
+--   * de 7 000 à 8 000 m ;
 --   * transition depuis les montagnes enneigées de 6 900 à 7 100 m (variantes 7 et 8) ;
 --   * avenue d'un royaume intact : palais, remparts, tours, canal gelé ; ciel dégagé, lumière froide ;
 --   * le temps s'y est arrêté : habitants figés, blocs suspendus, flocons immobiles. Le violet est réservé à cette magie ;
@@ -533,5 +533,9 @@ function IceKingdom.decorateFork(model: Model, zone: any, index: number)
 		makeDecor({ Name = "RavineWater", Size = Vector3.new(1.6, 0.6, 16), CFrame = CFrame.new(rng:NextNumber(-w, w) * 0.35, -6.4, z) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), Color = c.IceLight }, model)
 	end
 end
+
+-- Éléments repris par la transition vers les Ruines dégelées (IMP-132).
+IceKingdom.place = place
+IceKingdom.Palettes = PALETTES
 
 return IceKingdom

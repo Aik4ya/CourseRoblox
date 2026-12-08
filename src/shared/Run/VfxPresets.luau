@@ -582,6 +582,23 @@ VfxPresets.List = {
 		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-60, 60), Rotation = NR(0, 90),
 	},
 
+	-- Ruines dégelées (IMP-132) : poussière dorée au soleil, graines portées par le vent. Rien de magique.
+	RuinDust = {
+		Texture = "Glow", Color = CS(rgb(255, 240, 206), rgb(236, 208, 156)), LightEmission = 0.3, LightInfluence = 0.6,
+		Size = NS(0.35, 0.2), Transparency = nsk({ { 0, 1 }, { 0.2, 0.35 }, { 0.8, 0.4 }, { 1, 1 } }), Lifetime = NR(3, 4.5),
+		Rate = 22, Speed = NR(0.5, 2), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.6, 0.15, 0),
+	},
+	RuinSeed = {
+		Texture = "Glow", Color = CS(rgb(250, 252, 236), rgb(206, 222, 160)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = NS(0.5, 0.35), Transparency = nsk({ { 0, 1 }, { 0.2, 0.1 }, { 0.8, 0.2 }, { 1, 1 } }), Lifetime = NR(3, 4),
+		Rate = 4, Speed = NR(3, 6), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0, -0.4, 0), Direction = Enum.NormalId.Right,
+	},
+	RuinRoll = { -- émetteur nommé « RollDust » : TrackGenerator l'allume pendant que la sphère roule
+		Texture = "Glow", Color = CS(rgb(226, 204, 166), rgb(170, 142, 106)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.35 }, { 1, 1 } }), Lifetime = NR(0.5, 0.9), Rate = 16,
+		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -657,6 +674,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(240, 250, 255), rgb(168, 212, 244)),
 		SlideTrail = CS(rgb(230, 246, 255), rgb(150, 204, 244)),
 		HitDebris = CS(rgb(244, 250, 255), rgb(62, 142, 210)),
+	},
+	ThawedRuins = { -- poussière de pierre et éclats ocre (IMP-132)
+		Dust = CS(rgb(222, 202, 166), rgb(168, 142, 108)),
+		SlideTrail = CS(rgb(216, 196, 160), rgb(158, 132, 100)),
+		HitDebris = CS(rgb(200, 190, 168), rgb(208, 145, 60)),
 	},
 	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
 		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),

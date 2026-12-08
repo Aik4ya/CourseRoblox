@@ -65,7 +65,8 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 6, Forêt montagneuse : Ours des cascades (IMP-130, style validé le 2026-12-08)
   - [ ] Zone 7, Montagnes enneigées : à définir, après ses créatures (décor : IMP-127)
   - [ ] Zone 8, Royaume de glace : après ses créatures (Prédateur du givre prévu ; décor : IMP-131)
-  - [ ] Zones 9 à 20 : à définir (zones pas encore construites)
+  - [ ] Zone 9, Ruines dégelées : à définir, après ses créatures (décor : IMP-132)
+  - [ ] Zones 10 à 20 : à définir (zones pas encore construites)
 - À respecter :
   - Ne pas toucher à la poursuite (`GuardianPursuit.luau`) : distances et vitesses sont validées.
   - Le point le plus avancé (bout des mains) reste à z = 0 du modèle : c'est lui qui mesure la distance et la capture.
