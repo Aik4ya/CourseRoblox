@@ -3,6 +3,7 @@
 -- Le serveur annonce l'espèce et la taille de chaque rencontre (announce) ; la place vient de CoinGenerator.
 -- Toucher une créature l'enlève du parcours et prévient le serveur, qui seul remplit le sac.
 -- Sac trop plein : la créature reste en place, puis disparaît après un court délai.
+-- Créature perdue (drop, IMP-107) : elle saute du sac, rebondit à côté du joueur et roule derrière lui.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,13 @@ local SegmentManager = require(script.Parent.Parent.Run.SegmentManager)
 local DRAW_RANGE = 900
 local FULL_DELAY = 0.6 -- s avant de disparaître quand le sac est plein
 
+local DROP_TIME = 1.5 -- s
+local DROP_HEIGHT = 2.6 -- studs en taille Normale, un peu plus grande que sur le sac
+local DROP_FROM = Vector3.new(0, 5, 1.35) -- par rapport au joueur, depuis le sol
+local DROP_SIDE, DROP_BACK = 6.5, 24 -- studs sur le côté, puis vers l'arrière (elle passe à côté de la caméra)
+local DROP_BOUNCES = { { 0, 0.6, 3 }, { 0.6, 1, 1.8 }, { 1, 1.25, 0.6 } } -- début, fin (s), hauteur (studs)
+
+type Drop = { Model: Model, Height: number, Side: number, Start: number }
 type Spot = { Id: number, X: number, Z: number, Model: Model? }
 
 local CreatureManager = {}
@@ -33,6 +41,7 @@ export type CreatureManager = typeof(setmetatable(
 		_spots: { [number]: { Spot } }, -- par segment chargé
 		_rolls: { [number]: CreatureConfig.Carried },
 		_gone: { [number]: number }, -- segment → heure de disparition (os.clock)
+		_drops: { Drop },
 	},
 	CreatureManager
 ))
@@ -41,7 +50,7 @@ function CreatureManager.new(parent: Instance): CreatureManager
 	local container = Instance.new("Folder")
 	container.Name = "RunCreatures"
 	container.Parent = parent
-	return setmetatable({ Full = Signal.new(), _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {} }, CreatureManager)
+	return setmetatable({ Full = Signal.new(), _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {}, _drops = {} }, CreatureManager)
 end
 
 -- `seed` nil : fin de course.
@@ -51,6 +60,42 @@ function CreatureManager.startRun(self: CreatureManager, seed: number?)
 	table.clear(self._spots)
 	table.clear(self._rolls)
 	table.clear(self._gone)
+	table.clear(self._drops)
+end
+
+-- Tombe du côté du centre de la piste, jamais dans le décor.
+function CreatureManager.drop(self: CreatureManager, c: CreatureConfig.Carried, runner: RunnerController.RunnerController)
+	local height = DROP_HEIGHT * CreatureConfig.Sizes[c.Size].Scale
+	local model = CreatureModel.new(c.Species, height)
+	CreatureModel.outline(model, c.Species)
+	model.Parent = self._container
+	local side = if runner.X - runner:centerXAt(runner.Z) > 1 then -1 else 1
+	table.insert(self._drops, { Model = model, Height = height, Side = side, Start = os.clock() })
+end
+
+-- Trajectoire suivie par rapport au joueur : visible même pendant un recul.
+function CreatureManager._updateDrops(self: CreatureManager, runner: RunnerController.RunnerController, now: number)
+	for i = #self._drops, 1, -1 do
+		local drop = self._drops[i]
+		local t = now - drop.Start
+		if t >= DROP_TIME then
+			drop.Model:Destroy()
+			table.remove(self._drops, i)
+			continue
+		end
+		local y = math.max(0, DROP_FROM.Y * (1 - (t / DROP_BOUNCES[1][2]) ^ 2))
+		for _, b in DROP_BOUNCES do
+			local u = (t - b[1]) / (b[2] - b[1])
+			if u > 0 and u < 1 then
+				y += b[3] * 4 * u * (1 - u)
+			end
+		end
+		local x = drop.Side * DROP_SIDE * math.min(1, t / 0.8)
+		local z = DROP_FROM.Z + DROP_BACK * (t / DROP_TIME) ^ 3
+		local half = drop.Height / 2
+		local center = Vector3.new(runner.X + x, RunConfig.FloorTop + half + y, runner.Z + z)
+		drop.Model:PivotTo(CFrame.new(center) * CFrame.Angles(t * 7, math.pi, 0) * CFrame.new(0, -half, 0))
+	end
 end
 
 function CreatureManager.announce(self: CreatureManager, segment: number, species: string, size: number)
@@ -95,6 +140,7 @@ end
 -- À appeler chaque image pendant la course, après le monde courbé.
 function CreatureManager.update(self: CreatureManager, runner: RunnerController.RunnerController, bendCFrame: (CFrame, number) -> CFrame)
 	local now = os.clock()
+	self:_updateDrops(runner, now)
 	for index, spots in self._spots do
 		local roll = self._rolls[index]
 		local gone = self._gone[index]

@@ -274,6 +274,7 @@ function RunController._beginRun(run: Current)
 	end)
 	local wasDanger = false
 	local escapedUntil = 0
+	local lostUntil = 0 -- nom de la créature perdue affiché (IMP-107)
 	local function showDanger(dt: number)
 		local progress = pursuit:escape()
 		if wasDanger and not progress and not pursuit.Safe then
@@ -366,7 +367,7 @@ function RunController._beginRun(run: Current)
 		hud:setDistance(meters)
 	end)
 	distance.HundredCrossed:Connect(function(meters: number)
-		if os.clock() >= escapedUntil then -- ne remplace pas « Tu l'as semé ! »
+		if os.clock() >= math.max(escapedUntil, lostUntil) then -- ne remplace pas « Tu l'as semé ! » ni « Tu as perdu »
 			hud:toast(`{meters} m !`, 1.2)
 		end
 	end)
@@ -399,17 +400,22 @@ function RunController._beginRun(run: Current)
 		runner:action("RunBonus")
 	end)
 	-- Sac magique (IMP-050) : contenu tenu par le serveur.
-	local carried = 0
+	local carried: { CreatureConfig.Carried } = {}
 	local function showBag()
 		local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
 		local capacity = player:GetAttribute("BagCapacity")
 		hud:setBag(CreatureConfig.usedSlots(bag), if type(capacity) == "number" then capacity else CreatureConfig.BagBase)
-		if #bag > carried then
+		if #bag > #carried then
 			hud:toast(`{CreatureConfig.Species[bag[#bag].Species].Name} dans le sac !`, 1.5)
-		elseif #bag < carried then
-			hud:toast(if carried - #bag > 1 then `{carried - #bag} créatures perdues !` else "1 créature perdue !", 1.5)
+		elseif #bag == #carried - 1 and not caught and not runner.Locked then
+			-- Choc : une seule créature (IMP-106), nommée, et elle tombe (IMP-107). Fin de course : sac vidé sans chute.
+			local lost = CreatureConfig.missing(carried, bag)[1]
+			local def = CreatureConfig.Species[lost.Species]
+			lostUntil = os.clock() + 2
+			hud:toast(`Tu as perdu : {def.Name} !`, 2, CreatureConfig.Rarities[def.Rarity].Color)
+			creatures:drop(lost, runner)
 		end
-		carried = #bag
+		carried = bag
 	end
 	showBag()
 	janitor:Add(player:GetAttributeChangedSignal("RunBag"):Connect(showBag))

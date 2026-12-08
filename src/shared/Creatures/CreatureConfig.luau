@@ -202,6 +202,21 @@ function CreatureConfig.decodeBag(text: any): { Carried }
 	return bag
 end
 
+-- Créatures de `before` absentes de `after`, pour deux sacs dans l'ordre des captures.
+function CreatureConfig.missing(before: { Carried }, after: { Carried }): { Carried }
+	local out: { Carried } = {}
+	local k = 1
+	for _, c in before do
+		local kept = after[k]
+		if kept and kept.Species == c.Species and kept.Size == c.Size then
+			k += 1
+		else
+			table.insert(out, c)
+		end
+	end
+	return out
+end
+
 function CreatureConfig.usedSlots(bag: { Carried }): number
 	local used = 0
 	for _, c in bag do
