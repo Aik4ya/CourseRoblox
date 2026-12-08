@@ -1,6 +1,6 @@
 --!strict
--- Biome 7 : Montagnes enneigées (IMP-127, PR-004). Même structure que Biomes/SnowMountains.luau.
---   * de 6 000 à 7 000 m (elles continuent au-delà tant que le Royaume de glace n'existe pas) ;
+-- Biome 7 : Montagnes enneigées (IMP-127, PR-004). Même structure que Biomes/MountainForest.luau.
+--   * de 6 000 à 7 000 m ;
 --   * transition depuis la forêt montagneuse de 5 900 à 6 100 m (variantes 7 et 8) ;
 --   * vallée de sapins enneigés, rivière gelée le long de la piste, cascades figées, sommets blancs, tempête de neige
 --     (Ambience.Storm : ciel couvert) ; quelques plantes et arbres étranges, où luit le givre ;
@@ -528,5 +528,9 @@ function SnowMountains.decorateFork(model: Model, zone: any, index: number)
 		makeDecor({ Name = "RavineWater", Size = Vector3.new(1.6, 0.6, 16), CFrame = CFrame.new(rng:NextNumber(-w, w) * 0.35, -6.4, z) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), Color = c.WaterDeep }, model)
 	end
 end
+
+-- Éléments repris par la transition vers le Royaume de glace (IMP-131).
+SnowMountains.plant = plant
+SnowMountains.Palettes = PALETTES
 
 return SnowMountains

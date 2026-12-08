@@ -33,6 +33,7 @@ CollisionConfig.Ground = {
 	Highlands = { Crevasse = true, CollapseSlab = true },
 	MountainForest = { Stream = true, CrystalSheet = true },
 	SnowMountains = { FrozenStream = true, ThinIce = true },
+	IceKingdom = { RoyalCanal = true, TimeTiles = true },
 } :: { [string]: { [string]: boolean } }
 
 function CollisionConfig.categoryOf(biomeId: string, typeName: string): string

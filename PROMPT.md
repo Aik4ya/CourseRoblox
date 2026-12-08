@@ -10,7 +10,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
 | [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Fait ; reste le test sur un vrai téléphone |
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Décor fait ; reste les créatures et le gardien |
-| [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Quand le propriétaire lance la zone 8 |
+| [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Décor fait ; reste les créatures et le gardien |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Quand le propriétaire lance la zone 9 |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Quand le propriétaire lance la zone 10 |
 
@@ -21,7 +21,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | 1 à 5 | Faits | — | Faites et animées | Faits et animés |
 | 6, Forêt montagneuse | Faits (IMP-117) | Fait (IMP-128) | Faites et animées (IMP-129) | Fait et animé (IMP-130) |
 | 7, Montagnes enneigées | Faits (IMP-127) | À faire | À faire, après l'embellissement | À faire, après les créatures |
-| 8, Royaume de glace | Pas lancés (PR-005) | — | — | — |
+| 8, Royaume de glace | Faits (IMP-131) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 | 9, Ruines dégelées | Pas lancés (PR-006) | — | — | — |
 | 10, Jungle antique | Pas lancés (PR-007) | — | — | — |
 
@@ -507,7 +507,7 @@ Mon collègue interviendra uniquement après ton travail pour améliorer et embe
 
 - **À quoi il sert :** créer la zone 8 : son décor et ses obstacles, puis ses 5 créatures et son gardien. Le collègue du propriétaire embellit le décor ensuite.
 - **Comment l'utiliser :** dire « lance la zone 8 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** rien encore.
+- **Déjà utilisé pour :** décor et obstacles (IMP-131). Restent l'embellissement par Aik4ya, puis les créatures et le gardien.
 - **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text

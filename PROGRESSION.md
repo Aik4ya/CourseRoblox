@@ -2369,3 +2369,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the mountain forest guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-131 — Décor et obstacles du Royaume de glace (zone 8)
+
+- Date : 2026-12-08
+- Description : première version jouable de la zone 8 : royaume intact figé par la magie du temps, 11 obstacles, 23 enchaînements, transition et bifurcation. Outils voxel partagés, qui réparent le générateur de la zone 7.
+- Fichiers créés : IceKingdom, IceKingdomProps, ice_kingdom_props.py, voxel_kit.py, AUDITS/IMP-131.md
+- Fichiers modifiés : BiomeManager, SnowMountains, CollisionConfig, Difficulty, VfxPresets, RunVFX, snow_mountains_props.py, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : 80 parcours simulés, normal et NO MERCY ; couloir libre ; deux courses accélérées jusqu'en zone 8, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés)
+- Commit : « feat: add the ice kingdom zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)

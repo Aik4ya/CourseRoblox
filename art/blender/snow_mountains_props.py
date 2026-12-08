@@ -1,11 +1,11 @@
 # GREEDRUSH - montagnes enneigées (zone 7) en voxel : décor, repères et obstacles, 3 versions de chaque modèle.
 #   py art/blender/snow_mountains_props.py   -> src/shared/Run/Biomes/SnowMountainsProps.luau
-# Mêmes outils et mêmes règles que mountain_forest_props.py (numpy seulement).
+# Outils : voxel_kit.py (numpy seulement). Décor à 1 stud par brique, obstacles à 0,5 ; le coureur arrive par +z.
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mountain_forest_props import GLOW, Grid, lanes, luau  # noqa: E402
+from voxel_kit import GLOW, Grid, lanes, luau  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'shared', 'Run', 'Biomes', 'SnowMountainsProps.luau')
 

@@ -560,6 +560,28 @@ VfxPresets.List = {
 		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
 	},
 
+	-- Royaume de glace (IMP-131) : le temps est arrêté, les flocons restent en l'air.
+	StillSnow = {
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(200, 232, 255)), LightEmission = 0.5, LightInfluence = 0.4,
+		Size = NS(0.5, 0.5), Transparency = nsk({ { 0, 1 }, { 0.15, 0.05 }, { 0.85, 0.05 }, { 1, 1 } }), Lifetime = NR(3, 4),
+		Rate = 45, Speed = NR(0, 0.05), SpreadAngle = Vector2.new(180, 180),
+	},
+	TimeMote = {
+		Texture = "Glint", Color = CS(rgb(230, 210, 255), rgb(160, 80, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 0 } }), Transparency = NS(0.15), Lifetime = NR(2, 3), Rate = 5,
+		Speed = NR(0, 0.05), SpreadAngle = Vector2.new(180, 180), Rotation = NR(0, 90),
+	},
+	IceShaft = { -- voiles de lumière froide, presque immobiles
+		Texture = "Glow", Color = CS(rgb(190, 228, 255), rgb(206, 190, 255)), LightEmission = 0.5, LightInfluence = 0.3,
+		Size = NS(12, 16), Squash = NS(-1), Transparency = nsk({ { 0, 1 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 1 } }),
+		Lifetime = NR(4, 5), Rate = 1.5, Speed = NR(0, 0.5), SpreadAngle = Vector2.new(5, 5),
+	},
+	TimeGlint = {
+		Texture = "Glint", Color = CS(rgb(240, 226, 255), rgb(160, 80, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 1.2 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1.2, 2), Rate = 2,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-60, 60), Rotation = NR(0, 90),
+	},
+
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {
 		Texture = "Glow", Color = CS(rgb(175, 140, 95), rgb(130, 100, 70)), LightEmission = 0, LightInfluence = 1,
@@ -630,6 +652,11 @@ VfxPresets.RunnerTint = {
 		Dust = CS(rgb(255, 255, 255), rgb(206, 224, 244)),
 		SlideTrail = CS(rgb(250, 253, 255), rgb(198, 218, 240)),
 		HitDebris = CS(rgb(242, 248, 255), rgb(102, 118, 140)),
+	},
+	IceKingdom = { -- givre et éclats de glace (IMP-131)
+		Dust = CS(rgb(240, 250, 255), rgb(168, 212, 244)),
+		SlideTrail = CS(rgb(230, 246, 255), rgb(150, 204, 244)),
+		HitDebris = CS(rgb(244, 250, 255), rgb(62, 142, 210)),
 	},
 	Highlands = { -- poussière de pierre beige et éclats gris veinés d'ocre (IMP-091)
 		Dust = CS(rgb(214, 200, 180), rgb(160, 142, 122)),
