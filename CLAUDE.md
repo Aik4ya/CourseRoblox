@@ -220,7 +220,7 @@ Liste des 20 zones et multiplicateur de revenu de leurs créatures (décision du
 19. Terres des titans (×740).
 20. Royaume des titans (×1 000).
 
-Les zones 1 à 5 sont construites.
+Les zones 1 à 8 sont construites (zones 7 et 8 : décor et obstacles seulement).
 
 Les distances exactes et l'équilibrage seront définis ultérieurement.
 
