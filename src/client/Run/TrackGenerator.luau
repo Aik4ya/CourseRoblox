@@ -85,6 +85,27 @@ function TrackGenerator.fadePassed(self: TrackGenerator, z: number, active: bool
 	end
 end
 
+-- Scène de capture (IMP-123) : obstacles autour du joueur cachés. fadePassed(z, false) les rend.
+function TrackGenerator.hideAround(self: TrackGenerator, z: number, ahead: number, behind: number)
+	local index = TrackGenerator.indexAt(z)
+	for i = index - 1, index + 1 do
+		local segment = self.Active[i]
+		if segment then
+			for k, model in segment.Obstacles do
+				local box = segment.Hitboxes[k]
+				if box and box.FrontZ > z - ahead and box.BackZ < z + behind then
+					self._faded[model] = true
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.LocalTransparencyModifier = 1
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 function TrackGenerator._unload(self: TrackGenerator, index: number)
 	local segment = self.Active[index]
 	for _, model in segment.Obstacles do

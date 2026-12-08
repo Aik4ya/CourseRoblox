@@ -12,7 +12,7 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunnerPose = {}
 RunnerPose.__index = RunnerPose
 
-export type State = "Run" | "Jump" | "Slide" | "Hit" | "Fly"
+export type State = "Run" | "Jump" | "Slide" | "Hit" | "Fly" | "Caught"
 
 local CLIPS: { [State]: Clip.Clip } = {
 	Run = Clip.load(require(script.Parent.Clips.PlayerRun).Run),
@@ -20,12 +20,13 @@ local CLIPS: { [State]: Clip.Clip } = {
 	Slide = Clip.load(Moves.Slide),
 	Hit = Clip.load(Moves.Hit),
 	Fly = Clip.load(Moves.Fly),
+	Caught = Clip.load(Moves.Caught),
 }
 local LAND = Clip.load(Moves.Land)
 local WALK = Clip.load(Moves.Walk)
 local WALK_SPEED = 6 -- studs/s du clip
 local WALK_RANGE = { 8, 16 } -- studs/s : marche en dessous, course au-dessus, mélange entre les deux
-local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.1, Hit = 0.05, Fly = 0.2 } -- s de fondu à l'entrée
+local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.1, Hit = 0.05, Fly = 0.2, Caught = 0.1 } -- s de fondu à l'entrée
 local LAND_TIME = 0.2
 local LAND_WEIGHT = 0.7
 local LEAN = math.rad(16) -- inclinaison pendant un changement de voie
@@ -39,6 +40,7 @@ type Joint = Motor6D | AnimationConstraint
 
 export type RunnerPose = typeof(setmetatable(
 	{} :: {
+		Lift: CFrame, -- corps porté par le gardien (IMP-123), par rapport à sa place normale
 		_character: Model,
 		_joints: { [string]: Joint },
 		_state: State?,
@@ -67,6 +69,7 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 		end
 	end
 	return setmetatable({
+		Lift = CFrame.identity,
 		_character = character,
 		_joints = joints,
 		_state = nil :: State?,
@@ -124,12 +127,15 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 		end
 		if name == "LowerTorso" then
 			pose = CFrame.Angles(0, -lean * 0.5, -lean * 0.4) * (pose.Rotation + pose.Position * self._scale)
+			if state == "Caught" then
+				pose = self.Lift * pose
+			end
 		elseif name == "UpperTorso" then
 			pose = CFrame.Angles(-LOAD_LEAN * load, 0, -lean * 0.6) * pose
 		elseif name == "Head" then
 			pose = CFrame.Angles(LOAD_LEAN * load, 0, lean * 0.7) * pose
 		end
-		if self._blend < 1 and self._from[name] then
+		if self._blend < 1 and self._from[name] and not (state == "Caught" and name == "LowerTorso") then
 			pose = self._from[name]:Lerp(pose, self._blend)
 		end
 		shown[name] = pose

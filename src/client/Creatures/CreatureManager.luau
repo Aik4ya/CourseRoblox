@@ -56,6 +56,7 @@ end
 
 -- `seed` nil : fin de course.
 function CreatureManager.startRun(self: CreatureManager, seed: number?)
+	self._container.Parent = workspace
 	self._seed = seed
 	self._container:ClearAllChildren()
 	table.clear(self._spots)
@@ -97,6 +98,11 @@ function CreatureManager._updateDrops(self: CreatureManager, runner: RunnerContr
 		local center = Vector3.new(runner.X + x, RunConfig.FloorTop + half + y, runner.Z + z)
 		drop.Model:PivotTo(CFrame.new(center) * CFrame.Angles(t * 7, math.pi, 0) * CFrame.new(0, -half, 0))
 	end
+end
+
+-- Scène de capture (IMP-123) : aucune créature devant la caméra. Rendues par startRun.
+function CreatureManager.hide(self: CreatureManager)
+	self._container.Parent = nil
 end
 
 function CreatureManager.announce(self: CreatureManager, segment: number, species: string, size: number)

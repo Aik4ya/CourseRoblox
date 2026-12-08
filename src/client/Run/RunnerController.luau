@@ -95,6 +95,7 @@ export type RunnerController = typeof(setmetatable(
 		_paceTo: number,
 		_paceTime: number,
 		_paceDuration: number,
+		Captured: boolean, -- attrapé (IMP-123) : immobile, CaptureScene règle la caméra et le corps
 		OneLife: boolean, -- une seule vie (RunRules, IMP-084) : le bouclier n'absorbe rien
 		Shield: number, -- charges du bouclier, 0 sans bouclier (IMP-035, IMP-074)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
@@ -196,6 +197,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_paceTo = 1,
 		_paceTime = 0,
 		_paceDuration = 1,
+		Captured = false,
 		OneLife = false,
 		Shield = 0,
 		Flying = false,
@@ -499,10 +501,32 @@ function RunnerController.protect(self: RunnerController)
 	end
 end
 
--- Capturé par le gardien, ou obstacle touché avec une seule vie : arrêt rapide, en attendant la fin de course du serveur.
-function RunnerController.halt(self: RunnerController)
-	self.Locked = true
-	self:_setPace(self:_speedFactor(), 0, 0.2)
+-- Capturé par le gardien, ou obstacle touché avec une seule vie : arrêt net, en attendant la fin de course du serveur.
+function RunnerController.capture(self: RunnerController)
+	self.Locked, self.Captured = true, true
+	self.Sliding, self._invulnerable = false, 0
+	self:_setFlash(0)
+end
+
+-- Corps porté par le gardien (CaptureScene), par rapport à sa place sur le parcours.
+function RunnerController.setLift(self: RunnerController, lift: CFrame)
+	if self._runPose then
+		self._runPose.Lift = lift
+	end
+end
+
+-- Attrapé : la racine reste sur le parcours (rien ne change pour le serveur), seul le corps visible est soulevé.
+function RunnerController._stepCaptured(self: RunnerController, dt: number)
+	self._speed, self._vy = 0, 0
+	self.Y = math.max(0, self.Y - math.max(30, self.Y * 8) * dt)
+	self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + self._rootOffset + self.Y, self.Z)
+	self._root.AssemblyLinearVelocity = Vector3.zero
+	if self.OnStep then
+		self.OnStep(dt)
+	end
+	if self._runPose then
+		self._runPose:step(dt, "Caught", 0, 0, 0)
+	end
 end
 
 function RunnerController.leaveCheckpoint(self: RunnerController)
@@ -562,6 +586,10 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 end
 
 function RunnerController._step(self: RunnerController, dt: number)
+	if self.Captured then
+		self:_stepCaptured(dt)
+		return
+	end
 	if self._sprintTime then
 		self.Transition = math.min(1, (self._phaseTime - self._sprintTime) / RunConfig.CameraTransitionTime)
 	end
@@ -699,7 +727,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 	end
 
 	-- Caméra basse derrière le coureur (RunCamera), fin de la transition depuis la préparation.
-	if self._camera then
+	if self._camera and not self.Captured then
 		self._camera:update(dt, self, self.Transition)
 	end
 end

@@ -111,27 +111,50 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, bo
 end
 
 -- Épaule, coude et poignet : la main est déjà placée, le bras s'adapte.
+local function poseArm(pose: GuardianRig.Pose, side: number, socket: CFrame, hand: CFrame, pole: Vector3)
+	local U, F = GuardianRig.UpperArm, GuardianRig.Forearm
+	local name = if side < 0 then "Left" else "Right"
+	local shoulder = socket.Position
+	local wrist = (hand * CFrame.new(0, 0, GuardianRig.Hand.Z / 2)).Position
+	local reach = wrist - shoulder
+	local length = math.clamp(reach.Magnitude, 1, U + F - 0.05)
+	local along = reach.Unit
+	pole = (pole - along * pole:Dot(along)).Unit
+	local a = (U * U - F * F + length * length) / (2 * length)
+	local elbow = shoulder + along * a + pole * math.sqrt(math.max(0, U * U - a * a))
+	pose[name .. "Hand"] = hand
+	pose[name .. "Shoulder"] = socket
+	pose[name .. "UpperArm"] = CFrame.lookAt((shoulder + elbow) / 2, elbow, pole)
+	pose[name .. "Forearm"] = CFrame.lookAt((elbow + wrist) / 2, wrist, pole)
+end
+
 function GuardianView._poseArms(self: GuardianView, base: CFrame, body: CFrame, pose: GuardianRig.Pose)
-	local U, F, size = GuardianRig.UpperArm, GuardianRig.Forearm, GuardianRig.Hand
+	local size = GuardianRig.Hand
 	for _, hand in self._gait.Hands do
-		local name = if hand.Side < 0 then "Left" else "Right"
 		local mirror = Vector3.new(hand.Side, 1, 1)
 		local duck = smooth((hand.Side * (workspace.CurrentCamera.CFrame.X - base.X) - DUCK_AT[1]) / (DUCK_AT[2] - DUCK_AT[1]))
 		local socket = base * body * CFrame.new(SHOULDER:Lerp(SHOULDER_DUCK, duck) * mirror)
-		local shoulder = socket.Position
 		local wrist = hand.Position + Vector3.new(0, size.Y / 2 + GuardianGait.lift(hand), size.Z)
-		pose[name .. "Hand"] = CFrame.new(wrist) * CFrame.Angles(math.rad(-25) * hand.Air, 0, 0) * CFrame.new(0, 0, -size.Z / 2)
-		local reach = wrist - shoulder
-		local length = math.clamp(reach.Magnitude, 1, U + F - 0.05)
-		local along = reach.Unit
-		local pole = ELBOW:Lerp(ELBOW_DUCK, duck) * mirror
-		pole = (pole - along * pole:Dot(along)).Unit
-		local a = (U * U - F * F + length * length) / (2 * length)
-		local elbow = shoulder + along * a + pole * math.sqrt(math.max(0, U * U - a * a))
-		pose[name .. "Shoulder"] = socket
-		pose[name .. "UpperArm"] = CFrame.lookAt((shoulder + elbow) / 2, elbow, pole)
-		pose[name .. "Forearm"] = CFrame.lookAt((elbow + wrist) / 2, wrist, pole)
+		local tip = CFrame.new(wrist) * CFrame.Angles(math.rad(-25) * hand.Air, 0, 0) * CFrame.new(0, 0, -size.Z / 2)
+		poseArm(pose, hand.Side, socket, tip, ELBOW:Lerp(ELBOW_DUCK, duck) * mirror)
 	end
+end
+
+-- Pose libre (scène de capture, IMP-123) : tête et mains dans le monde, cou et bras suivent.
+function GuardianView.pose(self: GuardianView, base: CFrame, body: CFrame, head: CFrame, left: CFrame, right: CFrame)
+	local chest = base * body
+	local pose: GuardianRig.Pose = { Torso = chest * TORSO, Head = head }
+	local from = chest * NECK_FROM
+	local to = (head * CFrame.new(0, 0, 4)).Position
+	for k = 1, 3 do
+		local at = from:Lerp(to, (k - 0.5) / 3)
+		pose["Neck" .. k] = CFrame.lookAt(at, at + to - from, Vector3.zAxis)
+	end
+	for side, hand in { [-1] = left, [1] = right } do
+		local mirror = Vector3.new(side, 1, 1)
+		poseArm(pose, side, chest * CFrame.new(SHOULDER * mirror), hand, ELBOW * mirror)
+	end
+	self._rig:apply(base, pose)
 end
 
 -- `z` : avant du gardien ; `runnerX` / `runnerCenter` : position du joueur et centre de sa piste.

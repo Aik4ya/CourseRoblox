@@ -66,7 +66,7 @@ function EventBanner.start()
 			end
 			wasActive = active
 		end
-		gui.Enabled = event ~= nil and type(endsAt) == "number" and not windowOpen()
+		gui.Enabled = event ~= nil and type(endsAt) == "number" and not windowOpen() and not playerGui:FindFirstChild("RunCapture") -- scène de capture (IMP-123)
 		if not gui.Enabled or not event then
 			return
 		end

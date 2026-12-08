@@ -2264,4 +2264,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
 - Commit : « feat: animate the epic and legendary creatures »
 - Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+
+#### IMP-123 — Scènes de capture
+
+- Date : 2026-12-08
+- Description : scène d'environ 1 s quand le gardien attrape le joueur, avec une prise différente pour chacun des 5 gardiens, puis fondu au noir jusqu'au hub. Aussi en NO MERCY, au premier choc.
+- Fichiers créés : CaptureScene, AUDITS/IMP-123.md
+- Fichiers modifiés : GuardianView, RunController, RunnerController, TrackGenerator, CreatureManager, RunnerPose, PlayerMoves, EventBanner, player_moves.py, PROGRESSION.md
+- Bibliothèque utilisée : interface FolkStud déjà en place, aucun nouvel usage de LihFolk
+- Tests réalisés : 5 prises filmées, vraies captures en zone 1, en NO MERCY et dans une bifurcation de la zone 2, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et jeu publié non testés)
+- Commit : « feat: add the capture scenes »
+- Push GitHub : voir historique Git
 - Statut : En attente de validation du style

@@ -23,6 +23,7 @@ local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local BonusManager = require(script.Parent.BonusManager)
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
+local CaptureScene = require(script.Parent.CaptureScene)
 local CheckpointGate = require(script.Parent.CheckpointGate)
 local CheckpointMenu = require(script.Parent.CheckpointMenu)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
@@ -256,15 +257,31 @@ function RunController._beginRun(run: Current)
 	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
 	run.Pursuit = pursuit
 	local caught = false
+	-- Capture (IMP-123) : scène d'environ une seconde, puis `finish` annonce la fin de course au serveur.
+	local scene: CaptureScene.CaptureScene? = nil
+	local function capture(finish: () -> ())
+		caught = true
+		coins:_send(true)
+		runner:capture()
+		track:hideAround(runner.Z, 40, 60)
+		creatures:hide()
+		local new = CaptureScene.new(run.Guardian, runner, finish)
+		scene = new
+		janitor:Add(function()
+			new:Destroy()
+		end)
+	end
 	runner.Hit:Connect(function(_box, category: string)
 		if caught then
 			return
 		end
-		Net.Send("RunHit", category) -- créatures perdues (IMP-050) ; une seule vie : fin de course (IMP-084)
-		if run.Rules.OneLife then
-			caught = true
-			runner:halt()
+		if run.Rules.OneLife then -- fin de course (IMP-084)
+			capture(function()
+				Net.Send("RunHit", category)
+			end)
+			return
 		end
+		Net.Send("RunHit", category) -- créatures perdues (IMP-050)
 		pursuit:hit()
 	end)
 	-- Après une dernière chance (IMP-095) : bords rouges et jauge jusqu'à EscapeGap, puis « Tu l'as semé ! ».
@@ -287,7 +304,9 @@ function RunController._beginRun(run: Current)
 		hud:setEscape(progress or if os.clock() < escapedUntil and not pursuit.Safe then 1 else nil)
 	end
 	runner.OnStep = function(dt: number)
-		if caught then
+		if scene then
+			danger:update(dt, nil)
+			scene:update(dt)
 			return
 		end
 		local meters = RunConfig.metersAt(runner.Z)
@@ -309,9 +328,9 @@ function RunController._beginRun(run: Current)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
 		showDanger(dt)
 		if caught then
-			runner:halt()
-			coins:_send(true)
-			Net.Send("RunCaught")
+			capture(function()
+				Net.Send("RunCaught")
+			end)
 		end
 	end
 	janitor:Add(function()

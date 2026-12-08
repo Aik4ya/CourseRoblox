@@ -1,4 +1,4 @@
-"""Autres mouvements du joueur (IMP-120) : marche, saut, atterrissage, glissade, choc, vol. R15, 30 i/s."""
+"""Autres mouvements du joueur (IMP-120) : marche, saut, atterrissage, glissade, choc, vol, capture (IMP-123). R15, 30 i/s."""
 import sys
 from pathlib import Path
 
@@ -77,4 +77,9 @@ def fly(a):
     return pose(drop=0.05 * a, chest=(-8 + a, 2 * a, 0), head=(20 - a, -2 * a, 0), ra=(-28 + 3 * a, 34 + 4 * a, 16), la=(-28 - 3 * a, 34 + 4 * a, 16),
                 rl=(-16 + 11 * a, -24 - 8 * a, -30), ll=(-16 - 11 * a, -24 + 8 * a, -30))
 clip("Fly", 16, [(0, fly(-1)), (8, fly(1))], True)
+# Capturé : bras en l'air qui s'agitent, jambes qui pédalent, tête affolée.
+def caught(a):
+    return pose(drop=0.06 * a, hips=(4, 9 * a, 5 * a), chest=(8, -12 * a, -6 * a), head=(12, 24 * a, 0), ra=(168 + 10 * a, 30 + 22 * a, 22), la=(168 - 10 * a, 30 - 22 * a, 22),
+                rl=(28 + 42 * a, -50 + 22 * a, -10), ll=(28 - 42 * a, -50 - 22 * a, -10))
+clip("Caught", 10, [(0, caught(-1)), (5, caught(1))], True)
 write("PlayerMoves", clips, "art/animations/player_moves.py")
