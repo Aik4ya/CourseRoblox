@@ -1,6 +1,6 @@
 --!strict
 -- Modèle 3D d'une créature (IMP-050, voxel en IMP-052), construit chez chaque client : copie du modèle fusionné
--- par le serveur (CreatureTemplates), ou blocs de CreatureProps s'il n'est pas disponible.
+-- (CreatureTemplates), ou blocs de CreatureProps s'il n'est pas disponible.
 -- Purement visuel : aucune collision, aucun contact, aucune masse. Pivot au sol, au centre, face vers -Z.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,14 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
+local CreatureTemplates = require(script.Parent.CreatureTemplates)
 
 local CreatureModel = {}
 
 -- Modèle de `height` studs de haut, pièces ancrées, pivot à l'origine.
 function CreatureModel.new(species: string, height: number): Model
-	local templates = ReplicatedStorage:FindFirstChild("CreatureTemplates")
-	local template = templates and templates:FindFirstChild(species)
-	if template and template:IsA("Model") and template:FindFirstChild("Body") and template:FindFirstChild("Glow") then
+	local template = CreatureTemplates.get(species)
+	if template then
 		local model = template:Clone()
 		model:ScaleTo(height / (template:GetAttribute("Height") :: number))
 		return model

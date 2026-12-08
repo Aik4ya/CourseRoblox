@@ -1,5 +1,6 @@
 -- Point d'entrée client : système de course (IMP-008).
 local RunController = require(script.Parent.Run.RunController)
+local CreatureTemplates = require(script.Parent.Creatures.CreatureTemplates)
 local BagView = require(script.Parent.Creatures.BagView)
 local PenView = require(script.Parent.Creatures.PenView)
 local SanctuaryMenu = require(script.Parent.Creatures.SanctuaryMenu)
@@ -8,6 +9,7 @@ local SkyDrift = require(script.Parent.Hub.SkyDrift)
 local HubHud = require(script.Parent.Hub.HubHud)
 local EventBanner = require(script.Parent.Events.EventBanner)
 
+CreatureTemplates.start()
 RunController.start()
 BagView.start()
 PenView.start()

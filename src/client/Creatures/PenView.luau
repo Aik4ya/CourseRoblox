@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureModel = require(script.Parent.CreatureModel)
+local CreatureTemplates = require(script.Parent.CreatureTemplates)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local PenView = {}
@@ -60,7 +61,9 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 			continue
 		end
 		seen[id] = true
-		if not pen.Walkers[id] then
+		if not CreatureTemplates.isSettled(c.Species) then
+			pen.Dirty = true -- fusion en cours à l'arrivée : un enclos plein en blocs serait trop lourd
+		elseif not pen.Walkers[id] then
 			local height = CreatureModel.heightOf(c.Species, c.Size)
 			local model = CreatureModel.new(c.Species, height)
 			local label = CreatureModel.label(model, c.Species, c.Size, height, LABEL_DISTANCE, true)

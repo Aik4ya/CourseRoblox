@@ -1,11 +1,12 @@
 --!strict
--- Fusionne une fois, au démarrage du serveur, les blocs de chaque créature (IMP-052) : un corps et une lueur au
--- lieu d'une quarantaine de pièces. Les clients clonent ces modèles (CreatureModel). Si une fusion échoue,
--- les clients construisent la créature en blocs.
+-- Fusionne une fois, à l'arrivée du joueur, les blocs de chaque créature (IMP-052) : un corps et une lueur au lieu de
+-- centaines de pièces. CreatureModel clone ces modèles. Si une fusion échoue, la créature est construite en blocs.
+-- Chez chaque client depuis IMP-109 : fusionnée par le serveur, la forme n'arrivait parfois jamais (créature invisible).
 
 local GeometryService = game:GetService("GeometryService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 
@@ -45,21 +46,41 @@ local function build(data: VoxelModel.VoxelData): Model
 	return model
 end
 
+local settled: { [string]: Model | false } = {} -- false : fusion ratée
+
+-- Modèle fusionné, ou nil : créature à construire en blocs.
+function CreatureTemplates.get(species: string): Model?
+	return settled[species] or nil
+end
+
+-- Fusion terminée, réussie ou non.
+function CreatureTemplates.isSettled(species: string): boolean
+	return settled[species] ~= nil
+end
+
+-- Une créature à la fois, dans l'ordre des zones, pour étaler le travail.
 function CreatureTemplates.start()
-	local folder = Instance.new("Folder")
-	folder.Name = "CreatureTemplates"
-	folder.Parent = ReplicatedStorage
-	for name, data in CreatureProps :: { [string]: VoxelModel.VoxelData } do
-		task.spawn(function()
+	local order = {}
+	for species in CreatureConfig.Species do
+		table.insert(order, species)
+	end
+	table.sort(order, function(a: string, b: string): boolean
+		local za, zb = CreatureConfig.Species[a].Zone, CreatureConfig.Species[b].Zone
+		return if za == zb then a < b else za < zb
+	end)
+	task.spawn(function()
+		for _, species in order do
+			local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
 			local ok, result = pcall(build, data)
 			if ok then
 				result:SetAttribute("Height", data.Size.Y * SCALE)
-				result.Parent = folder
+				settled[species] = result
 			else
-				warn(`[CreatureTemplates] {name} : {result}`)
+				settled[species] = false
+				warn(`[CreatureTemplates] {species} : {result}`)
 			end
-		end)
-	end
+		end
+	end)
 end
 
 return CreatureTemplates

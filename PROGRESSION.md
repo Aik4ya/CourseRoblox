@@ -129,7 +129,7 @@
     - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
   - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
   - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
-  - [ ] Graine errante parfois invisible (enclos et vignette), noté le 2026-12-07 à la demande du propriétaire. Piste : le modèle fusionné par le serveur (CreatureTemplates, GeometryService:UnionAsync) est copié par le client avant que sa géométrie soit chargée. Non reproduit le 2026-12-07, même avec un très mauvais réseau simulé (IMP-100) : à surveiller.
+  - [x] Créatures parfois invisibles (Graine errante, enclos et vignette), noté le 2026-12-07 à la demande du propriétaire : modèles fusionnés chez chaque joueur et non plus par le serveur (IMP-109). Défaut rare, jamais reproduit à volonté : à surveiller.
   - [x] Playtest « buggé, impossible de jouer » signalé le 2026-12-08 : Studio était lancé en mode « Run » (aucun joueur) et non en mode « Play » (F5). Le propriétaire confirme le 2026-12-08 que tout marche avec F5.
 - [ ] Étape 10 — Animations.
   - [x] Gardien : squelette commun et marche rampante, prototype (IMP-097).
@@ -2075,5 +2075,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : changement de gardien à 2 000 m et 3 000 m, gardien à 1 m (centre, voie de droite, bifurcation) et à 3 m
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et NO MERCY non testés ; style validé par le propriétaire)
 - Commit : « feat: add the volcanic lands guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-109 — Créatures parfois invisibles
+
+- Date : 2026-12-08
+- Description : Les modèles des créatures sont fusionnés chez chaque joueur et non plus par le serveur.
+- Fichiers créés : AUDITS/IMP-109.md
+- Fichiers modifiés : CreatureTemplates (déplacé vers le client), CreatureModel, PenView, Main.client, Main.server, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : deux lancements, 20 créatures et 20 vignettes, durée des images
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (défaut rare, non reproduit à volonté ; téléphone non testé)
+- Commit : « fix: merge creature models on the client »
 - Push GitHub : voir historique Git
 - Statut : Terminé
