@@ -80,6 +80,9 @@ local current: Current? = nil
 local ghostHidden: { [Player]: boolean } = {}
 local showAllGhosts: () -> () -- défini plus bas
 local testBendScale = 1 -- banc de test Studio : comparer avec / sans courbure
+-- Banc de test Studio (IMP-147) : course accélérée jusqu'à `Until` mètres, sans chocs, « Continuer » automatique.
+local bench: { Until: number }? = nil
+local BENCH_SPEED = 6
 
 local GHOST_TRANSPARENCY = 0.6
 
@@ -300,6 +303,9 @@ function RunController._beginRun(run: Current)
 		end)
 	end
 	runner.Hit:Connect(function(_box, category: string)
+		if bench and RunConfig.metersAt(runner.Z) < bench.Until then
+			return -- banc de test : chocs ignorés pendant le trajet accéléré
+		end
 		if caught then
 			return
 		end
@@ -339,6 +345,10 @@ function RunController._beginRun(run: Current)
 			return
 		end
 		local meters = RunConfig.metersAt(runner.Z)
+		if bench and meters >= bench.Until then
+			bench = nil -- arrivé : vitesse et chocs normaux
+			RunConfig.TestSpeedMultiplier = 1
+		end
 		local speed = Difficulty.speedAt(meters) * runner.Pace * RunConfig.TestSpeedMultiplier
 		local hadCharge = pursuit.Charge
 		caught = pursuit:step(dt, runner.Z, (Difficulty.zoneAt(meters)), speed, runner.Locked)
@@ -407,6 +417,9 @@ function RunController._beginRun(run: Current)
 			Gems = (player:GetAttribute("RunGems") :: number?) or 0,
 		}, run.Rules.OneLife)
 		run.Menu = menu
+		if bench then
+			task.delay(0.3, menu.choose, menu, "Continue")
+		end
 	end)
 
 	hud:setBiome(distance.Biome.Entry.DisplayName)
@@ -542,6 +555,34 @@ local function installStudioTestHooks()
 	local input = Instance.new("BindableEvent")
 	input.Name = "RunTestInput"
 	input.Event:Connect(function(name: string, value: any)
+		if name == "GoToZone" then
+			-- Course accélérée jusqu'à 100 m après le début de la zone `value`, lancée depuis le hub si besoin.
+			-- Côté serveur, régler l'attribut TestDistanceTolerance du workspace (6 au moins) pendant le Play.
+			if type(value) ~= "number" or value < 1 then
+				return
+			end
+			local start = 0
+			while (Difficulty.zoneAt(start)) < value do
+				start = select(3, Difficulty.zoneAt(start))
+			end
+			bench = { Until = start + 100 }
+			RunConfig.TestSpeedMultiplier = BENCH_SPEED
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if not current and root and humanoid then
+				root.CFrame = CFrame.new(0, RunConfig.FloorTop + 4, RunConfig.StartLineZ + RunConfig.PrepZoneDepth + 25)
+				task.delay(1, function()
+					humanoid:MoveTo(Vector3.new(0, RunConfig.FloorTop + 3, RunConfig.StartLineZ - 30))
+				end)
+			end
+			return
+		end
+		if name == "StopBench" then
+			bench = nil
+			RunConfig.TestSpeedMultiplier = 1
+			return
+		end
 		if name == "BendScale" then
 			testBendScale = value
 			return
@@ -616,6 +657,7 @@ local function installStudioTestHooks()
 			RunId = run.RunId,
 			Seed = run.Seed,
 			Event = run.Rules.Id,
+			Bench = if bench then bench.Until else nil,
 			Z = r.Z,
 			X = r.X,
 			Y = r.Y,

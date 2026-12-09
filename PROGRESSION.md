@@ -2584,3 +2584,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the snowy mountain avalanche yeti guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-09)
+
+#### IMP-147 — Banc de test : course accélérée jusqu'à une zone
+
+- Date : 2026-12-09
+- Description : commande Studio `GoToZone` du banc de test. Elle lance une course accélérée (×6, sans chocs, « Continuer » automatique) jusqu'à 100 m après le début d'une zone, puis rend la vitesse normale. Les tests en vraie course n'ont plus besoin d'une copie de la place.
+- Fichiers créés : AUDITS/IMP-147.md
+- Fichiers modifiés : RunController, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : GoToZone 3 en Play, sur PC
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: add a studio bench to fast-forward runs to a zone »
+- Push GitHub : voir historique Git
+- Statut : Terminé
