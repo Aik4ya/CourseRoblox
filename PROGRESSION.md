@@ -2545,3 +2545,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: dress the ice kingdom with v2 props and effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de validation du style par le propriétaire
+
+#### IMP-144 — Créatures animées des Montagnes enneigées (zone 7)
+
+- Date : 2026-12-09
+- Description : 5 créatures de la zone 7 sont ajoutées (Sapinot, Luglutre, Chouragan, Givrélan, Aurorynx), avec leurs squelettes et leurs animations. Le Givrélan se cabre et brame ; l'Aurorynx rugit et déploie ses rubans d'aurore. Le générateur écrit maintenant lui-même les squelettes.
+- Fichiers créés : art/creatures/snow_mountains_creatures.py, AUDITS/IMP-144.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, CreatureMotion, GrandMotion, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : os, tirages, revenus, repos et gestes en jeu, pile du sac, enclos ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés)
+- Commit : « feat: add the animated snowy mountain creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style des animations par le propriétaire

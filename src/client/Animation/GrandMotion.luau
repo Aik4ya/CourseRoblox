@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -765,6 +765,151 @@ function Species.SpringHydra(pose, t, p, w, x) -- les trois têtes plongent, se 
 			end
 		end
 	end
+end
+
+-- Zone 7 -----------------------------------------------------------------------------------------------------------
+
+function Species.FrostMoose(pose, t, p, w, x) -- se cabre et brame ; les sapins du dos tremblent, le rideau de glaçons vibre de bas en haut
+	local rest, breath = calm(w, x), sin(t * 1.6)
+	local rear = key(x, 0, 0, 0.8, 0.5, 1.7, 0.46, 2.5, 0, 3.6, 0)
+	local bell = key(x, 0, 0, 0.9, 0, 1.3, 1, 2.6, 1, 3.2, 0)
+	local paw = key(x, 0, 0, 0.8, 0.9, 1.7, 0.8, 2.5, 0) * (0.9 + sin(t * 9) * 0.2)
+	local shake = bell * sin(t * 30)
+	pose.Body = tilt(rear, -3.6, 10.2) * at(0, abs(sin(p)) * 1 * w + breath * 0.1 * rest, 0, 0, 0, sin(p) * 0.03 * w)
+	pose.Mane = angles(breath * 0.02, 0, sin(t * 1.4) * 0.02)
+	for i = 1, 6 do
+		pose[`Icicle{i}`] = angles(sin(t * 2.1 + i) * 0.05 + shake * 0.1 - rear * 0.4, 0, sin(t * 1.7 + i * 0.8) * 0.05)
+	end
+	pose.Neck = angles(breath * 0.025 * rest + bell * 0.3 - sin(2 * p) * 0.05 * w, look(t) * 0.25 * rest, 0)
+	pose.Head = angles(bell * 0.3 - rear * 0.2 + sin(2 * p - 0.5) * 0.04 * w, look(t) * 0.3 * rest, look(t) * 0.07 * rest + shake * 0.02)
+	pose.Snout = angles(-bell * 0.08, 0, 0)
+	pose.Beard1 = angles(sin(t * 1.8) * 0.06 - rear * 0.5 - bell * 0.3, 0, sin(t * 1.3) * 0.05)
+	pose.Beard2 = angles(sin(t * 1.8 - 0.6) * 0.1 + shake * 0.1, 0, sin(t * 1.3 - 0.6) * 0.07)
+	pose.Beard3 = angles(sin(t * 1.8 - 1.2) * 0.14 + shake * 0.15, 0, sin(t * 1.3 - 1.2) * 0.1)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(bell * 0.3, s * sin(t * 1.1 + s) * 0.15, s * max(0, sin(t * 1.9 + s * 2) - 0.8) * 1.5 * rest)
+	end)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, bell * 0.3, 0)
+	end)
+	pair(pose, "AntlerBase", function(s: number): CFrame
+		return angles(0, 0, s * shake * 0.02)
+	end)
+	-- Rideau de glaçons, puis andouillers : la vibration monte du bas vers le haut des bois.
+	local function ripple(delay: number): number
+		return key(x, 0, 0, 0.9 + delay, 0, 1.2 + delay, 1, 2.4 + delay, 1, 3, 0)
+	end
+	for i = 1, 8 do
+		pair(pose, `Drip{i}`, function(s: number): CFrame
+			return angles(sin(t * 2 + i * 0.9 + s) * 0.04 + ripple(0) * sin(t * 26 + i) * 0.2, 0, sin(t * 1.6 + i) * 0.04 - rear * 0.3 * s)
+		end)
+	end
+	pair(pose, "SideDrip", function(s: number): CFrame
+		return angles(sin(t * 2.3 + s) * 0.05 + ripple(0) * sin(t * 24) * 0.2, 0, -rear * 0.3 * s)
+	end)
+	for i = 1, 3 do
+		pair(pose, `FrontTine{i}`, function(_s: number): CFrame
+			return angles(ripple(0.3) * sin(t * 28 + i) * 0.08, 0, 0)
+		end)
+	end
+	for i = 1, 4 do
+		pair(pose, `Tine{i}`, function(s: number): CFrame
+			return angles(ripple(0.45) * sin(t * 28 + i) * 0.08, 0, s * sin(t * 1.4 + i) * 0.015)
+		end)
+		pair(pose, `TineTip{i}`, function(_s: number): CFrame
+			local r = ripple(0.6)
+			return at(0, r * (0.35 + 0.25 * sin(t * 18 + i)), 0, 0, t * 2 * r, 0)
+		end)
+	end
+	pair(pose, "SideIcicle1", function(_s: number): CFrame
+		return angles(sin(t * 2.2) * 0.08 + shake * 0.2, 0, 0)
+	end)
+	pair(pose, "SideIcicle2", function(_s: number): CFrame
+		return angles(sin(t * 2.2 + 1) * 0.08 + shake * 0.2, 0, 0)
+	end)
+	pair(pose, "SideIcicle3", function(_s: number): CFrame
+		return angles(sin(t * 2.2 + 2) * 0.08 + shake * 0.2, 0, 0)
+	end)
+	for i = 1, 6 do
+		local quiver = (rear * 2 + bell) * sin(t * 16 - i)
+		pose[`Tree{i}`] = angles(sin(t * 1.6 - i * 0.6) * 0.03 + quiver * 0.05, 0, sin(t * 1.3 - i * 0.6) * 0.04 + sin(p - i * 0.5) * 0.05 * w + quiver * 0.06)
+		pose[`TreeTop{i}`] = angles(sin(t * 1.6 - i * 0.6 - 0.4) * 0.04 + quiver * 0.08, 0, sin(t * 1.3 - i * 0.6 - 0.4) * 0.05 + quiver * 0.1)
+	end
+	pose.Tail = angles(0.1 * w + rear * 0.3, sin(t * 3) * 0.3, 0)
+	walk(pose, p, w, 0.42, 1.5, { "FrontLeg", "BackLeg" }, { "FrontShin", "BackShin" }, { "FrontHoof", "BackHoof" }, paw, rear)
+end
+
+function Species.AuroraLynx(pose, t, p, w, x) -- rugit vers le ciel ; les rubans d'aurore se déploient en éventail et ondulent comme une aurore
+	local rest, breath = calm(w, x), sin(t * 1.4)
+	local roar = key(x, 0, 0, 0.7, -0.15, 1.3, 1, 2.6, 1, 3.4, 0)
+	local open = key(x, 0, 0, 1.1, 0, 1.4, 1, 2.6, 0.9, 3.1, 0)
+	local fan = key(x, 0, 0, 1, 0, 1.6, 1, 2.8, 1, 3.6, 0)
+	local sit = max(0, roar) * 0.16
+	pose.Body = tilt(sit, -1, 11) * at(0, abs(sin(2 * p)) * 0.8 * w + breath * 0.15 * rest, 0, sin(2 * p + 0.6) * 0.03 * w, 0, sin(p) * 0.04 * w)
+	pose.Neck = angles(breath * 0.02 * rest + roar * 0.35 - sin(2 * p) * 0.05 * w, look(t) * 0.25 * rest, 0)
+	pose.Head = angles(roar * 0.35 + sin(2 * p - 0.5) * 0.04 * w, look(t) * 0.3 * rest, look(t) * 0.08 * rest + open * sin(t * 30) * 0.02)
+	pose.Jaw = angles(-open * 0.55 - max(0, sin(t * 1.4)) * 0.03, 0, 0)
+	pose.Snout = angles(open * 0.06, 0, 0)
+	pose.Mark = CFrame.new(0, 0, -fan * 0.3)
+	pair(pose, "Brow", function(s: number): CFrame
+		return at(0, -open * 0.3, 0, 0, 0, s * open * 0.15)
+	end)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(roar * 0.5, 0, s * max(0, sin(t * 2.2 + s * 2) - 0.8) * 1.6 * rest)
+	end)
+	pair(pose, "EarTuft", function(s: number): CFrame
+		return angles(sin(t * 3 + s) * 0.1, 0, s * sin(t * 2.4 + s) * 0.12)
+	end)
+	pair(pose, "Ruff1", function(s: number): CFrame
+		return angles(0, s * (roar * 0.25 + sin(t * 1.8) * 0.03), 0)
+	end)
+	pair(pose, "Ruff2", function(s: number): CFrame
+		return angles(0, s * sin(t * 2 - 0.5) * 0.06, s * fan * 0.15)
+	end)
+	pair(pose, "Ruff3", function(s: number): CFrame
+		return angles(0, s * sin(t * 2 - 1) * 0.1, s * fan * 0.2)
+	end)
+	pose.Ruff = angles(roar * 0.1, 0, 0)
+	-- Crinière : 13 rubans, de gauche à droite ; ondulation permanente, éventail pendant le geste.
+	for k = 1, 13 do
+		local side = (k - 7) / 6
+		local count = (11 - math.floor(abs(side) * 4 + 1e-6) + 1) // 2 -- mêmes rubans que le générateur
+		for j = 1, count do
+			local name = `Aurora{k}_{j}`
+			if j == 1 then
+				pose[name] = angles(-fan * 0.25 + sin(t * 1.9 + k * 0.5) * 0.05, 0, -side * fan * 0.45 + sin(t * 1.5 + k) * 0.04)
+			else
+				local wave = 1 + fan * 1.5
+				pose[name] = angles(sin(t * 2.2 - j * 0.7 + k * 0.5) * 0.12 * wave, 0, sin(t * 1.7 - j * 0.6 + k) * 0.1 * wave - side * fan * 0.1)
+			end
+		end
+	end
+	for i = 1, 13 do
+		local u = i / 13
+		pose[`Tail{i}`] = angles(sin(t * 1.8 - i * 0.5) * 0.06 * (0.5 + u) - fan * 0.06 + sin(2 * p - i * 0.4) * 0.03 * w, sin(t * 1.3 - i * 0.45) * 0.08 * (0.5 + u) + sin(p - i * 0.4) * 0.06 * w, 0)
+	end
+	for i = 1, 3 do
+		pose[`Wisp{i}`] = angles(0, sin(t * 3 - i) * 0.15, sin(t * 2.5 - i) * 0.1)
+	end
+	pose.Peak1 = angles(0, 0, sin(p) * 0.02 * w)
+	pose.Peak3 = angles(sin(t * 1.2) * 0.015, 0, sin(t * 0.9) * 0.015)
+	for i = 1, 2 do
+		pose[`Tree{i}`] = angles(sin(t * 1.5 + i) * 0.03, 0, sin(t * 1.2 + i) * 0.04 + sin(p) * 0.05 * w)
+		pose[`TreeTop{i}`] = angles(sin(t * 1.5 + i - 0.4) * 0.04, 0, sin(t * 1.2 + i - 0.4) * 0.05)
+	end
+	for _, leg in { "Front", "Back" } do
+		for i = 1, 5 do
+			pair(pose, `{leg}Cloud{i}`, function(s: number): CFrame
+				return at(0, sin(t * 2 + i * 1.3 + s) * 0.4, 0, 0, sin(t * 1.4 + i + s) * 0.35, 0)
+			end)
+		end
+		for i = 1, 3 do
+			pair(pose, `{leg}Toe{i}`, function(s: number): CFrame
+				return angles(max(0, sin(t * 2.5 + i + s)) * 0.12 * rest, 0, 0)
+			end)
+		end
+	end
+	walk(pose, p, w, 0.38, 1.4, { "FrontLeg", "BackLeg" }, { "FrontShin", "BackShin" }, { "FrontPaw", "BackPaw" }, 0, sit)
 end
 
 return GrandMotion

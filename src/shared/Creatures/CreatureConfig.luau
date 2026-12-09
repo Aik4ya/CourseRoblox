@@ -53,6 +53,11 @@ CreatureConfig.Species = {
 	CrystalWolf = { Name = "Lougemme", Rarity = "Rare", Zone = 6, Height = 4 },
 	PrismPeacock = { Name = "Paoprisme", Rarity = "Epic", Zone = 6, Height = 7.5 },
 	SpringHydra = { Name = "Trisource", Rarity = "Legendary", Zone = 6, Height = 10 },
+	FirHare = { Name = "Sapinot", Rarity = "Common", Zone = 7, Height = 3 },
+	SledOtter = { Name = "Luglutre", Rarity = "Uncommon", Zone = 7, Height = 3 },
+	StormOwl = { Name = "Chouragan", Rarity = "Rare", Zone = 7, Height = 4 },
+	FrostMoose = { Name = "Givrélan", Rarity = "Epic", Zone = 7, Height = 7.5 },
+	AuroraLynx = { Name = "Aurorynx", Rarity = "Legendary", Zone = 7, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {

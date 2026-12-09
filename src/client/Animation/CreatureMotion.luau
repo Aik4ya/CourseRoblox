@@ -62,7 +62,7 @@ local function trot(pose: Pose, t: number, p: number, w: number, hop: number, sw
 end
 
 -- Vitesse de marche, en radians par seconde. Absente : WALK_RATE.
-CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9 } :: { [string]: number }
+CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10 } :: { [string]: number }
 CreatureMotion.WALK_RATE = 11
 
 local Species: { [string]: Motion } = {}
@@ -322,6 +322,61 @@ function Species.CrystalWolf(pose, t, p, w) -- trot souple ; la queue-cascade on
 	for i = 1, 3 do
 		pose[`Tail{i}`] = angles(sin(t * 2.6 - i * 0.9) * 0.07 * i + sin(2 * p - i * 0.8) * 0.06 * w + howl * 0.08, sin(t * 2 - i * 0.8) * 0.1 * i * rest + sin(p - i * 0.8) * 0.16 * w, 0)
 	end
+end
+
+-- Zone 7 -----------------------------------------------------------------------------------------------------------
+
+function Species.FirHare(pose, t, p, w) -- petits bonds ; à l'arrêt, remue les oreilles et s'ébroue, le sapin du dos tremble
+	local rest = 1 - w
+	local air = max(0, sin(p))
+	local shake = pulse(t, 4.6, 0.7) * rest
+	local wob = shake * sin(t * 40)
+	pose.Body = at(0, air * 3.2 * w + sin(t * 3) * 0.1 * rest, 0, -cos(p) * 0.18 * w * (if sin(p) > 0 then 1 else 0.3), wob * 0.05, wob * 0.12)
+	pose.Head = angles(sin(t * 3 - 0.5) * 0.03 * rest + air * 0.08 * w, look(t) * 0.3 * rest + wob * 0.15, wob * 0.2)
+	pair(pose, "Ear", function(s: number): CFrame
+		local twitch = max(0, sin(t * 2.3 + s * 1.7) - 0.85) * 6 * rest
+		return angles(air * 0.35 * w + shake * 0.3, 0, s * (twitch * 0.35 + wob * 0.2))
+	end)
+	pair(pose, "FrontLeg", function(_s: number): CFrame
+		return angles(air * 0.6 * w, 0, 0)
+	end)
+	pair(pose, "BackLeg", function(_s: number): CFrame
+		return angles(-air * 0.8 * w, 0, 0)
+	end)
+	pose.Tree = angles(sin(t * 1.5) * 0.02 + wob * 0.1 + sin(p - 1) * 0.08 * w, 0, sin(t * 1.2) * 0.03 + wob * 0.25)
+	pose.Tail = angles(0, sin(t * 6) * 0.2 * rest + sin(p) * 0.2 * w, 0)
+end
+
+function Species.SledOtter(pose, t, p, w) -- glisse sur sa luge en poussant des pattes ; à l'arrêt, se frotte le museau, les moustaches tintent
+	local rest = 1 - w
+	local push = sin(p)
+	local rub = pulse(t, 5.2, 1.4) * rest
+	pose.Sled = at(0, 0, -max(0, push) * 0.6 * w, 0, 0, sin(p * 0.5) * 0.03 * w)
+	pose.Body = angles(max(0, push) * 0.12 * w + sin(t * 2.2) * 0.02 * rest, 0, sin(p * 0.5) * 0.04 * w)
+	pose.Head = angles(-max(0, push) * 0.1 * w + rub * 0.15 + sin(t * 2.2 - 0.5) * 0.03 * rest, look(t) * 0.35 * rest * (1 - rub), sin(t * 14) * 0.05 * rub)
+	pair(pose, "Arm", function(s: number): CFrame
+		return angles(-push * 0.5 * w + (if s > 0 then rub * 1.3 else 0), 0, -s * rub * 0.15)
+	end)
+	pose.Tail1 = angles(sin(t * 3) * 0.06, sin(t * 2.4) * 0.15 * rest + sin(p * 0.5) * 0.2 * w, 0)
+	pose.Tail2 = angles(sin(t * 3 - 0.7) * 0.08, sin(t * 2.4 - 0.8) * 0.25 * rest + sin(p * 0.5 - 0.7) * 0.3 * w, 0)
+end
+
+function Species.StormOwl(pose, t, p, w) -- se dandine en battant un peu des ailes ; à l'arrêt, tourne la tête presque à l'envers ; les tourbillons tournent
+	local rest = 1 - w
+	local spin = pulse(t, 6.4, 2.6) * rest
+	local flap = pulse(t, 3.1, 0.6) * (0.5 + 0.5 * sin(t * 20))
+	pose.Body = at(0, abs(sin(p)) * 0.8 * w + sin(t * 2) * 0.08 * rest, 0, 0, sin(p) * 0.08 * w, sin(p) * 0.12 * w)
+	pose.Head = angles(sin(t * 2 - 0.4) * 0.03 * rest + sin(2 * p) * 0.05 * w, spin * 2.7 + look(t) * 0.3 * rest * (1 - spin), -sin(p) * 0.08 * w)
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, 0, s * (0.06 + flap * 0.45 + abs(sin(p)) * 0.18 * w))
+	end)
+	pair(pose, "Swirl", function(s: number): CFrame
+		return angles(0, 0, s * t * 1.6)
+	end)
+	pair(pose, "Foot", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.4, 0.8)
+	end)
+	pose.Tail = angles(sin(t * 2.5) * 0.05, sin(p) * 0.2 * w + sin(t * 1.7) * 0.1 * rest, 0)
 end
 
 return CreatureMotion
