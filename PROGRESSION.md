@@ -2609,4 +2609,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider)
 - Commit : « feat: make guardians crawl in with a smoke trail »
 - Push GitHub : voir historique Git
-- Statut : Terminé, en attente de validation du style par le propriétaire
+- Statut : Terminé (style validé par le propriétaire le 2026-12-09)
