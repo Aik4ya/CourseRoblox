@@ -2571,3 +2571,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: give the forest creatures the shared eye style »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-09)
+
+#### IMP-146 — Gardien des Montagnes enneigées : Yéti des avalanches
+
+- Date : 2026-12-09
+- Description : la zone 7 reçoit son gardien, le Yéti des avalanches : bois et glaçons du Givrélan, crinière d'aurore de l'Aurorynx, sapins, tourbillons de tempête, griffes en patins de luge, yeux de givre (rouges en NO MERCY). À la capture, il tasse le joueur dans une boule de neige, se frappe le poitrail, puis souffle un blizzard qui déclenche une petite avalanche.
+- Fichiers créés : art/guardians/snow_yeti_guardian.py, AUDITS/IMP-146.md
+- Fichiers modifiés : GuardianSkins, GuardianBones, CaptureScene, PATCH.md (P-001), PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : vérifications du générateur, scène de capture image par image, vraie course (changement de zone, 1 m et 4 m, voie du bord, bifurcation, captures normale et NO MERCY, retour au hub) ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider, téléphone non testé)
+- Commit : « feat: add the snowy mountain avalanche yeti guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style par le propriétaire

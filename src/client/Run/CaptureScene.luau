@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
+local VfxPresets = require(ReplicatedStorage.Shared.Run.VfxPresets)
 local GuardianView = require(script.Parent.GuardianView)
 local RunnerController = require(script.Parent.RunnerController)
 
@@ -36,7 +37,7 @@ local HIPS = 2.4 -- studs : une main fermée tient le joueur par les jambes, sou
 local rad = math.rad
 
 -- Prise de chaque gardien, par zone.
-local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug" }
+local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug", "Snowball" }
 local JUMP: { [string]: number } = { Clasp = 2.7, Hook = 3.8 } -- studs : il saute de peur, les mains se referment sur ses jambes
 local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Clasp = Vector3.new(0, 7.6, -2),
@@ -45,9 +46,12 @@ local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Claw = Vector3.new(10, 10, 0),
 	Hook = Vector3.new(-6, 11, -3),
 	Hug = Vector3.new(0, 10, 0),
+	Snowball = Vector3.new(7, 9.5, -1),
 }
 local MOUTH = CFrame.new(0, -4.5, -11) -- bout de la gueule, dans le repère de la tête
 local THROAT = CFrame.new(0, -3, 0.5) -- où il avale le joueur
+local YETI_MOUTH = CFrame.new(0, -3.4, -7.5) -- gueule du Yéti, d'où part le blizzard
+local BALL_DROP = Vector3.new(0, 1.2, 0) -- la boule est un peu plus basse que le milieu du corps : la tête du joueur dépasse
 
 export type CaptureScene = typeof(setmetatable(
 	{} :: {
@@ -57,6 +61,11 @@ export type CaptureScene = typeof(setmetatable(
 		_time: number,
 		_gui: ScreenGui,
 		_black: Frame,
+		_ball: Model?, -- boule de neige du Yéti (zone 7)
+		_breath: BasePart?, -- souffle du blizzard et petite avalanche (zone 7)
+		_jet: ParticleEmitter?,
+		_fall: ParticleEmitter?,
+		_fell: boolean,
 	},
 	CaptureScene
 ))
@@ -78,7 +87,49 @@ function CaptureScene.new(guardian: GuardianView.GuardianView, runner: RunnerCon
 			other.Enabled = false
 		end
 	end
-	return setmetatable({ _guardian = guardian, _runner = runner, _finish = finish, _time = 0, _gui = gui, _black = black }, CaptureScene)
+	return setmetatable({ _guardian = guardian, _runner = runner, _finish = finish, _time = 0, _gui = gui, _black = black, _fell = false }, CaptureScene)
+end
+
+-- Boule de neige cubique (Yéti, zone 7) : un cœur et trois plaques croisées, le joueur dedans jusqu'au cou.
+local function buildBall(): Model
+	local ball = Instance.new("Model")
+	ball.Name = "CaptureSnowball"
+	local tones = { Color3.fromRGB(200, 222, 246), Color3.fromRGB(246, 250, 255), Color3.fromRGB(226, 238, 252), Color3.fromRGB(236, 244, 255), Color3.fromRGB(255, 255, 255) }
+	for k, size in { Vector3.new(4, 4, 4), Vector3.new(5, 3, 3), Vector3.new(3, 4.8, 3), Vector3.new(3, 3, 5), Vector3.new(1.4, 1.2, 1.4) } do
+		local part = Instance.new("Part")
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = tones[k]
+		part.Size = size
+		part.CFrame = if k == 5 then CFrame.new(1.4, 2.2, -1.2) else CFrame.identity -- motte collée en haut
+		part.Parent = ball
+	end
+	ball.WorldPivot = CFrame.identity
+	return ball
+end
+
+-- Souffle du blizzard : neige projetée de la gueule vers la caméra, puis avalanche qui tombe autour du Yéti.
+local function buildBreath(): (BasePart, ParticleEmitter, ParticleEmitter)
+	local part = Instance.new("Part")
+	part.Name = "CaptureBlizzard"
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.Transparency = 1
+	part.Size = Vector3.new(4, 1, 4)
+	local jet = VfxPresets.emitter("BlizzardJet", part)
+	jet.EmissionDirection = Enum.NormalId.Front
+	jet.Speed = NumberRange.new(20, 30)
+	jet.SpreadAngle = Vector2.new(18, 18)
+	jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 4.5) })
+	jet.Rate = 110 * VfxPresets.Quality
+	jet.Enabled = false
+	local fall = VfxPresets.emitter("SnowSift", part)
+	fall.LockedToPart = false
+	fall.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 4) })
+	fall.Lifetime = NumberRange.new(1.4, 2)
+	fall.SpreadAngle = Vector2.new(70, 70)
+	fall.Speed = NumberRange.new(4, 10)
+	fall.Rate = 0
+	return part, jet, fall
 end
 
 -- Bosse de 0 à 1 puis 0, centrée sur `at`.
@@ -198,6 +249,49 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 		back = 6 * hug
 		shakes += pulse(t, 1.1, 0.12) * 0.4 + pulse(t, 2.9, 0.15) * 0.4
 	end
+	local blizzard = 0
+	if style == "Snowball" then -- roulé dans une boule de neige, puis il se frappe la poitrine et souffle un blizzard
+		local form = smooth(t, { 0.85, 1.2 })
+		local pat = sin(t * 18) * 0.5 * close * (1 - raise)
+		local function pack(side: number): CFrame -- paumes de chaque côté de la boule, qui la tassent
+			local away = 1 - close
+			return idle(side):Lerp(CFrame.new(body - BALL_DROP + Vector3.new(side * (4.2 + 4 * away + pat), 0, 1.2)) * CFrame.Angles(0, 0, rad(-90 * side)), close)
+		end
+		local hold = smooth(t, SHOW) -- la main droite serre la boule seule
+		-- La main droite garde la boule (à gauche de l'image) ; la gauche frappe le poitrail, bien visible à droite.
+		right = pack(1)
+		local beats = pulse(t, 2.38, 0.1) + pulse(t, 2.6, 0.1)
+		local chest = CFrame.new(-8.5, 10, 15.6) * CFrame.Angles(0, math.pi, 0) -- poing contre le poitrail
+		local away = CFrame.new(-11, 11.5, 9) * CFrame.Angles(0, math.pi, 0)
+		local up = CFrame.new(-15, 14, 6) * CFrame.Angles(rad(50), 0, rad(20))
+		left = pack(-1):Lerp(away, smooth(t, { 2, 2.25 })):Lerp(chest, beats):Lerp(up, last)
+		mood.Right.Curl = -14 * rear + 30 * curl + 15 * hold
+		mood.Left.Curl = -14 * rear + 30 * curl + 30 * smooth(t, { 2, 2.25 }) - 50 * last
+		mood.Tremble = math.max(mood.Tremble, beats)
+		blizzard = smooth(t, { 2.8, 2.9 }) * (1 - smooth(t, { 3.3, 3.45 }))
+		mood.Jaw = math.max(mood.Jaw, beats * 0.4, blizzard)
+		mood.Flare = math.max(mood.Flare, beats * 0.5, last)
+		mood.Tremble = math.max(mood.Tremble, blizzard)
+		nod = -14 * blizzard
+		headAt += Vector3.new(0, 0.5, -2) * blizzard
+		wide = 0.45 * last
+		shakes += beats * 0.3 + blizzard * 0.2
+		local ball = self._ball
+		if not ball then
+			ball = buildBall()
+			ball.Parent = workspace
+			self._ball = ball
+			local part, jet, fall = buildBreath()
+			part.Parent = workspace
+			self._breath, self._jet, self._fall = part, jet, fall
+		end
+		local origin = CFrame.new(runner.X, RunConfig.FloorTop, runner.Z)
+		ball:ScaleTo(math.max(0.05, form))
+		ball:PivotTo(origin * CFrame.new(body - BALL_DROP) * swing)
+		for _, part in ball:GetChildren() do
+			(part :: BasePart).Transparency = if form > 0.02 then 0 else 1
+		end
+	end
 	local head = CFrame.lookAt(headAt, body:Lerp(EYE_TOP, 0.4)) * CFrame.Angles(rad(10) * rear - rad(nod), 0, rad(tilt) + sin(t * 44) * 0.02 * mood.Tremble)
 	if style == "Jaws" then -- mordu par le sac, secoué, lancé en l'air et avalé
 		local shake = smooth(t, { 1.85, 2 }) * (1 - smooth(t, { 2.45, 2.6 }))
@@ -220,6 +314,18 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 	end
 
 	local origin = CFrame.new(runner.X, RunConfig.FloorTop, runner.Z)
+	local breath, jet, fall = self._breath, self._jet, self._fall
+	if breath and jet and fall then
+		breath.CFrame = origin * head * YETI_MOUTH
+		jet.Enabled = blizzard > 0.05
+		if not self._fell and t >= 2.95 then -- l'avalanche tombe autour de lui
+			self._fell = true
+			breath.CFrame = origin * CFrame.new(0, 26, 6)
+			fall.EmissionDirection = Enum.NormalId.Bottom
+			fall:Emit(VfxPresets.count(70))
+			breath.CFrame = origin * head * YETI_MOUTH
+		end
+	end
 	local lean = CFrame.new(0, -1.5 + 1.5 * rear, 2 * rear - 2 * close - forward) * CFrame.Angles(rad(3) * rear, 0, 0)
 	self._guardian:pose(origin * CFrame.new(0, 0, BASE), lean, origin * head, origin * left, origin * right, mood)
 	runner:setLift(CFrame.new(body - BODY) * swing)
@@ -242,6 +348,11 @@ end
 
 -- Fin de course : l'image revient pendant le retour au hub.
 function CaptureScene.Destroy(self: CaptureScene)
+	for _, thing in { self._ball, self._breath } :: { Instance? } do
+		if thing then
+			thing:Destroy()
+		end
+	end
 	local gui, black = self._gui, self._black
 	local from = black.BackgroundTransparency
 	task.spawn(function()
