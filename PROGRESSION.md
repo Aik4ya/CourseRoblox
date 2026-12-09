@@ -2492,4 +2492,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (autres zones et téléphone non testés)
 - Commit : « feat: make the guardian watch the jetpack and kick up dust »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style à valider par le propriétaire)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-09)
