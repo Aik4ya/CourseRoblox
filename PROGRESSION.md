@@ -2453,7 +2453,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vraie course, téléphone et plusieurs joueurs non testés)
 - Commit : « feat: tighten the bag pile and animate the hub delivery »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style à valider par le propriétaire)
+- Statut : Terminé (validé par le propriétaire le 2026-12-09)
 
 #### IMP-137 — Arrivée du gardien par le côté, respiration et prise d'élan au départ
 
@@ -2466,7 +2466,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (gardiens des zones 3 à 6 et téléphone non testés)
 - Commit : « feat: make the guardian charge in from the side »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style à valider par le propriétaire)
+- Statut : Terminé (validé par le propriétaire le 2026-12-09)
 
 #### IMP-138 — Gestes des bonus, vol en Jetpack, portique lumineux
 
@@ -2478,5 +2478,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : gestes et vol filmés de près, portique franchi en course, sur PC
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
 - Commit : « feat: animate the bonuses and light up the checkpoint gate »
+- Push GitHub : voir historique Git
+- Statut : Terminé (validé par le propriétaire le 2026-12-09)
+
+#### IMP-139 — Regard du gardien en Jetpack, poussière à l'arrivée
+
+- Date : 2026-12-09
+- Description : tout près du joueur, le gardien le suit du regard quand il s'envole en Jetpack ; chaque bond de son arrivée soulève de la poussière.
+- Fichiers créés : AUDITS/IMP-139.md
+- Fichiers modifiés : GuardianView, GuardianEntrance, RunController, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : départ en forêt, dernière chance forcée puis Jetpack, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (autres zones et téléphone non testés)
+- Commit : « feat: make the guardian watch the jetpack and kick up dust »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style à valider par le propriétaire)

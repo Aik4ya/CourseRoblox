@@ -11,6 +11,8 @@
 -- tournée vers lui, au-dessus de la hauteur de la caméra : elle ne cache que le ciel et le décor. Elle
 -- choisit le côté du centre de la piste (jamais dans les arbres) et repasse par l'arrière pour en changer.
 --
+-- Joueur en Jetpack (IMP-139) : la tête se lève et le suit du regard.
+--
 -- Bifurcation (IMP-087) : la caméra suit le joueur avec un retrait vers le centre du monde, donc la tête se retrouvait
 -- presque au milieu de l'écran. Elle y garde au moins FORK_CLEAR studs de côté avec la caméra.
 
@@ -33,6 +35,7 @@ export type GuardianView = typeof(setmetatable(
 		_lunge: number, -- 0 = tête au repos, 1 = penchée
 		_lean: number, -- côté de la tête, -1 → 1
 		_leanTo: number,
+		_flight: number, -- hauteur de vol du joueur, lissée
 		_push: number, -- studs ajoutés sur le côté (bifurcation)
 		_zone: Fork.Zone?, -- bifurcation suivie
 		_side: number,
@@ -47,6 +50,8 @@ local HEAD_REST = Vector3.new(0, 21, ARM + 6)
 -- Plus loin devant la caméra et tournée entre le joueur et elle (IMP-099) : en (20, 18, 12), la tête sortait à moitié de l'écran.
 local HEAD_LUNGE = Vector3.new(18, 19, 2)
 local HEAD_LOOK = Vector3.new(0, 9, 12)
+local FLIGHT_LOOK = Vector3.new(0, 1.1, -0.4) -- par stud de hauteur de vol : regard…
+local FLIGHT_HEAD = Vector3.new(0.4, 0.3, 0) -- …et tête, écartée pour ne pas cacher les voies
 local NECK_BOW = Vector3.new(14, 6, 0) -- le cou passe par l'extérieur, pas devant le visage
 local FORK_CLEAR = 18 -- studs entre la caméra et la tête ; 18 à 23 hors bifurcation
 local PUSH_SPEED = 30 -- studs/s
@@ -63,7 +68,7 @@ local ELBOW_DUCK = Vector3.new(1, 0, 0)
 
 -- `redEyes` : yeux rouges toute la course (NO MERCY, IMP-114).
 function GuardianView.new(parent: Instance, redEyes: boolean?): GuardianView
-	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent, redEyes == true), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _push = 0, _zone = nil, _side = 0, _time = 0 }, GuardianView)
+	local self = setmetatable({ X = 0, Zone = 0, _rig = GuardianRig.new(parent, redEyes == true), _gait = GuardianGait.new(), _lunge = 0, _lean = 1, _leanTo = 1, _flight = 0, _push = 0, _zone = nil, _side = 0, _time = 0 }, GuardianView)
 	self:setZone(1)
 	return self
 end
@@ -97,8 +102,8 @@ function GuardianView._poseHead(self: GuardianView, dt: number, base: CFrame, bo
 	end
 	-- Tête à l'arrière (changement de côté) : bonne place tout de suite, rien ne se voit.
 	self._push = if u < 0.1 then push else self._push + math.clamp(push - self._push, -PUSH_SPEED * dt, PUSH_SPEED * dt)
-	local position = HEAD_REST:Lerp(Vector3.new(side * (HEAD_LUNGE.X + self._push), HEAD_LUNGE.Y, HEAD_LUNGE.Z), u)
-	local look = (position + Vector3.new(0, 0, -20)):Lerp(HEAD_LOOK, u)
+	local position = HEAD_REST:Lerp(Vector3.new(side * (HEAD_LUNGE.X + self._push + self._flight * FLIGHT_HEAD.X), HEAD_LUNGE.Y + self._flight * FLIGHT_HEAD.Y, HEAD_LUNGE.Z), u)
+	local look = (position + Vector3.new(0, 0, -20)):Lerp(HEAD_LOOK + FLIGHT_LOOK * self._flight, u)
 	local sway = body.Position * Vector3.new(0.5, 0.6, 0.4)
 	pose.Head = base * (CFrame.lookAt(position, look) + sway)
 	local from = body * NECK_FROM
@@ -169,12 +174,13 @@ function GuardianView._animate(self: GuardianView, dt: number)
 	end
 	self._rig:animate({
 		Time = t, Jaw = 0.12 + 0.12 * math.sin(t * 3) + 0.15 * near, Flare = 0.1 + 0.1 * math.sin(t * 1.3) + 0.2 * near, Tremble = 0, Anger = 0.3 + 0.5 * near,
-		Look = Vector2.new(0.3 * math.sin(t * 0.9) * (1 - near), -0.25 * near), Left = grips[-1], Right = grips[1],
+		Look = Vector2.new(0.3 * math.sin(t * 0.9) * (1 - near), (-0.25 + 0.5 * math.min(1, self._flight / 10)) * near), Left = grips[-1], Right = grips[1],
 	})
 end
 
--- `z` : avant du gardien ; `runnerX` / `runnerCenter` : position du joueur et centre de sa piste.
-function GuardianView.update(self: GuardianView, dt: number, z: number, runnerZ: number, runnerX: number, runnerCenter: number, forkSide: number)
+-- `flight` : hauteur du joueur en Jetpack, 0 sinon. `z` : avant du gardien ; `runnerX` / `runnerCenter` : position du joueur et centre de sa piste.
+function GuardianView.update(self: GuardianView, dt: number, z: number, runnerZ: number, runnerX: number, runnerCenter: number, forkSide: number, flight: number?)
+	self._flight += ((flight or 0) - self._flight) * math.min(1, dt * 8)
 	if forkSide ~= 0 then
 		self._zone = Fork.zoneAt(RunConfig.StartLineZ - runnerZ) or self._zone
 		self._side = forkSide

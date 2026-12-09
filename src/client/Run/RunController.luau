@@ -281,6 +281,9 @@ function RunController._beginRun(run: Current)
 	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
 	run.Pursuit = pursuit
 	local entrance = GuardianEntrance.new(run.Guardian, bendCFrame)
+	janitor:Add(function()
+		entrance:Destroy()
+	end)
 	local caught = false
 	-- Capture (IMP-123) : scène d'environ une seconde, puis `finish` annonce la fin de course au serveur.
 	local scene: CaptureScene.CaptureScene? = nil
@@ -349,7 +352,7 @@ function RunController._beginRun(run: Current)
 		if pursuit.Gap + entrance.Away > RunConfig.CameraDangerGap[1] then
 			run.Guardian:setZone((Difficulty.zoneAt(meters)))
 		end
-		entrance:update(dt, runner.Locked, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
+		entrance:update(dt, runner.Locked, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide, if runner.Flying then runner.Y else 0)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
 		showDanger(dt)
 		if caught then
