@@ -34,7 +34,6 @@ export type RunHud = typeof(setmetatable(
 		_slotKind: string?,
 		_return: TextButton,
 		_guardian: Frame,
-		_track: Frame, -- colonne de la jauge de poursuite (IMP-149) : se remplit à mesure que le gardien approche
 		_chaser: Frame, -- tête du gardien, qui glisse vers celle du joueur
 		_chaserView: ViewportFrame,
 		_chaserSkull: ImageLabel,
@@ -120,7 +119,7 @@ function RunHud.new(oneLife: boolean): RunHud
 	UI.art(button, "Icon", Assets.House, 52, 38, 62, button.ZIndex + 1)
 	local returnLabel = UI.text(button, "Label", "HUB", 52, 78, 20, button.ZIndex + 2)
 	-- Jauge de poursuite verticale (IMP-149) : la tête du joueur en haut ; celle du gardien monte vers elle depuis le
-	-- bas, et la colonne se remplit du vert au rouge. Le haut de la colonne est la zone de danger.
+	-- bas, le long d'une colonne en dégradé du vert (loin) au rouge (sur le joueur).
 	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(86, 116), Size = UDim2.fromOffset(110, 252), Visible = false }, right)
 	local plate = UI.rect(guardian, "Plate", 27, 46, 56, 170, 28, 4, Color3.fromRGB(34, 26, 46))
 	plate.BackgroundTransparency = 0.15
@@ -128,16 +127,11 @@ function RunHud.new(oneLife: boolean): RunHud
 	UI.grad(plate, Color3.fromRGB(70, 56, 92), Color3.fromRGB(28, 20, 38))
 	local column = UI.rect(plate, "Column", 16, 24, 24, CHASE_TRACK, 12, 5, Color3.fromRGB(18, 12, 26))
 	UI.ink(column, 2, Color3.fromRGB(110, 90, 140))
-	-- Remplissage : cadre rogné, ancré en bas, sur un dégradé de toute la hauteur (vert en bas, rouge en haut).
-	local track = UI.new("Frame", { Name = "Fill", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), ClipsDescendants = true, ZIndex = 6 }, column)
-	local paint = UI.rect(track, "Paint", 0, 0, 24, CHASE_TRACK, 12, 6)
-	paint.AnchorPoint, paint.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
+	-- Intérieur : dégradé fixe, vert en bas (gardien loin) et rouge en haut (gardien sur le joueur).
+	local paint = UI.rect(column, "Paint", 0, 0, 24, CHASE_TRACK, 12, 6)
 	UI.new("UIGradient", { Rotation = -90, Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 230, 60)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 210, 0)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 30, 40)),
 	}) }, paint)
-	-- Zone de danger (le dernier cinquième) et graduations.
-	local danger = UI.rect(column, "Danger", 0, 0, 24, math.floor(CHASE_TRACK * 0.2), 12, 7, Color3.fromRGB(255, 40, 50))
-	danger.BackgroundTransparency = 0.7
 	UI.text(plate, "Mark", "!", 28, 37, 22, 9, UI.WHITE)
 	for k = 1, 4 do
 		local tick = UI.rect(column, "Tick" .. k, 3, math.floor(CHASE_TRACK * k / 5), 18, 3, 1, 8, Color3.new(1, 1, 1))
@@ -193,7 +187,6 @@ function RunHud.new(oneLife: boolean): RunHud
 		_slotKind = nil,
 		_return = button,
 		_guardian = guardian,
-		_track = track,
 		_chaser = chaser,
 		_chaserView = chaserView,
 		_chaserSkull = chaserSkull,
@@ -263,7 +256,6 @@ function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean, zon
 	end
 	local near = 1 - math.clamp(gapStuds / CHASE_FAR, 0, 1)
 	self._chaser.Position = UDim2.fromOffset(55, CHASE_Y[1] + (CHASE_Y[2] - CHASE_Y[1]) * near)
-	self._track.Size = UDim2.new(1, 0, near, 0)
 	if (self._guardian:GetAttribute("Beat") == true) ~= danger then
 		UI.beat(self._guardian, danger)
 	end
