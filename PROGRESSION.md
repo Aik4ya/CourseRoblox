@@ -2562,7 +2562,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 #### IMP-145 — Nouveaux yeux des créatures de la Forêt verdoyante (zone 1)
 
 - Date : 2026-12-09
-- Description : le Fragment, l'Ancien sylvestre et le Colosse oublié reçoivent les yeux des autres zones (le Gardien creux et la Graine errante, essayés aussi, gardent finalement leur modèle d'origine, à la demande du propriétaire). Les communes, peu communes et rares ont un œil sombre avec un reflet ; le creux du Gardien devient un visage de bois clair. L'épique et la légendaire ont l'œil doré avec un cadre, une pupille et des sourcils.
+- Description : le Fragment, l'Ancien sylvestre et le Colosse oublié reçoivent les yeux des autres zones (le Gardien creux et la Graine errante, essayés aussi, gardent finalement leur modèle d'origine, à la demande du propriétaire). La rare a un œil sombre avec un reflet. L'épique et la légendaire ont l'œil doré avec un cadre, une pupille et des sourcils.
 - Fichiers créés : AUDITS/IMP-145.md
 - Fichiers modifiés : CreatureProps, CreatureBones, PROGRESSION.md
 - Bibliothèque utilisée : aucun nouvel usage de LihFolk
