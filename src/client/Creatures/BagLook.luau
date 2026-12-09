@@ -1,5 +1,6 @@
 --!strict
--- Apparence du sac magique (IMP-140) : sac en tissu violet, rabat à gemme, coutures dorées et sangles d'épaule.
+-- Apparence du sac magique (IMP-140) : sac en tissu violet, rabat à gemme, coutures dorées, sangles d'épaule
+-- et socle sur le dessus, où se pose la pile de créatures (IMP-141).
 -- Il évolue avec l'amélioration Capacité, par paliers (niveaux 1, 5, 10 et 15) : il grossit un peu et gagne des détails.
 -- Purement visuel, construit chez chaque client : pièces sans collision ni masse, soudées au pivot du sac
 -- (le corps) ou au buste (les sangles, qui suivent exactement les épaules).
@@ -16,6 +17,7 @@ export type Shape = { Size: Vector3, Back: number, Top: number }
 local FRONT = 0.85 -- studs derrière le centre du personnage : face du sac collée au dos
 local Y = 0.2 -- hauteur du centre du sac
 local TIER_LEVELS = { 1, 5, 10, 15 }
+local SOCLE_TOP = 0.39 -- dessus du socle au-dessus du sac, où se pose la première créature
 local SIZES = { Vector3.new(1.7, 1.8, 1), Vector3.new(1.8, 1.9, 1.05), Vector3.new(1.9, 2, 1.1), Vector3.new(2, 2.1, 1.15) }
 
 local CLOTH = { Color3.fromRGB(125, 70, 190), Color3.fromRGB(125, 70, 190), Color3.fromRGB(115, 60, 185), Color3.fromRGB(95, 50, 170) }
@@ -40,7 +42,7 @@ end
 -- Dimensions du sac d'un palier : taille, distance du centre au dos du coureur, hauteur où se pose la première créature.
 function BagLook.shape(tier: number): Shape
 	local size = SIZES[tier]
-	return { Size = size, Back = FRONT + size.Z / 2, Top = Y + size.Y / 2 + 0.2 }
+	return { Size = size, Back = FRONT + size.Z / 2, Top = Y + size.Y / 2 + SOCLE_TOP }
 end
 
 local function block(holder: Instance, to: BasePart, size: Vector3, color: Color3, at: CFrame, neon: boolean?): Part
@@ -69,6 +71,11 @@ function BagLook.build(holder: Instance, pivot: BasePart, torso: BasePart?, tier
 	block(holder, pivot, Vector3.new(w - 0.1, 0.75, 0.14), FLAP[tier], CFrame.new(0, Y + h / 2 - 0.45, back + 0.03))
 	block(holder, pivot, Vector3.new(w - 0.06, 0.08, 0.16), GOLD, CFrame.new(0, Y + h / 2 - 0.84, back + 0.04))
 	block(holder, pivot, Vector3.new(w + 0.1, 0.06, d + 0.1), GOLD, at(0, h / 2 - 0.17, 0))
+
+	-- Socle sur le dessus (IMP-141) : pied doré, plateau bordé d'or plus large que le sac, coussin où se posent les créatures.
+	block(holder, pivot, Vector3.new(w * 0.5, 0.14, d * 0.5), GOLD, at(0, h / 2 + 0.11, 0))
+	block(holder, pivot, Vector3.new(w + 0.4, 0.14, d + 0.4), GOLD, at(0, h / 2 + 0.24, 0))
+	block(holder, pivot, Vector3.new(w + 0.2, 0.12, d + 0.2), FLAP[tier], at(0, h / 2 + 0.33, 0))
 
 	-- Gemme en losange, sertie d'or, au milieu du rabat ; plus grosse et lumineuse aux paliers suivants.
 	local gem = 0.3 + 0.06 * tier

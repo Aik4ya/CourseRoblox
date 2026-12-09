@@ -2506,3 +2506,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: redesign the magic bag with capacity tiers »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style à valider par le propriétaire)
+
+#### IMP-141 — Socle sur le dessus du sac
+
+- Date : 2026-12-09
+- Description : un socle (pied doré, plateau bordé d'or, coussin) est ajouté sur le dessus du sac magique ; la pile de créatures se pose dessus.
+- Fichiers créés : AUDITS/IMP-141.md
+- Fichiers modifiés : BagLook, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : aperçu des 4 paliers avec créatures, pile au hub en jeu, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
+- Commit : « feat: add a platform on top of the magic bag »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)
