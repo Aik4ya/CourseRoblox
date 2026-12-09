@@ -9,6 +9,7 @@
 -- Chaque créature est portée par son siège, une pièce invisible soudée au pivot du sac : la pile rebondit, penche et
 -- s'étire avec les mouvements du coureur (sway, IMP-135). Celles du joueur local ont aussi leurs os (CreatureAnimator.ride).
 -- Dépôt à l'enclos (IMP-136) : les créatures quittent la pile une par une, du haut vers le bas ; PenView les fait bondir (takeOff).
+-- L'apparence du sac (paliers de Capacité) est construite par BagLook (IMP-140).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
 local Players = game:GetService("Players")
@@ -16,15 +17,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local BagLook = require(script.Parent.BagLook)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local BagView = {}
 
-local BACK = 1.35 -- studs derrière le centre du personnage
-local BAG_SIZE = Vector3.new(1.7, 1.8, 1)
-local BAG_Y = 0.2
 local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
 local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
 local MAX_COLUMNS = 6
@@ -50,6 +49,7 @@ type Pile = {
 	Root: BasePart?,
 	Seats: { Seat },
 	Riders: { Rider },
+	Shape: BagLook.Shape, -- dimensions du sac (palier de Capacité, IMP-140)
 	Top: CFrame, -- place de la prochaine créature, par rapport à la racine
 	Count: number,
 	Hub: boolean, -- créatures portées au hub
@@ -65,16 +65,13 @@ type Pile = {
 local piles: { [Player]: Pile } = {}
 local arrival = 0 -- heure (os.clock) où la créature en plein bond arrive sur le sac
 
-local bagColor = Color3.fromRGB(125, 70, 190)
-local flapColor = Color3.fromRGB(255, 200, 60)
-
 local function carriedHeight(c: CreatureConfig.Carried): number
 	return CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale * (CARRIED_RARITY[CreatureConfig.Species[c.Species].Rarity] or 1)
 end
 
 -- Nombre de piles et réduction commune qui laissent les créatures les plus grandes possible.
 -- Rangement par lignes : la créature i va dans la pile (i - 1) % piles, les plus anciennes en bas.
-local function arrange(sizes: { Vector2 }, crown: number): (number, number)
+local function arrange(sizes: { Vector2 }, crown: number, width: number): (number, number)
 	local widest = 0.01
 	for _, size in sizes do
 		widest = math.max(widest, size.X)
@@ -87,7 +84,7 @@ local function arrange(sizes: { Vector2 }, crown: number): (number, number)
 		end
 		local shrink = math.min(1, MAX_HEIGHT / math.max(0.01, table.unpack(heights)))
 		if columns > 1 then
-			shrink = math.min(shrink, BAG_SIZE.X / columns / widest)
+			shrink = math.min(shrink, width / columns / widest)
 		end
 		if shrink > bestShrink + 1e-3 then
 			bestColumns, bestShrink = columns, shrink
@@ -168,11 +165,10 @@ local function refresh(player: Player)
 	pivot.Name = "Pivot"
 	pivot.Size, pivot.Transparency = Vector3.one * 0.1, 1
 	attach(pivot, root, CFrame.identity, holder)
-	for _, piece in { { BAG_SIZE, BAG_Y, bagColor }, { Vector3.new(BAG_SIZE.X + 0.1, 0.35, BAG_SIZE.Z + 0.1), BAG_Y + BAG_SIZE.Y / 2, flapColor } } do
-		local p = Instance.new("Part")
-		p.Size, p.Color, p.Material, p.CastShadow = piece[1] :: any, piece[3] :: any, Enum.Material.SmoothPlastic, false
-		attach(p, pivot, CFrame.new(0, piece[2] :: any, BACK), holder)
-	end
+	local torso = character:FindFirstChild("UpperTorso")
+	local shape = BagLook.build(holder, pivot, if torso and torso:IsA("BasePart") then torso else nil, BagLook.tier(player:GetAttribute("BagCapacity")))
+	local width, back = shape.Size.X, shape.Back
+	pile.Shape = shape
 	local sizes: { Vector2 } = {}
 	local crown = 0 -- ce qui dépasse au-dessus du dos de la dernière
 	for i, c in bag do
@@ -182,16 +178,16 @@ local function refresh(player: Player)
 	end
 	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
 	if running then
-		columns, shrink = arrange(sizes, crown)
+		columns, shrink = arrange(sizes, crown, width)
 	end
-	local tops = table.create(columns, BAG_Y + BAG_SIZE.Y / 2 + 0.2)
+	local tops = table.create(columns, shape.Top)
 	for i, c in bag do
 		local height = carriedHeight(c) * shrink
 		local model = CreatureModel.new(c.Species, height)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local column = (i - 1) % columns + 1
-		local x = (column - (columns + 1) / 2) * BAG_SIZE.X / columns
-		local base = CFrame.new(x, tops[column] - CreatureModel.extents(c.Species).Bottom * height, BACK) * CFrame.Angles(0, math.pi, 0)
+		local x = (column - (columns + 1) / 2) * width / columns
+		local base = CFrame.new(x, tops[column] - CreatureModel.extents(c.Species).Bottom * height, back) * CFrame.Angles(0, math.pi, 0)
 		tops[column] += sizes[i].Y * shrink
 		local seat = Instance.new("Part")
 		seat.Name = "Seat"
@@ -218,7 +214,7 @@ local function refresh(player: Player)
 	end
 	holder.Parent = character
 	pile.Holder, pile.Root, pile.Count = holder, root, #bag
-	pile.Top = CFrame.new(0, math.min(table.unpack(tops)), BACK)
+	pile.Top = CFrame.new(0, math.min(table.unpack(tops)), back)
 	if player == Players.LocalPlayer then
 		CreatureAnimator.ride(pile.Riders)
 	end
@@ -244,7 +240,7 @@ local function sway(pile: Pile, root: BasePart, dt: number, calm: number)
 	local now = os.clock()
 	for _, seat in pile.Seats do
 		local rest = seat.Rest
-		local up = rest.Y - BAG_Y - BAG_SIZE.Y / 2
+		local up = rest.Y - pile.Shape.Top + 0.2
 		up = math.min(up, FLEX + (up - FLEX) * 0.1)
 		local hop = HOP * calm * math.min(1, pace) * seat.Level * seat.Height * (0.5 + 0.5 * math.sin(pile.Clock - seat.Level * 0.25))
 		local wiggle = 0.05 * calm * math.sin(now * 2.2 + seat.Phase)
@@ -311,8 +307,8 @@ function BagView.landing(): CFrame?
 end
 
 local function watch(player: Player)
-	piles[player] = { Seats = {}, Riders = {}, Hub = false, Leaving = {}, Hidden = {}, Top = CFrame.identity, Count = 0, Velocity = Vector3.zero, Bend = Vector3.zero, Rate = Vector3.zero, Clock = 0 }
-	for _, name in { "RunState", "RunBag", "HubBag" } do
+	piles[player] = { Seats = {}, Riders = {}, Hub = false, Leaving = {}, Hidden = {}, Shape = BagLook.shape(1), Top = CFrame.identity, Count = 0, Velocity = Vector3.zero, Bend = Vector3.zero, Rate = Vector3.zero, Clock = 0 }
+	for _, name in { "RunState", "RunBag", "HubBag", "BagCapacity" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			refresh(player)
 		end)

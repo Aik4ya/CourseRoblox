@@ -2493,3 +2493,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make the guardian watch the jetpack and kick up dust »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-09)
+
+#### IMP-140 — Nouveau sac magique, par paliers de Capacité
+
+- Date : 2026-12-09
+- Description : le sac à dos du joueur est recréé en sac magique cubique (rabat à gemme, coutures dorées, poche, sangles d'épaule). Il évolue aux niveaux 1, 5, 10 et 15 de Capacité : il grossit un peu et gagne des poches latérales, des coins dorés et une gemme lumineuse, puis des ailes et des étincelles.
+- Fichiers créés : src/client/Creatures/BagLook.luau, AUDITS/IMP-140.md
+- Fichiers modifiés : BagView, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : aperçu des 4 paliers, pile au hub, course réelle avec changement de palier, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et paliers 2-3 en course non testés)
+- Commit : « feat: redesign the magic bag with capacity tiers »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)
