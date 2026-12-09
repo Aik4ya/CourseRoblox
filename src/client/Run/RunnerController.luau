@@ -387,6 +387,13 @@ function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	self.Hit:Fire(box, category)
 end
 
+-- Geste du bonus activé (IMP-138). Affichage seulement.
+function RunnerController.gesture(self: RunnerController, kind: string)
+	if self._runPose then
+		self._runPose:gesture(kind)
+	end
+end
+
 -- Jetpack (IMP-035). Repris en vol : la durée repart au maximum (pas de cumul).
 function RunnerController.startJetpack(self: RunnerController, duration: number)
 	self._jetDuration = duration
@@ -732,7 +739,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 			elseif self._lie > 0 then "Rise"
 			else "Run"
 		local toLane = targetX - localX
-		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, self._vy)
+		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, if self._jetPhase == "Up" then 34 elseif self._jetPhase == "Down" then -34 else self._vy)
 	end
 
 	self.Flying = self._jetPhase ~= nil

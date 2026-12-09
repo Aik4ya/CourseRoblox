@@ -48,6 +48,7 @@ export type Runner = {
 	Shield: number, -- charges
 	Locked: boolean, -- checkpoint : minuteurs en pause (IMP-042)
 	startJetpack: (any, number) -> (),
+	gesture: (any, string) -> (),
 	jetRemaining: (any) -> number,
 }
 
@@ -294,6 +295,7 @@ function BonusManager.activate(self: BonusManager, kind: string, runner: Runner)
 			runner.Shield = BonusConfig.shieldCharges(if type(resistance) == "number" then resistance else 1)
 		end
 	end
+	runner:gesture(kind)
 	self.Changed:Fire(kind, self.Active[kind], self.Total[kind])
 end
 
@@ -394,6 +396,10 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 		for _, p in fx:GetChildren() do
 			if p.Name == "Flame" and p:IsA("BasePart") then
 				p.Transparency = if math.floor(t * 20) % 2 == 0 then 0 else 0.35
+				-- Grandes flammes au décollage et à l'atterrissage (IMP-138).
+				local length = if runner.Y < BonusConfig.JetHeight - 0.1 then 2.4 else 0.7
+				p.Size = Vector3.new(p.Size.X, length, p.Size.Z)
+				p.CFrame = fx:GetPivot() * CFrame.new(if p.CFrame.X < fx:GetPivot().X then -0.34 else 0.34, -0.75 - length / 2, 0)
 			end
 		end
 	end

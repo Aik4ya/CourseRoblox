@@ -143,12 +143,12 @@
   - [x] Squelettes des 20 créatures : le plus d'os possible pour les épiques et légendaires, le strict nécessaire pour les autres (demande du propriétaire du 2026-12-08, IMP-111).
   - [x] Créatures de la zone 5 et leurs squelettes (IMP-115). Images validées par le propriétaire le 2026-12-08.
   - [x] Animations des créatures des zones 1 à 6, avec la version articulée pour les créatures proches seulement (IMP-121, IMP-122, IMP-129).
-  - [ ] Animations manquantes (choix du propriétaire du 2026-12-09).
+  - [x] Animations manquantes (choix du propriétaire du 2026-12-09).
     - [x] Bond de la créature capturée, créatures du sac animées, coup d'œil en arrière (IMP-135).
     - [x] Hub : démarche de porteur, créatures qui sautent une par une dans l'enclos ; pile du sac resserrée (IMP-136).
-    - [ ] Bonus : gestes du bouclier et de l'aimant, décollage et atterrissage du Jetpack.
+    - [x] Bonus : gestes du bouclier et de l'aimant, décollage et atterrissage du Jetpack.
     - [x] Départ : respiration, impulsion, gardien qui arrive à toute vitesse d'un côté de la piste, bien visible ; pareil à chaque checkpoint avec le gardien de la nouvelle zone (précision du 2026-12-09).
-    - [ ] Portique du checkpoint qui s'illumine.
+    - [x] Portique du checkpoint qui s'illumine.
     - Pas pour l'instant : sac qui s'enfonce dans le sol en glissade. Refusés : créature perdue qui se débat, scène de victoire.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
   - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
@@ -2465,5 +2465,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : départ et checkpoint zone 1 à 2 filmés, course normale et NO MERCY, sur PC
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (gardiens des zones 3 à 6 et téléphone non testés)
 - Commit : « feat: make the guardian charge in from the side »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)
+
+#### IMP-138 — Gestes des bonus, vol en Jetpack, portique lumineux
+
+- Date : 2026-12-09
+- Description : gestes du bouclier et de l'aimant, vrai décollage et vraie descente en Jetpack, portique du checkpoint qui s'allume à l'approche puis passe au vert avec des confettis.
+- Fichiers créés : AUDITS/IMP-138.md
+- Fichiers modifiés : RunnerPose, RunnerController, BonusManager, CheckpointGate, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : gestes et vol filmés de près, portique franchi en course, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et plusieurs joueurs non testés)
+- Commit : « feat: animate the bonuses and light up the checkpoint gate »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style à valider par le propriétaire)

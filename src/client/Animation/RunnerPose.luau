@@ -40,6 +40,39 @@ local GLANCE_TIME, GLANCE_EVERY = 0.9, 3.5 -- s : coup d'œil en arrière, puis 
 local GLANCE_HEAD, GLANCE_BODY = CFrame.Angles(0, math.rad(78), 0) * CFrame.Angles(math.rad(12), 0, 0), CFrame.Angles(0, math.rad(32), 0)
 local HIP_HEIGHT = 2.19 -- avatar standard, sur lequel les clips sont réglés
 
+-- Gestes des bonus et vol (IMP-138), par-dessus le clip en cours. Angles en degrés, comme dans art/animations/player_moves.py.
+local function limbs(right: Vector3?, left: Vector3?, part: string, last: string): { [string]: CFrame }
+	local out = {}
+	for side, v in { Right = right, Left = left } :: { [string]: Vector3 } do
+		local s = if side == "Right" then 1 else -1
+		out[side .. "Upper" .. part] = CFrame.Angles(math.rad(v.X), 0, math.rad(v.Y * s))
+		out[side .. last] = CFrame.Angles(math.rad(v.Z), 0, 0)
+	end
+	return out
+end
+local function arms(right: Vector3?, left: Vector3?): { [string]: CFrame }
+	return limbs(right, left, "Arm", "LowerArm") -- (avant, écart, coude)
+end
+local function body(arm: Vector3, rightLeg: Vector3, leftLeg: Vector3, head: number): { [string]: CFrame }
+	local out = arms(arm, arm)
+	for name, cf in limbs(rightLeg, leftLeg, "Leg", "LowerLeg") do -- (cuisse, écart, genou)
+		out[name] = cf
+	end
+	out.Head = CFrame.Angles(math.rad(head), 0, 0)
+	return out
+end
+type Overlay = { [string]: CFrame }
+local GESTURES: { [string]: { Overlay } } = { -- deux poses, l'une après l'autre
+	Shield = { arms(Vector3.new(88, -32, 95), Vector3.new(72, -32, 95)), arms(Vector3.new(55, 88, 12), Vector3.new(55, 88, 12)) }, -- bras croisés, puis ouverts d'un coup
+	Magnet = { arms(Vector3.new(60, 10, 110), nil), arms(Vector3.new(172, 6, 4), nil) }, -- bras tendu vers l'aimant
+}
+local GESTURE_TIME, GESTURE_SWITCH = 0.9, 0.3 -- s
+local TUCK = body(Vector3.new(-45, 20, 40), Vector3.new(75, 2, -105), Vector3.new(60, 2, -105), 10) -- ramassé avant la poussée
+local ROCKET = body(Vector3.new(-12, 8, 4), Vector3.new(-6, 1, -4), Vector3.new(-10, 1, -10), 32) -- tendu vers le ciel
+local DESCENT = body(Vector3.new(15, 105, 15), Vector3.new(48, 8, -40), Vector3.new(30, 8, -50), -14) -- bras en balancier, pieds vers le sol
+local TUCK_TIME = 0.16
+local JET_CLIMB = 20 -- studs/s : montée ou descente franche
+
 type Joint = Motor6D | AnimationConstraint
 
 export type RunnerPose = typeof(setmetatable(
@@ -47,6 +80,9 @@ export type RunnerPose = typeof(setmetatable(
 		Lift: CFrame, -- corps porté par le gardien (IMP-123), par rapport à sa place normale
 		Wary: boolean, -- gardien tout proche : coups d'œil en arrière
 		_glance: number,
+		_gesture: string?,
+		_gestureTime: number,
+		_jet: number, -- -1 descend, 1 monte
 		_character: Model,
 		_joints: { [string]: Joint },
 		_state: State?,
@@ -78,6 +114,9 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 		Lift = CFrame.identity,
 		Wary = false,
 		_glance = 0,
+		_gesture = nil :: string?,
+		_gestureTime = 0,
+		_jet = 0,
 		_character = character,
 		_joints = joints,
 		_state = nil :: State?,
@@ -93,10 +132,17 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 	}, RunnerPose)
 end
 
+-- Bonus activé : "Shield" ou "Magnet".
+function RunnerPose.gesture(self: RunnerPose, kind: string)
+	if GESTURES[kind] then
+		self._gesture, self._gestureTime = kind, 0
+	end
+end
+
 -- À appeler dans PreSimulation. `side` : -1 vers la gauche, 1 vers la droite, 0 tout droit. `climb` : vitesse verticale.
 function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: number, side: number, climb: number)
 	if state ~= self._state then
-		if self._state == "Jump" and state == "Run" then
+		if (self._state == "Jump" or self._state == "Fly") and state == "Run" then
 			self._land = LAND_TIME
 		end
 		self._state = state
@@ -126,6 +172,26 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 	-- Seulement en courant tout droit ; un coup d'œil interrompu par une action reprend après.
 	self._glance = if not self.Wary then 0 elseif state == "Run" or self._glance >= GLANCE_TIME then (self._glance + dt) % GLANCE_EVERY else 0
 	local glance = if state == "Run" and self._glance < GLANCE_TIME then math.min(1, 1.6 * math.sin(self._glance / GLANCE_TIME * math.pi)) else 0
+	-- Vol : décollage ramassé puis tendu, descente pieds en avant.
+	local jet = if state ~= "Fly" or math.abs(climb) < JET_CLIMB then 0 else math.sign(climb)
+	self._jet += (jet - self._jet) * math.min(1, 12 * dt)
+	local flight = if state ~= "Fly" then nil elseif self._jet < 0 then DESCENT elseif self._time < TUCK_TIME then TUCK else ROCKET
+	local flightWeight = if flight == TUCK then 1 else math.abs(self._jet)
+	self._gestureTime += dt
+	local gesture: Overlay? = nil
+	local gestureWeight = 0
+	if self._gesture and self._gestureTime < GESTURE_TIME and state ~= "Hit" and state ~= "Caught" and state ~= "Slide" then
+		local poses = GESTURES[self._gesture]
+		local t = self._gestureTime
+		gesture = poses[1]
+		if t >= GESTURE_SWITCH then
+			gesture = {}
+			for name, cf in poses[2] do
+				(gesture :: Overlay)[name] = poses[1][name]:Lerp(cf, math.min(1, (t - GESTURE_SWITCH) / 0.1))
+			end
+		end
+		gestureWeight = math.min(1, t / 0.1, (GESTURE_TIME - t) / 0.15)
+	end
 	local squash = LAND_WEIGHT * math.sin(self._land / LAND_TIME * math.pi)
 	local lean = self._lean
 	local shown = self._shown
@@ -136,6 +202,12 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 		end
 		if squash > 0 and state == "Run" then
 			pose = pose:Lerp(Clip.sample(LAND, name, 0) or CFrame.identity, squash)
+		end
+		if flight and flight[name] then
+			pose = pose:Lerp(flight[name], flightWeight)
+		end
+		if gesture and gesture[name] then
+			pose = pose:Lerp(gesture[name], gestureWeight)
 		end
 		if name == "LowerTorso" then
 			pose = CFrame.Angles(0, -lean * 0.5, -lean * 0.4) * (pose.Rotation + pose.Position * self._scale)
