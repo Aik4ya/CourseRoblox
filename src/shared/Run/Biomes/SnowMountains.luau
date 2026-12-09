@@ -7,7 +7,7 @@
 --   * piste bleu-gris et obstacles sombres sous leur neige : ils doivent se détacher du blanc ;
 --   * obstacles : mêmes mécanismes que la forêt montagneuse, avec leurs modèles et leurs configurations ;
 --   * bifurcation de 6 650 à 6 900 m ; difficulté et vitesse : Difficulty.luau.
--- Première version : le décor sera enrichi ensuite par Aik4ya. Modèles : art/blender/snow_mountains_props.py.
+-- Modèles : art/blender/snow_mountains_props.py (version 2 et effets : IMP-142).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,7 +22,11 @@ local Props: { [string]: VoxelModel.VoxelData } = require(script.Parent.SnowMoun
 local makeDecor = PartUtil.makeDecor
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
+local byColor = VfxPresets.byColor
 local vfx = VfxPresets.attach
+
+-- Couleurs des props (snow_mountains_props.py) : lueurs givre et aurore, neige, glace, eau (IMP-142).
+local FROST, AURORA, SNOW, ICE, WATER, DEEP = "8ce4ff", "c88cff", "f2f8ff", "86c6ec", "2a6ca8", "1c4678"
 
 local rgb = Color3.fromRGB
 local NEON = Enum.Material.Neon
@@ -196,6 +200,11 @@ local function prop(name: string, scale: number, cframe: CFrame, parent: Instanc
 	return VoxelModel.build(data, scale, cframe, parent, { CanCollide = false, CastShadow = shadow })
 end
 
+-- Plus grand bloc d'une couleur, parmi les blocs lumineux (glow) ou ordinaires.
+local function partOf(model: Model, hex: string, glow: boolean): BasePart?
+	return largest(byColor(propParts(model, glow), hex))
+end
+
 -- Obstacle de type `typeName` couvrant `span` voies voisines. Repère : face avant en z = 0, vers -z.
 -- Pièces animées par TrackGenerator : « Prep » et « Jet » (invisibles au repos), « Rock » (chute), « RollDust ».
 function SnowMountains.buildObstacle(typeName: string, span: number, rng: Random): Model
@@ -213,7 +222,10 @@ function SnowMountains.buildObstacle(typeName: string, span: number, rng: Random
 		-- Trois tronçons courts à la suite : la courbure de l'horizon abaisse chaque pièce selon son centre.
 		local len = (d - 1) / 3
 		for k = 1, 3 do
-			prop(`IceRiver{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			local piece = prop(`IceRiver{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("StreamSplash", partOf(piece, WATER, false), math.min(span, 3) * 0.5) -- l'eau vive entre les glaces (IMP-142)
+			end
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 1, 0.8), CFrame = CFrame.new(0, 0.5, z), Color = c.Snow }, model)
@@ -229,6 +241,7 @@ function SnowMountains.buildObstacle(typeName: string, span: number, rng: Random
 		local rock = prop(`IcicleFall{v}`, scale, CFrame.new(0, 0, -d / 2), model, true)
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("ShardTrail", largest(propParts(rock, false))) -- traînée de givre pendant la chute (IMP-142)
 		return finish(model, CFrame.new())
 	end
 
@@ -246,20 +259,36 @@ function SnowMountains.buildObstacle(typeName: string, span: number, rng: Random
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.6, 0.26, 0.8), CFrame = CFrame.new(rng:NextNumber(-2, 2), 1, -i * d / 4), Color = c.Glow, Material = NEON }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.WaterDeep }, model)
+		local hole = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.WaterDeep }, model)
+		local burst = vfx("ShardBurst", hole, math.min(span, 3)) -- éclats de glace qui jaillissent (IMP-142)
+		if burst then
+			burst.Enabled = false -- allumé avec la fosse
+		end
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 1.4, 1), CFrame = CFrame.new(0, 0.7, z), Color = c.IceLight }, model)
 		end
+		vfx("FrostGlint", partOf(voxel, FROST, true), 0.4)
 	elseif typeName == "SnowBurst" then
 		-- « Prep » : la neige se soulève ; « Jet » : colonne de blizzard qui bloque la voie.
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(1.6, 1, 1.6), CFrame = CFrame.new((i - 2) * 1.7, 1.2, -d / 2 + (i % 2) * 0.8), Color = c.Snow }, model)
 		end
 		local h = t.Height :: number
-		hidden({ Name = "Jet", Size = Vector3.new(4, h - 1, 3.4), CFrame = CFrame.new(0, (h - 1) / 2 + 0.6, -d / 2), Color = c.IceLight }, model)
+		local column = hidden({ Name = "Jet", Size = Vector3.new(4, h - 1, 3.4), CFrame = CFrame.new(0, (h - 1) / 2 + 0.6, -d / 2), Color = c.IceLight }, model)
+		local jet = vfx("BlizzardJet", column) -- neige qui jaillit en tourbillon (IMP-142)
+		if jet then
+			jet.Enabled = false -- allumé avec le jet
+		end
 		hidden({ Name = "Jet", Size = Vector3.new(1.4, h - 1, 3.8), CFrame = CFrame.new(0.5, (h - 1) / 2 + 0.6, -d / 2), Color = c.Glow, Material = NEON }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(7, 1.6, 4.6), CFrame = CFrame.new(0, h - 0.4, -d / 2), Color = c.Snow }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(6.4, 1, 4.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Snow }, model)
+	elseif typeName == "SnowRock" or typeName == "SnowSpire" or typeName == "SnowLog" then
+		vfx("FrostGlint", partOf(voxel, FROST, true), 0.6)
+	elseif typeName == "SnowPine" or typeName == "SnowBranch" then
+		vfx("SnowSift", partOf(voxel, SNOW, false), 0.3 * math.min(span, 3)) -- la neige glisse des branches
+		vfx("FrostGlint", partOf(voxel, FROST, true), 0.5)
+	elseif typeName == "FrozenStream" then
+		vfx("StreamSplash", partOf(voxel, DEEP, false), math.min(span, 3) * 0.3)
 	end
 	return finish(model, CFrame.new())
 end
@@ -370,7 +399,8 @@ local function valleySide(side: number, u0: number, rng: Random, parent: Instanc
 			if r < 0.5 then
 				plant("SnBush", 0.6, 0.9, p, rng, parent)
 			elseif r < 0.8 then
-				plant("SnPlant", 0.7, 1, p, rng, parent)
+				local glow = plant("SnPlant", 0.7, 1, p, rng, parent)
+				vfx("AuroraMote", partOf(glow, AURORA, true), 0.3) -- bourgeons d'aurore (IMP-142)
 			else
 				plant("SnRock", 0.5, 0.6, p, rng, parent)
 			end
@@ -397,6 +427,30 @@ end
 
 local function always(_side: number, _z: number): boolean
 	return true
+end
+
+-- Repères animés (IMP-142) : givre et aurore qui battent, neige qui glisse des cimes, vapeur froide sur les bassins,
+-- panache de neige arraché à l'aiguille.
+local function animateLandmark(name: string, model: Model)
+	local base, v = string.sub(name, 1, -2), string.sub(name, -1)
+	vfx("CrystalHum", partOf(model, FROST, true))
+	local aurora = partOf(model, AURORA, true)
+	vfx("AuroraPulse", aurora)
+	vfx("AuroraMote", aurora, 0.7)
+	if base == "SnArch" then
+		vfx("SnowSift", partOf(model, SNOW, false), 1.5)
+	elseif base == "SnIcefall" then
+		vfx("ColdVapor", partOf(model, ICE, false), 1.5)
+		vfx("FallMist", partOf(model, WATER, false)) -- la partie qui coule encore (version 3)
+	elseif base == "SnHeart" then
+		if v == "1" then
+			vfx("SnowSift", partOf(model, SNOW, false))
+		elseif v == "2" then
+			vfx("ColdVapor", partOf(model, ICE, false), 2)
+		else
+			vfx("Spindrift", VfxPresets.extreme(propParts(model, false), true), 0.5) -- la neige s'arrache de la pointe
+		end
+	end
 end
 
 -- Variante 7, posée sur le sol de la FORÊT : la neige gagne l'herbe, les sapins remplacent les arbres à cristaux.
@@ -477,10 +531,8 @@ function SnowMountains.buildDecor(variant: number): Model
 			end
 			local voxel = prop(landmark.Prop, 1, cf, model, true)
 			voxel:SetAttribute("OverTrack", not landmark.Side) -- retiré des bifurcations (Fork.shiftDecor)
-			local frost = propParts(voxel, true)
-			if #frost > 0 then
-				vfx("FrostGlint", largest(frost), 2)
-			end
+			vfx("FrostGlint", partOf(voxel, FROST, true), 2)
+			animateLandmark(landmark.Prop, voxel)
 		end
 		local function free(side: number, z: number): boolean
 			for _, landmark in landmarks do

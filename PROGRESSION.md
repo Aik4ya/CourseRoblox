@@ -2336,7 +2336,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et course à vitesse réelle non testés)
 - Commit : « feat: add the snowy mountains zone »
 - Push GitHub : voir historique Git
-- Statut : Terminé pour la première version (style validé par le propriétaire le 2026-12-08) ; embellissement par Aik4ya à venir
+- Statut : Terminé pour la première version (style validé par le propriétaire le 2026-12-08) ; embellissement : IMP-142
 
 #### IMP-128 — Forêt montagneuse (zone 6) : props version 2 et effets
 
@@ -2519,3 +2519,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add a platform on top of the magic bag »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-09)
+
+#### IMP-142 — Montagnes enneigées (zone 7) : props version 2 et effets
+
+- Date : 2026-12-09
+- Description : tous les modèles de la zone 7 sont refaits en voxel stud (3 variantes alternées de chaque) : sapins enneigés, rochers, buissons à baies, plantes de givre, glaciers, arches (sapins, roche aux cascades figées, vague de neige), falaises de glace, cœurs de zone et 11 obstacles. Effets ajoutés : éclats d'aurore, panaches de neige, neige qui tombe des sapins, vapeur froide, halos d'aurore, jet de blizzard. Mécanismes et dimensions des obstacles inchangés.
+- Fichiers créés : AUDITS/IMP-142.md
+- Fichiers modifiés : snow_mountains_props.py, voxel_to_luau.py, SnowMountainsProps, SnowMountains, VfxPresets, RunVFX, PROGRESSION.md
+- Bibliothèque utilisée : pipeline stud-voxel LihFolk, textures d'effets LihFolk déjà en place
+- Tests réalisés : auto-contrôles du générateur, rendus de tous les modèles, typecheck, construction de tous les décors et obstacles dans Studio (Play), sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés)
+- Commit : « feat: dress the snowy mountains with v2 props and effects »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style par le propriétaire

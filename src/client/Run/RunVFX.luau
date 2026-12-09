@@ -23,7 +23,7 @@ local AMBIENT: { [string]: { [string]: { string } } } = {
 	Desert = { Ambient = { "BlownSand", "SandMist", "GoldDust" }, Shafts = { "HeatShaft" }, DevilL = { "DustDevil" }, DevilR = { "DustDevil" } },
 	Volcano = { Ambient = { "Ember", "AshFall", "HeatMist" }, Shafts = { "LavaShaft" }, DevilL = { "VentSmoke" }, DevilR = { "VentSmoke" } },
 	AshDesert = { Ambient = { "AshFlake", "AshHaze", "SpiritWisp" }, Shafts = { "AshShaft" }, DevilL = { "AshColumn" }, DevilR = { "AshColumn" } },
-	SnowMountains = { Ambient = { "SnowFall", "SnowStreak" }, Shafts = { "SnowVeil" }, DevilL = { "MountainMist" }, DevilR = { "MountainMist" } },
+	SnowMountains = { Ambient = { "SnowFall", "SnowStreak", "AuroraMote" }, Shafts = { "SnowVeil" }, DevilL = { "MountainMist", "Spindrift" }, DevilR = { "MountainMist", "Spindrift" } }, -- IMP-142
 	IceKingdom = { Ambient = { "StillSnow", "TimeMote" }, Shafts = { "IceShaft" }, DevilL = { "MountainMist" }, DevilR = { "MountainMist" } },
 	ThawedRuins = { Ambient = { "RuinDust", "RuinSeed" }, Shafts = { "AlpineShaft" } },
 	AncientJungle = { Ambient = { "JungleLeaf", "JunglePetal", "JungleDrop" }, Shafts = { "CanopyShaft" }, DevilL = { "ValleyMist" }, DevilR = { "ValleyMist" } },

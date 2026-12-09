@@ -559,6 +559,43 @@ VfxPresets.List = {
 		Size = nsk({ { 0, 0 }, { 0.3, 0.9 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1, 1.8), Rate = 2,
 		Speed = NR(0.8, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
 	},
+	-- Montagnes enneigées en voxel (IMP-142) : éclats d'aurore dans la tempête, panaches de neige soufflés des crêtes
+	-- (ancres des côtés), neige qui glisse des branches, vapeur froide des bassins gelés, gerbe du blizzard.
+	AuroraMote = { -- éclats violets et cyan qui dérivent : l'aurore derrière la tempête
+		Texture = "Glint", Color = CS(rgb(230, 200, 255), rgb(140, 228, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.55 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(2, 3), Rate = 3,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 0.5, Acceleration = Vector3.new(0, 0.6, 0),
+		RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
+	},
+	Spindrift = { -- panaches de neige arrachés aux crêtes lointaines (ancres des côtés)
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(226, 238, 252)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 4 }, { 1, 12 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.55 }, { 0.7, 0.7 }, { 1, 1 } }),
+		Lifetime = NR(2.5, 3.5), Rate = 3, Speed = NR(10, 16), SpreadAngle = Vector2.new(15, 25), Acceleration = Vector3.new(4, 1.5, 0),
+		Direction = Enum.NormalId.Top, RotSpeed = NR(-30, 30), Rotation = NR(0, 360),
+	},
+	SnowSift = { -- neige qui glisse des branches et des corniches, par petits paquets
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(230, 240, 252)), LightEmission = 0.3, LightInfluence = 0.7,
+		Size = nsk({ { 0, 0.4 }, { 1, 1.4 } }), Transparency = nsk({ { 0, 0.2 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NR(1, 1.6),
+		Rate = 2, Speed = NR(0, 0.5), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(1.5, -9, 0), Drag = 0.6,
+		Direction = Enum.NormalId.Bottom,
+	},
+	ColdVapor = { -- vapeur froide qui rampe sur la glace des bassins
+		Texture = "Glow", Color = CS(rgb(244, 252, 255), rgb(200, 232, 250)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 2 }, { 1, 6 } }), Transparency = nsk({ { 0, 1 }, { 0.3, 0.7 }, { 1, 1 } }), Lifetime = NR(2.5, 4),
+		Rate = 2, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(80, 10), Acceleration = Vector3.new(0.6, 0.2, 0), Locked = true,
+		RotSpeed = NR(-20, 20), Rotation = NR(0, 360),
+	},
+	AuroraPulse = { -- cristaux d'aurore (repères, plantes étranges) : halo violet qui bat
+		Texture = "Glow", Color = CS(rgb(210, 160, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.5 }, { 1, 5 } }), Transparency = nsk({ { 0, 0.35 }, { 1, 1 } }), Lifetime = NR(1.8, 1.8), Rate = 0.6,
+		Locked = true, Speed = NR(0, 0),
+	},
+	BlizzardJet = { -- bouche de blizzard : neige qui jaillit en tourbillon (allumée à l'éruption par TrackGenerator, avec le jet)
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(190, 226, 250)), LightEmission = 0.3, LightInfluence = 0.7,
+		Size = nsk({ { 0, 1 }, { 1, 2.6 } }), Transparency = nsk({ { 0, 0.15 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NR(0.7, 1.1),
+		Rate = 34, Speed = NR(9, 14), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(3, -6, 0), Drag = 1,
+		RotSpeed = NR(-200, 200), Rotation = NR(0, 360), Locked = true,
+	},
 
 	-- Royaume de glace (IMP-131) : le temps est arrêté, les flocons restent en l'air.
 	StillSnow = {
