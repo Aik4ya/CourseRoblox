@@ -2614,7 +2614,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 #### IMP-149 — Jauge de poursuite avec les têtes du joueur et du gardien
 
 - Date : 2026-12-09
-- Description : le compteur en mètres de la distance au gardien est remplacé par une jauge. La tête du gardien de la zone (en 3D, yeux rouges en NO MERCY) glisse vers la photo de la tête du joueur, et une barre rouge se remplit quand il approche.
+- Description : le compteur en mètres de la distance au gardien est remplacé par une jauge verticale. La tête du gardien de la zone (en 3D, yeux rouges en NO MERCY) monte vers la photo de la tête du joueur, en haut, dans une colonne graduée qui se remplit du vert au rouge, avec une zone de danger.
 - Fichiers créés : src/client/Run/GuardianHeadIcon.luau, AUDITS/IMP-149.md
 - Fichiers modifiés : RunHud, RunController, PROGRESSION.md
 - Bibliothèque utilisée : aucune (outils FolkStud du HUD)

@@ -17,6 +17,12 @@ local GemModel = require(script.Parent.GemModel)
 local GuardianHeadIcon = require(script.Parent.GuardianHeadIcon)
 
 local RunHud = {}
+
+-- Jauge de poursuite (IMP-149) : au-delà de CHASE_FAR studs, la tête du gardien est tout en bas de la colonne ; à 0,
+-- elle touche celle du joueur, en haut.
+local CHASE_FAR = 90 -- studs : écart au départ de la poursuite (GuardianPursuit.StartGap)
+local CHASE_TRACK = 126 -- px : hauteur de la colonne
+local CHASE_Y = { 196, 92 } -- px : centre de la tête du gardien, loin et collée au joueur
 RunHud.__index = RunHud
 
 export type RunHud = typeof(setmetatable(
@@ -28,7 +34,7 @@ export type RunHud = typeof(setmetatable(
 		_slotKind: string?,
 		_return: TextButton,
 		_guardian: Frame,
-		_track: Frame, -- jauge de poursuite (IMP-149) : se remplit à mesure que le gardien approche
+		_track: Frame, -- colonne de la jauge de poursuite (IMP-149) : se remplit à mesure que le gardien approche
 		_chaser: Frame, -- tête du gardien, qui glisse vers celle du joueur
 		_chaserView: ViewportFrame,
 		_chaserSkull: ImageLabel,
@@ -113,22 +119,46 @@ function RunHud.new(oneLife: boolean): RunHud
 	local button = UI.button(right, "Return", 34, 4, 104, 100, 16, UI.COLOR.red, 3, { lip = 6, studs = 0.72, action = "back" })
 	UI.art(button, "Icon", Assets.House, 52, 38, 62, button.ZIndex + 1)
 	local returnLabel = UI.text(button, "Label", "HUB", 52, 78, 20, button.ZIndex + 2)
-	-- Jauge de poursuite (IMP-149) : tête du gardien à gauche, qui glisse vers la tête du joueur à droite.
-	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 180), Size = UDim2.fromOffset(300, 96), Visible = false }, right)
-	local track = UI.bar(guardian, "Track", 30, 34, 220, 24, UI.COLOR.red, 5)
-	local function head(name: string, x: number, z: number): Frame
-		local f = UI.new("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, 46), Size = UDim2.fromOffset(86, 86), BackgroundColor3 = UI.WHITE, ZIndex = z, ClipsDescendants = true }, guardian)
-		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
-		UI.new("UIStroke", { Thickness = 4, Color = Color3.new(0, 0, 0) }, f)
-		return f
+	-- Jauge de poursuite verticale (IMP-149) : la tête du joueur en haut ; celle du gardien monte vers elle depuis le
+	-- bas, et la colonne se remplit du vert au rouge. Le haut de la colonne est la zone de danger.
+	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(86, 116), Size = UDim2.fromOffset(110, 252), Visible = false }, right)
+	local plate = UI.rect(guardian, "Plate", 27, 46, 56, 170, 28, 4, Color3.fromRGB(34, 26, 46))
+	plate.BackgroundTransparency = 0.15
+	UI.ink(plate, 4)
+	UI.grad(plate, Color3.fromRGB(70, 56, 92), Color3.fromRGB(28, 20, 38))
+	local column = UI.rect(plate, "Column", 16, 24, 24, CHASE_TRACK, 12, 5, Color3.fromRGB(18, 12, 26))
+	UI.ink(column, 2, Color3.fromRGB(110, 90, 140))
+	-- Remplissage : cadre rogné, ancré en bas, sur un dégradé de toute la hauteur (vert en bas, rouge en haut).
+	local track = UI.new("Frame", { Name = "Fill", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), ClipsDescendants = true, ZIndex = 6 }, column)
+	local paint = UI.rect(track, "Paint", 0, 0, 24, CHASE_TRACK, 12, 6)
+	paint.AnchorPoint, paint.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
+	UI.new("UIGradient", { Rotation = -90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 230, 60)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 210, 0)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 30, 40)),
+	}) }, paint)
+	-- Zone de danger (le dernier cinquième) et graduations.
+	local danger = UI.rect(column, "Danger", 0, 0, 24, math.floor(CHASE_TRACK * 0.2), 12, 7, Color3.fromRGB(255, 40, 50))
+	danger.BackgroundTransparency = 0.7
+	UI.text(plate, "Mark", "!", 28, 37, 22, 9, UI.WHITE)
+	for k = 1, 4 do
+		local tick = UI.rect(column, "Tick" .. k, 3, math.floor(CHASE_TRACK * k / 5), 18, 3, 1, 8, Color3.new(1, 1, 1))
+		tick.BackgroundTransparency = 0.45
 	end
-	local you = head("Player", 252, 8)
-	UI.new("ImageLabel", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 9, Image = `rbxthumb://type=AvatarHeadShot&id={Players.LocalPlayer.UserId}&w=150&h=150` }, you)
-	local chaser = head("Chaser", 46, 10)
-	chaser.BackgroundColor3 = Color3.fromRGB(70, 40, 40)
-	local chaserView = UI.new("ViewportFrame", { Name = "View", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 11, Ambient = Color3.fromRGB(200, 200, 200), LightDirection = Vector3.new(-0.3, -1, 0.6) }, chaser)
-	local chaserSkull = UI.new("ImageLabel", { Name = "Skull", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 11, Visible = false }, chaser)
-	local escape = UI.bar(guardian, "Escape", 30, 98, 220, 20, UI.COLOR.lime, 5)
+	local function head(name: string, y: number, size: number, ring: Color3, z: number): Frame
+		local outer = UI.new("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(55, y), Size = UDim2.fromOffset(size + 10, size + 10), BackgroundColor3 = ring, ZIndex = z }, guardian)
+		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, outer)
+		UI.ink(outer, 4)
+		local inner = UI.new("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), BackgroundColor3 = UI.WHITE, ZIndex = z + 1, ClipsDescendants = true }, outer)
+		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, inner)
+		return inner
+	end
+	local you = head("Player", 32, 56, Color3.fromRGB(255, 220, 60), 9)
+	UI.new("ImageLabel", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 11, Image = `rbxthumb://type=AvatarHeadShot&id={Players.LocalPlayer.UserId}&w=150&h=150` }, you)
+	local chaserFace = head("Chaser", CHASE_Y[1], 50, Color3.fromRGB(230, 40, 40), 12)
+	chaserFace.BackgroundColor3 = Color3.fromRGB(70, 34, 40)
+	local chaser = chaserFace.Parent :: Frame
+	local chaserView = UI.new("ViewportFrame", { Name = "View", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 14, Ambient = Color3.fromRGB(200, 200, 200), LightDirection = Vector3.new(-0.3, -1, 0.6) }, chaserFace)
+	local chaserSkull = UI.new("ImageLabel", { Name = "Skull", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 14, Visible = false }, chaserFace)
+	local escape = UI.bar(guardian, "Escape", 5, 228, 100, 18, UI.COLOR.lime, 5)
 	escape.Visible = false
 
 	-- Bas, à droite : emplacement du bonus stocké (IMP-067), bouton tactile et rappel de la touche.
@@ -225,11 +255,6 @@ function RunHud.new(oneLife: boolean): RunHud
 	return self
 end
 
--- Jauge de poursuite (IMP-149) : au-delà de CHASE_FAR studs, la tête du gardien est tout à gauche ; à 0, elle
--- touche celle du joueur.
-local CHASE_FAR = 90 -- studs : écart au départ de la poursuite (GuardianPursuit.StartGap)
-local CHASE_X = { 46, 168 } -- px : centre de la tête du gardien, loin et collée au joueur
-
 function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean, zone: number, redEyes: boolean)
 	self._guardian.Visible = true
 	if self._chaserZone ~= zone then
@@ -237,8 +262,8 @@ function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean, zon
 		GuardianHeadIcon.show(self._chaserView, self._chaserSkull, zone, redEyes)
 	end
 	local near = 1 - math.clamp(gapStuds / CHASE_FAR, 0, 1)
-	self._chaser.Position = UDim2.fromOffset(CHASE_X[1] + (CHASE_X[2] - CHASE_X[1]) * near, 46)
-	UI.setBar(self._track, near)
+	self._chaser.Position = UDim2.fromOffset(55, CHASE_Y[1] + (CHASE_Y[2] - CHASE_Y[1]) * near)
+	self._track.Size = UDim2.new(1, 0, near, 0)
 	if (self._guardian:GetAttribute("Beat") == true) ~= danger then
 		UI.beat(self._guardian, danger)
 	end
