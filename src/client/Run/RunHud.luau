@@ -19,12 +19,12 @@ local GuardianHeadIcon = require(script.Parent.GuardianHeadIcon)
 local RunHud = {}
 
 -- Jauge de poursuite (IMP-149) : au-delà de CHASE_FAR studs, la tête du gardien est tout en bas de la colonne ; à 0,
--- elle touche celle du joueur, en haut. Sa longueur suit la place libre entre le bouton du hub et le bonus.
+-- elle touche celle du joueur, en haut. À gauche, sous les vies ; sa longueur suit la place libre jusqu'en bas de l'écran.
 local CHASE_FAR = 90 -- studs : écart au départ de la poursuite (GuardianPursuit.StartGap)
 local CHASE_TOP = 92 -- px : centre de la tête du gardien collée à celle du joueur
-local GAUGE_Y = 150 -- px sous le haut de la colonne de droite (le bouton du hub finit à 104)
+local GAUGE_Y = 210 -- px sous le haut de la colonne de gauche (les vies finissent vers 190)
 local GAUGE_H = { 200, 600 } -- px : longueur de la jauge, au plus court et au plus long
-local BONUS_GAP = 12 -- px d'écran laissés au-dessus de l'emplacement du bonus
+local BOTTOM_GAP = 24 -- px d'écran laissés sous la jauge
 RunHud.__index = RunHud
 
 export type RunHud = typeof(setmetatable(
@@ -113,9 +113,9 @@ function RunHud.new(oneLife: boolean): RunHud
 	if gemsDrop then
 		gemsDrop.Visible = false
 	end
-	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 200), Size = UDim2.fromOffset(260, 220) }, left)
+	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(118, GAUGE_Y), Size = UDim2.fromOffset(260, 220) }, left) -- à droite de la jauge de poursuite
 
-	-- Droite : bouton du hub, puis distance du gardien.
+	-- Droite : bouton du hub. Jauge de poursuite : à gauche, sous les vies (IMP-149).
 	local right = UI.corner(gui, "Right", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), 150, 220)
 	UI.shadow(right, "Return", 34, 4, 104, 100, 16, 2)
 	local button = UI.button(right, "Return", 34, 4, 104, 100, 16, UI.COLOR.red, 3, { lip = 6, studs = 0.72, action = "back" })
@@ -123,7 +123,7 @@ function RunHud.new(oneLife: boolean): RunHud
 	local returnLabel = UI.text(button, "Label", "HUB", 52, 78, 20, button.ZIndex + 2)
 	-- Jauge de poursuite verticale (IMP-149) : la tête du joueur en haut ; celle du gardien monte vers elle depuis le
 	-- bas, le long d'une colonne en dégradé du vert (loin) au rouge (sur le joueur).
-	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(86, GAUGE_Y), Size = UDim2.fromOffset(110, GAUGE_H[1]), Visible = false }, right)
+	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(55, GAUGE_Y), Size = UDim2.fromOffset(110, GAUGE_H[1]), Visible = false }, left)
 	local plate = UI.rect(guardian, "Plate", 27, 46, 56, 170, 28, 4, Color3.fromRGB(34, 26, 46))
 	plate.BackgroundTransparency = 0.15
 	UI.ink(plate, 4)
@@ -249,13 +249,13 @@ function RunHud.new(oneLife: boolean): RunHud
 	local function placeColumns()
 		local y = math.floor(60 * fit.Scale)
 		left.Position, right.Position = UDim2.new(0, 12, 0, y), UDim2.new(1, -12, 0, y)
-		-- Jusqu'au-dessus de l'emplacement du bonus, qui a sa propre échelle : mesuré à l'écran.
-		local room = (corner.AbsolutePosition.Y - BONUS_GAP - guardian.AbsolutePosition.Y) / fit.Scale
+		-- Jusqu'en bas de l'écran, mesuré à l'écran.
+		local room = (gui.AbsoluteSize.Y - BOTTOM_GAP - guardian.AbsolutePosition.Y) / fit.Scale
 		sizeGauge(math.clamp(room, GAUGE_H[1], GAUGE_H[2]))
 	end
 	fit:GetPropertyChangedSignal("Scale"):Connect(placeColumns)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeColumns) -- grand écran : l'échelle reste à 1
-	corner:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeColumns)
+	left:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeColumns)
 	placeColumns()
 
 	-- Rappel des contrôles (réglage « Aide aux contrôles », activé par défaut).
