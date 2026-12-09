@@ -2557,4 +2557,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés)
 - Commit : « feat: add the animated snowy mountain creatures »
 - Push GitHub : voir historique Git
-- Statut : Terminé, en attente de validation du style des animations par le propriétaire
+- Statut : Terminé (style des animations validé par le propriétaire le 2026-12-09)
+
+#### IMP-145 — Nouveaux yeux des créatures de la Forêt verdoyante (zone 1)
+
+- Date : 2026-12-09
+- Description : les cinq créatures de la zone 1 reçoivent les yeux des autres zones. Les communes, peu communes et rares ont un œil sombre avec un reflet ; le creux du Gardien devient un visage de bois clair. L'épique et la légendaire ont l'œil doré avec un cadre, une pupille et des sourcils.
+- Fichiers créés : AUDITS/IMP-145.md
+- Fichiers modifiés : CreatureProps, CreatureBones, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : os, rendus de face et de trois quarts ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider)
+- Commit : « feat: give the forest creatures the shared eye style »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style par le propriétaire
