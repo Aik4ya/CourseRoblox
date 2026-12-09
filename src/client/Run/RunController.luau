@@ -363,7 +363,7 @@ function RunController._beginRun(run: Current)
 			run.Guardian:setZone((Difficulty.zoneAt(meters)))
 		end
 		entrance:update(dt, runner.Locked, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide, if runner.Flying then runner.Y else 0)
-		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
+		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe, run.Guardian.Zone, run.Rules.RedEyes == true)
 		showDanger(dt)
 		if caught then
 			capture(function()
