@@ -2622,4 +2622,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider)
 - Commit : « feat: show a chase gauge with player and guardian heads »
 - Push GitHub : voir historique Git
-- Statut : Terminé, en attente de validation du style par le propriétaire
+- Statut : Terminé (version à gauche validée par le propriétaire le 2026-12-09 ; version horizontale en bas essayée puis écartée)
