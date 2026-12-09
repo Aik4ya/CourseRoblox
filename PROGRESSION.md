@@ -2597,3 +2597,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add a studio bench to fast-forward runs to a zone »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-148 — Arrivée des gardiens en rampant
+
+- Date : 2026-12-09
+- Description : à leur arrivée, les gardiens ne bondissent plus. Ils rampent à toute vitesse, bras après bras, corps plaqué au sol, en laissant une traînée de fumée de la couleur du sol de la zone. Trajet et durée inchangés.
+- Fichiers créés : AUDITS/IMP-148.md
+- Fichiers modifiés : GuardianEntrance, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : arrivée réelle au départ, aperçu au ralenti ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider)
+- Commit : « feat: make guardians crawl in with a smoke trail »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style par le propriétaire
