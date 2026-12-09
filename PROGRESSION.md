@@ -2388,7 +2388,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vrai téléphone et vitesse réelle non testés)
 - Commit : « feat: add the ice kingdom zone »
 - Push GitHub : voir historique Git
-- Statut : Terminé (style validé par le propriétaire le 2026-12-08)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-08) ; embellissement : IMP-143
 
 #### IMP-132 — Décor et obstacles des Ruines dégelées (zone 9)
 
@@ -2530,5 +2530,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : auto-contrôles du générateur, rendus de tous les modèles, typecheck, construction de tous les décors et obstacles dans Studio (Play), sur PC
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés)
 - Commit : « feat: dress the snowy mountains with v2 props and effects »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de validation du style par le propriétaire
+
+#### IMP-143 — Royaume de glace (zone 8) : props version 2 et effets
+
+- Date : 2026-12-09
+- Description : tous les modèles de la zone 8 sont refaits en voxel stud (3 variantes alternées de chaque) : maisons, tours, lointain, mobilier de l'avenue, habitants figés, arches (porte royale à l'horloge, pont suspendu, piliers-horloges), palais, cœurs de zone et 11 obstacles. Effets ajoutés : flocons figés, ondes du temps, sable suspendu, éclats d'or, éclats de la faille et des dalles, traînée du temps. Mécanismes et dimensions des obstacles inchangés.
+- Fichiers créés : AUDITS/IMP-143.md
+- Fichiers modifiés : ice_kingdom_props.py, voxel_to_luau.py, IceKingdomProps, IceKingdom, VfxPresets, RunVFX, PROGRESSION.md
+- Bibliothèque utilisée : pipeline stud-voxel LihFolk, textures d'effets LihFolk déjà en place
+- Tests réalisés : auto-contrôles du générateur, rendus de tous les modèles, typecheck, construction de tous les décors, obstacles et de la transition des Ruines dans Studio (Play), sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés ; décor 7 % plus lourd que la zone 7)
+- Commit : « feat: dress the ice kingdom with v2 props and effects »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de validation du style par le propriétaire

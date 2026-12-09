@@ -8,7 +8,7 @@ import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props, ash_props, highlands_props, mountain_forest_props, snow_mountains_props
+import spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props, ash_props, highlands_props, mountain_forest_props, snow_mountains_props, ice_kingdom_props
 from bld import Grid, _c
 
 OUT = os.path.join(HERE, '..', '..', 'src', 'server', 'Map', 'VoxelProps')
@@ -129,7 +129,7 @@ def write_bundle(path, parts, source):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    modules = (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props, ash_props, highlands_props, mountain_forest_props, snow_mountains_props)
+    modules = (spawn_props, plot_props, avenue_props, shop_props, nature_props, biome_props, sky_props, forest_props, desert_props, volcano_props, ash_props, highlands_props, mountain_forest_props, snow_mountains_props, ice_kingdom_props)
     for module in [m for m in modules if len(sys.argv) < 2 or m.__name__ in sys.argv[1:]]:
         # BUNDLE : tous les props du module dans un seul fichier (props de la course, construits par le client).
         out, bundle, parts = getattr(module, 'OUT', OUT), getattr(module, 'BUNDLE', None), []

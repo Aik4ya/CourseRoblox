@@ -7,7 +7,7 @@
 --   * sol bleu profond, obstacles clairs ;
 --   * obstacles : mêmes mécanismes que les montagnes enneigées, avec leurs modèles et leurs configurations ;
 --   * bifurcation de 7 650 à 7 900 m ; difficulté et vitesse : Difficulty.luau.
--- Première version : le décor sera enrichi ensuite par Aik4ya. Modèles : art/blender/ice_kingdom_props.py.
+-- Modèles : art/blender/ice_kingdom_props.py (version 2 et effets : IMP-143).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +23,10 @@ local makeDecor = PartUtil.makeDecor
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
 local vfx = VfxPresets.attach
+local byColor = VfxPresets.byColor
+
+-- Couleurs des props (ice_kingdom_props.py) : lueurs fenêtres et magie du temps, or, glace sombre, eau profonde.
+local WINDOW, TIME, GOLD, ICED, DEEP = "5adcff", "8a4cf8", "f2c84a", "3e8ed2", "12285c"
 
 local rgb = Color3.fromRGB
 local NEON = Enum.Material.Neon
@@ -184,6 +188,11 @@ local function hidden(props: PartUtil.PartProps, parent: Instance): Part
 	return p
 end
 
+-- Plus grand bloc d'une couleur dans un prop voxel (nil s'il n'y en a pas : vfx l'ignore).
+local function partOf(model: Model, hex: string, glow: boolean): BasePart?
+	return largest(byColor(propParts(model, glow), hex))
+end
+
 local function finish(model: Model, pivot: CFrame): Model
 	model.WorldPivot = pivot
 	return model
@@ -212,7 +221,10 @@ function IceKingdom.buildObstacle(typeName: string, span: number, rng: Random): 
 		-- Trois tronçons courts à la suite : la courbure de l'horizon abaisse chaque pièce selon son centre.
 		local len = (d - 1) / 3
 		for k = 1, 3 do
-			prop(`IceMoat{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			local piece = prop(`IceMoat{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("ColdVapor", partOf(piece, DEEP, false), math.min(span, 3) * 0.4) -- vapeur froide sur l'eau noire (IMP-143)
+			end
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 1, 0.8), CFrame = CFrame.new(0, 0.5, z), Color = c.White }, model)
@@ -228,13 +240,15 @@ function IceKingdom.buildObstacle(typeName: string, span: number, rng: Random): 
 		local rock = prop(`FallingLustre{v}`, scale, CFrame.new(0, 0, -d / 2), model, true)
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("ShardTrail", largest(propParts(rock, false))) -- traînée de givre pendant la chute (IMP-143)
+		vfx("RoyalSparkle", partOf(rock, GOLD, false), 0.6)
 		return finish(model, CFrame.new())
 	end
 
 	local wide = typeName == "RoyalCanal" or typeName == "Balustrade" or typeName == "TimeTiles" or typeName == "Portcullis"
 	local voxel = prop(if wide then `{typeName}{v}_{span}` else typeName .. v, scale, CFrame.new(0, 0, -d / 2), model, true)
 	if typeName == "RollingOrb" then
-		local dust = vfx("SnowRoll", largest(propParts(voxel, false)))
+		local dust = vfx("TimeTrail", largest(propParts(voxel, false))) -- traînée violette (IMP-143)
 		if dust then
 			dust.Name = "RollDust" -- allumé par TrackGenerator pendant qu'elle roule
 			dust.Enabled = false
@@ -245,7 +259,12 @@ function IceKingdom.buildObstacle(typeName: string, span: number, rng: Random): 
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.6, 0.26, 0.8), CFrame = CFrame.new(0, 1, -i * d / 4), Color = c.Time, Material = NEON }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local void = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local shatter = vfx("TileShatter", void, math.min(span, 3)) -- les dalles tombent dans le vide (IMP-143)
+		if shatter then
+			shatter.Enabled = false
+		end
+		vfx("TimeGlint", partOf(voxel, TIME, true), 0.4)
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 1.4, 1), CFrame = CFrame.new(0, 0.7, z), Color = c.Time, Material = NEON }, model)
 		end
@@ -255,11 +274,23 @@ function IceKingdom.buildObstacle(typeName: string, span: number, rng: Random): 
 			hidden({ Name = "Prep", Size = Vector3.new(1.4, 1, 1.4), CFrame = CFrame.new((i - 2) * 1.7, 1.4, -d / 2 + (i % 2) * 0.8), Color = c.Time, Material = NEON }, model)
 		end
 		local h = t.Height :: number
-		hidden({ Name = "Jet", Size = Vector3.new(2.6, h, 3), CFrame = CFrame.new(0, h / 2, -d / 2), Color = c.IceLight }, model)
+		local blade = hidden({ Name = "Jet", Size = Vector3.new(2.6, h, 3), CFrame = CFrame.new(0, h / 2, -d / 2), Color = c.IceLight }, model)
+		local burst = vfx("RiftBurst", blade) -- éclats du temps projetés (IMP-143)
+		if burst then
+			burst.Enabled = false
+		end
+		vfx("TimeGlint", partOf(voxel, TIME, true), 0.5)
 		hidden({ Name = "Jet", Size = Vector3.new(1, h - 1, 3.4), CFrame = CFrame.new(0.4, (h - 1) / 2 + 0.4, -d / 2), Color = c.Time, Material = NEON }, model)
 		for _, s in { -1, 1 } do
 			hidden({ Name = "Jet", Size = Vector3.new(2, h * 0.7, 2.6), CFrame = CFrame.new(s * 2.4, h * 0.33, -d / 2) * CFrame.Angles(0, 0, -s * 0.2), Color = c.Ice }, model)
 		end
+	elseif typeName == "RoyalCanal" then
+		vfx("StreamSplash", partOf(voxel, ICED, false), math.min(span, 3) * 0.3) -- l'eau vive du canal (IMP-143)
+	elseif typeName == "IceTurret" then
+		vfx("TimeGlint", partOf(voxel, TIME, true) or partOf(voxel, WINDOW, true), 0.6)
+	else -- colonnes, gardes, balustrades, herses : l'or accroche la lumière
+		vfx("RoyalSparkle", partOf(voxel, GOLD, false), if wide then 0.3 * math.min(span, 3) else 0.5)
+		vfx("TimeGlint", partOf(voxel, TIME, true), 0.4)
 	end
 	return finish(model, CFrame.new())
 end
@@ -375,7 +406,8 @@ local function citySide(side: number, u0: number, rng: Random, parent: Instance,
 	local z = -u0 * L - 12
 	while z > -L + 6 do
 		if free(side, z) then
-			place("IkLamp", 0.7, 0.9, Vector3.new(side * (off + 32), 0, z), rng, parent)
+			local lamp = place("IkLamp", 0.7, 0.9, Vector3.new(side * (off + 32), 0, z), rng, parent)
+			vfx("TimeGlint", partOf(lamp, TIME, true), 0.3) -- la flamme arrêtée de la vasque (IMP-143)
 		end
 		z -= 37.5
 	end
@@ -383,7 +415,8 @@ local function citySide(side: number, u0: number, rng: Random, parent: Instance,
 	z = -u0 * L - rng:NextNumber(10, 30)
 	while z > -L + 10 do
 		if free(side, z) then
-			place("IkLife", 0.8, 0.9, Vector3.new(side * (off + 53), 0, z), rng, parent)
+			local scene = place("IkLife", 0.8, 0.9, Vector3.new(side * (off + 53), 0, z), rng, parent)
+			vfx("TimeGlint", partOf(scene, TIME, true), 0.3) -- ce qui est resté en l'air
 		end
 		z -= rng:NextNumber(70, 95)
 	end
@@ -393,6 +426,25 @@ local function citySide(side: number, u0: number, rng: Random, parent: Instance,
 			place(if rng:NextNumber() < 0.7 then "IkHouse" else "IkTurret", 0.95, 1.15, Vector3.new(side * (off + rng:NextNumber(69, 74)), 0, z), rng, parent, true)
 		end
 		z -= rng:NextNumber(30, 36)
+	end
+end
+
+-- Repères animés (IMP-143) : la magie du temps ondule et scintille, l'or accroche la lumière, le sablier laisse
+-- tomber son sable au ralenti, la fontaine fume de froid.
+local function animateLandmark(name: string, model: Model)
+	local base, v = string.sub(name, 1, -2), string.sub(name, -1)
+	local time = partOf(model, TIME, true)
+	vfx("TimeGlint", time, 2)
+	vfx("TimeRipple", time)
+	vfx("RoyalSparkle", partOf(model, GOLD, false), if base == "IkPalace" then 1.5 else 1)
+	if base == "IkHeart" then
+		if v == "1" then
+			vfx("ColdVapor", partOf(model, ICED, false), 1.5)
+		elseif v == "2" then
+			vfx("SuspendedSand", time)
+		end
+	elseif base == "IkArch" then
+		vfx("FrozenFlake", partOf(model, WINDOW, true), 0.5)
 	end
 end
 
@@ -448,6 +500,7 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 	local off = RunConfig.trackHalfWidth() - 15
 	local gate = prop("IkArch1", 1, CFrame.new(0, 0, -0.35 * L), model, true)
 	gate:SetAttribute("OverTrack", true)
+	animateLandmark("IkArch1", gate)
 	for _, side in { -1, 1 } do
 		for i = 1, 3 do
 			SnowMountains.plant("SnPine", 0.7, 0.9, Vector3.new(side * (off + rng:NextNumber(58, 68)), 0, -i * 22), rng, model, true)
@@ -481,10 +534,7 @@ function IceKingdom.buildDecor(variant: number): Model
 			end
 			local voxel = prop(landmark.Prop, 1, cf, model, true)
 			voxel:SetAttribute("OverTrack", not landmark.Side) -- retiré des bifurcations (Fork.shiftDecor)
-			local glow = propParts(voxel, true)
-			if #glow > 0 then
-				vfx("TimeGlint", largest(glow), 2)
-			end
+			animateLandmark(landmark.Prop, voxel)
 		end
 		local function free(side: number, z: number): boolean
 			for _, landmark in landmarks do

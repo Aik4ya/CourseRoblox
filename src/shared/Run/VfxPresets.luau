@@ -618,6 +618,45 @@ VfxPresets.List = {
 		Size = nsk({ { 0, 0 }, { 0.3, 1.2 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(1.2, 2), Rate = 2,
 		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-60, 60), Rotation = NR(0, 90),
 	},
+	-- Royaume de glace en voxel (IMP-143) : grands flocons arrêtés, ondes du temps sur les horloges et les sabliers,
+	-- sable suspendu, éclats d'or des ornements, faille et dalles qui cèdent, traînée de la sphère-horloge.
+	FrozenFlake = { -- grands flocons cristallins arrêtés en l'air, qui tournent à peine
+		Texture = "Glint", Color = CS(rgb(255, 255, 255), rgb(190, 232, 255)), LightEmission = 0.6, LightInfluence = 0.3,
+		Size = nsk({ { 0, 0 }, { 0.2, 0.7 }, { 0.8, 0.7 }, { 1, 0 } }), Transparency = NS(0.2), Lifetime = NR(4, 6), Rate = 4,
+		Speed = NR(0, 0.1), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-10, 10), Rotation = NR(0, 90),
+	},
+	TimeRipple = { -- onde violette qui s'élargit lentement depuis la magie du temps (repères)
+		Texture = "Glow", Color = CS(rgb(200, 150, 255), rgb(150, 210, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 1 }, { 1, 9 } }), Transparency = nsk({ { 0, 0.4 }, { 1, 1 } }), Lifetime = NR(2.6, 2.6), Rate = 0.4,
+		Locked = true, Speed = NR(0, 0),
+	},
+	SuspendedSand = { -- grains d'or et de violet qui tombent au ralenti, puis s'arrêtent
+		Texture = "Square", Color = CS(rgb(255, 220, 120), rgb(190, 140, 255)), LightEmission = 0.8, LightInfluence = 0.2,
+		Size = NS(0.25, 0.25), Transparency = nsk({ { 0, 1 }, { 0.1, 0.1 }, { 0.9, 0.1 }, { 1, 1 } }), Lifetime = NR(3, 4), Rate = 8,
+		Speed = NR(0.6, 1), SpreadAngle = Vector2.new(25, 25), Drag = 1.2, Direction = Enum.NormalId.Bottom, Rotation = NR(0, 90),
+	},
+	RoyalSparkle = { -- éclats d'or sur les ornements du palais
+		Texture = "Glint", Color = CS(rgb(255, 244, 200), rgb(255, 204, 90)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0 }, { 0.3, 0.8 }, { 1, 0 } }), Transparency = TWINKLE, Lifetime = NR(0.8, 1.4), Rate = 1.5,
+		Speed = NR(0, 0.3), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
+	},
+	RiftBurst = { -- faille du temps : éclats violets et cyan projetés (allumée à l'éruption par TrackGenerator, avec le jet)
+		Texture = "Square", Color = CS(rgb(220, 180, 255), rgb(120, 220, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.6 }, { 1, 0 } }), Transparency = NS(0.1), Lifetime = NR(0.5, 0.9), Rate = 40,
+		Speed = NR(10, 16), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, -10, 0), Drag = 1,
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360), Locked = true,
+	},
+	TileShatter = { -- dalles du temps qui cèdent : fragments pâles qui tombent dans le vide (allumée avec le jet)
+		Texture = "Square", Color = CS(rgb(236, 230, 255), rgb(170, 120, 240)), LightEmission = 0.4, LightInfluence = 0.6,
+		Size = nsk({ { 0, 0.7 }, { 1, 0.3 } }), Transparency = nsk({ { 0, 0.1 }, { 0.8, 0.3 }, { 1, 1 } }), Lifetime = NR(0.6, 1),
+		Rate = 30, Speed = NR(3, 6), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0, -24, 0),
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360), Locked = true,
+	},
+	TimeTrail = { -- émetteur nommé « RollDust » : traînée violette de la sphère-horloge qui roule
+		Texture = "Glint", Color = CS(rgb(230, 210, 255), rgb(150, 90, 255)), LightEmission = 1, LightInfluence = 0,
+		Size = nsk({ { 0, 0.9 }, { 1, 0 } }), Transparency = NS(0.15), Lifetime = NR(0.6, 1), Rate = 18,
+		Speed = NR(0, 0.5), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-90, 90), Rotation = NR(0, 90),
+	},
 
 	-- Ruines dégelées (IMP-132) : poussière dorée au soleil, graines portées par le vent. Rien de magique.
 	RuinDust = {
