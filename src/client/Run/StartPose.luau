@@ -8,6 +8,7 @@
 -- revient au même). Les animations jouées par-dessus (course) s'ajoutent à ce décalage : la posture
 -- est ramenée à 0 pendant l'élan. Les C0 d'origine sont toujours restaurés (restore).
 --
+-- Respiration et prise d'élan (IMP-137) : le buste monte et descend, puis le corps se ramasse juste avant de partir.
 -- Posture : genoux fléchis, buste penché en avant, jambe gauche devant, bras opposés armés.
 
 local StartPose = {}
@@ -15,18 +16,18 @@ StartPose.__index = StartPose
 
 -- Rotation (degrés, axe X du joint : positif = vers l'avant pour une jambe ou un bras) et
 -- décalage vertical, par nom de joint. R15 puis R6.
-local POSE: { [string]: { Pitch: number, Drop: number? } } = {
+local POSE: { [string]: { Pitch: number, Drop: number?, Breath: number? } } = {
 	-- R15
-	Root = { Pitch = -22, Drop = -0.9 }, -- bassin : abaissé, penché vers l'avant
-	Waist = { Pitch = -12 },
-	Neck = { Pitch = 18 }, -- regard vers l'avant malgré le buste penché
+	Root = { Pitch = -22, Drop = -0.9, Breath = 1.5 }, -- bassin : abaissé, penché vers l'avant
+	Waist = { Pitch = -12, Breath = 5 },
+	Neck = { Pitch = 18, Breath = -5 }, -- regard vers l'avant malgré le buste penché
 	LeftHip = { Pitch = 55 },
 	LeftKnee = { Pitch = -60 },
 	RightHip = { Pitch = -10 },
 	RightKnee = { Pitch = -45 },
-	LeftShoulder = { Pitch = -35 },
+	LeftShoulder = { Pitch = -35, Breath = 5 },
 	LeftElbow = { Pitch = 30 },
-	RightShoulder = { Pitch = 55 },
+	RightShoulder = { Pitch = 55, Breath = -5 },
 	RightElbow = { Pitch = 45 },
 	-- R6 (pas de genoux ni de coudes)
 	RootJoint = { Pitch = -20, Drop = -0.6 },
@@ -38,7 +39,7 @@ local POSE: { [string]: { Pitch: number, Drop: number? } } = {
 
 export type StartPose = typeof(setmetatable(
 	{} :: {
-		_joints: { { Set: (CFrame) -> (), Alive: () -> boolean, Original: CFrame, Pitch: number, Drop: number } },
+		_joints: { { Set: (CFrame) -> (), Alive: () -> boolean, Original: CFrame, Pitch: number, Drop: number, Breath: number } },
 	},
 	StartPose
 ))
@@ -61,7 +62,7 @@ function StartPose.new(character: Model): StartPose
 				end,
 				Original = motor.C0,
 				Pitch = math.rad(spec.Pitch),
-				Drop = spec.Drop or 0,
+				Drop = spec.Drop or 0, Breath = math.rad(spec.Breath or 0),
 			})
 		elseif d:IsA("AnimationConstraint") and d.Attachment0 then
 			local attachment = d.Attachment0 :: Attachment
@@ -74,7 +75,7 @@ function StartPose.new(character: Model): StartPose
 				end,
 				Original = attachment.CFrame,
 				Pitch = math.rad(spec.Pitch),
-				Drop = spec.Drop or 0,
+				Drop = spec.Drop or 0, Breath = math.rad(spec.Breath or 0),
 			})
 		end
 	end
@@ -83,10 +84,11 @@ end
 
 -- Les jambes et bras R15/R6 pivotent autour de l'axe X de leur joint ; le signe est choisi pour
 -- qu'un angle positif porte le membre vers l'avant (-Z du personnage).
-function StartPose.apply(self: StartPose, alpha: number)
+-- `breath` : -1 → 1.
+function StartPose.apply(self: StartPose, alpha: number, breath: number?)
 	for _, joint in self._joints do
 		if joint.Alive() then
-			joint.Set(joint.Original * CFrame.new(0, joint.Drop * alpha, 0) * CFrame.Angles(joint.Pitch * alpha, 0, 0))
+			joint.Set(joint.Original * CFrame.new(0, joint.Drop * alpha, 0) * CFrame.Angles(joint.Pitch * alpha + joint.Breath * (breath or 0), 0, 0))
 		end
 	end
 end

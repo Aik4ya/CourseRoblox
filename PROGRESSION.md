@@ -147,7 +147,7 @@
     - [x] Bond de la créature capturée, créatures du sac animées, coup d'œil en arrière (IMP-135).
     - [x] Hub : démarche de porteur, créatures qui sautent une par une dans l'enclos ; pile du sac resserrée (IMP-136).
     - [ ] Bonus : gestes du bouclier et de l'aimant, décollage et atterrissage du Jetpack.
-    - [ ] Départ : respiration, impulsion, gardien qui arrive à toute vitesse d'un côté de la piste, bien visible ; pareil à chaque checkpoint avec le gardien de la nouvelle zone (précision du 2026-12-09).
+    - [x] Départ : respiration, impulsion, gardien qui arrive à toute vitesse d'un côté de la piste, bien visible ; pareil à chaque checkpoint avec le gardien de la nouvelle zone (précision du 2026-12-09).
     - [ ] Portique du checkpoint qui s'illumine.
     - Pas pour l'instant : sac qui s'enfonce dans le sol en glissade. Refusés : créature perdue qui se débat, scène de victoire.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
@@ -2452,5 +2452,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : piles de 7 à 48 créatures, marche et dépôt filmés, sur PC, avec un contenu de sac forcé
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (vraie course, téléphone et plusieurs joueurs non testés)
 - Commit : « feat: tighten the bag pile and animate the hub delivery »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style à valider par le propriétaire)
+
+#### IMP-137 — Arrivée du gardien par le côté, respiration et prise d'élan au départ
+
+- Date : 2026-12-09
+- Description : au départ et après chaque checkpoint, le gardien arrive à toute vitesse d'un côté de la piste, dépasse le joueur et revient derrière lui ; au départ, le joueur respire puis prend son élan.
+- Fichiers créés : GuardianEntrance, AUDITS/IMP-137.md
+- Fichiers modifiés : RunController, RunnerController, StartPose, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : départ et checkpoint zone 1 à 2 filmés, course normale et NO MERCY, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (gardiens des zones 3 à 6 et téléphone non testés)
+- Commit : « feat: make the guardian charge in from the side »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style à valider par le propriétaire)

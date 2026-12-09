@@ -547,6 +547,9 @@ function RunnerController.leaveCheckpoint(self: RunnerController)
 	self:_setPace(self.Pace, 1, CheckpointConfig.ResumeTime)
 end
 
+local CROUCH, CROUCH_TIME = 0.3, 0.25 -- prise d'élan : posture accentuée, s avant le départ
+local BREATH_RATE = 9 -- rad/s
+
 -- Séquence de départ. Renvoie true tant que le personnage est piloté par la séquence.
 function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 	self._phaseTime += dt
@@ -561,7 +564,9 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 		self._root.CFrame = cf
 		self._root.AssemblyLinearVelocity = Vector3.zero
 		if pivot then
-			pivot:apply(smooth((t - glide * 0.5) / 0.4))
+			local ready = smooth((t - glide * 0.5) / 0.4)
+			local crouch = smooth((t - (glide + pose - CROUCH_TIME)) / CROUCH_TIME)
+			pivot:apply(ready + CROUCH * crouch, ready * (1 - crouch) * math.sin(t * BREATH_RATE))
 		end
 		return true
 	end
@@ -574,7 +579,7 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 	end
 	local sprint = t - (self._sprintTime :: number)
 	if pivot then
-		pivot:apply(1 - smooth(sprint / 0.3))
+		pivot:apply((1 + CROUCH) * (1 - smooth(sprint / 0.25)))
 	end
 	local accel = RunConfig.Speed ^ 2 / (2 * RunConfig.StartMarkOffset)
 	self._speed = math.min(RunConfig.Speed, self._speed + accel * dt)

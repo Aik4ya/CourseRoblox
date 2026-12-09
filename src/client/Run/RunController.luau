@@ -33,6 +33,7 @@ local CreatureManager = require(script.Parent.Parent.Creatures.CreatureManager)
 local DistanceManager = require(ReplicatedStorage.Shared.Run.DistanceManager)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local GuardianPursuit = require(ReplicatedStorage.Shared.Run.GuardianPursuit)
+local GuardianEntrance = require(script.Parent.GuardianEntrance)
 local GuardianView = require(script.Parent.GuardianView)
 local DangerView = require(script.Parent.DangerView)
 local GemManager = require(script.Parent.GemManager)
@@ -131,9 +132,9 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 	janitor:Add(function()
 		runner:stop()
 	end)
-	-- Gardien (IMP-043) : déjà là pendant la séquence de départ, immobile derrière le joueur.
+	-- Gardien (IMP-043) : hors de vue pendant la séquence de départ ; il arrive ligne franchie (GuardianEntrance, IMP-137).
 	local guardian = GuardianView.new(workspace, rules.RedEyes)
-	guardian:update(0, RunConfig.StartLineZ + GuardianPursuit.StartGap, RunConfig.StartLineZ, 0, 0, 0)
+	guardian:update(0, RunConfig.StartLineZ + 5000, RunConfig.StartLineZ, 0, 0, 0)
 	janitor:Add(function()
 		guardian:Destroy()
 	end)
@@ -279,6 +280,7 @@ function RunController._beginRun(run: Current)
 	-- pas la distance). La capture est annoncée au serveur, qui termine la course et perd les pièces.
 	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
 	run.Pursuit = pursuit
+	local entrance = GuardianEntrance.new(run.Guardian, bendCFrame)
 	local caught = false
 	-- Capture (IMP-123) : scène d'environ une seconde, puis `finish` annonce la fin de course au serveur.
 	local scene: CaptureScene.CaptureScene? = nil
@@ -343,12 +345,11 @@ function RunController._beginRun(run: Current)
 		end
 		runner.GuardianGap = pursuit.Gap
 		track:fadePassed(runner.Z, pursuit.Gap < RunConfig.CameraDangerGap[1])
-		-- Nouvelle zone, nouveau gardien (IMP-098) : changé quand il est trop loin pour être vu, donc après le checkpoint.
-		-- Gardien collé, ou encore proche au checkpoint (IMP-104) : tout de suite, derrière le menu.
-		if pursuit.Close or runner.Locked or pursuit.Gap > RunConfig.CameraDangerGap[1] then
+		-- Nouvelle zone, nouveau gardien (IMP-098) : changé quand il est trop loin pour être vu.
+		if pursuit.Gap + entrance.Away > RunConfig.CameraDangerGap[1] then
 			run.Guardian:setZone((Difficulty.zoneAt(meters)))
 		end
-		run.Guardian:update(dt, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
+		entrance:update(dt, runner.Locked, pursuit.Z, runner.Z, runner.X, runner:centerXAt(runner.Z), runner.ForkSide)
 		hud:setGuardian(pursuit.Gap, pursuit.Gap < RunConfig.CameraDangerGap[1] and not pursuit.Safe)
 		showDanger(dt)
 		if caught then
