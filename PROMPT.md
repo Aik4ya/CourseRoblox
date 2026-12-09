@@ -9,7 +9,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-001](#pr-001--créatures-dune-zone) | Créer les 5 créatures d'une zone | Zone, nom, ambiance, illustrations | En premier, pour chaque nouvelle zone |
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
 | [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Fait ; reste le test sur un vrai téléphone |
-| [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Fait : décor, créatures et gardien (style du gardien à valider) |
+| [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Fait : décor, créatures et gardien |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Décor fait et embelli ; reste les créatures et le gardien |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Décor fait ; reste les créatures et le gardien |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Décor fait ; reste les créatures et le gardien |
@@ -20,7 +20,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 |---|---|---|---|---|
 | 1 à 5 | Faits | — | Faites et animées | Faits et animés |
 | 6, Forêt montagneuse | Faits (IMP-117) | Fait (IMP-128) | Faites et animées (IMP-129) | Fait et animé (IMP-130) |
-| 7, Montagnes enneigées | Faits (IMP-127) | Fait (IMP-142) | Faites et animées (IMP-144) | Fait et animé (IMP-146), style à valider |
+| 7, Montagnes enneigées | Faits (IMP-127) | Fait (IMP-142) | Faites et animées (IMP-144) | Fait et animé (IMP-146) |
 | 8, Royaume de glace | Faits (IMP-131) | Fait (IMP-143) | À faire | À faire, après les créatures |
 | 9, Ruines dégelées | Faits (IMP-132) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 | 10, Jungle antique | Faits (IMP-134) | À faire | À faire, après l'embellissement | À faire, après les créatures |

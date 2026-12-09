@@ -63,7 +63,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 4, Désert de cendres : Veilleur des cendres (IMP-112, style validé le 2026-12-08)
   - [x] Zone 5, Hautes Terres Rocheuses : Bélier des cimes (IMP-116, style validé le 2026-12-08)
   - [x] Zone 6, Forêt montagneuse : Ours des cascades (IMP-130, style validé le 2026-12-08)
-  - [x] Zone 7, Montagnes enneigées : Yéti des avalanches (IMP-146, style à valider)
+  - [x] Zone 7, Montagnes enneigées : Yéti des avalanches (IMP-146, style validé le 2026-12-09)
   - [ ] Zone 8, Royaume de glace : après ses créatures (Prédateur du givre prévu ; décor : IMP-131)
   - [ ] Zone 9, Ruines dégelées : à définir, après ses créatures (décor : IMP-132)
   - [ ] Zone 10, Jungle antique : à définir, après ses créatures (décor : IMP-134)
