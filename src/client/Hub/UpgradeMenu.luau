@@ -99,49 +99,58 @@ local MESSAGES = {
 	NotReady = "Chargement de ta sauvegarde…",
 }
 local GREY = { Color3.fromHex("8A8A94"), Color3.fromHex("62626C"), Color3.fromHex("3E3E46") }
-local W, ROW_H, STEP = 760, 92, 104
-local BUY_W = 200
-local VISIBLE_ROWS = 4.4 -- la ligne coupée montre que la liste défile
+-- Une carte par amélioration, 4 en haut et le reste centré dessous : tout se voit sans défiler.
+local W, H = 1200, 690
+local TOP = 44
+local COLS, GAP = 4, 20
+local CARD_W = math.floor((W - 40 - (COLS - 1) * GAP) / COLS)
+local CARD_H = 290
+local BUY_H = 50
 
 local function paint(button: any, pal: { Color3 })
 	button.BackgroundColor3 = pal[3]
 	button.Face.UIGradient.Color = ColorSequence.new(pal[1], pal[2])
 end
 
+-- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
+local function fitSize(str: string, width: number, max: number): number
+	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 14, max)
+end
+
 -- Crée la fenêtre (fermée). `onReady(true)` : au moins un achat possible.
 function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 	local player = Players.LocalPlayer
-	-- Pas de bande vide sous la liste (IMP-082) : le message d'achat s'affiche par-dessus le bas de la liste.
-	local H = 60 + VISIBLE_ROWS * STEP
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
 	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
-	local message = UI.text(win, "Message", "", W / 2, H - 34, 30, 9, UI.WARN)
+	local message = UI.text(win, "Message", "", W / 2, H - 26, 26, 9, UI.WARN)
 
-	local scroll = UI.new("ScrollingFrame", {
-		Name = "Scroll", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 44), Size = UDim2.fromOffset(W - 24, VISIBLE_ROWS * STEP), ZIndex = 2,
-		ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
-		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.fromOffset(0, #ROWS * STEP + 8),
-	}, win)
-	local content = UI.new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromOffset(W - 40, #ROWS * STEP + 8), ZIndex = 2 }, scroll)
 	local rows: { [string]: any } = {}
 	for i, r in ROWS do
-		local y, w = 8 + (i - 1) * STEP, W - 56
-		UI.shadow(content, r.Id, 8, y, w, ROW_H, 16, 2)
-		local f = UI.rect(content, r.Id, 8, y, w, ROW_H, 16, 2, r.Color[3])
-		UI.ink(f, 4)
-		local face = UI.rect(f, "Face", 0, 0, w, ROW_H - 6, 15, 2)
-		UI.grad(face, r.Color[1], r.Color[2])
-		UI.studs(face, Vector2.new(48, 48), 0.72, 15)
+		local row, col = (i - 1) // COLS, (i - 1) % COLS
+		local inRow = math.min(COLS, #ROWS - row * COLS)
+		local rowW = inRow * CARD_W + (inRow - 1) * GAP
+		local x = (W - rowW) / 2 + col * (CARD_W + GAP)
+		local y = TOP + row * (CARD_H + GAP)
+		-- Carte plate : seul son bouton d'achat se presse.
+		UI.shadow(win, r.Id, x, y, CARD_W, CARD_H, 18, 2)
+		local f = UI.plate(win, r.Id, x, y, CARD_W, CARD_H, 18, r.Color, 3)
+		UI.studs(f, Vector2.new(48, 48), 0.78, 17, 3)
+		local cx, z = CARD_W / 2, f.ZIndex
+		UI.text(f, "Title", r.Title, cx, 30, fitSize(r.Title, CARD_W - 24, 24), z + 2)
+		local glow = UI.rays(f, cx, 86, 140, z + 1)
+		glow.Visible = false
 		if r.Icon then
-			UI.sticker(f, "Icon", r.Icon, 50, 42, 64, 4)
+			UI.sticker(f, "Icon", r.Icon, cx, 86, 76, z + 2, true)
 		else
-			GemModel.icon(f, "Icon", 50, 42, 70, 4)
+			GemModel.icon(f, "Icon", cx, 86, 80, z + 2)
 		end
-		UI.text(f, "Title", r.Title, 100, 28, 26, 5, UI.WHITE, "left")
-		UI.text(f, "Desc", r.Desc, 100, 60, 20, 5, UI.WHITE, "left")
-		local buy = UI.button(f, "Buy", w - BUY_W - 18, 12, BUY_W, 64, 14, GREY, 4, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
-		UI.art(buy, "Coin", Assets.Coin, 30, 29, 36, 6).Visible = false
-		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", BUY_W / 2, 29, 26, 6)
+		local level = UI.bar(f, "Level", 20, 132, CARD_W - 40, 26, UI.COLOR.lime, z + 1)
+		UI.text(level, "Count", "", (CARD_W - 40) / 2, 13, 18, z + 4)
+		UI.text(f, "Desc", r.Desc, cx, 176, 16, z + 2)
+		UI.text(f, "Effect", "", cx, 202, 22, z + 2, UI.WHITE) -- au-dessus du bouton d'achat
+		local buy = UI.button(f, "Buy", 16, CARD_H - BUY_H - 14, CARD_W - 32, BUY_H, 14, GREY, z + 2, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
+		UI.art(buy, "Coin", Assets.Coin, 34, BUY_H / 2 - 2, 34, buy.ZIndex + 2).Visible = false
+		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", (CARD_W - 32) / 2, BUY_H / 2 - 2, 24, buy.ZIndex + 2)
 		rows[r.Id] = f
 	end
 
@@ -171,13 +180,18 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 			local cost = upgrade.Cost(level)
 			local payable = cost ~= nil and type(coins) == "number" and coins >= cost
 			ready = ready or payable
-			f.Title.Text = `{r.Title} · {level}/{maxLevel[r.Id]}`
-			f.Desc.Text = `{r.Desc} : {upgrade.Effect(level)}` .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
+			f.Level.Count.Text = `NIV. {level}/{maxLevel[r.Id]}`
+			UI.setBar(f.Level, level / maxLevel[r.Id])
+			local effect = upgrade.Effect(level) .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
+			f.Effect.Text = effect
+			f.Effect.TextSize = fitSize(effect, CARD_W - 28, 22)
 			f.Buy.Coin.Visible = cost ~= nil
 			f.Buy.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
-			f.Buy.Price.Position = UDim2.fromOffset(BUY_W / 2 + (if cost then 18 else 0), 29)
+			f.Buy.Price.Position = UDim2.fromOffset((CARD_W - 32) / 2 + (if cost then 16 else 0), BUY_H / 2 - 2)
 			f.Buy.Price.TextColor3 = if payable or not cost then UI.WHITE else UI.WARN
 			paint(f.Buy, if payable then UI.COLOR.lime else GREY)
+			-- Achat possible : la carte rayonne (mise en évidence décidée le 2026-12-07).
+			f.Rays.Visible = payable
 		end
 		onReady(ready)
 	end

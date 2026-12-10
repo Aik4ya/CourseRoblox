@@ -2827,3 +2827,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: redesign the sanctuary window »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-165 — Améliorations refaites : 7 cartes sans défilement
+
+- Date : 2026-12-10
+- Description : les 7 améliorations sont de grandes cartes (4 + 3), toutes visibles sans défiler. Chacune montre son icône, une jauge de niveau, l'effet « avant → après » et un bouton de prix. Le bouton passe au vert et la carte rayonne quand l'achat est possible.
+- Fichiers créés : AUDITS/IMP-165.md
+- Fichiers modifiés : src/client/Hub/UpgradeMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Net, comme avant
+- Tests réalisés : en Play sur PC, affichage avec les vrais niveaux, correction du texte d'effet revérifiée, aucune erreur ; achat et téléphone non testés
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: show the upgrades as seven cards without scrolling »
+- Push GitHub : voir historique Git
+- Statut : Terminé
