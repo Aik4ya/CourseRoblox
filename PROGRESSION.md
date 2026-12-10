@@ -2918,3 +2918,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: show sizes and variants in the bestiary »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-172 — Neon distinct et effets selon la rareté des variantes
+
+- Date : 2026-12-10
+- Description : Neon devient vert électrique lumineux, avec une lumière qui bat. Les effets grandissent avec la rareté de la variante, de quelques reflets pour Silver à une aura multicolore pour Rainbow. Les étincelles partent du tour de la créature, et restent visibles en plein jour.
+- Fichiers créés : AUDITS/IMP-172.md
+- Fichiers modifiés : CreatureVariants, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur PC, rangée des 8 variantes, captures de près et de loin ; aucune erreur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu à juger par le propriétaire)
+- Commit : « feat: scale variant effects with rarity »
+- Push GitHub : voir historique Git
+- Statut : Terminé
