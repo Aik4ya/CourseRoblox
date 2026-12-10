@@ -2648,4 +2648,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; bifurcation, gardien à 4 m, capture NO MERCY en course et téléphone non testés)
 - Commit : « feat: add the ice kingdom guardian with the hourglass capture »
 - Push GitHub : voir historique Git
-- Statut : En attente (style à valider par le propriétaire)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-10)
