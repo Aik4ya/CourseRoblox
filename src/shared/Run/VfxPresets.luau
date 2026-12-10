@@ -761,6 +761,46 @@ VfxPresets.List = {
 		Size = NS(0.28, 0.2), Transparency = NS(0.25), Lifetime = NR(1, 1.6), Rate = 14, Speed = NR(8, 12), SpreadAngle = Vector2.new(4, 4),
 		Acceleration = Vector3.new(0, -20, 0), Direction = Enum.NormalId.Bottom,
 	},
+	-- Jungle antique en voxel (IMP-156) : papillons bleus, feuilles qui tombent des cimes, pollen de la fleur géante,
+	-- bulles de boue, reflets sur le jade ; feuilles et spores projetées par les pièges. Rien de magique ni de lumineux.
+	JungleButterfly = { -- grands papillons bleus et orange
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(70, 150, 240), rgb(250, 150, 50)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.9, 0.6), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.9, 0 }, { 1, 1 } }), Lifetime = NR(4, 6), Rate = 2,
+		Speed = NR(1, 2.5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.4, 0.5, 0), Drag = 0.6,
+		RotSpeed = NR(-400, 400), Rotation = NR(0, 360),
+	},
+	LeafDrop = { -- quelques feuilles qui se détachent d'une cime
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(126, 208, 74), rgb(46, 158, 62)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(1, 0.8), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.85, 0 }, { 1, 1 } }), Lifetime = NR(4, 6), Rate = 1,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(80, 80), Acceleration = Vector3.new(0.8, -2, 0), Drag = 0.8,
+		RotSpeed = NR(-150, 150), Rotation = NR(0, 360),
+	},
+	PollenDrift = { -- pollen doré qui monte lentement du cœur de la fleur géante
+		Texture = "Glow", Color = CS(rgb(255, 230, 110), rgb(250, 190, 60)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = NS(0.35, 0.2), Transparency = nsk({ { 0, 1 }, { 0.2, 0.2 }, { 0.8, 0.3 }, { 1, 1 } }), Lifetime = NR(3, 5), Rate = 6,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0.5, 0.8, 0), Drag = 0.5, Direction = Enum.NormalId.Top,
+	},
+	MudBubble = { -- bulles qui crèvent à la surface de la boue et de la mare
+		Texture = "Disc", Color = CS(rgb(150, 122, 90), rgb(110, 140, 110)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.2 }, { 0.8, 1 }, { 1, 1.3 } }), Transparency = nsk({ { 0, 0.3 }, { 0.8, 0.4 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2),
+		Rate = 1.5, Speed = NR(0.01, 0.01), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Direction = Enum.NormalId.Top,
+	},
+	JadeGlint = { -- reflet du soleil sur le jade et l'or des statues
+		Texture = "Glint", Color = CS(rgb(230, 255, 240), rgb(170, 240, 210)), LightEmission = 0.6, LightInfluence = 0.4,
+		Size = nsk({ { 0, 0 }, { 0.4, 1.1 }, { 1, 0 } }), Transparency = NS(0.2), Lifetime = NR(0.6, 1), Rate = 0.8,
+		Speed = NR(0, 0.2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-60, 60), Rotation = NR(0, 90),
+	},
+	LeafScatter = { -- la fosse s'ouvre : les feuilles qui la cachaient s'envolent (allumé avec le jet)
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(126, 208, 74), rgb(252, 208, 56)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(1, 0.6), Transparency = nsk({ { 0, 0 }, { 0.8, 0.2 }, { 1, 1 } }), Lifetime = NR(0.8, 1.2), Rate = 30,
+		Speed = NR(4, 8), SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -8, 0), Drag = 1.5, Direction = Enum.NormalId.Top,
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360),
+	},
+	SporeBurst = { -- la plante carnivore jaillit : bouffée de spores et de débris verts (allumé avec le jet)
+		Texture = "Glow", Color = CS(rgb(220, 240, 120), rgb(120, 190, 70)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.6 }, { 1, 2.4 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.6, 1), Rate = 25,
+		Speed = NR(5, 9), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -6, 0), Drag = 2, Direction = Enum.NormalId.Top,
+	},
 
 	-- Coureur (rafales par Emit, sur une ancre au niveau des pieds).
 	Dust = {

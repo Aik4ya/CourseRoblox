@@ -8,7 +8,8 @@
 --   * piste de pierre moussue, obstacles en pierre, en bois et en couleurs vives ;
 --   * obstacles : mêmes mécanismes que les ruines dégelées, avec leurs modèles et leurs configurations ;
 --   * bifurcation de 9 650 à 9 900 m ; difficulté et vitesse : Difficulty.luau.
--- Première version : le décor sera enrichi ensuite par Aik4ya. Modèles : art/blender/ancient_jungle_props.py.
+-- Modèles : art/blender/ancient_jungle_props.py (version 2 et effets : IMP-156). Effets sans magie : feuilles, pollen,
+-- papillons, bulles de boue, cascade du bassin sacré, reflets sur le jade.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +25,12 @@ local makeDecor = PartUtil.makeDecor
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
 local vfx = VfxPresets.attach
+local byColor = VfxPresets.byColor
+local extreme = VfxPresets.extreme
+
+-- Couleurs des props (ancient_jungle_props.py) : feuillage, jade, or, eau, écume, boue, mare, cœur de la fleur, pierre sombre.
+local LEAF, JADE, GOLD, WATER, WATERL, FOAM, MUD, SWAMP, YELLOW, STONED =
+	"2e9e3e", "4cb89a", "d8a838", "3e7a5c", "5aa08a", "a8d8c8", "5e4630", "1e4a3e", "fcd038", "6c6456"
 
 local rgb = Color3.fromRGB
 local NEON = Enum.Material.Neon
@@ -188,6 +195,11 @@ local function hidden(props: PartUtil.PartProps, parent: Instance): Part
 	return p
 end
 
+-- Plus grand bloc d'une couleur dans un prop voxel (nil s'il n'y en a pas : vfx l'ignore).
+local function partOf(model: Model, hex: string): BasePart?
+	return largest(byColor(propParts(model, false), hex))
+end
+
 local function finish(model: Model, pivot: CFrame): Model
 	model.WorldPivot = pivot
 	return model
@@ -216,7 +228,10 @@ function AncientJungle.buildObstacle(typeName: string, span: number, rng: Random
 		-- Trois tronçons courts à la suite : la courbure de l'horizon abaisse chaque pièce selon son centre.
 		local len = (d - 1) / 3
 		for k = 1, 3 do
-			prop(`JungleSwamp{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			local piece = prop(`JungleSwamp{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("MudBubble", partOf(piece, SWAMP), math.min(span, 3) * 0.5) -- bulles qui crèvent sur la mare
+			end
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 1, 0.8), CFrame = CFrame.new(0, 0.5, z), Color = c.StoneLight }, model)
@@ -232,6 +247,7 @@ function AncientJungle.buildObstacle(typeName: string, span: number, rng: Random
 		local rock = prop(`FallingFruit{v}`, scale, CFrame.new(0, 0, -d / 2), model, true)
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("LeafDrop", largest(propParts(rock, false)), 6) -- feuilles arrachées pendant la chute
 		return finish(model, CFrame.new())
 	end
 
@@ -249,7 +265,11 @@ function AncientJungle.buildObstacle(typeName: string, span: number, rng: Random
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.6, 0.26, 0.8), CFrame = CFrame.new(0, 1, -i * d / 4), Color = c.Warning, Material = NEON }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local void = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local scatter = vfx("LeafScatter", void, math.min(span, 3)) -- les feuilles s'envolent quand la fosse s'ouvre
+		if scatter then
+			scatter.Enabled = false
+		end
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 1.4, 1), CFrame = CFrame.new(0, 0.7, z), Color = c.StoneLight }, model)
 		end
@@ -257,11 +277,21 @@ function AncientJungle.buildObstacle(typeName: string, span: number, rng: Random
 		-- « Prep » : le cœur se soulève (orange d'alerte) ; « Jet » : tige et mâchoires qui bloquent la voie.
 		hidden({ Name = "Prep", Size = Vector3.new(4, 0.6, 3), CFrame = CFrame.new(0, 1.2, -d / 2), Color = c.Warning, Material = NEON }, model)
 		local h = t.Height :: number
-		hidden({ Name = "Jet", Size = Vector3.new(2.4, h * 0.5, 2.4), CFrame = CFrame.new(0, h * 0.25, -d / 2), Color = c.LeafLight }, model)
+		local stem = hidden({ Name = "Jet", Size = Vector3.new(2.4, h * 0.5, 2.4), CFrame = CFrame.new(0, h * 0.25, -d / 2), Color = c.LeafLight }, model)
+		local spores = vfx("SporeBurst", stem) -- bouffée de spores quand elle jaillit
+		if spores then
+			spores.Enabled = false
+		end
 		for _, s in { -1, 1 } do
 			hidden({ Name = "Jet", Size = Vector3.new(3, h * 0.5, 4.4), CFrame = CFrame.new(s * 1.9, h * 0.72, -d / 2) * CFrame.Angles(0, 0, -s * 0.2), Color = c.Red }, model)
 		end
 		hidden({ Name = "Jet", Size = Vector3.new(1.4, h * 0.3, 4.8), CFrame = CFrame.new(0, h * 0.8, -d / 2), Color = c.Yellow }, model)
+	elseif typeName == "MudPuddle" then
+		vfx("MudBubble", partOf(voxel, MUD), math.min(span, 3) * 0.4)
+	elseif typeName == "StranglerFig" or typeName == "PitcherPlant" then -- quelques feuilles tombent du haut
+		vfx("LeafDrop", extreme(byColor(propParts(voxel, false), LEAF), true), 0.5)
+	elseif typeName == "IdolHead" then
+		vfx("JadeGlint", partOf(voxel, JADE) or partOf(voxel, GOLD), 0.6)
 	end
 	return finish(model, CFrame.new())
 end
@@ -402,6 +432,28 @@ local function jungleSide(side: number, u0: number, rng: Random, parent: Instanc
 	end
 end
 
+-- Repères animés : feuilles qui tombent des cimes, reflets sur le jade et l'or, pollen de la fleur géante, cascade
+-- du bassin sacré, poussière de la pyramide effondrée. Rien de magique.
+local function animateLandmark(name: string, model: Model)
+	local base, v = string.sub(name, 1, -2), string.sub(name, -1)
+	local parts = propParts(model, false)
+	vfx("JadeGlint", partOf(model, JADE) or partOf(model, GOLD), 1.5)
+	vfx("LeafDrop", extreme(byColor(parts, LEAF), true), 2)
+	if base == "AjHeart" then
+		if v == "2" then
+			vfx("PollenDrift", partOf(model, YELLOW), 1.5)
+			vfx("JungleButterfly", partOf(model, YELLOW), 1)
+		elseif v == "3" then
+			vfx("AqueductFall", partOf(model, FOAM), 0.6) -- la tête de serpent crache la cascade
+			vfx("AqueductSplash", partOf(model, WATERL), 0.6)
+			vfx("MeltRipple", partOf(model, WATER), 1.5)
+		end
+	elseif base == "AjTemple" and v == "3" then
+		vfx("CrumbleDust", extreme(byColor(parts, STONED), true), 0.6)
+		vfx("PebbleFall", extreme(byColor(parts, STONED), true), 1)
+	end
+end
+
 local function always(_side: number, _z: number): boolean
 	return true
 end
@@ -488,6 +540,7 @@ function AncientJungle.buildDecor(variant: number): Model
 			end
 			local voxel = prop(landmark.Prop, 1, cf, model, true)
 			voxel:SetAttribute("OverTrack", not landmark.Side) -- retiré des bifurcations (Fork.shiftDecor)
+			animateLandmark(landmark.Prop, voxel)
 		end
 		local function free(side: number, z: number): boolean
 			for _, landmark in landmarks do

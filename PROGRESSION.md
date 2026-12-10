@@ -2701,3 +2701,25 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: give each bestiary zone its own landscape »
 - Push GitHub : voir historique Git
 - Statut : En attente (style à valider par le propriétaire)
+
+#### IMP-156 — Jungle antique en voxel (version 2) et effets
+
+- Date : 2026-12-10
+- Description : décor et obstacles de la zone 10 refaits en voxel, avec trois variantes alternées de chaque modèle comme pour les zones 6 à 9.
+  - Arbres : fromager, palmier au perroquet, arbre étrange.
+  - Arches : pont de cordes entre deux fromagers, porte au serpent à plumes, anneau-serpent de pierre.
+  - Temples : pyramide, temple-masque, pyramide étranglée par un arbre.
+  - Pièces maîtresses : jaguar de pierre, fleur géante, bassin sacré avec sa cascade.
+  - Effets : papillons bleus, feuilles qui tombent des cimes, pollen, cascade et ondes du bassin, poussière de la pyramide effondrée, reflets de jade et d'or, bulles de boue, feuilles et spores des obstacles.
+- Fichiers créés : AUDITS/IMP-156.md
+- Fichiers modifiés : art/blender/ancient_jungle_props.py, art/blender/voxel_to_luau.py, src/shared/Run/Biomes/AncientJungleProps.luau (généré), src/shared/Run/Biomes/AncientJungle.luau, src/shared/Run/VfxPresets.luau, src/client/Run/RunVFX.luau, PROGRESSION.md
+- Bibliothèque utilisée : outils LihFolk Stud Voxel (Grid), aucun nouvel usage de LihFolk dans le jeu
+- Tests réalisés (sur PC) :
+  - auto-vérifications du générateur ;
+  - luau-lsp ;
+  - en Play, les 8 décors et tous les obstacles (toutes largeurs, 3 variantes) se construisent sans erreur ;
+  - vraie course jusqu'à la zone 10 (banc GoToZone), sans erreur de script.
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; téléphone non testé)
+- Commit : « feat: dress the ancient jungle with v2 props and effects »
+- Push GitHub : voir historique Git
+- Statut : En attente (style à valider par le propriétaire)
