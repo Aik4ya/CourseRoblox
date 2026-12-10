@@ -31,15 +31,16 @@ function CreatureViews.camera(species: string, h: number, dir: Vector3, margin: 
 	return camera
 end
 
--- Créature en 3D dans une vignette (vue de trois quarts, face à la caméra). `silhouette` : toute noire.
-function CreatureViews.preview(parent: Instance, species: string, x: number, y: number, size: number, z: number, silhouette: boolean?): ViewportFrame
+-- Créature en 3D dans une vignette (vue de trois quarts, face à la caméra). `silhouette` : toute noire. `variant` :
+-- apparence d'une variante (IMP-171 ; ni lumière ni particules dans une vignette, seulement couleurs et matériau).
+function CreatureViews.preview(parent: Instance, species: string, x: number, y: number, size: number, z: number, silhouette: boolean?, variant: string?): ViewportFrame
 	local vp = UI.new("ViewportFrame", {
 		Name = "Preview", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), ZIndex = z,
 		Ambient = Color3.fromRGB(200, 200, 200), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, 1),
 		ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1),
 	}, parent)
 	local h = 4
-	local model = CreatureModel.new(species, h)
+	local model = CreatureModel.new(species, h, variant)
 	model.Parent = vp
 	-- Cadrage serré : la plus grande dimension remplit environ 85 % de la vignette.
 	local camera = CreatureViews.camera(species, h, Vector3.new(1.4, 0.6, -2.6), 1.15)

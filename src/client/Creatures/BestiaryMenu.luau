@@ -49,6 +49,11 @@ local SIDE_W = W - SIDE_X - 16
 local DETAIL_H = 266
 local REWARD_Y = TOP + DETAIL_H + 12
 local REWARD_H = H - 14 - REWARD_Y
+-- Sous les cartes, en faisant défiler (IMP-171) : les tailles, puis les variantes (4 par ligne).
+local SCROLL_PAD = 6 -- marge autour du contenu défilant : contours et ombres des cartes visibles
+local SECTION_H = 34
+local SIZE_H = 108
+local VARIANT_H, VARIANT_PREVIEW = 150, 74
 
 local DARK = { Color3.fromHex("6E7387"), Color3.fromHex("454A5E"), Color3.fromHex("2A2E3D") } -- zone verrouillée
 local RARITY = CreatureViews.RARITY
@@ -88,6 +93,16 @@ end
 local function pick(b: Instance, on: boolean)
 	local stroke = (b :: any).Outline :: UIStroke
 	stroke.Color, stroke.Thickness = if on then UI.GOLD else UI.BLACK, if on then 7 else 4
+end
+
+-- « 30 % », « 94,62 % » (virgule française).
+local function percent(x: number): string
+	return (string.gsub(string.format("%.2f", x), "%.?0+$", "")):gsub("%.", ",") .. " %"
+end
+
+-- « 1,1 », « 1,5 », « 2 ».
+local function decimal(x: number): string
+	return (string.gsub(string.format("%g", x), "%.", ","))
 end
 
 local function rarityName(id: string): string
@@ -133,6 +148,7 @@ function BestiaryMenu.new(): ScreenGui
 	local selected = ""
 	local stage: RBXScriptConnection? = nil
 	local renderSide: () -> ()
+	local renderVariants: () -> () = function() end
 
 	local function stopStage()
 		if stage then
@@ -333,7 +349,14 @@ function BestiaryMenu.new(): ScreenGui
 		UI.setBar(track, seen / total)
 		UI.text(track, "Count", `{seen}/{total} DÉCOUVERTES`, MID_W / 2, 15, 20, 6)
 
-		-- Cartes : 3 en haut, le reste centré en dessous.
+		-- Cartes : 3 en haut, le reste centré en dessous, dans une zone qui défile vers les tailles et les variantes.
+		local scroll = UI.new("ScrollingFrame", {
+			Name = "Cards", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2,
+			Position = UDim2.fromOffset(MID_X - SCROLL_PAD, CARDS_Y - SCROLL_PAD), Size = UDim2.fromOffset(MID_W + 2 * SCROLL_PAD + 10, H - 14 - CARDS_Y + SCROLL_PAD),
+			ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
+			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
+		}, mid)
+		local ox, oy = SCROLL_PAD - MID_X, SCROLL_PAD - CARDS_Y -- de la fenêtre au contenu défilant
 		local perRow = 3
 		for i, id in list do
 			local def = CreatureConfig.Species[id]
@@ -341,10 +364,10 @@ function BestiaryMenu.new(): ScreenGui
 			local row, col = (i - 1) // perRow, (i - 1) % perRow
 			local inRow = math.min(perRow, total - row * perRow)
 			local rowW = inRow * CARD_W + (inRow - 1) * CARD_GAP
-			local x = MID_X + (MID_W - rowW) / 2 + col * (CARD_W + CARD_GAP)
-			local y = CARDS_Y + row * (CARD_H + CARD_GAP)
-			UI.shadow(mid, "Card" .. id, x, y, CARD_W, CARD_H, 16, 2)
-			local card = UI.button(mid, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
+			local x = MID_X + (MID_W - rowW) / 2 + col * (CARD_W + CARD_GAP) + ox
+			local y = CARDS_Y + row * (CARD_H + CARD_GAP) + oy
+			UI.shadow(scroll, "Card" .. id, x, y, CARD_W, CARD_H, 16, 2)
+			local card = UI.button(scroll, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
 			local cz = card.ZIndex
 			pick(card, id == selected)
 			UI.text(card, "Rarity", rarityName(id), CARD_W / 2, 15, 18, cz + 2)
@@ -356,15 +379,63 @@ function BestiaryMenu.new(): ScreenGui
 				if selected == id then
 					return
 				end
-				local old = mid:FindFirstChild("Card" .. selected)
-				if old then
+				local old = scroll:FindFirstChild("Card" .. selected)
+				if old and old:IsA("TextButton") then
 					pick(old, false)
 				end
 				selected = id
 				pick(card, true)
 				renderSide()
+				renderVariants()
 			end)
 		end
+
+		-- Tailles (IMP-171) : chance, revenu et places dans le sac.
+		local rows = (total + perRow - 1) // perRow
+		local y = SCROLL_PAD + rows * (CARD_H + CARD_GAP) + 8
+		UI.text(scroll, "SizesTitle", "TAILLES", SCROLL_PAD + MID_W / 2, y + SECTION_H / 2, 26, 4)
+		y += SECTION_H + 4
+		local sizeW = (MID_W - 2 * CARD_GAP) / 3
+		for k, size in CreatureConfig.Sizes do
+			local x = SCROLL_PAD + (k - 1) * (sizeW + CARD_GAP)
+			UI.shadow(scroll, "Size" .. k, x, y, sizeW, SIZE_H, 16, 2)
+			local plate = UI.plate(scroll, "Size" .. k, x, y, sizeW, SIZE_H, 16, UI.COLOR.sky, 3)
+			local pz = plate.ZIndex + 1
+			UI.text(plate, "Name", string.upper(size.Name), sizeW / 2, 20, 22, pz)
+			UI.text(plate, "Chance", `{percent(size.Chance)}`, sizeW / 2, 46, 24, pz, UI.GOLD)
+			UI.text(plate, "Income", `Revenu ×{decimal(size.Income)}`, sizeW / 2, 70, 18, pz)
+			UI.text(plate, "Slots", `{size.Slots} place{if size.Slots > 1 then "s" else ""} dans le sac`, sizeW / 2, 92, fitSize("3 places dans le sac", sizeW - 12, 18), pz)
+		end
+		y += SIZE_H + 12
+
+		-- Variantes (IMP-171) : la créature choisie dans chaque variante (en silhouette tant qu'elle est inconnue).
+		UI.text(scroll, "VariantsTitle", "VARIANTES", SCROLL_PAD + MID_W / 2, y + SECTION_H / 2, 26, 4)
+		y += SECTION_H + 4
+		local variantsY = y
+		local perLine = 4
+		local tileW = (MID_W - (perLine - 1) * CARD_GAP) / perLine
+		local lines = (#CreatureConfig.Variants + perLine - 1) // perLine
+		local area = UI.new("Frame", { Name = "Variants", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, variantsY), Size = UDim2.fromOffset(MID_W + 2 * SCROLL_PAD, lines * (VARIANT_H + CARD_GAP)), ZIndex = 2 }, scroll)
+		renderVariants = function()
+			area:ClearAllChildren()
+			local known = state.Seen[selected] == true
+			for i, v in CreatureConfig.Variants do
+				local row, col = (i - 1) // perLine, (i - 1) % perLine
+				local x, ty = SCROLL_PAD + col * (tileW + CARD_GAP), row * (VARIANT_H + CARD_GAP)
+				UI.shadow(area, "Variant" .. v.Id, x, ty, tileW, VARIANT_H, 16, 2)
+				local plate = UI.plate(area, "Variant" .. v.Id, x, ty, tileW, VARIANT_H, 16, DARK, 3)
+				local pz = plate.ZIndex + 1
+				if selected ~= "" then
+					CreatureViews.preview(plate, selected, (tileW - VARIANT_PREVIEW) / 2, 6, VARIANT_PREVIEW, pz, not known, v.Id)
+				end
+				UI.text(plate, "Name", string.upper(v.Name), tileW / 2, VARIANT_PREVIEW + 20, fitSize(string.upper(v.Name), tileW - 10, 22), pz + 1, v.Color)
+				UI.text(plate, "Chance", if i == 1 then percent(v.Chance) else `1 IN {CreatureConfig.formatOdds(100 / v.Chance)}`, tileW / 2, VARIANT_PREVIEW + 46, 20, pz + 1, UI.GOLD)
+				UI.text(plate, "Income", `Revenu ×{decimal(v.Income)}`, tileW / 2, VARIANT_PREVIEW + 66, fitSize("Revenu ×1,5", tileW - 10, 18), pz + 1)
+			end
+		end
+		renderVariants()
+		y = variantsY + lines * (VARIANT_H + CARD_GAP) + SCROLL_PAD
+		scroll.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
 	------------------------------------------------------------------ gauche : les onglets de zone

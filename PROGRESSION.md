@@ -2905,3 +2905,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: give each creature variant its look »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-171 — Tailles et variantes dans le Bestiaire
+
+- Date : 2026-12-10
+- Description : dans une zone du Bestiaire, sous les créatures, on fait défiler vers le bas pour voir les 3 tailles (chance, revenu, places) et les 8 variantes. Chaque variante montre la créature choisie dans son apparence, avec sa chance et son revenu (décision du propriétaire du 2026-12-10).
+- Fichiers créés : AUDITS/IMP-171.md
+- Fichiers modifiés : BestiaryMenu, CreatureViews, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Stud du projet
+- Tests réalisés : en Play sur PC, zone verrouillée et zone découverte, défilement, vignettes des 8 variantes ; aucune erreur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé ; pas de reflet Rainbow dans les vignettes)
+- Commit : « feat: show sizes and variants in the bestiary »
+- Push GitHub : voir historique Git
+- Statut : Terminé

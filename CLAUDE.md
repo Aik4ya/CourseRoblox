@@ -318,6 +318,7 @@ Le Bestiaire montre, zone par zone, toutes les créatures que le joueur a déjà
 - Les créatures inconnues restent visibles en silhouette, avec « ??? », leur rareté et leur zone.
 - La fiche d'une créature découverte la montre en 3D. Elle rugit une fois à l'ouverture : le geste des épiques et légendaires, un cri commun pour les autres.
 - Zone complète : 1 h du revenu d'un exemplaire de chaque créature de la zone (taille Normale), et 5 gemmes, une seule fois.
+- Sous les créatures d'une zone, on fait défiler vers le bas pour voir les tailles et les variantes : chance, revenu, et la créature choisie dans chaque variante (décision du propriétaire du 2026-12-10).
 
 ## Améliorations permanentes
 
