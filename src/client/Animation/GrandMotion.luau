@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1033,6 +1033,92 @@ function Species.ChronoUnicorn(pose, t, p, w, x) -- se cabre, les anneaux d'horl
 		end)
 	end
 	walk(pose, p, w, 0.4, 1.5, { "FrontLeg", "BackLeg" }, { "FrontShin", "BackShin" }, { "FrontHoof", "BackHoof" }, paw, rear)
+end
+
+function Species.ColonnadeHeron(pose, t, p, w, x) -- dresse ses ailes-stèles en portique, ouvre son aigrette en éventail sur l'emblème et crie, puis s'incline
+	local rest, breath = calm(w, x), sin(t * 1.4)
+	local spread = key(x, 0, 0, 0.8, 1, 2.6, 1, 3.4, 0)
+	local fan = key(x, 0, 0, 0.6, 0, 1.2, 1, 2.6, 1, 3.3, 0)
+	local cry = key(x, 0, 0, 1, 0, 1.3, 1, 2, 1, 2.3, 0)
+	local bow = key(x, 0, 0, 2.3, 0, 2.9, 1, 3.6, 0)
+	local one = math.max(0, sin(t * 0.35)) ^ 2 * rest -- au repos, il replie une patte-colonne de temps en temps
+	pose.Body = at(-one * 0.8, abs(sin(p)) * 0.7 * w + breath * 0.1 * rest, 0, sin(2 * p) * 0.03 * w + bow * 0.12, 0, sin(p) * 0.05 * w - one * 0.04)
+	for i = 1, 8 do
+		local u = i / 8
+		pose[`Neck{i}`] = angles(sin(t * 1.2 - i * 0.5) * 0.03 * rest + (if i < 4 then 0.06 else -0.05) * fan - bow * 0.09 * u - sin(2 * p - i * 0.3) * 0.025 * w, look(t) * 0.05 * u * rest, sin(t * 0.9 - i * 0.4) * 0.02 * rest)
+	end
+	pose.Head = angles(sin(t * 1.2 - 4.5) * 0.04 * rest + cry * 0.25 - bow * 0.3, look(t) * 0.3 * rest, look(t) * 0.06 * rest)
+	pose.Beak = angles(cry * 0.08, 0, 0)
+	pose.Jaw = angles(-cry * 0.35 - max(0, sin(t * 1.4)) * 0.02 * rest, 0, 0)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, fan * 0.4, 0)
+	end)
+	pose.Crest = angles(-fan * 0.15 + sin(t * 1.5) * 0.02, 0, 0)
+	for i = 1, 5 do
+		pose[`CrestFeather{i}`] = angles(sin(t * 2.2 + i) * 0.04 - fan * 0.1, 0, -(i - 3) * fan * 0.22 + sin(t * 1.7 + i) * 0.03)
+	end
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, 0, -s * (spread * 0.55 + sin(t * 1.1) * 0.02 + abs(sin(p)) * 0.04 * w)) -- pivot au pied de la stèle : elle s'ouvre vers l'extérieur
+	end)
+	pair(pose, "WingTip", function(s: number): CFrame
+		return angles(-spread * 0.2, 0, s * (spread * 0.3 + sin(t * 1.1 - 0.6) * 0.03))
+	end)
+	for i = 1, 5 do
+		pair(pose, `Feather{i}`, function(s: number): CFrame
+			return angles(sin(t * 1.8 + i) * 0.04 + spread * 0.1 * (i - 3), s * spread * 0.1, 0)
+		end)
+	end
+	pose.Tail = angles(sin(t * 1.3) * 0.04 + spread * 0.12, sin(p) * 0.08 * w, 0)
+	for i = 1, 4 do
+		pose[`TailFeather{i}`] = angles(sin(t * 2 + i) * 0.04 - spread * 0.12, 0, (i - 2.5) * spread * 0.18)
+	end
+	pair(pose, "Leg", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return angles(sin(phase) * 0.45 * w + (if s > 0 then one * 0.7 else 0), 0, 0)
+	end)
+	pair(pose, "Shin", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return angles(-max(0, cos(phase)) * 0.5 * w - (if s > 0 then one * 1.5 else 0), 0, 0)
+	end)
+	pair(pose, "Foot", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return angles(max(0, cos(phase)) * 0.3 * w + (if s > 0 then one * 0.6 else 0), 0, 0)
+	end)
+end
+
+function Species.PantheonSerpent(pose, t, p, w, x) -- se cabre et courbe tout son corps en arche ; ses anneaux tournent, la couronne se dresse, il rugit
+	local rest, breath = calm(w, x), sin(t * 1.3)
+	local arch = key(x, 0, 0, 0.9, 1, 2.6, 1, 3.4, 0)
+	local roar = key(x, 0, 0, 1.3, 0, 1.6, 1, 2.5, 1, 2.9, 0)
+	local whirl = key(x, 0, 0, 0.5, 0, 2.7, 2 * pi) -- un tour complet : l'anneau revient à sa place
+	local hover = sin(t * 1.5) * 0.8
+	pose.Body = at(0, hover + arch * 4 + abs(sin(p)) * 0.6 * w + breath * 0.1 * rest, 0, -arch * 0.08, sin(p) * 0.06 * w, 0)
+	for i = 1, 6 do
+		pose[`Neck{i}`] = angles(arch * 0.1 + sin(t * 1.1 - i * 0.5) * 0.03 * rest - sin(2 * p - i * 0.4) * 0.03 * w, sin(t * 0.9 - i * 0.6) * 0.05 * rest + sin(p - i * 0.6) * 0.07 * w, sin(t * 0.7 - i * 0.5) * 0.03 * rest)
+	end
+	for i = 1, 9 do
+		local u = i / 9
+		pose[`Tail{i}`] = angles(-arch * 0.12 + sin(t * 1.2 - i * 0.5) * 0.04 * (0.5 + u) + sin(2 * p - i * 0.5) * 0.04 * w, sin(t * 0.9 - i * 0.55) * 0.08 * (0.5 + u) * rest + sin(p - i * 0.55) * 0.12 * w, 0)
+	end
+	pose.Head = angles(sin(t * 1.1 - 3.5) * 0.04 * rest + roar * 0.3 - arch * 0.2, look(t) * 0.3 * rest, look(t) * 0.06 * rest)
+	pose.Snout = angles(roar * 0.05, 0, 0)
+	pose.Jaw = angles(-roar * 0.45 - max(0, sin(t * 1.3)) * 0.02 * rest, 0, 0)
+	pose.Beard1 = angles(sin(t * 1.6) * 0.06 + roar * 0.25, 0, sin(t * 1.2) * 0.05)
+	pose.Beard2 = angles(sin(t * 1.6 - 0.6) * 0.08 + roar * 0.2, 0, sin(t * 1.2 - 0.5) * 0.06)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, roar * 0.5, 0)
+	end)
+	pose.Emblem = CFrame.new(0, 0, -roar * 0.3)
+	for i = 1, 5 do
+		pair(pose, `Horn{i}`, function(s: number): CFrame
+			return angles(sin(t * 1.4 + i) * 0.02 - arch * 0.05, 0, s * (sin(t * 1.1 - i * 0.4) * 0.03 + roar * 0.06))
+		end)
+	end
+	pose.Crown = CFrame.new(0, arch * 0.4, 0)
+	for i = 1, 5 do
+		pose[`CrownTower{i}`] = at(0, roar * 0.6 * (1 + sin(t * 9 + i)) * 0.5 + arch * 0.3, 0, 0, 0, 0)
+	end
+	pose.Halo = angles(sin(t * 0.8) * 0.03, sin(t * 0.6) * 0.05, whirl + sin(t * 0.5) * 0.04)
 end
 
 return GrandMotion

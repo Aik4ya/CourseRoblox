@@ -62,7 +62,7 @@ local function trot(pose: Pose, t: number, p: number, w: number, hop: number, sw
 end
 
 -- Vitesse de marche, en radians par seconde. Absente : WALK_RATE.
-CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10, HourglassPenguin = 10, TowerWalrus = 6, ClockErmine = 9 } :: { [string]: number }
+CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10, HourglassPenguin = 10, TowerWalrus = 6, ClockErmine = 9, CobbleTortoise = 5, TilePangolin = 9, RingChameleon = 6 } :: { [string]: number }
 CreatureMotion.WALK_RATE = 11
 
 local Species: { [string]: Motion } = {}
@@ -430,6 +430,64 @@ function Species.ClockErmine(pose, t, p, w) -- bonds souples ; à l'arrêt, se d
 	local tick = t * 1.5
 	local step = math.floor(tick) % 5 + clamp((tick % 1) * 6, 0, 1) -- un cran par tic ; retour au départ après cinq
 	pose.Hand = angles(-step * 0.16, 0, 0)
+end
+
+-- Zone 9 -----------------------------------------------------------------------------------------------------------
+
+function Species.CobbleTortoise(pose, t, p, w) -- avance lentement en se dandinant ; à l'arrêt, rentre la tête à moitié dans sa carapace, puis la ressort
+	local rest = 1 - w
+	local hide = pulse(t, 6, 2.4) * rest
+	pose.Body = at(0, abs(sin(p)) * 0.5 * w + sin(t * 1.6) * 0.12 * rest, 0, 0, sin(p) * 0.06 * w, sin(p) * 0.08 * w)
+	pose.Head = at(0, -hide * 1.2, hide * 3.2, sin(t * 1.6 - 0.5) * 0.03 * rest + hide * 0.1 - sin(2 * p) * 0.04 * w, look(t) * 0.3 * rest * (1 - hide), 0)
+	pair(pose, "FrontLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.35, 1.2)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then pi else 0), w, 0.35, 1.2)
+	end)
+	pose.Tail = angles(0, sin(t * 2) * 0.15 * rest + sin(p) * 0.25 * w, 0)
+end
+
+function Species.TilePangolin(pose, t, p, w) -- trotte et, par moments, se roule à moitié en boule ; à l'arrêt, se dresse sur ses pattes arrière et renifle
+	local rest = 1 - w
+	local stand = pulse(t, 6.8, 2.8) * rest
+	local curl = pulse(t, 5, 1.2) * w
+	local a = stand * 0.6 -- bascule autour des hanches (y -4,2, z 9,45 par rapport à la racine)
+	local hip = CFrame.new(0, -4.2 - (-4.2 * cos(a) - 9.45 * sin(a)), 9.45 - (-4.2 * sin(a) + 9.45 * cos(a))) * angles(a, 0, 0)
+	pose.Body = hip * at(0, abs(sin(p)) * 0.8 * w + sin(t * 2.2) * 0.1 * rest, 0, sin(2 * p) * 0.04 * w + curl * 0.08, 0, sin(p) * 0.05 * w)
+	local sniff = stand * max(0, sin(t * 14)) * 0.08
+	pose.Head = angles(-stand * 0.3 + sniff + sin(t * 2.2 - 0.5) * 0.03 * rest - sin(2 * p) * 0.05 * w - curl * 0.45, look(t) * 0.3 * rest, look(t) * 0.08 * rest)
+	pair(pose, "FrontLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.45, 1) * angles(-stand * 0.9, 0, 0)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then pi else 0), w, 0.45, 1) * angles(-a, 0, 0)
+	end)
+	for i = 1, 5 do
+		pose[`Tail{i}`] = angles(curl * 0.25 + sin(t * 1.8 - i * 0.6) * 0.04 * rest + sin(2 * p - i * 0.5) * 0.05 * w, sin(p - i * 0.5) * 0.12 * w + sin(t * 1.3 - i * 0.5) * 0.06 * rest, 0)
+	end
+end
+
+function Species.RingChameleon(pose, t, p, w) -- avance par à-coups prudents ; à l'arrêt, chaque œil-tourelle tourne de son côté, la queue se déroule puis s'enroule
+	local rest = 1 - w
+	local jerk = p - sin(2 * p) * 0.45 -- pas saccadés
+	local unroll = pulse(t, 7.5, 3) * rest
+	pose.Body = at(0, sin(t * 1.7) * 0.1 * rest, sin(t * 0.8) * 0.4 * rest, 0, 0, sin(jerk) * 0.07 * w)
+	pose.Head = angles(sin(t * 1.7 - 0.5) * 0.03 * rest, look(t) * 0.15 * rest, 0)
+	pose.Crest = angles(0, 0, sin(t * 1.3) * 0.03 * rest + sin(jerk) * 0.05 * w)
+	pair(pose, "Eye", function(s: number): CFrame
+		return angles(sin(t * 1.9 + s * 2.1) * 0.2 * rest, sin(t * 1.1 + s * 1.7) * 0.6 * rest + 0.15 * s * w, 0)
+	end)
+	pair(pose, "FrontLeg", function(s: number): CFrame
+		return leg(jerk + (if s > 0 then 0 else pi), w, 0.4, 1)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return leg(jerk + (if s > 0 then pi else 0), w, 0.4, 1)
+	end)
+	for i = 1, 10 do
+		local u = if i > 1 then 1 else 0
+		pose[`Tail{i}`] = angles(-unroll * 0.3 * u + sin(t * 1.2 - i * 0.4) * 0.03 * rest, sin(jerk - i * 0.4) * 0.05 * w, 0)
+	end
 end
 
 return CreatureMotion

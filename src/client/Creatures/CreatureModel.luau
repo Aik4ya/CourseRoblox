@@ -27,7 +27,7 @@ function CreatureModel.new(species: string, height: number): Model
 end
 
 -- Back : hauteur du dos, où une autre créature peut se poser (IMP-136).
-type Extents = { Width: number, Bottom: number, Back: number }
+type Extents = { Width: number, Depth: number, Bottom: number, Back: number }
 local extentsCache: { [string]: Extents } = {}
 local BACK_WINDOW, BACK_CELLS = 0.3, 8 -- part de la hauteur autour du centre, cases par côté
 local BACK_MIN = 0.72 -- au moins cette part de la créature reste visible sous la suivante
@@ -59,12 +59,13 @@ function CreatureModel.extents(species: string): Extents
 		return cached
 	end
 	local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
-	local side, bottom = 0, math.huge
+	local side, bottom, front, back = 0, math.huge, math.huge, -math.huge
 	for b = 1, #data.Boxes, 7 do
 		side = math.max(side, -data.Boxes[b], data.Boxes[b] + data.Boxes[b + 3])
 		bottom = math.min(bottom, data.Boxes[b + 1])
+		front, back = math.min(front, data.Boxes[b + 2]), math.max(back, data.Boxes[b + 2] + data.Boxes[b + 5])
 	end
-	local extents = { Width = side * 2 / data.Size.Y, Bottom = bottom / data.Size.Y, Back = 0 }
+	local extents = { Width = side * 2 / data.Size.Y, Depth = (back - front) / data.Size.Y, Bottom = bottom / data.Size.Y, Back = 0 }
 	extents.Back = math.max(extents.Bottom + BACK_MIN * (1 - extents.Bottom), backOf(data))
 	extentsCache[species] = extents
 	return extents

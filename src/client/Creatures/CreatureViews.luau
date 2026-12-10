@@ -22,7 +22,7 @@ CreatureViews.RARITY = {
 function CreatureViews.camera(species: string, h: number, dir: Vector3, margin: number): Camera
 	-- GetBoundingBox est décalé sur les pièces fusionnées, d'où CreatureModel.extents.
 	local extents = CreatureModel.extents(species)
-	local span = math.max(h, extents.Width * h)
+	local span = math.max(h, extents.Width * h, extents.Depth * h * 0.6) -- une créature très longue (Tuilangolin) tient aussi
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
 	local target = Vector3.new(0, h * (0.5 + extents.Bottom), 0)

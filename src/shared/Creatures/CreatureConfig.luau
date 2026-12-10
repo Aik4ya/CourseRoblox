@@ -63,6 +63,11 @@ CreatureConfig.Species = {
 	ClockErmine = { Name = "Herminute", Rarity = "Rare", Zone = 8, Height = 4 },
 	ChandelierSwan = { Name = "Cygnelustre", Rarity = "Epic", Zone = 8, Height = 7.5 },
 	ChronoUnicorn = { Name = "Chronocorne", Rarity = "Legendary", Zone = 8, Height = 10 },
+	CobbleTortoise = { Name = "Pavortue", Rarity = "Common", Zone = 9, Height = 3 },
+	TilePangolin = { Name = "Tuilangolin", Rarity = "Uncommon", Zone = 9, Height = 3 },
+	RingChameleon = { Name = "Anneléon", Rarity = "Rare", Zone = 9, Height = 4 },
+	ColonnadeHeron = { Name = "Héronnade", Rarity = "Epic", Zone = 9, Height = 7.5 },
+	PantheonSerpent = { Name = "Serpanthéon", Rarity = "Legendary", Zone = 9, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {
