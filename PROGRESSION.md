@@ -2649,3 +2649,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the ice kingdom guardian with the hourglass capture »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-10)
+
+#### IMP-152 — Nouvelle arche de checkpoint
+
+- Date : 2026-12-10
+- Description : le portique blanc provisoire (IMP-042) est remplacé par une arche voxel commune à toutes les zones. Elle a deux tours de pierre blanche, des créneaux, des drapeaux à damier et un médaillon à patte (le sanctuaire). Ses bandeaux, son médaillon et ses drapeaux prennent la couleur de la zone qu'on quitte (zones 1 à 10, de l'or au-delà). Le principe ne change pas : les lanternes s'allument de bas en haut, puis celles du linteau ; au passage, tout devient vert et des confettis tombent.
+- Fichiers créés : art/blender/checkpoint_props.py, src/shared/Run/CheckpointProps.luau (généré), AUDITS/IMP-152.md
+- Fichiers modifiés : src/client/Run/CheckpointGate.luau, PROGRESSION.md
+- Bibliothèque utilisée : outils voxel du projet (voxel_kit), aucun nouvel usage de LihFolk
+- Tests réalisés : vraie course jusqu'à la fin de la forêt (arche au bon endroit, sans erreur) ; allumage, couleurs de zone, vert et confettis sur une copie de l'arche
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (passage réel à pied et en Jetpack, gardien à 1 m et téléphone non testés)
+- Commit : « feat: replace the checkpoint gate with a voxel arch »
+- Push GitHub : voir historique Git
+- Statut : Terminé (style validé par le propriétaire le 2026-12-10)
