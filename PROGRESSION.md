@@ -2853,3 +2853,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: make the hub windows readable on phones »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-167 — Grandes fosses : ralentissement seulement
+
+- Date : 2026-12-10
+- Description : les grandes fosses de 30 studs (douve du Royaume de glace, torrent, rivière gelée, rue effondrée, mare de la jungle, gouffre des Hautes terres) deviennent des pièges au sol, comme ceux d'IMP-159 : ralentissement seulement, pas de choc, pas de créature perdue. Des créatures peuvent y apparaître, avec les chances du niveau 10 de Chance (demande du propriétaire du 2026-12-10, écran 6).
+- Fichiers créés : AUDITS/IMP-167.md
+- Fichiers modifiés : CollisionConfig, CoinGenerator, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : classement des six fosses vérifié par calcul ; 98 créatures sur un piège parmi 200 générées dans les zones 5 à 10
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (passage en jeu et téléphone non testés)
+- Commit : « fix: make large pits slow the runner only »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-168 — Textures des transitions et des bifurcations
+
+- Date : 2026-12-10
+- Description : les plaques de transition ne flottent plus près des checkpoints (écran 7). Elles sont coupées pour suivre exactement le sol courbé, et leurs débords sur le segment voisin sont retirés. Aux bifurcations (écran 8), la piste où le joueur n'est pas passe sous la sienne, au lieu de la croiser au loin.
+- Fichiers créés : AUDITS/IMP-168.md
+- Fichiers modifiés : WorldBend, Fork, RunController, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur PC, écart plaque-sol mesuré de 7 studs à 0,00 à la transition forêt → désert ; aux bifurcations du désert et du volcan, croisements de pistes passés de 91 à 23, tous à l'horizon
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (autres transitions et téléphone non testés)
+- Commit : « fix: keep transition patches on the ground and fork branches apart »
+- Push GitHub : voir historique Git
+- Statut : Terminé

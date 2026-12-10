@@ -208,6 +208,7 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decor
 			local mid = (p0 + p1) / 2
 			local lower = if side == Fork.RiskySide and not separated then -0.12 else 0
 			local cf = CFrame.lookAt(mid, mid + (p1 - p0)) + Vector3.new(0, lower, 0)
+			local first = #model:GetChildren()
 			Common.strip(c, model, cf, (p1 - p0).Magnitude + 0.4, {
 				Side = side,
 				InnerCurb = separated,
@@ -215,6 +216,13 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decor
 				LaneCenter = c.LaneCenter:Lerp(if side == Fork.SafeSide then SAFE_TINT else RISKY_TINT, fade),
 				NoGround = true,
 			})
+			-- Pistes encore jointives : la piste où n'est pas le joueur passe sous la sienne (WorldBend, IMP-168).
+			if not separated then
+				local children = model:GetChildren()
+				for k = first + 1, #children do
+					children[k]:SetAttribute("ForkBranch", side)
+				end
+			end
 			-- Poteau à chaque coude de la bordure : bouche l'encoche entre deux tronçons penchés.
 			local bends = {}
 			if math.abs((o1 - o0) - (o0 - Fork.offsetAt(zone, a - strip))) > 0.01 then
@@ -226,7 +234,10 @@ function Fork.buildShell(c: Common.ShellColors, zone: Zone, index: number, decor
 			local curbs: { number } = if separated then { side, -side } else { side }
 			for _, at in bends do
 				for _, s in curbs do
-					makePart({ Name = "Curb", Size = Vector3.new(1.4, 1.4, 1.4), CFrame = CFrame.new(at.X + s * (half + 0.5), lower, at.Z), Color = c.Curb }, model)
+					local post = makePart({ Name = "Curb", Size = Vector3.new(1.4, 1.4, 1.4), CFrame = CFrame.new(at.X + s * (half + 0.5), lower, at.Z), Color = c.Curb }, model)
+					if not separated then
+						post:SetAttribute("ForkBranch", side)
+					end
 				end
 			end
 			-- Sol à plat (pas penché comme la branche : ni marches ni pointes), sous la piste risquée abaissée (-0,12).

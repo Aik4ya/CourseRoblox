@@ -30,6 +30,8 @@ type Bucket = {
 	Xs: { number },
 	Zs: { number },
 	MaxX: number, -- plus grand |x| des pièces du tronçon
+	Branches: { number }, -- côté de bifurcation de chaque pièce (0 = aucun), IMP-168
+	HasBranch: boolean, -- le tronçon contient des pièces d'une piste de bifurcation encore jointive
 	Flat: boolean, -- pièces actuellement à leur position d'origine
 }
 
@@ -38,12 +40,22 @@ type Entry = { Buckets: { Bucket } }
 local WorldBend = {}
 WorldBend.__index = WorldBend
 
+-- Enfoncement de l'autre piste d'une bifurcation encore jointive (IMP-168) : BranchSink près du joueur (à plat,
+-- les pistes ne se croisent pas), jusqu'à BranchSinkFar à BranchSinkRange studs devant, où la courbure de pièces
+-- rigides décale deux voies voisines de plus en plus avec la distance (mesuré : 0,94 vers 190 studs, 0,2 au-delà de 240 avec 1,6).
+WorldBend.BranchSink = 0.3
+WorldBend.BranchSinkFar = 3
+WorldBend.BranchSinkRange = 250
+
 export type WorldBend = typeof(setmetatable(
 	{} :: {
 		Strength: number, -- 0 = à plat, 1 = courbure complète
 		-- Centre latéral de la piste suivie à une hauteur z (bifurcation, IMP-016) : la piste du joueur
 		-- reste droite, l'autre plonge comme un bord. nil = x = 0.
 		CenterAt: ((number) -> number)?,
+		-- Côté de bifurcation du joueur (0 = aucun) : là où les deux pistes se touchent encore, l'autre piste
+		-- est enfoncée de BranchSink sous la sienne, sinon la courbure les fait se croiser (IMP-168).
+		Side: number,
 		Moved: number, -- pièces déplacées à la dernière image (mesure)
 		Cost: number, -- durée de la dernière mise à jour, en secondes (mesure)
 		MoveCost: number, -- dont l'appel BulkMoveTo
@@ -56,7 +68,7 @@ export type WorldBend = typeof(setmetatable(
 ))
 
 function WorldBend.new(): WorldBend
-	return setmetatable({ Strength = 0, CenterAt = nil, Moved = 0, Cost = 0, MoveCost = 0, _entries = {}, _frame = 0, _parts = {}, _cframes = {} }, WorldBend)
+	return setmetatable({ Strength = 0, CenterAt = nil, Side = 0, Moved = 0, Cost = 0, MoveCost = 0, _entries = {}, _frame = 0, _parts = {}, _cframes = {} }, WorldBend)
 end
 
 local function collect(model: Model, out: { BasePart })
@@ -67,6 +79,78 @@ local function collect(model: Model, out: { BasePart })
 	end
 end
 
+-- Plaques plates posées sur le sol (« GroundPatch », transitions entre zones, IMP-168). Chaque pièce se courbe
+-- autour de son propre centre : une plaque large, courbée seule, décollait du sol (bords en l'air). Elle est donc
+-- coupée à la limite des deux bandes de sol (proche / lointain, Common.strip), et chaque morceau suit exactement la
+-- bande de sol sous lui (même point de courbure). Renvoie le point de courbure (x, z) à utiliser.
+local function groundAnchor(part: BasePart, bucketZ: number): (number, number)
+	local half = RunConfig.trackHalfWidth()
+	local x = part.Position.X
+	local side = if x < 0 then -1 else 1
+	local inner = math.abs(x) < half + 25
+	return side * (if inner then half + 13 else half + 55), bucketZ
+end
+
+-- Coupe une plaque (non tournée) en deux à la coordonnée `at` de l'axe X ou Z. Renvoie les morceaux.
+local function cut(part: BasePart, axis: string, at: number): { BasePart }
+	local p = part.Position
+	local c = if axis == "X" then p.X else p.Z
+	local size = if axis == "X" then part.Size.X else part.Size.Z
+	local a, b = c - size / 2, c + size / 2
+	if at <= a + 0.05 or at >= b - 0.05 then
+		return { part }
+	end
+	local other = part:Clone()
+	local function place(piece: BasePart, from: number, to: number)
+		local mid = (from + to) / 2
+		if axis == "X" then
+			piece.Size = Vector3.new(to - from, part.Size.Y, part.Size.Z)
+			piece.CFrame = CFrame.new(mid, p.Y, p.Z)
+		else
+			piece.Size = Vector3.new(part.Size.X, part.Size.Y, to - from)
+			piece.CFrame = CFrame.new(p.X, p.Y, mid)
+		end
+	end
+	place(other, at, b)
+	place(part, a, at)
+	other.Parent = part.Parent
+	return { part, other }
+end
+
+-- Coupe la plaque à la limite des deux bandes de sol et aux limites des tronçons de BendStrip studs.
+local function splitPatch(part: BasePart, startZ: number): { BasePart }
+	if part.CFrame.LookVector.Z > -0.999 then
+		return { part } -- plaque tournée : laissée telle quelle
+	end
+	local limit = RunConfig.trackHalfWidth() + 25
+	local pieces = {}
+	for _, piece in cut(part, "X", if part.Position.X < 0 then -limit else limit) do
+		local strip = RunConfig.BendStrip
+		local queue = { piece }
+		while #queue > 0 do
+			local q = table.remove(queue) :: BasePart
+			local top = q.Position.Z + q.Size.Z / 2
+			-- Limite de tronçon juste sous le bord avant (z le plus grand) de la plaque.
+			local k = math.ceil((startZ - top) / strip + 0.002)
+			local at = startZ - k * strip
+			local parts = cut(q, "Z", at)
+			local kept = parts[2] or parts[1]
+			-- Morceau qui déborde sur le segment voisin (fin ou début d'une transition, au checkpoint) : il ne
+			-- suivrait pas le sol de ce segment-là. Retiré ; le segment voisin couvre déjà ce sol.
+			local z = kept.Position.Z
+			if z > startZ or z < startZ - RunConfig.segmentLength() then
+				kept:Destroy()
+			else
+				table.insert(pieces, kept)
+			end
+			if parts[2] then
+				table.insert(queue, parts[1])
+			end
+		end
+	end
+	return pieces
+end
+
 -- À appeler juste après l'installation d'un segment (pièces encore à plat).
 function WorldBend.add(self: WorldBend, segment: Segment)
 	if self._entries[segment] then
@@ -74,7 +158,17 @@ function WorldBend.add(self: WorldBend, segment: Segment)
 	end
 	local parts: { BasePart } = {}
 	collect(segment.Shell, parts)
-	collect(segment.Decor, parts)
+	local decor: { BasePart } = {}
+	collect(segment.Decor, decor)
+	for _, part in decor do
+		if part.Name == "GroundPatch" then
+			for _, piece in splitPatch(part, RunConfig.segmentStartZ(segment.Index)) do
+				table.insert(parts, piece)
+			end
+		else
+			table.insert(parts, part)
+		end
+	end
 	for _, model in segment.Obstacles do
 		-- Obstacles animés (rocher roulant, IMP-014) : déplacés et courbés par TrackGenerator.animate.
 		if not model:GetAttribute("Dynamic") then
@@ -86,7 +180,7 @@ function WorldBend.add(self: WorldBend, segment: Segment)
 	local count = math.floor(RunConfig.segmentLength() / strip)
 	local buckets: { Bucket } = table.create(count)
 	for k = 1, count do
-		buckets[k] = { Z = startZ - (k - 0.5) * strip, Parts = {}, Bases = {}, Rels = {}, Xs = {}, Zs = {}, MaxX = 0, Flat = true }
+		buckets[k] = { Z = startZ - (k - 0.5) * strip, Parts = {}, Bases = {}, Rels = {}, Xs = {}, Zs = {}, MaxX = 0, Branches = {}, HasBranch = false, Flat = true }
 	end
 	for _, part in parts do
 		local base = part.CFrame
@@ -94,10 +188,18 @@ function WorldBend.add(self: WorldBend, segment: Segment)
 		local bucket = buckets[k]
 		table.insert(bucket.Parts, part)
 		table.insert(bucket.Bases, base)
-		local p = base.Position
-		table.insert(bucket.Rels, CFrame.new(-p.X, -RunConfig.FloorTop, -p.Z) * base)
-		table.insert(bucket.Xs, p.X)
-		table.insert(bucket.Zs, p.Z)
+		local px, pz = base.Position.X, base.Position.Z
+		if part.Name == "GroundPatch" then
+			px, pz = groundAnchor(part, bucket.Z)
+		end
+		table.insert(bucket.Rels, CFrame.new(-px, -RunConfig.FloorTop, -pz) * base)
+		table.insert(bucket.Xs, px)
+		table.insert(bucket.Zs, pz)
+		local branch = part:GetAttribute("ForkBranch")
+		table.insert(bucket.Branches, if type(branch) == "number" then branch else 0)
+		if type(branch) == "number" then
+			bucket.HasBranch = true
+		end
 		bucket.MaxX = math.max(bucket.MaxX, math.abs(base.Position.X) + part.Size.Magnitude / 2)
 	end
 	self._entries[segment] = { Buckets = buckets }
@@ -128,6 +230,7 @@ function WorldBend.clear(self: WorldBend)
 		self:remove(segment)
 	end
 	self.Strength = 0
+	self.Side = 0
 end
 
 -- Position courbée d'une pièce. La surface s'abaisse de R(1 - cos(s/R)), où s est la distance au
@@ -188,6 +291,23 @@ function WorldBend.update(self: WorldBend, z0: number)
 			local cx = if self.CenterAt then self.CenterAt(bucket.Z) else 0
 			local maxX = bucket.MaxX + math.abs(cx) -- majorant de |x - cx|
 			local bent = strength > 0 and math.sqrt(far * far + maxX * maxX) > RunConfig.BendStart
+			local sinkOther = self.Side ~= 0 and bucket.HasBranch
+			if sinkOther then
+				-- Piste de bifurcation jointive : recalculée à chaque image, même à plat (peu de tronçons : la diagonale).
+				bucket.Flat = false
+				local xs, zs, rels, bases, branches = bucket.Xs, bucket.Zs, bucket.Rels, bucket.Bases, bucket.Branches
+				local sink = WorldBend.BranchSink + (WorldBend.BranchSinkFar - WorldBend.BranchSink) * math.clamp(ahead / WorldBend.BranchSinkRange, 0, 1)
+				for i, part in bucket.Parts do
+					n += 1
+					parts[n] = part
+					local cf = (if bent then bendPart(xs[i], zs[i], rels[i], z0, radius, cx) else nil) or bases[i]
+					if branches[i] ~= 0 and branches[i] ~= self.Side then
+						cf = cf - Vector3.new(0, sink, 0)
+					end
+					cframes[n] = cf
+				end
+				continue
+			end
 			if not bent then
 				if not bucket.Flat then
 					bucket.Flat = true

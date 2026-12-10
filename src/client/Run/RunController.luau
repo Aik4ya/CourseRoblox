@@ -163,6 +163,7 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 		bend.CenterAt = if runner.ForkSide ~= 0 then function(z: number): number
 			return runner:centerXAt(z)
 		end else nil
+		bend.Side = runner.ForkSide
 		bend:update(runner.Z)
 		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
 		if run.Gate then
