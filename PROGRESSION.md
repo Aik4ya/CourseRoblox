@@ -2748,4 +2748,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bifurcation, capture réelle en NO MERCY et téléphone non testés)
 - Commit : « feat: add the ruins basilisk guardian »
 - Push GitHub : voir historique Git
-- Statut : En attente de l'avis du propriétaire sur le style
+- Statut : Terminé (style validé par le propriétaire le 2026-12-10)
