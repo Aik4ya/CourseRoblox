@@ -2762,3 +2762,29 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make ground traps slow only and let creatures spawn on them »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-160 — Vitesse : +1 stud/s à chaque checkpoint
+
+- Date : 2026-12-10
+- Description : la vitesse de course monte de 1 stud/s à chaque checkpoint : 30 studs/s en zone 1, 34 en zone 5, 39 en zone 10 et 49 en zone 20 (au lieu de 40,5), toujours fondue pendant les transitions. Les écarts entre obstacles restent étirés selon la vitesse, donc les temps de réaction en secondes ne changent pas (décision du propriétaire du 2026-12-10).
+- Fichiers créés : AUDITS/IMP-160.md
+- Fichiers modifiés : Difficulty, RunConfig, GuardianGait (commentaire), CLAUDE.md, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : vitesses calculées par zone et continuité mètre par mètre jusqu'à 25 000 m ; en Play sur PC, 31 studs/s en zone 2 et 36 en zone 7
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone et ressenti des zones lointaines non testés)
+- Commit : « feat: raise run speed by 1 stud/s at each checkpoint »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-161 — Zones plus longues : +500 m toutes les 5 zones
+
+- Date : 2026-12-10
+- Description : les zones 1 à 5 gardent 1 000 m. Les zones 6 à 10 font 1 500 m, les zones 11 à 15 2 000 m, les zones 16 à 20 2 500 m, et chaque zone au-delà 3 000 m. La zone 10 commence à 11 000 m au lieu de 9 000 m (décision du propriétaire du 2026-12-10).
+- Fichiers créés : AUDITS/IMP-161.md
+- Fichiers modifiés : MountainForest, SnowMountains, IceKingdom, ThawedRuins, AncientJungle, BiomeManager, Difficulty, CLAUDE.md, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : débuts de zones calculés jusqu'à la zone 22 ; 401 segments générés jusqu'à 40 000 m sans erreur ; en Play sur PC, zone 7 atteinte à 6 500 m et checkpoint de fin de zone 7 à 8 000 m
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (une seule bifurcation par zone, même dans les zones allongées)
+- Commit : « feat: lengthen zones by 500 m every five zones »
+- Push GitHub : voir historique Git
+- Statut : Terminé

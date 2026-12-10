@@ -55,7 +55,7 @@ La progression permanente doit aider les joueurs à aller plus loin sans remplac
 
 La difficulté ne doit pas principalement augmenter en accélérant le personnage.
 
-La vitesse de course augmente légèrement et progressivement d'une zone à l'autre (décision du propriétaire du 2026-12-06) : de 30 studs/s en zone 1 à 40,5 studs/s au maximum en zone 20, selon une courbe très lente au début, sans à-coup (fondu pendant les transitions). Elle reste toujours équilibrée avec la difficulté des obstacles et compatible avec les temps de réaction. Aucune amélioration de vitesse n'est achetable.
+La vitesse de course augmente d'une zone à l'autre : +1 stud/s à chaque checkpoint, de 30 studs/s en zone 1 à 49 studs/s au maximum en zone 20, sans à-coup (fondu pendant les transitions) (décision du propriétaire du 2026-12-10, qui remplace celle du 2026-12-06). Elle reste toujours équilibrée avec la difficulté des obstacles et compatible avec les temps de réaction. Aucune amélioration de vitesse n'est achetable.
 
 La difficulté augmente grâce à :
 - De nouveaux obstacles.
@@ -222,7 +222,9 @@ Liste des 20 zones et multiplicateur de revenu de leurs créatures (décision du
 
 Les zones 1 à 10 sont construites (zones 7 à 10 : décor et obstacles seulement).
 
-Les distances exactes et l'équilibrage seront définis ultérieurement.
+Longueur des zones (décision du propriétaire du 2026-12-10) : 1 000 m pour les zones 1 à 5, puis +500 m toutes les 5 zones : 1 500 m (zones 6 à 10), 2 000 m (11 à 15), 2 500 m (16 à 20), 3 000 m au-delà.
+
+L'équilibrage sera défini ultérieurement.
 
 ### Première zone : Forêt verdoyante
 

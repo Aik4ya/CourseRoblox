@@ -11,8 +11,8 @@
 -- Le chemin risqué d'une bifurcation joue avec ℓ + RiskyBonus (≈ 5 zones plus loin), sans segment
 -- calme, à la même vitesse.
 --
--- Vitesse : de Speed (zone 1) à MaxSpeed (zone 20) selon une courbe lente au début, fondue sur les
--- deux segments de transition (aucun à-coup). Pour garder les temps de réaction, la géométrie des
+-- Vitesse : Speed en zone 1, puis + SpeedPerZone à chaque checkpoint (fin de zone) jusqu'à MaxSpeed en zone 20,
+-- fondue sur les deux segments de transition (aucun à-coup). Pour garder les temps de réaction, la géométrie des
 -- configurations (écarts entre rangées) est étirée du rapport vitesse / Speed : les règles d'équité
 -- (en secondes) sont donc respectées à toute vitesse. La vitesse rend le jeu plus exigeant parce que
 -- les obstacles apparaissent à l'horizon moins longtemps avant d'arriver.
@@ -26,9 +26,9 @@ local RunConfig = require(script.Parent.RunConfig)
 local Difficulty = {}
 
 Difficulty.ZoneCount = 20
-Difficulty.DefaultZoneMeters = 1000 -- zones au-delà de celles déclarées dans BiomeManager
-Difficulty.MaxSpeed = 40.5 -- studs/s en zone 20 (+35 %)
-Difficulty.SpeedExponent = 1.5 -- > 1 : montée très lente au début
+Difficulty.DefaultZoneMeters = 3000 -- zones au-delà de la zone 20 (+500 m toutes les 5 zones, IMP-161)
+Difficulty.SpeedPerZone = 1 -- studs/s de plus à chaque checkpoint (décision du propriétaire du 2026-12-10, IMP-160)
+Difficulty.MaxSpeed = RunConfig.Speed + Difficulty.SpeedPerZone * (Difficulty.ZoneCount - 1) -- 49 studs/s en zone 20 (+63 %)
 -- Décalage du niveau (demande du propriétaire du 2026-12-07, IMP-089) : la zone 1 a la difficulté de l'ancienne
 -- zone 5, la zone 16 celle de l'ancienne zone 20. La vitesse et le gardien suivent toujours la vraie zone.
 Difficulty.ZoneShift = 4
@@ -122,8 +122,7 @@ function Difficulty.zoneSpeed(zone: number): number
 		return override.Speed
 	end
 	local z = math.clamp(zone, 1, Difficulty.ZoneCount)
-	local t = (z - 1) / (Difficulty.ZoneCount - 1)
-	return RunConfig.Speed + (Difficulty.MaxSpeed - RunConfig.Speed) * t ^ Difficulty.SpeedExponent
+	return RunConfig.Speed + Difficulty.SpeedPerZone * (z - 1)
 end
 
 -- Vitesse à la distance `meters`, fondue sur les ±TransitionMeters autour de chaque fin de zone.
