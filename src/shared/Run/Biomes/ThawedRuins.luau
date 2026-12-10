@@ -8,7 +8,8 @@
 --   * pavés bruns, obstacles en pierre claire ;
 --   * obstacles : mêmes mécanismes que le royaume de glace, avec leurs modèles et leurs configurations ;
 --   * bifurcation de 8 650 à 8 900 m ; difficulté et vitesse : Difficulty.luau.
--- Première version : le décor sera enrichi ensuite par Aik4ya. Modèles : art/blender/thawed_ruins_props.py.
+-- Modèles : art/blender/thawed_ruins_props.py (version 2 et effets : IMP-154). Effets sans magie : poussière, pierres qui
+-- s'effritent, eau de fonte, reflets du soleil sur le bronze.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +25,11 @@ local makeDecor = PartUtil.makeDecor
 local propParts = VfxPresets.propParts
 local largest = VfxPresets.largest
 local vfx = VfxPresets.attach
+local byColor = VfxPresets.byColor
+local extreme = VfxPresets.extreme
+
+-- Couleurs des props (thawed_ruins_props.py) : eau de fonte, bronze vert-de-gris, bronze, glace, fond sombre, pierre.
+local WATER, PATINA, BRONZE, ICE, DARK, STONED = "6e9c92", "6fae98", "a8743a", "bfe0ec", "3a2c22", "9c917e"
 
 local rgb = Color3.fromRGB
 local NEON = Enum.Material.Neon
@@ -185,6 +191,11 @@ local function hidden(props: PartUtil.PartProps, parent: Instance): Part
 	return p
 end
 
+-- Plus grand bloc d'une couleur dans un prop voxel (nil s'il n'y en a pas : vfx l'ignore).
+local function partOf(model: Model, hex: string): BasePart?
+	return largest(byColor(propParts(model, false), hex))
+end
+
 local function finish(model: Model, pivot: CFrame): Model
 	model.WorldPivot = pivot
 	return model
@@ -213,7 +224,10 @@ function ThawedRuins.buildObstacle(typeName: string, span: number, rng: Random):
 		-- Trois tronçons courts à la suite : la courbure de l'horizon abaisse chaque pièce selon son centre.
 		local len = (d - 1) / 3
 		for k = 1, 3 do
-			prop(`SunkenStreet{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			local piece = prop(`SunkenStreet{k}_{span}`, scale, CFrame.new(0, 0, -0.5 - (k - 0.5) * len), model)
+			if k == 2 then
+				vfx("CrumbleDust", partOf(piece, DARK), math.min(span, 3) * 0.4) -- poussière qui remonte de l'effondrement
+			end
 		end
 		for _, z in { -0.4, -d + 0.4 } do
 			obstaclePart({ Name = "Edge", Size = Vector3.new(width + 0.6, 1, 0.8), CFrame = CFrame.new(0, 0.5, z), Color = c.StoneLight }, model)
@@ -229,6 +243,7 @@ function ThawedRuins.buildObstacle(typeName: string, span: number, rng: Random):
 		local rock = prop(`FallingKeystone{v}`, scale, CFrame.new(0, 0, -d / 2), model, true)
 		rock.Name = "Rock"
 		rock.WorldPivot = CFrame.new(0, (t.Height :: number) / 2, -d / 2)
+		vfx("KeystoneDust", largest(propParts(rock, false))) -- traînée de poussière pendant la chute
 		return finish(model, CFrame.new())
 	end
 
@@ -246,7 +261,11 @@ function ThawedRuins.buildObstacle(typeName: string, span: number, rng: Random):
 		for i = 1, 3 do
 			hidden({ Name = "Prep", Size = Vector3.new(width * 0.6, 0.26, 0.8), CFrame = CFrame.new(0, 1, -i * d / 4), Color = c.Warning, Material = NEON }, model)
 		end
-		hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local void = hidden({ Name = "Jet", Size = Vector3.new(width - 1, 0.5, d - 1.6), CFrame = CFrame.new(0, 1, -d / 2), Color = c.Deep }, model)
+		local collapse = vfx("PavingCollapse", void, math.min(span, 3)) -- les pavés tombent dans le vide
+		if collapse then
+			collapse.Enabled = false
+		end
 		for _, z in { -0.5, -d + 0.5 } do
 			hidden({ Name = "Jet", Size = Vector3.new(width, 1.4, 1), CFrame = CFrame.new(0, 0.7, z), Color = c.StoneLight }, model)
 		end
@@ -254,10 +273,18 @@ function ThawedRuins.buildObstacle(typeName: string, span: number, rng: Random):
 		-- « Prep » : la dalle se soulève (orange d'alerte) ; « Jet » : le pilier bloque la voie.
 		hidden({ Name = "Prep", Size = Vector3.new(5, 0.6, 3), CFrame = CFrame.new(0, 1.2, -d / 2), Color = c.Warning, Material = NEON }, model)
 		local h = t.Height :: number
-		hidden({ Name = "Jet", Size = Vector3.new(4.6, h - 3, 3), CFrame = CFrame.new(0, (h - 3) / 2, -d / 2), Color = c.Stone }, model)
+		local pillar = hidden({ Name = "Jet", Size = Vector3.new(4.6, h - 3, 3), CFrame = CFrame.new(0, (h - 3) / 2, -d / 2), Color = c.Stone }, model)
+		local burst = vfx("StoneBurst", pillar) -- éclats et poussière quand le pilier sort
+		if burst then
+			burst.Enabled = false
+		end
 		hidden({ Name = "Jet", Size = Vector3.new(5, 1.2, 3.4), CFrame = CFrame.new(0, h * 0.4, -d / 2), Color = c.Ochre }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(6.4, 3, 4.4), CFrame = CFrame.new(0, h - 1.5, -d / 2), Color = c.StoneLight }, model)
 		hidden({ Name = "Jet", Size = Vector3.new(2, 1.6, 4.8), CFrame = CFrame.new(0, h - 1.5, -d / 2), Color = c.Rust }, model)
+	elseif typeName == "MeltGutter" then
+		vfx("MeltRipple", partOf(voxel, WATER), math.min(span, 3) * 0.4) -- ronds dans l'eau de fonte
+	elseif not wide then -- colonnes, statues, stèles : quelques graviers tombent du haut brisé
+		vfx("PebbleFall", extreme(propParts(voxel, false), true), 0.4)
 	end
 	return finish(model, CFrame.new())
 end
@@ -392,6 +419,42 @@ local function citySide(side: number, u0: number, rng: Random, parent: Instance,
 	end
 end
 
+-- Repères animés : graviers et poussière des parties brisées, eau de fonte qui goutte et coule de l'aqueduc,
+-- reflets du soleil sur le bronze. Rien de magique.
+local function animateLandmark(name: string, model: Model)
+	local base, v = string.sub(name, 1, -2), string.sub(name, -1)
+	local parts = propParts(model, false)
+	vfx("BronzeGlint", partOf(model, PATINA) or partOf(model, BRONZE), 1.5)
+	vfx("PebbleFall", extreme(byColor(parts, STONED), true), 1.5)
+	if base == "RuArch" then
+		vfx("CrumbleDust", extreme(parts, true), 0.6)
+		if v == "2" then
+			-- La chute : le bloc d'eau le plus à droite au-dessus du tablier ; le bassin : le plus bas.
+			local water = byColor(parts, WATER)
+			local spout: BasePart? = nil
+			for _, p in water do
+				if p.Position.Y > 30 and (not spout or p.Position.X > spout.Position.X) then
+					spout = p
+				end
+			end
+			vfx("AqueductFall", spout)
+			vfx("AqueductSplash", extreme(water, false))
+			vfx("MeltRipple", extreme(water, false), 1.5)
+		else
+			vfx("MeltDrip", extreme(byColor(parts, "557a30"), true), 1.5) -- l'eau de fonte suinte sous la mousse
+		end
+	elseif base == "RuHeart" then
+		if v == "3" then
+			vfx("MeltRipple", partOf(model, WATER), 1.5)
+			vfx("MeltDrip", partOf(model, ICE), 2) -- le dernier bloc de glace fond
+		else
+			vfx("CrumbleDust", extreme(parts, true), 0.5)
+		end
+	elseif base == "RuTemple" and v == "2" then
+		vfx("CrumbleDust", extreme(parts, true), 0.6)
+	end
+end
+
 local function always(_side: number, _z: number): boolean
 	return true
 end
@@ -448,7 +511,8 @@ local function transitionIn(rng: Random, back: Random, model: Model)
 			local s = 7 - i
 			local x, z = side * (off + rng:NextNumber(38, 54)), -i * 0.13 * L
 			makeDecor({ Name = "Puddle", Size = Vector3.new(s * 2.4, 0.2, s * 2), CFrame = CFrame.new(x, 0.1, z), Color = c.Water }, model)
-			makeDecor({ Name = "LastIce", Size = Vector3.new(s * 1.2, s, s), CFrame = CFrame.new(x, s * 0.4, z) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0.08), Color = c.Ice }, model)
+			local ice = makeDecor({ Name = "LastIce", Size = Vector3.new(s * 1.2, s, s), CFrame = CFrame.new(x, s * 0.4, z) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0.08), Color = c.Ice }, model)
+			vfx("MeltDrip", ice, s / 4) -- il fond au soleil
 		end
 		citySide(side, 0, rng, model, always)
 		street(side, 0.7, rng, model, always)
@@ -479,6 +543,7 @@ function ThawedRuins.buildDecor(variant: number): Model
 			end
 			local voxel = prop(landmark.Prop, 1, cf, model, true)
 			voxel:SetAttribute("OverTrack", not landmark.Side) -- retiré des bifurcations (Fork.shiftDecor)
+			animateLandmark(landmark.Prop, voxel)
 		end
 		local function free(side: number, z: number): boolean
 			for _, landmark in landmarks do

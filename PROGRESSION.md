@@ -2675,3 +2675,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the bestiary »
 - Push GitHub : voir historique Git
 - Statut : En attente (style à valider par le propriétaire)
+
+#### IMP-154 — Ruines dégelées en voxel (version 2) et effets
+
+- Date : 2026-12-10
+- Description : décor et obstacles de la zone 9 refaits en voxel, trois variantes alternées de chaque modèle comme pour les zones 6 à 8. Maisons, tours, arches (anneau brisé, aqueduc qui coule, tours jumelles), temples (portail rond, temple effondré, observatoire) et pièces maîtresses (tête de statue, mécanisme astronomique, amphithéâtre de fonte). Effets sans magie : papillons, rafales, graviers et poussière des pierres brisées, gouttes de fonte, chute d'eau de l'aqueduc, ondes, reflets du bronze, poussière et jets de pierre des obstacles.
+- Fichiers créés : AUDITS/IMP-154.md
+- Fichiers modifiés : art/blender/thawed_ruins_props.py, art/blender/voxel_to_luau.py, src/shared/Run/Biomes/ThawedRuinsProps.luau (généré), src/shared/Run/Biomes/ThawedRuins.luau, src/shared/Run/VfxPresets.luau, src/client/Run/RunVFX.luau, PROGRESSION.md
+- Bibliothèque utilisée : outils LihFolk Stud Voxel (Grid), aucun nouvel usage de LihFolk dans le jeu
+- Tests réalisés : auto-vérifications du générateur ; luau-lsp ; en Play, les 8 décors et tous les obstacles (toutes largeurs, 3 variantes) sans erreur ; vraie course jusqu'à la zone 9 (banc GoToZone, 8 200 m), effets de la zone actifs, sans erreur de script ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; téléphone non testé)
+- Commit : « feat: dress the thawed ruins with v2 props and effects »
+- Push GitHub : voir historique Git
+- Statut : En attente (style à valider par le propriétaire)

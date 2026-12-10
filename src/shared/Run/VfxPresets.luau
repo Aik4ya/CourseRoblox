@@ -675,6 +675,74 @@ VfxPresets.List = {
 		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 70), Drag = 2,
 	},
 
+	-- Ruines dégelées en voxel (IMP-154) : papillons, rafales de poussière, graviers et poussière des parties brisées,
+	-- eau de fonte (gouttes, ronds, chute de l'aqueduc), reflets du soleil sur le bronze. Rien de magique ni de lumineux.
+	RuinButterfly = { -- petits papillons pâles qui volettent au soleil
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(255, 250, 230), rgb(250, 214, 110)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.6, 0.4), Transparency = nsk({ { 0, 1 }, { 0.1, 0 }, { 0.9, 0 }, { 1, 1 } }), Lifetime = NR(4, 6), Rate = 3,
+		Speed = NR(1, 2.5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.5, 0.6, 0), Drag = 0.6,
+		RotSpeed = NR(-400, 400), Rotation = NR(0, 360),
+	},
+	RuinGust = { -- rafales de poussière ocre qui balaient les ruines au loin (ancres des côtés)
+		Texture = "Glow", Color = CS(rgb(236, 214, 172), rgb(204, 176, 132)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 4 }, { 1, 11 } }), Transparency = nsk({ { 0, 1 }, { 0.25, 0.7 }, { 0.75, 0.75 }, { 1, 1 } }),
+		Lifetime = NR(4, 6), Rate = 2.5, Speed = NR(4, 6), SpreadAngle = Vector2.new(20, 15), Acceleration = Vector3.new(2, 0.2, 0),
+		RotSpeed = NR(-20, 20), Rotation = NR(0, 360),
+	},
+	PebbleFall = { -- graviers qui se détachent d'une pierre brisée
+		Texture = "Square", Color = CS(rgb(214, 204, 182), rgb(150, 138, 116)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.35, 0.2), Transparency = NS(0), Lifetime = NR(1.2, 1.8), Rate = 1.5, Speed = NR(0.5, 1.5),
+		SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -30, 0), RotSpeed = NR(-200, 200), Rotation = NR(0, 360),
+	},
+	CrumbleDust = { -- bouffées de poussière de pierre qui s'échappent lentement
+		Texture = "Glow", Color = CS(rgb(232, 220, 196), rgb(196, 180, 150)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 2 }, { 1, 6 } }), Transparency = nsk({ { 0, 1 }, { 0.2, 0.65 }, { 1, 1 } }), Lifetime = NR(2.5, 3.5),
+		Rate = 0.8, Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0.6, 0.3, 0),
+		RotSpeed = NR(-20, 20), Rotation = NR(0, 360),
+	},
+	MeltDrip = { -- gouttes d'eau de fonte
+		Texture = "Glow", Color = CS(rgb(236, 250, 248), rgb(184, 222, 214)), LightEmission = 0.3, LightInfluence = 0.6,
+		Size = NS(0.25, 0.15), Transparency = NS(0.2), Lifetime = NR(0.8, 1.2), Rate = 3, Speed = NR(0, 0.5),
+		Acceleration = Vector3.new(0, -24, 0), Direction = Enum.NormalId.Bottom,
+	},
+	AqueductFall = { -- l'eau qui s'échappe du canal brisé de l'aqueduc et tombe dans le bassin
+		Texture = "Glow", Color = CS(rgb(240, 252, 250), rgb(150, 200, 192)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 1.2 }, { 1, 2.2 } }), Transparency = nsk({ { 0, 0.3 }, { 0.85, 0.4 }, { 1, 1 } }), Lifetime = NR(1.6, 1.9),
+		Rate = 40, Speed = NR(2, 3), SpreadAngle = Vector2.new(6, 6), Acceleration = Vector3.new(0, -30, 0), Direction = Enum.NormalId.Bottom,
+	},
+	AqueductSplash = { -- écume au pied de la chute
+		Texture = "Glow", Color = CS(rgb(255, 255, 255), rgb(200, 230, 224)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 1 }, { 1, 3 } }), Transparency = nsk({ { 0, 0.4 }, { 1, 1 } }), Lifetime = NR(0.6, 1), Rate = 10,
+		Speed = NR(3, 6), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -15, 0),
+	},
+	MeltRipple = { -- ronds qui s'élargissent sur l'eau de fonte
+		Texture = "Disc", Color = CS(rgb(236, 250, 246)), LightEmission = 0.2, LightInfluence = 0.8,
+		Size = nsk({ { 0, 0.5 }, { 1, 4 } }), Transparency = nsk({ { 0, 0.5 }, { 1, 1 } }), Lifetime = NR(1.4, 1.8), Rate = 1.2,
+		Speed = NR(0.01, 0.01), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Direction = Enum.NormalId.Top,
+	},
+	BronzeGlint = { -- reflet du soleil sur le bronze vert-de-gris des coupoles et des mécanismes
+		Texture = "Glint", Color = CS(rgb(255, 250, 230), rgb(255, 226, 160)), LightEmission = 0.6, LightInfluence = 0.4,
+		Size = nsk({ { 0, 0 }, { 0.4, 1.2 }, { 1, 0 } }), Transparency = NS(0.2), Lifetime = NR(0.6, 1), Rate = 0.8,
+		Speed = NR(0, 0.2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NR(-60, 60), Rotation = NR(0, 90),
+	},
+	KeystoneDust = { -- traînée de poussière du chapiteau qui tombe
+		Texture = "Glow", Color = CS(rgb(232, 220, 196), rgb(200, 184, 152)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 1 }, { 1, 3 } }), Transparency = nsk({ { 0, 0.4 }, { 1, 1 } }), Lifetime = NR(0.5, 0.8), Rate = 18,
+		Speed = NR(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Drag = 2,
+	},
+	PavingCollapse = { -- pavés qui cèdent : fragments de pierre qui tombent dans le vide (allumé avec le jet)
+		Texture = "Square", Color = CS(rgb(226, 214, 190), rgb(158, 132, 100)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.7 }, { 1, 0.3 } }), Transparency = nsk({ { 0, 0 }, { 0.8, 0.2 }, { 1, 1 } }), Lifetime = NR(0.6, 1),
+		Rate = 30, Speed = NR(3, 6), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0, -24, 0),
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360), Locked = true,
+	},
+	StoneBurst = { -- le pilier sort du sol : éclats de pierre et d'ocre projetés (allumé avec le jet)
+		Texture = "Square", Color = CS(rgb(228, 220, 200), rgb(208, 145, 60)), LightEmission = 0, LightInfluence = 1,
+		Size = nsk({ { 0, 0.6 }, { 1, 0.2 } }), Transparency = NS(0), Lifetime = NR(0.5, 0.9), Rate = 35,
+		Speed = NR(8, 14), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -30, 0), Drag = 1,
+		RotSpeed = NR(-300, 300), Rotation = NR(0, 360), Locked = true,
+	},
+
 	-- Jungle antique (IMP-134) : feuilles et pétales tropicaux qui tombent, gouttes au soleil. Rien de magique.
 	JungleLeaf = {
 		Texture = "Petals", Flipbook = true, Color = CS(rgb(126, 208, 74), rgb(46, 158, 62)), LightEmission = 0, LightInfluence = 1,
