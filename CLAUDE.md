@@ -272,6 +272,8 @@ Les créatures perdues doivent tomber visuellement du sac.
 
 Chaque choc fait perdre une créature, quel que soit l'obstacle. Elle est tirée au hasard dans le sac, à chances égales (décision du propriétaire du 2026-12-08). Le bouclier protège.
 
+Les pièges au sol (lave, sables mouvants, crevasses…) ne provoquent plus de choc et ne font plus perdre de créature : ils ralentissent seulement. Des créatures y apparaissent souvent, avec les chances de rareté du niveau 10 de l'amélioration Chance (décision du propriétaire du 2026-12-10).
+
 ## Checkpoints
 
 Le joueur atteint régulièrement des checkpoints.

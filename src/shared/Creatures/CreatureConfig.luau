@@ -104,7 +104,12 @@ CreatureConfig.MaxEncounters = 170 -- par course (plus d'une heure)
 CreatureConfig.CaptureHalfWidth = 4.5
 CreatureConfig.CaptureDepth = 3
 -- Créatures perdues par collision, tirées au hasard (IMP-106 : 1 aussi pour un choc physique, 2 avant).
-CreatureConfig.LossByCategory = { Ground = 1, Physical = 1 }
+-- Les pièges au sol ne font plus que ralentir, sans choc ni perte (IMP-159, décision du propriétaire du 2026-12-10).
+CreatureConfig.LossByCategory = { Physical = 1 }
+-- Créature sur un piège au sol (IMP-159) : quand la piste en a un près de la place visée, la créature y est posée
+-- avec cette probabilité, et sa rareté suit les chances du dernier niveau de l'amélioration Chance.
+CreatureConfig.TrapSpotChance = 0.75
+CreatureConfig.TrapSpotWindow = 250 -- studs autour de la place visée (un segment fait 300 studs)
 
 function CreatureConfig.slots(size: number): number
 	return CreatureConfig.Sizes[size].Slots

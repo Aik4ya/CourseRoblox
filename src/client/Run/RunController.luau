@@ -306,8 +306,8 @@ function RunController._beginRun(run: Current)
 		if bench and RunConfig.metersAt(runner.Z) < bench.Until then
 			return -- banc de test : chocs ignorés pendant le trajet accéléré
 		end
-		if caught then
-			return
+		if caught or category == "Ground" then
+			return -- piège au sol : ralentissement seulement (IMP-159)
 		end
 		if run.Rules.OneLife then -- fin de course (IMP-084)
 			capture(function()

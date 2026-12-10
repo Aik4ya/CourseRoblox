@@ -26,6 +26,8 @@ local BonusConfig = require(script.Parent.BonusConfig)
 local CoinConfig = require(script.Parent.CoinConfig)
 local Difficulty = require(script.Parent.Difficulty)
 local Fork = require(script.Parent.Fork)
+local CollisionConfig = require(script.Parent.CollisionConfig)
+local CreatureConfig = require(script.Parent.Parent.Creatures.CreatureConfig)
 local CreatureSpawns = require(script.Parent.Parent.Creatures.CreatureSpawns)
 local ObstacleGenerator = require(script.Parent.ObstacleGenerator)
 local RunConfig = require(script.Parent.RunConfig)
@@ -55,7 +57,7 @@ export type Bonus = {
 -- Créature du segment (IMP-050). Identifiant : segment × 1000 + 990 (tronc), 991 (piste sûre) ou 992 (piste
 -- risquée). Dans une bifurcation, la même rencontre est posée sur les deux pistes : une seule est capturable.
 -- La créature garantie (Encounter.Risky, IMP-078) n'est posée que sur la piste risquée.
-export type CreatureSpot = { Id: number, Lane: number, Offset: number, Side: number? }
+export type CreatureSpot = { Id: number, Lane: number, Offset: number, Side: number?, Trap: boolean? } -- Trap : sur un piège au sol (IMP-159)
 
 -- Pièce de la traînée du Jetpack (IMP-067), créée à l'activation : visible et ramassable seulement en vol.
 -- Identifiant : segment × 1000 + 910 à 989.
@@ -561,6 +563,32 @@ local function creatureSpot(track: Track, rng: Random, target: number, avoid: { 
 	return nil, nil
 end
 
+-- Milieu d'un piège au sol (il ne fait que ralentir) près de `target`, sur une voie vivante et libre de tout autre
+-- obstacle, hors de l'étendue `avoid` (IMP-159).
+local function trapSpot(track: Track, rng: Random, target: number, biomeId: string, avoid: { number }?): (number?, number?)
+	local options: { { number } } = {}
+	for i, row in track.Rows do
+		for _, o in row.Items do
+			local z = o.Offset + o.Depth / 2
+			if CollisionConfig.categoryOf(biomeId, o.Type) ~= "Ground" or isDynamic(o) or math.abs(z - target) > CreatureConfig.TrapSpotWindow then
+				continue
+			elseif z < track.Lo or z > track.Hi or (avoid and z > avoid[1] - CREATURE_MARGIN and z < avoid[2] + CREATURE_MARGIN) then
+				continue
+			end
+			for lane = o.LaneFrom, o.LaneTo do
+				if track.Alive[i][lane] and not blocked(track, lane, z, o) then
+					table.insert(options, { z, lane })
+				end
+			end
+		end
+	end
+	if #options == 0 then
+		return nil, nil
+	end
+	local pick = options[rng:NextInteger(1, #options)]
+	return pick[1], pick[2]
+end
+
 local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }, reservedFor: { [Track]: { { number } } }): { CreatureSpot }
 	local encounter = CreatureSpawns.schedule(seed, plan.Rules).BySegment[plan.Index]
 	if not encounter then
@@ -568,18 +596,26 @@ local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }
 	end
 	local rng = Random.new(mix(seed, plan.Index, 13))
 	local target = encounter.At - plan.Index * RunConfig.segmentLength()
-	local trunk: { Track: Track, Z: number, Lane: number }? = nil
-	local sides: { { Track: Track, Z: number, Lane: number } } = {}
+	local trunk: { Track: Track, Z: number, Lane: number, Trap: boolean }? = nil
+	local sides: { { Track: Track, Z: number, Lane: number, Trap: boolean } } = {}
 	for _, t in tracks do
 		if encounter.Risky and t.Side ~= Fork.RiskySide then
 			continue
 		end
-		local z, lane = creatureSpot(t, rng, target, if reservedFor[t] then reservedFor[t][1] else nil)
+		local avoid = if reservedFor[t] then reservedFor[t][1] else nil
+		local z, lane, trap = nil, nil, false
+		if rng:NextNumber() < CreatureConfig.TrapSpotChance then
+			z, lane = trapSpot(t, rng, target, plan.BiomeId, avoid)
+			trap = z ~= nil
+		end
+		if not z then
+			z, lane = creatureSpot(t, rng, target, avoid)
+		end
 		if not z and encounter.Risky then
 			z, lane = creatureSpot(t, rng, target, nil) -- garantie : au besoin, près d'un bonus
 		end
 		if z and lane then
-			local found = { Track = t, Z = z, Lane = lane }
+			local found = { Track = t, Z = z, Lane = lane, Trap = trap }
 			if t.Side then
 				table.insert(sides, found)
 			elseif not trunk or math.abs(z - target) < math.abs(trunk.Z - target) then
@@ -597,7 +633,7 @@ local function placeCreatures(seed: number, plan: SegmentPlan, tracks: { Track }
 	for _, c in chosen do
 		local side = c.Track.Side
 		local rank = if side == nil then 990 elseif side == Fork.SafeSide then 991 else 992
-		table.insert(out, { Id = plan.Index * 1000 + rank, Lane = c.Lane, Offset = c.Z, Side = side })
+		table.insert(out, { Id = plan.Index * 1000 + rank, Lane = c.Lane, Offset = c.Z, Side = side, Trap = c.Trap or nil })
 		reservedFor[c.Track] = reservedFor[c.Track] or {}
 		table.insert(reservedFor[c.Track], { c.Z - CREATURE_MARGIN, c.Z + CREATURE_MARGIN })
 	end
@@ -732,6 +768,16 @@ function CoinGenerator.findBonus(seed: number, id: number, rules: RunRules.Rules
 		return nil
 	end
 	return cachedLayout(seed, index, rules, cache).Bonuses[k]
+end
+
+-- La rencontre du segment `index` est-elle posée sur un piège au sol (IMP-159) ? Pour le serveur.
+function CoinGenerator.creatureOnTrap(seed: number, index: number, rules: RunRules.Rules, cache: { [number]: Layout }?): boolean
+	for _, c in cachedLayout(seed, index, rules, cache).Creatures do
+		if c.Trap then
+			return true
+		end
+	end
+	return false
 end
 
 -- Créature d'identifiant `id` (nil si elle n'existe pas). Pour le serveur.

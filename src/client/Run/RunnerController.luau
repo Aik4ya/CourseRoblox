@@ -366,6 +366,12 @@ end
 -- Conséquence d'une collision (IMP-030) : recul (physique) ou ralentissement (sol).
 function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	local category = box.Category or "Physical"
+	if category == "Ground" then
+		-- Piège au sol (IMP-159) : ralentit seulement. Ni choc, ni bouclier consommé, ni créature perdue.
+		self._slowTime = CollisionConfig.SlowDuration + CollisionConfig.SlowRecoverTime -- relancé, jamais cumulé
+		self.Hit:Fire(box, category)
+		return
+	end
 	if self.Shield > 0 and not self.OneLife then
 		-- Bouclier (IMP-035) : collision entièrement absorbée, une charge consommée.
 		self.Shield -= 1
@@ -374,16 +380,12 @@ function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 		return
 	end
 	self.Hits += 1
-	if category == "Ground" then
-		self._slowTime = CollisionConfig.SlowDuration + CollisionConfig.SlowRecoverTime -- relancé, jamais cumulé
-	else
-		self._invulnerable = CollisionConfig.HitInvulnerability
-		self._knockTime = CollisionConfig.KnockbackTime
-		self._recoverTime = 0
-		self._slideTime = 0
-		self._slideQueued = false
-		self:_resetActions()
-	end
+	self._invulnerable = CollisionConfig.HitInvulnerability
+	self._knockTime = CollisionConfig.KnockbackTime
+	self._recoverTime = 0
+	self._slideTime = 0
+	self._slideQueued = false
+	self:_resetActions()
 	self.Hit:Fire(box, category)
 end
 

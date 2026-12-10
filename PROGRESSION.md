@@ -2749,3 +2749,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the ruins basilisk guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-10)
+
+#### IMP-159 — Pièges au sol : ralentissement seulement, créatures dessus
+
+- Date : 2026-12-10
+- Description : les pièges au sol (lave, sables mouvants, crevasses, boue…) ne provoquent plus de choc. Ils ne consomment plus le bouclier, ne font plus perdre de créature, ne rapprochent plus le gardien et ne terminent plus une course NO MERCY : ils ralentissent seulement. Quand la piste a un piège près de la place prévue pour une créature, elle y est posée 3 fois sur 4, et sa rareté suit les chances du niveau 10 de l'amélioration Chance (décisions du propriétaire du 2026-12-10).
+- Fichiers créés : AUDITS/IMP-159.md
+- Fichiers modifiés : RunnerController, RunController, CoinGenerator, CreatureConfig, RunSession, CLAUDE.md, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : calcul sur 3 courses de 500 segments ; en Play sur PC, piège touché sans choc, créature vue sur des sables mouvants
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé ; part des créatures sur pièges faible dans les zones qui ont peu de pièges)
+- Commit : « feat: make ground traps slow only and let creatures spawn on them »
+- Push GitHub : voir historique Git
+- Statut : Terminé

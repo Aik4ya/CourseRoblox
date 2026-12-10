@@ -354,7 +354,11 @@ local function announceCreatures(player: Player, session: Session, studs: number
 	while session.CreatureNext <= #list and list[session.CreatureNext].At <= studs + CREATURE_AHEAD do
 		local encounter = list[session.CreatureNext]
 		session.CreatureNext += 1
-		local species, size = CreatureConfig.roll(rng, encounter.Zone, CreatureStore.luck(player), session.Rules.RarityBoost, session.Rules.SizeChances)
+		local luck = CreatureStore.luck(player)
+		if CoinGenerator.creatureOnTrap(session.Seed, encounter.Segment, session.Rules, session.CoinCache) then
+			luck = math.max(luck, #CreatureConfig.LuckCosts) -- sur un piège au sol : chances du dernier niveau (IMP-159)
+		end
+		local species, size = CreatureConfig.roll(rng, encounter.Zone, luck, session.Rules.RarityBoost, session.Rules.SizeChances)
 		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size }
 		runCreature:Fire(player, session.RunId, encounter.Segment, species, size)
 	end
