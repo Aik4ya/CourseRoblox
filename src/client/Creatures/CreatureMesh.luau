@@ -132,8 +132,9 @@ local function buildPart(name: string, data: VoxelModel.VoxelData, bones: { Crea
 	return part
 end
 
-function CreatureMesh.build(species: string): Model
-	local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
+-- `data` : données teintes d'une variante (IMP-170) ; par défaut celles de l'espèce.
+function CreatureMesh.build(species: string, data: VoxelModel.VoxelData?): Model
+	local data = data or (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
 	local bones = assert(CreatureBones.get(species), `{species} : pas de squelette`)
 	local owner = CreatureBones.assign(species, data.Boxes)
 	local model = Instance.new("Model")

@@ -360,6 +360,12 @@ local function announceCreatures(player: Player, session: Session, studs: number
 		end
 		local rules = session.Rules
 		local species, size, variant = CreatureConfig.roll(rng, encounter.Zone, luck, rules.RarityBoost, rules.SizeChances)
+		if RunService:IsStudio() then
+			local forced = workspace:GetAttribute("TestVariant") -- banc de test : variante imposée (IMP-170)
+			if type(forced) == "string" and CreatureConfig.VariantById[forced] then
+				variant = forced
+			end
+		end
 		-- « 1 sur N » réel de cette combinaison, avec la chance utilisée par ce tirage (IMP-169).
 		local odds = CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, encounter.Zone, luck, rules.RarityBoost, rules.SizeChances))
 		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size, Variant = variant, Odds = odds }

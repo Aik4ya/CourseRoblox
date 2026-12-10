@@ -76,7 +76,7 @@ end
 -- Tombe du côté du centre de la piste, jamais dans le décor.
 function CreatureManager.drop(self: CreatureManager, c: CreatureConfig.Carried, runner: RunnerController.RunnerController)
 	local height = DROP_HEIGHT * CreatureConfig.Sizes[c.Size].Scale
-	local model = CreatureModel.new(c.Species, height)
+	local model = CreatureModel.new(c.Species, height, c.Variant)
 	CreatureModel.outline(model, c.Species)
 	model.Parent = self._container
 	local side = if runner.X - runner:centerXAt(runner.Z) > 1 then -1 else 1
@@ -202,7 +202,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 			end
 			if not spot.Model then
 				local height = CreatureModel.heightOf(roll.Species, roll.Size)
-				local model = CreatureModel.new(roll.Species, height)
+				local model = CreatureModel.new(roll.Species, height, roll.Variant)
 				CreatureModel.label(model, roll, height, 260)
 				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container

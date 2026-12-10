@@ -2892,3 +2892,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add creature variants and rarity odds »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-170 — Apparence des variantes
+
+- Date : 2026-12-10
+- Description : chaque variante a son apparence sur toutes les créatures, construite depuis leurs modèles. Silver, Gold, Ruby et Diamond teintent la créature, avec un matériau Foil ou Glass. Neon la rend lumineuse. Shadow l'assombrit avec une aura de fumée. Rainbow lui donne un reflet qui change de couleur, avec des étincelles.
+- Fichiers créés : src/client/Creatures/CreatureVariants.luau, AUDITS/IMP-170.md
+- Fichiers modifiés : CreatureModel, CreatureTemplates, CreatureMesh, CreatureAnimator, CreatureManager, PenView, BagView, RunSession (banc de test TestVariant), PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur PC, rangée des 8 variantes (capture et matériaux) ; course avec une variante imposée, modèle de loin puis animé de près ; aucune erreur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (pile, enclos et téléphone non testés)
+- Commit : « feat: give each creature variant its look »
+- Push GitHub : voir historique Git
+- Statut : Terminé

@@ -14,6 +14,7 @@ local CreatureMotion = require(script.Parent.Parent.Animation.CreatureMotion)
 local GrandMotion = require(script.Parent.Parent.Animation.GrandMotion)
 local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
+local CreatureVariants = require(script.Parent.CreatureVariants)
 
 local CreatureAnimator = {}
 
@@ -47,10 +48,35 @@ export type Actor = {
 	_bones: { [Bone]: string },
 	_pose: CreatureMotion.Pose,
 	_distance: number,
+	_variant: string?, -- variante (attribut du modèle, IMP-170)
 }
 
 local actors: { Actor } = {}
 local meshes: { [string]: Model } = {}
+local tintedMeshes: { [string]: Model | false } = {} -- variantes teintes (IMP-170), construites à la première demande
+
+-- Maillage à os à copier pour cette espèce et cette variante, ou nil (pas encore prêt : modèle fusionné en attendant).
+local function meshFor(species: string, variant: string?): Model?
+	local base = meshes[species]
+	local data = CreatureVariants.data(species, variant)
+	if not base or data == (CreatureProps :: any)[species] then
+		return base
+	end
+	local key = `{species}:{variant}`
+	local done = tintedMeshes[key]
+	if done == nil then
+		tintedMeshes[key] = false
+		task.spawn(function()
+			local ok, result = pcall(CreatureMesh.build, species, data)
+			if ok then
+				tintedMeshes[key] = result
+			else
+				warn(`[CreatureAnimator] {key} : {result}`)
+			end
+		end)
+	end
+	return done or nil
+end
 local rng = Random.new()
 
 -- `model` : modèle de CreatureModel, déjà à l'échelle. `greet` : geste à l'approche du joueur. Rien à retirer : un modèle détruit est oublié.
@@ -75,6 +101,7 @@ function CreatureAnimator.add(model: Model, species: string, height: number, gre
 		_bones = {},
 		_pose = {},
 		_distance = 0,
+		_variant = model:GetAttribute("Variant") :: string?,
 	}
 	if CreatureMotion.Species[species] or actor._grand then
 		table.insert(actors, actor)
@@ -112,7 +139,12 @@ local function setActive(actor: Actor, active: boolean)
 		actor.Busy, actor._gesture = false, -1
 		return
 	end
-	local copy = meshes[actor.Species]:Clone()
+	local copy = (meshFor(actor.Species, actor._variant) :: Model):Clone()
+	for _, part in copy:GetChildren() do
+		if part:IsA("BasePart") then
+			CreatureVariants.paintPart(part, actor._variant)
+		end
+	end
 	copy:ScaleTo(actor._unit / CreatureTemplates.Scale)
 	local seat = actor._seat
 	copy:PivotTo(if seat then CFrame.identity else actor.Model:GetPivot())
@@ -149,7 +181,7 @@ local function select()
 		end
 		local distance = (actor.Model:GetPivot().Position - eye).Magnitude / (if actor.Active then KEEP else 1)
 		actor._distance = distance
-		if distance < RANGE and not actor.Held and meshes[actor.Species] then
+		if distance < RANGE and not actor.Held and meshFor(actor.Species, actor._variant) then
 			table.insert(near, actor)
 		end
 	end
@@ -183,7 +215,7 @@ function CreatureAnimator.ride(riders: { { Model: Model, Seat: BasePart, Species
 		local isGrand = GrandMotion.Species[r.Species] ~= nil
 		if count >= MAX_RIDE then
 			return
-		elseif meshes[r.Species] and (not isGrand or grand < MAX_RIDE_GRAND) then
+		elseif meshFor(r.Species, r.Model:GetAttribute("Variant") :: string?) and (not isGrand or grand < MAX_RIDE_GRAND) then
 			local actor = CreatureAnimator.add(r.Model, r.Species, r.Height)
 			actor._seat, actor._wait, actor._time = r.Seat, math.huge, os.clock() % 1000 + i * 1.7
 			setActive(actor, true)

@@ -9,20 +9,23 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
+local CreatureVariants = require(script.Parent.CreatureVariants)
 
 local CreatureModel = {}
 
--- Modèle de `height` studs de haut, pièces ancrées, pivot à l'origine.
-function CreatureModel.new(species: string, height: number): Model
-	local template = CreatureTemplates.get(species)
+-- Modèle de `height` studs de haut, pièces ancrées, pivot à l'origine. `variant` : apparence de la variante (IMP-170).
+function CreatureModel.new(species: string, height: number, variant: string?): Model
+	local data = CreatureVariants.data(species, variant)
+	local template = if data == (CreatureProps :: any)[species] then CreatureTemplates.get(species) else CreatureTemplates.getTinted(`{species}:{variant}`, data)
+	local model
 	if template then
-		local model = template:Clone()
+		model = template:Clone()
 		model:ScaleTo(height / (template:GetAttribute("Height") :: number))
-		return model
+	else
+		model = VoxelModel.build(data, height / data.Size.Y, CFrame.new(), Instance.new("Folder"), { CanCollide = false })
+		model.Parent = nil
 	end
-	local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
-	local model = VoxelModel.build(data, height / data.Size.Y, CFrame.new(), Instance.new("Folder"), { CanCollide = false })
-	model.Parent = nil
+	CreatureVariants.apply(model, variant, height)
 	return model
 end
 
@@ -79,8 +82,11 @@ end
 -- Contour à la couleur de la rareté, caché par les obstacles. Réservé aux créatures du parcours (peu nombreuses) :
 -- un Highlight coûte cher, il n'y en a ni dans l'enclos ni dans la pile.
 function CreatureModel.outline(model: Model, species: string)
-	local highlight = Instance.new("Highlight")
-	highlight.FillTransparency = 1
+	local existing = model:FindFirstChildWhichIsA("Highlight") -- reflet d'une variante Rainbow : le même sert au contour
+	local highlight = existing or Instance.new("Highlight")
+	if not existing then
+		highlight.FillTransparency = 1
+	end
 	highlight.OutlineColor = CreatureConfig.Rarities[CreatureConfig.Species[species].Rarity].Color
 	highlight.OutlineTransparency = 0
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded

@@ -98,7 +98,7 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 			end
 			pen.Leaves[id] = nil
 			local height = CreatureModel.heightOf(c.Species, c.Size)
-			local model = CreatureModel.new(c.Species, height)
+			local model = CreatureModel.new(c.Species, height, c.Variant)
 			local label = CreatureModel.label(model, c, height, LABEL_DISTANCE, true)
 			local _, size = model:GetBoundingBox()
 			local margin = Vector2.new(size.X, size.Z).Magnitude / 2 + 0.5

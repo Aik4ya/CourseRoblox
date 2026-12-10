@@ -63,6 +63,38 @@ function CreatureTemplates.get(species: string): Model?
 	return settled[species] or nil
 end
 
+-- Variantes teintées (IMP-170) : fusionnées à la première demande, une à la fois. nil tant que ce n'est pas prêt
+-- (l'appelant construit alors la créature en blocs, avec les mêmes données).
+local tinted: { [string]: Model | false } = {}
+local tintQueue: { { Key: string, Data: VoxelModel.VoxelData } } = {}
+local tintRunning = false
+
+function CreatureTemplates.getTinted(key: string, data: VoxelModel.VoxelData): Model?
+	local done = tinted[key]
+	if done ~= nil then
+		return done or nil
+	end
+	tinted[key] = false -- en cours (ou raté) : jamais demandée deux fois
+	table.insert(tintQueue, { Key = key, Data = data })
+	if not tintRunning then
+		tintRunning = true
+		task.spawn(function()
+			while #tintQueue > 0 do
+				local job = table.remove(tintQueue, 1) :: { Key: string, Data: VoxelModel.VoxelData }
+				local ok, result = pcall(CreatureTemplates.fuse, job.Data)
+				if ok then
+					result:SetAttribute("Height", job.Data.Size.Y * SCALE)
+					tinted[job.Key] = result
+				else
+					warn(`[CreatureTemplates] {job.Key} : {result}`)
+				end
+			end
+			tintRunning = false
+		end)
+	end
+	return nil
+end
+
 -- Fusion terminée, réussie ou non.
 function CreatureTemplates.isSettled(species: string): boolean
 	return settled[species] ~= nil
