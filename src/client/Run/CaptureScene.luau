@@ -37,7 +37,7 @@ local HIPS = 2.4 -- studs : une main fermée tient le joueur par les jambes, sou
 local rad = math.rad
 
 -- Prise de chaque gardien, par zone.
-local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug", "Snowball" }
+local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug", "Snowball", "Hourglass" }
 local JUMP: { [string]: number } = { Clasp = 2.7, Hook = 3.8 } -- studs : il saute de peur, les mains se referment sur ses jambes
 local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Clasp = Vector3.new(0, 7.6, -2),
@@ -47,6 +47,7 @@ local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Hook = Vector3.new(-6, 11, -3),
 	Hug = Vector3.new(0, 10, 0),
 	Snowball = Vector3.new(7, 9.5, -1),
+	Hourglass = Vector3.new(7, 9.5, -1),
 }
 local MOUTH = CFrame.new(0, -4.5, -11) -- bout de la gueule, dans le repère de la tête
 local THROAT = CFrame.new(0, -3, 0.5) -- où il avale le joueur
@@ -62,6 +63,7 @@ export type CaptureScene = typeof(setmetatable(
 		_gui: ScreenGui,
 		_black: Frame,
 		_ball: Model?, -- boule de neige du Yéti (zone 7)
+		_glass: Model?, -- sablier du Prédateur du givre (zone 8)
 		_breath: BasePart?, -- souffle du blizzard et petite avalanche (zone 7)
 		_jet: ParticleEmitter?,
 		_fall: ParticleEmitter?,
@@ -106,6 +108,36 @@ local function buildBall(): Model
 	end
 	ball.WorldPivot = CFrame.identity
 	return ball
+end
+
+-- Sablier de glace (Prédateur du givre, zone 8) : le joueur dedans, du sable du temps en haut et en bas.
+local function buildHourglass(): Model
+	local glass = Instance.new("Model")
+	glass.Name = "CaptureHourglass"
+	local ice, light, sand, magic = Color3.fromRGB(63, 134, 200), Color3.fromRGB(214, 242, 255), Color3.fromRGB(201, 166, 255), Color3.fromRGB(154, 92, 240)
+	local pieces = { -- taille, position, couleur, transparence, néon
+		{ Vector3.new(4.8, 0.8, 4.8), Vector3.new(0, 3.6, 0), ice, 0, false },
+		{ Vector3.new(4.8, 0.8, 4.8), Vector3.new(0, -3.6, 0), ice, 0, false },
+		{ Vector3.new(4, 2.8, 4), Vector3.new(0, 1.8, 0), light, 0.6, false },
+		{ Vector3.new(4, 2.8, 4), Vector3.new(0, -1.8, 0), light, 0.6, false },
+		{ Vector3.new(0.6, 0.6, 0.6), Vector3.new(0, 3.4, 0), magic, 0, true },
+		{ Vector3.new(3, 0.6, 3), Vector3.new(0, 2.9, 0), sand, 0, false },
+		{ Vector3.new(3, 0.6, 3), Vector3.new(0, -2.9, 0), sand, 0, false },
+	}
+	for _, x in { -2.1, 2.1 } do
+		for _, z in { -2.1, 2.1 } do
+			table.insert(pieces, { Vector3.new(0.5, 6.4, 0.5), Vector3.new(x, 0, z), light, 0, false })
+		end
+	end
+	for _, piece in pieces do
+		local part = Instance.new("Part")
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		part.Material = if piece[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part.Size, part.CFrame, part.Color, part.Transparency = piece[1], CFrame.new(piece[2]), piece[3], piece[4]
+		part.Parent = glass
+	end
+	glass.WorldPivot = CFrame.identity
+	return glass
 end
 
 -- Souffle du blizzard : neige projetée de la gueule vers la caméra, puis avalanche qui tombe autour du Yéti.
@@ -249,6 +281,40 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 		back = 6 * hug
 		shakes += pulse(t, 1.1, 0.12) * 0.4 + pulse(t, 2.9, 0.15) * 0.4
 	end
+	if style == "Hourglass" then -- enfermé dans un sablier de glace formé entre ses griffes ; il le retourne et le temps se fige
+		local form = smooth(t, { 0.85, 1.25 })
+		local flip = smooth(t, LAST)
+		local still = smooth(t, { 3.1, 3.2 }) -- le temps s'arrête : plus aucune secousse
+		local function cup(side: number): CFrame -- paumes de chaque côté du sablier, qui s'écartent pour le laisser tourner
+			local away = 1 - close + 0.8 * flip
+			return idle(side):Lerp(CFrame.new(body + Vector3.new(side * (3.6 + 4 * away), 0, 1.2)) * CFrame.Angles(0, 0, rad(-90 * side)), close)
+		end
+		-- Une fois le sablier formé, la patte droite le porte par-dessous, paume ouverte ; la gauche s'écarte pour le montrer.
+		local carry = smooth(t, { 1.25, 1.6 })
+		local palm = CFrame.new(body - Vector3.new(0, 4.4, -1)) * CFrame.Angles(0, 0, math.pi)
+		local away = CFrame.new(-12, 10, 8) * CFrame.Angles(0, math.pi, 0)
+		right = cup(1):Lerp(palm, carry):Lerp(palm * CFrame.new(0, 1.5, 0), flip) -- la paume s'abaisse : le sablier flotte et se retourne seul
+		left = cup(-1):Lerp(away, carry)
+		mood.Right.Curl = -14 * rear + 30 * curl * (1 - carry) + 10 * carry
+		mood.Left.Curl = -14 * rear + 30 * curl - 40 * flip
+		mood.Flare = math.max(mood.Flare, flip) -- le sablier du poitrail se retourne, les aiguilles du cadran s'emballent
+		mood.Jaw = math.max(mood.Jaw, 0.8 * flip * (1 - still))
+		mood.Tremble *= 1 - still
+		wide = 0.45 * flip
+		swing *= CFrame.Angles(0, 0, math.pi * flip)
+		shakes = shakes * (1 - still) + pulse(t, 2.95, 0.15) * 0.3 * (1 - still)
+		local glass = self._glass
+		if not glass then
+			glass = buildHourglass()
+			glass.Parent = workspace
+			self._glass = glass
+		end
+		glass:ScaleTo(math.max(0.05, form))
+		glass:PivotTo(CFrame.new(runner.X, RunConfig.FloorTop, runner.Z) * CFrame.new(body) * swing)
+		for _, part in glass:GetChildren() do
+			(part :: BasePart).LocalTransparencyModifier = if form > 0.02 then 0 else 1
+		end
+	end
 	local blizzard = 0
 	if style == "Snowball" then -- roulé dans une boule de neige, puis il se frappe la poitrine et souffle un blizzard
 		local form = smooth(t, { 0.85, 1.2 })
@@ -348,7 +414,7 @@ end
 
 -- Fin de course : l'image revient pendant le retour au hub.
 function CaptureScene.Destroy(self: CaptureScene)
-	for _, thing in { self._ball, self._breath } :: { Instance? } do
+	for _, thing in { self._ball, self._glass, self._breath } :: { Instance? } do
 		if thing then
 			thing:Destroy()
 		end

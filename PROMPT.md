@@ -10,7 +10,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-002](#pr-002--gardien-dune-zone) | Créer le gardien d'une zone | Zone, nom, illustrations | Après les créatures de la zone |
 | [PR-003](#pr-003--zone-6--forêt-montagneuse) | Créer la zone 6, Forêt montagneuse | Rien | Fait ; reste le test sur un vrai téléphone |
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Fait : décor, créatures et gardien |
-| [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Décor fait et embelli, créatures faites ; reste le gardien |
+| [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Fait : décor, créatures et gardien |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Décor fait ; reste les créatures et le gardien |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Décor fait ; reste les créatures et le gardien |
 
@@ -21,7 +21,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | 1 à 5 | Faits | — | Faites et animées | Faits et animés |
 | 6, Forêt montagneuse | Faits (IMP-117) | Fait (IMP-128) | Faites et animées (IMP-129) | Fait et animé (IMP-130) |
 | 7, Montagnes enneigées | Faits (IMP-127) | Fait (IMP-142) | Faites et animées (IMP-144) | Fait et animé (IMP-146) |
-| 8, Royaume de glace | Faits (IMP-131) | Fait (IMP-143) | Faites et animées (IMP-150) | À faire |
+| 8, Royaume de glace | Faits (IMP-131) | Fait (IMP-143) | Faites et animées (IMP-150) | Fait et animé (IMP-151) |
 | 9, Ruines dégelées | Faits (IMP-132) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 | 10, Jungle antique | Faits (IMP-134) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 
@@ -167,7 +167,7 @@ Puis attends ma validation. Ne décide rien d'important à ma place.
 
 - **À quoi il sert :** créer l'apparence et les animations du gardien d'une zone, inspirées de ses créatures.
 - **Ce qu'on obtient :** le gardien animé dans le jeu, sa scène de capture, testés en course, avec des images et une vidéo pour donner son avis.
-- **Déjà utilisé pour :** les Terres volcaniques (zone 3), le Désert de cendres (zone 4), les Hautes terres rocheuses (zone 5), la Forêt montagneuse (zone 6) et les Montagnes enneigées (zone 7). Il reprend la méthode des gardiens de la Forêt et du Désert.
+- **Déjà utilisé pour :** les Terres volcaniques (zone 3), le Désert de cendres (zone 4), les Hautes terres rocheuses (zone 5), la Forêt montagneuse (zone 6), les Montagnes enneigées (zone 7) et le Royaume de glace (zone 8). Il reprend la méthode des gardiens de la Forêt et du Désert.
 
 ```text
 # GREEDRUSH — Gardien d'une zone
@@ -507,7 +507,7 @@ Mon collègue interviendra uniquement après ton travail pour améliorer et embe
 
 - **À quoi il sert :** créer la zone 8 : son décor et ses obstacles, puis ses 5 créatures et son gardien. Le collègue du propriétaire embellit le décor ensuite.
 - **Comment l'utiliser :** dire « lance la zone 8 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** décor et obstacles (IMP-131), embellissement par Aik4ya (IMP-143), créatures (IMP-150). Reste le gardien.
+- **Déjà utilisé pour :** décor et obstacles (IMP-131), embellissement par Aik4ya (IMP-143), créatures (IMP-150), gardien (IMP-151).
 - **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text

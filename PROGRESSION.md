@@ -2636,3 +2636,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the animated ice kingdom creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé (modèles et style des animations validés par le propriétaire le 2026-12-10)
+
+#### IMP-151 — Gardien du Royaume de glace : le Prédateur du givre
+
+- Date : 2026-12-10
+- Description : gardien de la zone 8, tigre à dents de sabre en armure de glace royale. Il porte les crocs-sabres et les gantelets crénelés du Tourmorse, le sablier du Sablingouin au poitrail (il se retourne quand il rugit), la queue-horloge de l'Herminute, la couronne et les pendeloques du Cygnelustre, et le cadran ainsi que les gouttes figées de la Chronocorne. Nouvelle prise de capture « Sablier » : le joueur est enfermé dans un sablier de glace porté sur sa paume, qu'il fait se retourner, puis le temps se fige.
+- Fichiers créés : art/guardians/ice_predator_guardian.py, AUDITS/IMP-151.md
+- Fichiers modifiés : GuardianSkins, GuardianBones, CaptureScene, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : vraie course en zone 8 (banc GoToZone), gardien à 1 m, vraie capture en zone 8 et retour au hub ; scène de capture rejouée image par image, yeux rouges NO MERCY ; sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; bifurcation, gardien à 4 m, capture NO MERCY en course et téléphone non testés)
+- Commit : « feat: add the ice kingdom guardian with the hourglass capture »
+- Push GitHub : voir historique Git
+- Statut : En attente (style à valider par le propriétaire)
