@@ -99,13 +99,14 @@ local MESSAGES = {
 	NotReady = "Chargement de ta sauvegarde…",
 }
 local GREY = { Color3.fromHex("8A8A94"), Color3.fromHex("62626C"), Color3.fromHex("3E3E46") }
--- Une carte par amélioration, 4 en haut et le reste centré dessous : tout se voit sans défiler.
-local W, H = 1200, 690
-local TOP = 44
-local COLS, GAP = 4, 20
+-- Une carte par amélioration, 4 en haut et le reste centré dessous : tout se voit sans défiler. Fenêtre dessinée
+-- petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4 sur grand écran.
+local W, H = 1040, 460
+local TOP = 40
+local COLS, GAP = 4, 14
 local CARD_W = math.floor((W - 40 - (COLS - 1) * GAP) / COLS)
-local CARD_H = 290
-local BUY_H = 50
+local CARD_H = 196
+local BUY_H = 44
 
 local function paint(button: any, pal: { Color3 })
 	button.BackgroundColor3 = pal[3]
@@ -122,7 +123,9 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 	local player = Players.LocalPlayer
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
 	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
-	local message = UI.text(win, "Message", "", W / 2, H - 26, 26, 9, UI.WARN)
+	gui:SetAttribute("MaxFit", 1.4)
+	-- Message d'achat sur le bord du haut, entre le titre et le X.
+	local message = UI.text(win, "Message", "", W - 96, 4, 24, 9, UI.WARN, "right")
 
 	local rows: { [string]: any } = {}
 	for i, r in ROWS do
@@ -136,21 +139,23 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 		local f = UI.plate(win, r.Id, x, y, CARD_W, CARD_H, 18, r.Color, 3)
 		UI.studs(f, Vector2.new(48, 48), 0.78, 17, 3)
 		local cx, z = CARD_W / 2, f.ZIndex
-		UI.text(f, "Title", r.Title, cx, 30, fitSize(r.Title, CARD_W - 24, 24), z + 2)
-		local glow = UI.rays(f, cx, 86, 140, z + 1)
+		UI.text(f, "Title", r.Title, cx, 22, fitSize(r.Title, CARD_W - 20, 22), z + 2)
+		-- Icône à gauche, jauge de niveau à droite.
+		local glow = UI.rays(f, 44, 64, 110, z + 1)
 		glow.Visible = false
 		if r.Icon then
-			UI.sticker(f, "Icon", r.Icon, cx, 86, 76, z + 2, true)
+			UI.sticker(f, "Icon", r.Icon, 44, 64, 58, z + 2, true)
 		else
-			GemModel.icon(f, "Icon", cx, 86, 80, z + 2)
+			GemModel.icon(f, "Icon", 44, 64, 62, z + 2)
 		end
-		local level = UI.bar(f, "Level", 20, 132, CARD_W - 40, 26, UI.COLOR.lime, z + 1)
-		UI.text(level, "Count", "", (CARD_W - 40) / 2, 13, 18, z + 4)
-		UI.text(f, "Desc", r.Desc, cx, 176, 16, z + 2)
-		UI.text(f, "Effect", "", cx, 202, 22, z + 2, UI.WHITE) -- au-dessus du bouton d'achat
-		local buy = UI.button(f, "Buy", 16, CARD_H - BUY_H - 14, CARD_W - 32, BUY_H, 14, GREY, z + 2, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
-		UI.art(buy, "Coin", Assets.Coin, 34, BUY_H / 2 - 2, 34, buy.ZIndex + 2).Visible = false
-		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", (CARD_W - 32) / 2, BUY_H / 2 - 2, 24, buy.ZIndex + 2)
+		local barW = CARD_W - 98
+		local level = UI.bar(f, "Level", 84, 50, barW, 30, UI.COLOR.lime, z + 1)
+		UI.text(level, "Count", "", barW / 2, 15, 20, z + 4)
+		UI.text(f, "Desc", r.Desc, cx, 100, 18, z + 2)
+		UI.text(f, "Effect", "", cx, 122, 22, z + 2, UI.WHITE)
+		local buy = UI.button(f, "Buy", 14, CARD_H - BUY_H - 12, CARD_W - 28, BUY_H, 14, GREY, z + 2, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
+		UI.art(buy, "Coin", Assets.Coin, 30, BUY_H / 2 - 2, 30, buy.ZIndex + 2).Visible = false
+		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", (CARD_W - 28) / 2, BUY_H / 2 - 2, 24, buy.ZIndex + 2)
 		rows[r.Id] = f
 	end
 
@@ -184,10 +189,10 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 			UI.setBar(f.Level, level / maxLevel[r.Id])
 			local effect = upgrade.Effect(level) .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
 			f.Effect.Text = effect
-			f.Effect.TextSize = fitSize(effect, CARD_W - 28, 22)
+			f.Effect.TextSize = fitSize(effect, CARD_W - 24, 22)
 			f.Buy.Coin.Visible = cost ~= nil
 			f.Buy.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
-			f.Buy.Price.Position = UDim2.fromOffset((CARD_W - 32) / 2 + (if cost then 16 else 0), BUY_H / 2 - 2)
+			f.Buy.Price.Position = UDim2.fromOffset((CARD_W - 28) / 2 + (if cost then 14 else 0), BUY_H / 2 - 2)
 			f.Buy.Price.TextColor3 = if payable or not cost then UI.WHITE else UI.WARN
 			paint(f.Buy, if payable then UI.COLOR.lime else GREY)
 			-- Achat possible : la carte rayonne (mise en évidence décidée le 2026-12-07).

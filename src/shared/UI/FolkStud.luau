@@ -356,7 +356,8 @@ function M.live(gui: ScreenGui, on: { [string]: (any) -> () }?, fitHeight: numbe
 		else
 			-- Zone vraiment visible (sans barre du haut ni encoche) : sur téléphone, le bas était coupé (IMP-096).
 			local area = if gui.AbsoluteSize.Y > 50 then gui.AbsoluteSize else v
-			k = math.max(0.3, math.min(1, area.Y / gui:GetAttribute("NeedH"), (area.X - 16) / gui:GetAttribute("NeedW")));
+			-- MaxFit > 1 : fenêtre dessinée petite pour rester lisible sur téléphone, agrandie sur grand écran.
+			k = math.max(0.3, math.min(tonumber(gui:GetAttribute("MaxFit")) or 1, area.Y / gui:GetAttribute("NeedH"), (area.X - 16) / gui:GetAttribute("NeedW")));
 			(gui :: any).Root.Position = UDim2.new(0.5, 0, 0.5, if k < 1 then 16 * k else 0)
 		end
 		for _, f in scales do

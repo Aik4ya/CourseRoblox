@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
@@ -107,7 +108,31 @@ function HubHud.start()
 
 	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
 	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = settings }
+	-- Téléphone : joystick et saut masqués tant qu'une fenêtre est ouverte, ils recouvraient ses coins.
+	-- En course, RunnerController les gère : on n'y touche qu'au hub.
+	local watched: { [ScreenGui]: boolean } = {}
+	local function touchControls()
+		if player:GetAttribute("RunState") ~= "Idle" then
+			return
+		end
+		local any = false
+		for gui in watched do
+			any = any or gui:GetAttribute("Open") == true
+		end
+		GuiService.TouchControlsEnabled = not any
+	end
+	local function watch(gui: ScreenGui?)
+		if gui and not watched[gui] then
+			watched[gui] = true
+			gui:GetAttributeChangedSignal("Open"):Connect(touchControls)
+		end
+	end
+	for _, gui in windows do
+		watch(gui)
+	end
+
 	local function open(name: string?)
+		watch(SanctuaryMenu.gui) -- créée par SanctuaryMenu.start, pas forcément avant HubHud
 		local sanctuary = SanctuaryMenu.gui
 		local wasOpen = sanctuary ~= nil and sanctuary:GetAttribute("Open") == true
 		if name ~= "Sanctuary" then

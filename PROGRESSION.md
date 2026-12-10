@@ -2840,3 +2840,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: show the upgrades as seven cards without scrolling »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-166 — Fenêtres du hub lisibles sur téléphone
+
+- Date : 2026-12-10
+- Description : le Sanctuaire, les Améliorations et le Bestiaire sont redessinés plus compacts (environ 1 040 × 450, texte de 18 px au moins) : sur téléphone, ils passent de l'échelle 0,45 à 0,65 et redeviennent lisibles ; sur PC, ils s'agrandissent jusqu'à ×1,4 (attribut `MaxFit` du kit). Joystick et saut masqués au hub quand une fenêtre est ouverte. Défilement corrigé dans le Bestiaire et le Sanctuaire. Noms longs des onglets réduits au lieu d'être coupés.
+- Fichiers créés : AUDITS/IMP-166.md
+- Fichiers modifiés : src/shared/UI/FolkStud.luau, src/client/Hub/HubHud.luau, src/client/Hub/UpgradeMenu.luau, src/client/Creatures/SanctuaryMenu.luau, src/client/Creatures/BestiaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur iPhone 17 Pro simulé, les 4 onglets du hub, une course en zone 1 et le Bestiaire sur PC, sans erreur ; pas de vrai téléphone
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « fix: make the hub windows readable on phones »
+- Push GitHub : voir historique Git
+- Statut : Terminé

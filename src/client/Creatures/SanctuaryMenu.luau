@@ -26,26 +26,26 @@ local MESSAGES = {
 
 local RARITY = CreatureViews.RARITY
 
-local W, H = 1200, 660
-local TOP = 44
-local HEAD_H = 112 -- RÉCUPÉRER et enclos
-local BODY_Y = TOP + HEAD_H + 40 -- le message d'action s'affiche entre les deux
+-- Fenêtre dessinée petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4
+-- sur grand écran (MaxFit).
+local W, H = 1040, 440
+local TOP = 40
+local HEAD_H = 92 -- RÉCUPÉRER et enclos
+local BODY_Y = TOP + HEAD_H + 36 -- le message d'action s'affiche entre les deux
 -- Gauche : cartes des espèces (défilent).
-local GRID_VIEW_W = 780
+local GRID_VIEW_W = 640
 local GRID_W = GRID_VIEW_W - 8 - 26
-local COLS, CARD_GAP = 4, 18
+local COLS, CARD_GAP = 3, 16
 local CARD_W = math.floor((GRID_W - (COLS - 1) * CARD_GAP) / COLS)
-local CARD_H = 206
+local CARD_H = 236
 -- Droite : exemplaires de l'espèce choisie.
 local SIDE_X = 20 + GRID_VIEW_W + 4
 local SIDE_W = W - SIDE_X - 20
-local ITEM_H, ITEM_GAP = 76, 12
+local ITEM_H, ITEM_GAP = 84, 10
 
--- Étiquette sur plusieurs lignes, dans `w`.
-local function wrapped(label: TextLabel, w: number, lines: number)
-	label.AutomaticSize = Enum.AutomaticSize.None
-	label.Size = UDim2.fromOffset(w, label.TextSize * 1.15 * lines)
-	label.TextWrapped = true
+-- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
+local function fitSize(str: string, width: number, max: number): number
+	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 16, max)
 end
 
 -- Carte choisie : épais contour doré. UI.button crée toujours « Outline ».
@@ -68,32 +68,33 @@ function SanctuaryMenu.start()
 	local player = Players.LocalPlayer
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "SanctuaryMenu", W, H, 40)
 	SanctuaryMenu.gui = gui
+	gui:SetAttribute("MaxFit", 1.4)
 	local win = UI.window(s, W, H, "Sanctuaire", Assets.Paw)
 
 	-- Réserve : un gros bouton vert, qui brille quand il y a de quoi récupérer.
 	local collectW = GRID_VIEW_W - 8
 	UI.shadow(win, "Collect", 20, TOP, collectW, HEAD_H, 18, 2)
 	local collect = UI.button(win, "Collect", 20, TOP, collectW, HEAD_H, 18, UI.COLOR.lime, 3, { lip = 8, action = "collect" })
-	UI.rays(collect, 70, 52, 150, 4, UI.GOLD)
-	UI.sticker(collect, "Icon", Assets.Coin, 70, 52, 80, 5, true)
-	UI.text(collect, "Label", "RÉCUPÉRER", 130, 30, 26, 6, UI.WHITE, "left")
-	local amount = UI.text(collect, "Amount", "0", 130, 70, 44, 6, UI.GOLD, "left")
-	local rate = UI.text(collect, "Rate", "", collectW - 30, 36, 24, 6, UI.WHITE, "right")
+	UI.rays(collect, 58, 43, 130, 4, UI.GOLD)
+	UI.sticker(collect, "Icon", Assets.Coin, 58, 43, 68, 5, true)
+	UI.text(collect, "Label", "RÉCUPÉRER", 108, 26, 24, 6, UI.WHITE, "left")
+	local amount = UI.text(collect, "Amount", "0", 108, 60, 38, 6, UI.GOLD, "left")
+	local rate = UI.text(collect, "Rate", "", collectW - 24, 43, 24, 6, UI.WHITE, "right")
 	-- Réserve pleine : une pastille rouge, lisible sur le vert.
-	local full = UI.rect(collect, "Full", collectW - 250, 58, 220, 38, 19, 6, UI.COLOR.red[2])
+	local full = UI.rect(collect, "Full", collectW - 250, 24, 230, 40, 20, 6, UI.COLOR.red[2])
 	UI.ink(full, 3)
-	UI.text(full, "Label", "RÉSERVE PLEINE !", 110, 19, 20, 7)
+	UI.text(full, "Label", "RÉSERVE PLEINE !", 115, 20, 20, 7)
 	full.Visible = false
 
 	-- Enclos : places occupées et une jauge.
 	UI.shadow(win, "Pen", SIDE_X, TOP, SIDE_W, HEAD_H, 18, 2)
 	local pen = UI.plate(win, "Pen", SIDE_X, TOP, SIDE_W, HEAD_H, 18, UI.COLOR.purple, 3)
-	UI.sticker(pen, "Icon", Assets.Pen, 58, 52, 76, 5)
-	UI.text(pen, "Label", "ENCLOS", 112, 30, 24, 6, UI.WHITE, "left")
-	local places = UI.text(pen, "Places", "", 112, 60, 34, 6, UI.WHITE, "left")
-	local penBar = UI.bar(pen, "Gauge", 112, 86, SIDE_W - 140, 14, UI.COLOR.lime, 5)
+	UI.sticker(pen, "Icon", Assets.Pen, 48, 43, 64, 5)
+	UI.text(pen, "Label", "ENCLOS", 94, 24, 22, 6, UI.WHITE, "left")
+	local places = UI.text(pen, "Places", "", SIDE_W - 20, 26, 30, 6, UI.WHITE, "right")
+	local penBar = UI.bar(pen, "Gauge", 94, 52, SIDE_W - 114, 22, UI.COLOR.lime, 5)
 
-	local message = UI.text(win, "Message", "", W / 2, TOP + HEAD_H + 20, 22, 6, UI.WARN)
+	local message = UI.text(win, "Message", "", W / 2, TOP + HEAD_H + 18, 22, 6, UI.WARN)
 
 	local gridScroll, grid = scroller(win, "Species", 12, BODY_Y - 8, GRID_VIEW_W, H - BODY_Y - 12)
 	local side = UI.new("Frame", { Name = "Copies", BackgroundTransparency = 1, Size = UDim2.fromOffset(W, H), ZIndex = 2 }, win)
@@ -138,19 +139,17 @@ function SanctuaryMenu.start()
 		UI.ink(item, 4)
 		local def = CreatureConfig.Species[c.S]
 		local title = CreatureConfig.Sizes[c.Z].Name .. (if withName then ` · {def.Name}` else "")
-		local t = UI.text(item, "Size", title, 18, 24, 20, 4, (RARITY[def.Rarity] or UI.COLOR.blue)[1], "left")
-		wrapped(t, w - 190, 1)
-		t.TextXAlignment = Enum.TextXAlignment.Left
-		UI.art(item, "Coin", Assets.Coin, 32, 54, 26, 4)
-		UI.text(item, "Income", `{UI.number(c.Income)} / min`, 50, 54, 18, 4, UI.GOLD, "left")
+		UI.text(item, "Size", title, 16, 24, fitSize(title, w - 166, 22), 4, (RARITY[def.Rarity] or UI.COLOR.blue)[1], "left")
+		UI.art(item, "Coin", Assets.Coin, 30, 58, 26, 4)
+		UI.text(item, "Income", `{UI.number(c.Income)} / min`, 48, 58, 20, 4, UI.GOLD, "left")
 		local label, pal = "PLACER", UI.COLOR.lime
 		if swapping then
 			label, pal = "REMPLACER", UI.COLOR.purple
 		elseif c.P then
 			label, pal = "RETIRER", UI.COLOR.red
 		end
-		local b = UI.button(item, "Action", w - 168, 12, 154, 52, 14, pal, 4, { lip = 5 })
-		UI.text(b, "Label", label, 77, 23, 20, 5)
+		local b = UI.button(item, "Action", w - 150, 14, 138, 56, 14, pal, 4, { lip = 5 })
+		UI.text(b, "Label", label, 69, 26, fitSize(label, 124, 22), 5)
 		UI.press(b, function()
 			if swapping then
 				request("Swap", c.Id, swapping)
@@ -167,17 +166,17 @@ function SanctuaryMenu.start()
 		local listH = H - 20 - top
 		local w = SIDE_W
 		if swapping then
-			local head = UI.plate(side, "Swap", SIDE_X, top, w, 92, 16, UI.COLOR.purple, 3)
-			UI.text(head, "Title", "ENCLOS PLEIN", w / 2, 26, 24, 4)
-			UI.text(head, "Hint", "Choisis qui laisser sa place", w / 2, 56, 18, 4)
-			local cancel = UI.button(side, "Cancel", SIDE_X + w - 120, top + 100, 120, 40, 12, UI.COLOR.red, 4, { lip = 4 })
-			UI.text(cancel, "Label", "ANNULER", 60, 18, 18, 5)
+			local head = UI.plate(side, "Swap", SIDE_X, top, w, 76, 16, UI.COLOR.purple, 3)
+			UI.text(head, "Title", "ENCLOS PLEIN", 16, 24, 22, 4, UI.WHITE, "left")
+			UI.text(head, "Hint", "Qui laisse sa place ?", 16, 54, 18, 4, UI.WHITE, "left")
+			local cancel = UI.button(side, "Cancel", SIDE_X + w - 112, top + 14, 100, 48, 12, UI.COLOR.red, 4, { lip = 4 })
+			UI.text(cancel, "Label", "ANNULER", 50, 22, 18, 5)
 			UI.press(cancel, function()
 				swapping = nil
 				UI.setText(message, "")
 				render()
 			end)
-			local scroll, list = scroller(side, "List", SIDE_X - 8, top + 144, w + 26, listH - 144)
+			local scroll, list = scroller(side, "List", SIDE_X - 8, top + 76, w + 26, listH - 76)
 			local y = 0
 			for _, c in state.List do
 				if c.P then
@@ -192,20 +191,18 @@ function SanctuaryMenu.start()
 		local def = CreatureConfig.Species[selected]
 		if not def then
 			local plate = UI.plate(side, "Empty", SIDE_X, top, w, listH, 18, UI.COLOR.sky, 3)
-			UI.sticker(plate, "Icon", Assets.Shoe, w / 2, listH / 2 - 50, 110, 4, true)
-			UI.text(plate, "Hint", "Pars en course", w / 2, listH / 2 + 40, 26, 4)
-			UI.text(plate, "Hint2", "pour sauver des créatures !", w / 2, listH / 2 + 74, 20, 4)
+			UI.sticker(plate, "Icon", Assets.Shoe, w / 2, listH / 2 - 44, 90, 4, true)
+			UI.text(plate, "Hint", "Pars en course", w / 2, listH / 2 + 30, 26, 4)
+			UI.text(plate, "Hint2", "sauver des créatures !", w / 2, listH / 2 + 62, 20, 4)
 			UI.animate(gui)
 			return
 		end
 		local pal = RARITY[def.Rarity] or UI.COLOR.blue
-		local head = UI.plate(side, "Head", SIDE_X, top, w, 92, 16, pal, 3)
-		CreatureViews.preview(head, selected, 6, 2, 88, 4)
-		local name = UI.text(head, "SpeciesName", def.Name, 104, 32, 26, 5, UI.WHITE, "left")
-		wrapped(name, w - 116, 1)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		UI.text(head, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 104, 64, 18, 5, UI.WHITE, "left")
-		local scroll, list = scroller(side, "List", SIDE_X - 8, top + 100, w + 26, listH - 100)
+		local head = UI.plate(side, "Head", SIDE_X, top, w, 76, 16, pal, 3)
+		CreatureViews.preview(head, selected, 4, 2, 72, 4)
+		UI.text(head, "SpeciesName", def.Name, 84, 26, fitSize(def.Name, w - 96, 24), 5, UI.WHITE, "left")
+		UI.text(head, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 84, 54, 18, 5, UI.WHITE, "left")
+		local scroll, list = scroller(side, "List", SIDE_X - 8, top + 76, w + 26, listH - 76)
 		local y = 0
 		for _, c in state.List do
 			if c.S == selected then
@@ -248,9 +245,9 @@ function SanctuaryMenu.start()
 
 		grid:ClearAllChildren()
 		if #species == 0 then
-			UI.sticker(grid, "Empty", Assets.Paw, GRID_W / 2, 120, 130, 4, true)
-			UI.text(grid, "EmptyText", "Aucune créature pour l'instant", GRID_W / 2, 230, 28, 5)
-			UI.text(grid, "EmptyHint", "Sauve-en pendant une course !", GRID_W / 2, 270, 22, 5, UI.GOLD)
+			UI.sticker(grid, "Empty", Assets.Paw, GRID_W / 2, 80, 110, 4, true)
+			UI.text(grid, "EmptyText", "Aucune créature", GRID_W / 2, 170, 28, 5)
+			UI.text(grid, "EmptyHint", "Sauve-en pendant une course !", GRID_W / 2, 206, 22, 5, UI.GOLD)
 		end
 		for i, id in species do
 			local def = CreatureConfig.Species[id]
@@ -260,14 +257,13 @@ function SanctuaryMenu.start()
 			local card = UI.button(grid, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
 			local cz = card.ZIndex
 			pick(card, id == selected)
-			UI.text(card, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), CARD_W / 2, 18, 15, cz + 2)
-			CreatureViews.preview(card, id, (CARD_W - 112) / 2, 30, 112, cz + 1)
-			local name = UI.text(card, "SpeciesName", def.Name, CARD_W / 2, 154, 18, cz + 2)
-			wrapped(name, CARD_W - 12, 1)
+			UI.text(card, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), CARD_W / 2, 20, 18, cz + 2)
+			CreatureViews.preview(card, id, (CARD_W - 120) / 2, 34, 120, cz + 1)
+			UI.text(card, "SpeciesName", def.Name, CARD_W / 2, 170, fitSize(def.Name, CARD_W - 16, 22), cz + 2)
 			-- En bas : combien j'en ai, et combien sont dans l'enclos.
-			UI.text(card, "Count", `×{state.Counts[id]}`, 16, 182, 24, cz + 2, UI.WHITE, "left")
-			UI.art(card, "PenIcon", Assets.Pen, CARD_W - 52, 182, 30, cz + 2)
-			UI.text(card, "Placed", tostring(placedOf[id] or 0), CARD_W - 34, 182, 24, cz + 2, UI.WHITE, "left")
+			UI.text(card, "Count", `×{state.Counts[id]}`, 16, 206, 26, cz + 2, UI.WHITE, "left")
+			UI.art(card, "PenIcon", Assets.Pen, CARD_W - 58, 206, 32, cz + 2)
+			UI.text(card, "Placed", tostring(placedOf[id] or 0), CARD_W - 38, 206, 26, cz + 2, UI.WHITE, "left")
 			UI.press(card, function()
 				if selected == id then
 					return
@@ -282,7 +278,7 @@ function SanctuaryMenu.start()
 			end)
 		end
 		local rows = math.ceil(#species / COLS)
-		local height = math.max(rows * (CARD_H + CARD_GAP), if #species == 0 then 300 else 0)
+		local height = math.max(rows * (CARD_H + CARD_GAP), if #species == 0 then 240 else 0)
 		grid.Size = UDim2.fromOffset(GRID_W, height)
 		gridScroll.CanvasSize = UDim2.fromOffset(0, height + 16)
 		renderSide()
@@ -305,8 +301,9 @@ function SanctuaryMenu.start()
 		UI.show(gui, on)
 		if on then
 			UI.setText(message, "")
-			gridScroll.CanvasPosition = Vector2.zero
 			request("Get")
+			-- Après le rendu : au tout premier affichage, la liste restait parfois décalée (défilement négatif).
+			gridScroll.CanvasPosition = Vector2.zero
 		else
 			swapping = nil
 		end

@@ -31,22 +31,24 @@ local GemModel = require(script.Parent.Parent.Run.GemModel)
 
 local BestiaryMenu = {}
 
-local W, H = 1200, 660
-local TOP = 44 -- sous le titre posé sur le bord
+-- Fenêtre dessinée petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4
+-- sur grand écran (MaxFit).
+local W, H = 1040, 460
+local TOP = 40 -- sous le titre posé sur le bord
 -- Colonne des onglets de zone (défile) : marge de survol à gauche, barre de défilement à droite.
-local TABS_X, TABS_VIEW_W, TAB_W, TAB_H, TAB_GAP = 20, 236, 204, 64, 12
+local TABS_X, TABS_VIEW_W, TAB_W, TAB_H, TAB_GAP = 16, 200, 168, 60, 10
 -- Centre : bannière de la zone, puis ses cartes (3 puis 2).
-local MID_X, MID_W = 276, 560
-local BANNER_H = 150
-local BAR_Y = TOP + BANNER_H + 18
-local CARDS_Y = BAR_Y + 30 + 22
-local CARD_W, CARD_H, CARD_GAP = 172, 164, 22
+local MID_X, MID_W = 224, 456
+local BANNER_H = 96
+local BAR_Y = TOP + BANNER_H + 10
+local CARDS_Y = BAR_Y + 30 + 12
+local CARD_W, CARD_H, CARD_GAP = 144, 123, 12
 -- Droite : fiche de la créature et récompense de la zone.
-local SIDE_X = MID_X + MID_W + 24
-local SIDE_W = W - SIDE_X - 20
-local DETAIL_H = 396
-local REWARD_Y = TOP + DETAIL_H + 22
-local REWARD_H = H - 20 - REWARD_Y
+local SIDE_X = MID_X + MID_W + 16
+local SIDE_W = W - SIDE_X - 16
+local DETAIL_H = 266
+local REWARD_Y = TOP + DETAIL_H + 12
+local REWARD_H = H - 14 - REWARD_Y
 
 local DARK = { Color3.fromHex("6E7387"), Color3.fromHex("454A5E"), Color3.fromHex("2A2E3D") } -- zone verrouillée
 local RARITY = CreatureViews.RARITY
@@ -56,7 +58,7 @@ local POP_IN = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.O
 
 -- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
 local function fitSize(str: string, width: number, max: number): number
-	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 14, max)
+	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 16, max)
 end
 
 -- Cadenas dessiné en blocs (aucune icône de cadenas dans le pack). `k` : échelle.
@@ -114,6 +116,7 @@ end
 function BestiaryMenu.new(): ScreenGui
 	local player = Players.LocalPlayer
 	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "BestiaryMenu", W, H, 40)
+	gui:SetAttribute("MaxFit", 1.4)
 	local win = UI.window(s, W, H, "Bestiaire", Assets.Trophy)
 
 	local tabsScroll = UI.new("ScrollingFrame", {
@@ -221,13 +224,13 @@ function BestiaryMenu.new(): ScreenGui
 			-- Rien à montrer : zone verrouillée ou sans créatures.
 			local card = UI.plate(side, "Detail", SIDE_X, TOP, SIDE_W, DETAIL_H, 18, DARK, 3)
 			if open then
-				UI.sticker(card, "Icon", Assets.Paw, cx, 150, 130, card.ZIndex + 1, true)
-				UI.text(card, "Hint", "Pas encore de", cx, 270, 24, card.ZIndex + 1)
-				UI.text(card, "Hint2", "créatures ici", cx, 302, 24, card.ZIndex + 1)
+				UI.sticker(card, "Icon", Assets.Paw, cx, 96, 110, card.ZIndex + 1, true)
+				UI.text(card, "Hint", "Pas encore de", cx, 184, 24, card.ZIndex + 1)
+				UI.text(card, "Hint2", "créatures ici", cx, 216, 24, card.ZIndex + 1)
 			else
-				padlock(card, cx, 160, card.ZIndex + 1, 2.4)
-				UI.text(card, "Hint", "Créatures", cx, 270, 24, card.ZIndex + 3)
-				UI.text(card, "Hint2", "encore cachées", cx, 302, 24, card.ZIndex + 3)
+				padlock(card, cx, 100, card.ZIndex + 1, 2)
+				UI.text(card, "Hint", "Créatures", cx, 184, 24, card.ZIndex + 3)
+				UI.text(card, "Hint2", "encore cachées", cx, 216, 24, card.ZIndex + 3)
 			end
 		else
 			local known = state.Seen[selected] == true
@@ -235,24 +238,24 @@ function BestiaryMenu.new(): ScreenGui
 			local card = UI.plate(side, "Detail", SIDE_X, TOP, SIDE_W, DETAIL_H, 18, pal, 3)
 			local zi = card.ZIndex
 			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary") then
-				UI.rays(card, cx, 140, 360, zi + 1)
+				UI.rays(card, cx, 92, 260, zi + 1)
 			end
 			if known then
 				local vp = UI.new("ViewportFrame", {
-					Name = "Model", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(SIDE_W - 24, 250), ZIndex = zi + 2,
+					Name = "Model", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(SIDE_W - 24, 164), ZIndex = zi + 2,
 					Ambient = Color3.fromRGB(200, 200, 200), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, 1),
 				}, card)
 				animate(vp, selected)
 			else
-				CreatureViews.preview(card, selected, cx - 95, 40, 190, zi + 2, true) -- silhouette plus petite : en grand, une masse noire
+				CreatureViews.preview(card, selected, cx - 66, 22, 132, zi + 2, true) -- silhouette plus petite : en grand, une masse noire
 			end
 			local name = if known then def.Name else "???"
-			UI.text(card, "CreatureName", name, cx, 290, fitSize(name, SIDE_W - 28, 38), zi + 3)
-			local tag = UI.rect(card, "Rarity", cx - 95, 318, 190, 40, 20, zi + 3, UI.WHITE)
+			UI.text(card, "CreatureName", name, cx, 184, fitSize(name, SIDE_W - 24, 32), zi + 3)
+			local tag = UI.rect(card, "Rarity", cx - 90, 204, 180, 36, 18, zi + 3, UI.WHITE)
 			UI.ink(tag, 4)
-			UI.text(tag, "Label", rarityName(selected), 95, 20, 22, zi + 4, pal[1])
+			UI.text(tag, "Label", rarityName(selected), 90, 18, 20, zi + 4, pal[1])
 			if not known then
-				UI.text(card, "Hint", "Sauve-la en course !", cx, 374, 18, zi + 3, UI.WHITE)
+				UI.text(card, "Hint", "Sauve-la en course !", cx, 250, 18, zi + 3, UI.WHITE)
 			end
 		end
 
@@ -268,17 +271,17 @@ function BestiaryMenu.new(): ScreenGui
 		UI.shadow(side, "Reward", SIDE_X, REWARD_Y, SIDE_W, REWARD_H, 18, 2)
 		local reward = UI.plate(side, "Reward", SIDE_X, REWARD_Y, SIDE_W, REWARD_H, 18, if done then UI.COLOR.lime else UI.COLOR.purple, 3)
 		local rz = reward.ZIndex
-		UI.text(reward, "Title", "RÉCOMPENSE", cx, 28, 24, rz + 1, UI.GOLD)
-		UI.sticker(reward, "Coin", Assets.Coin, 48, 80, 50, rz + 1)
-		UI.text(reward, "Coins", "+" .. UI.number(coins), 82, 80, 32, rz + 1, UI.WHITE, "left")
-		GemModel.icon(reward, "Gem", 48, 134, 46, rz + 1)
-		UI.text(reward, "Gems", "+" .. tostring(gems), 82, 134, 32, rz + 1, UI.WHITE, "left")
+		UI.text(reward, "Title", "RÉCOMPENSE", cx, 22, 22, rz + 1, UI.GOLD)
+		UI.sticker(reward, "Coin", Assets.Coin, 36, 62, 40, rz + 1)
+		UI.text(reward, "Coins", "+" .. UI.number(coins), 64, 62, 26, rz + 1, UI.WHITE, "left")
+		GemModel.icon(reward, "Gem", 36, 100, 38, rz + 1)
+		UI.text(reward, "Gems", "+" .. tostring(gems), 64, 100, 26, rz + 1, UI.WHITE, "left")
 		if done then
-			UI.sticker(reward, "Done", Assets.Check, SIDE_W - 58, 92, 72, rz + 2)
-			UI.text(reward, "State", "REÇUE !", SIDE_W - 58, 142, 20, rz + 2)
+			UI.sticker(reward, "Done", Assets.Check, SIDE_W - 50, 64, 54, rz + 2)
+			UI.text(reward, "State", "REÇUE !", SIDE_W - 50, 104, 18, rz + 2)
 		else
-			UI.text(reward, "State", `{BestiaryConfig.seenCount(state, zone)}/{total}`, SIDE_W - 58, 92, 38, rz + 2, UI.GOLD)
-			UI.text(reward, "StateHint", "TROUVÉES", SIDE_W - 58, 132, 16, rz + 2)
+			UI.text(reward, "State", `{BestiaryConfig.seenCount(state, zone)}/{total}`, SIDE_W - 50, 64, 32, rz + 2, UI.GOLD)
+			UI.text(reward, "StateHint", "TROUVÉES", SIDE_W - 50, 100, 18, rz + 2)
 		end
 	end
 
@@ -297,31 +300,31 @@ function BestiaryMenu.new(): ScreenGui
 			UI.round(scene, 15) -- épouse les coins de la bannière
 		end
 		local zi = banner.ZIndex + 2
-		local badge = UI.rect(banner, "Number", 16, 14, 56, 56, 28, zi, UI.BLACK)
+		local badge = UI.rect(banner, "Number", 12, 12, 48, 48, 24, zi, UI.BLACK)
 		UI.ink(badge, 4)
-		UI.text(badge, "Num", tostring(zone), 28, 28, 28, zi + 1)
+		UI.text(badge, "Num", tostring(zone), 24, 24, 26, zi + 1)
 		local zoneName = BestiaryConfig.zoneName(zone)
-		UI.text(banner, "ZoneName", zoneName, 86, 42, fitSize(zoneName, MID_W - 120, 38), zi, UI.WHITE, "left")
+		UI.text(banner, "ZoneName", zoneName, 72, 36, fitSize(zoneName, MID_W - 130, 32), zi, UI.WHITE, "left")
 		if done then
-			UI.sticker(banner, "Done", Assets.Check, MID_W - 44, 42, 58, zi)
+			UI.sticker(banner, "Done", Assets.Check, MID_W - 38, 36, 50, zi)
 		end
 
 		if not open then
-			UI.shadow(mid, "Locked", MID_X, BAR_Y, MID_W, H - 20 - BAR_Y, 18, 2)
-			local plate = UI.plate(mid, "Locked", MID_X, BAR_Y, MID_W, H - 20 - BAR_Y, 18, DARK, 3)
-			local ph = H - 20 - BAR_Y
-			padlock(plate, MID_W / 2, ph / 2 - 50, plate.ZIndex + 1, 2.2)
-			UI.text(plate, "Label", "ZONE VERROUILLÉE", MID_W / 2, ph / 2 + 50, 40, plate.ZIndex + 3)
-			UI.text(plate, "Hint", "Atteins-la en course pour la débloquer !", MID_W / 2, ph / 2 + 100, 22, plate.ZIndex + 3, UI.GOLD)
+			UI.shadow(mid, "Locked", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, 2)
+			local plate = UI.plate(mid, "Locked", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, DARK, 3)
+			local ph = H - 14 - BAR_Y
+			padlock(plate, MID_W / 2, ph / 2 - 44, plate.ZIndex + 1, 2)
+			UI.text(plate, "Label", "ZONE VERROUILLÉE", MID_W / 2, ph / 2 + 40, 34, plate.ZIndex + 3)
+			UI.text(plate, "Hint", "Atteins-la en course !", MID_W / 2, ph / 2 + 82, 22, plate.ZIndex + 3, UI.GOLD)
 			return
 		end
 		if total == 0 then
-			UI.shadow(mid, "Soon", MID_X, BAR_Y, MID_W, H - 20 - BAR_Y, 18, 2)
-			local plate = UI.plate(mid, "Soon", MID_X, BAR_Y, MID_W, H - 20 - BAR_Y, 18, BestiaryScenes.sky(zone, false), 3)
-			local ph = H - 20 - BAR_Y
-			UI.sticker(plate, "Icon", Assets.Clock, MID_W / 2, ph / 2 - 50, 110, plate.ZIndex + 1, true)
-			UI.text(plate, "Label", "BIENTÔT", MID_W / 2, ph / 2 + 50, 56, plate.ZIndex + 1)
-			UI.text(plate, "Hint", "De nouvelles créatures arrivent !", MID_W / 2, ph / 2 + 104, 22, plate.ZIndex + 1)
+			UI.shadow(mid, "Soon", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, 2)
+			local plate = UI.plate(mid, "Soon", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, BestiaryScenes.sky(zone, false), 3)
+			local ph = H - 14 - BAR_Y
+			UI.sticker(plate, "Icon", Assets.Clock, MID_W / 2, ph / 2 - 44, 90, plate.ZIndex + 1, true)
+			UI.text(plate, "Label", "BIENTÔT", MID_W / 2, ph / 2 + 36, 44, plate.ZIndex + 1)
+			UI.text(plate, "Hint", "De nouvelles créatures arrivent !", MID_W / 2, ph / 2 + 82, 20, plate.ZIndex + 1)
 			return
 		end
 
@@ -344,10 +347,10 @@ function BestiaryMenu.new(): ScreenGui
 			local card = UI.button(mid, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
 			local cz = card.ZIndex
 			pick(card, id == selected)
-			UI.text(card, "Rarity", rarityName(id), CARD_W / 2, 18, 16, cz + 2)
-			CreatureViews.preview(card, id, (CARD_W - 104) / 2, 32, 104, cz + 1, not known)
+			UI.text(card, "Rarity", rarityName(id), CARD_W / 2, 15, 18, cz + 2)
+			CreatureViews.preview(card, id, (CARD_W - 74) / 2, 26, 74, cz + 1, not known)
 			local name = if known then def.Name else "???"
-			UI.text(card, "CreatureName", name, CARD_W / 2, CARD_H - 26, fitSize(name, CARD_W - 16, 20), cz + 2)
+			UI.text(card, "CreatureName", name, CARD_W / 2, CARD_H - 17, fitSize(name, CARD_W - 12, 20), cz + 2)
 			popIn(card, i)
 			UI.press(card, function()
 				if selected == id then
@@ -375,16 +378,19 @@ function BestiaryMenu.new(): ScreenGui
 			local tab = UI.button(tabs, "Tab" .. z, 0, y, TAB_W, TAB_H, 16, pal, 3, { lip = 5, studs = 0.72 })
 			local tz = tab.ZIndex
 			pick(tab, z == zone)
-			local badge = UI.rect(tab, "Number", 10, 12, 36, 36, 18, tz + 1, UI.BLACK)
+			local badge = UI.rect(tab, "Number", 8, 13, 34, 34, 17, tz + 1, UI.BLACK)
 			UI.ink(badge, 3)
-			UI.text(badge, "Num", tostring(z), 18, 18, 18, tz + 2)
-			local label = UI.text(tab, "ZoneName", BestiaryConfig.zoneName(z), 56, 30, 17, tz + 2, UI.WHITE, "left")
-			wrapped(label, TAB_W - 56 - (if open and not done then 10 else 44), 2)
+			UI.text(badge, "Num", tostring(z), 17, 17, 18, tz + 2)
+			local label = UI.text(tab, "ZoneName", BestiaryConfig.zoneName(z), 50, 28, 18, tz + 2, UI.WHITE, "left")
+			wrapped(label, TAB_W - 56, 2)
 			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.TextScaled = true -- un mot trop long (« montagneuse ») rapetisse au lieu d'être coupé
+			UI.new("UITextSizeConstraint", { MaxTextSize = 18 }, label)
+			-- Cadenas et coche en pastille sur le coin : le nom garde toute la largeur.
 			if not open then
-				padlock(tab, TAB_W - 24, 34, tz + 2, 0.6)
+				padlock(tab, TAB_W - 6, 10, tz + 3, 0.55)
 			elseif done then
-				UI.sticker(tab, "Done", Assets.Check, TAB_W - 24, 30, 32, tz + 2)
+				UI.sticker(tab, "Done", Assets.Check, TAB_W - 6, 6, 30, tz + 3)
 			end
 			UI.press(tab, function()
 				if zone == z then
@@ -424,7 +430,9 @@ function BestiaryMenu.new(): ScreenGui
 			zone = startZone()
 			selected = firstSpecies(zone)
 			render()
-			tabsScroll.CanvasPosition = Vector2.new(0, math.max(0, (zone - 3) * (TAB_H + TAB_GAP)))
+			-- CanvasPosition est en pixels d'écran : il suit l'échelle de la fenêtre.
+			local k = ((gui :: any).Root.Fit :: UIScale).Scale
+			tabsScroll.CanvasPosition = Vector2.new(0, math.max(0, (zone - 3) * (TAB_H + TAB_GAP)) * k)
 		else
 			stopStage()
 			side:ClearAllChildren()
