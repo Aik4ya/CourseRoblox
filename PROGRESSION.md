@@ -2948,7 +2948,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 #### IMP-174 — Gardien de la Jungle antique : le Crapaud-idole
 
 - Date : 2026-12-11
-- Description : gardien de la zone 10, une grenouille géante aux couleurs de poison qui porte un masque de temple, une coiffe de plumes, des broméliades et des bracelets d'or, d'après les 5 créatures de la zone. 87 os. Sa prise « Tongue » : sa langue colle le joueur et le soulève, puis le projette dans sa coiffe ; il frappe le sol et coasse en gonflant son sac vocal.
+- Description : gardien de la zone 10, une grenouille géante aux couleurs de poison qui porte un masque de temple, une coiffe de plumes, des broméliades et des bracelets d'or, d'après les 5 créatures de la zone. 87 os. Après l'avis du propriétaire, son masque plat est remplacé par un visage de crapaud furieux, et des détails sont ajoutés (verrues, nuances, collier, écailles) ; 449 pièces. Sa prise « Tongue » : sa langue colle le joueur et le soulève, puis le projette dans sa coiffe ; il frappe le sol et coasse en gonflant son sac vocal.
 - Fichiers créés : art/guardians/idol_toad_guardian.py, AUDITS/IMP-174.md
 - Fichiers modifiés : GuardianSkins, GuardianBones, CaptureScene, PATCH.md, PROMPT.md, PROGRESSION.md
 - Bibliothèque utilisée : aucun nouvel usage de LihFolk
@@ -2956,4 +2956,4 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bifurcation, capture en NO MERCY et téléphone non testés)
 - Commit : « feat: add the idol toad guardian »
 - Push GitHub : voir historique Git
-- Statut : En attente de l'avis du propriétaire
+- Statut : Terminé (visage refait et détails ajoutés à la demande du propriétaire, validés le 2026-12-11)

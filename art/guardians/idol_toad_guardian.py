@@ -12,7 +12,7 @@ PALETTE = [
     ("124, 118, 98", "pierre sombre"), ("62, 174, 124", "jade"), ("36, 122, 88", "jade sombre"), ("226, 170, 52", "or"),
     ("80, 172, 66", "feuille"), ("46, 118, 50", "feuille sombre"), ("250, 140, 40", "orange"), ("236, 96, 150", "rose"),
     ("66, 150, 236", "plume bleue"), ("236, 112, 140", "langue"), ("30, 22, 26", "creux"), ("242, 236, 222", "blanc"),
-    ("255, 210, 74", "lueur or"),
+    ("255, 210, 74", "lueur or"), ("246, 104, 80", "rouge clair"), ("92, 150, 238", "bleu clair"), ("200, 150, 40", "or sombre"),
 ]
 C = {n: i + 1 for i, (_, n) in enumerate(PALETTE)}
 GLOW = ["lueur or"]
@@ -30,34 +30,44 @@ def m(x, y, z, sx, sy, sz, c, rot=None):
     a(x, y, z, sx, sy, sz, c, rot)
     a(-x, y, z, sx, sy, sz, c, (rot[0], -rot[1], -rot[2]) if rot else None, mirror=True)
 
-# Tête : large crâne de grenouille, gros yeux sur le dessus, masque de temple, coiffe de plumes -----------------------
+# Tête : large crâne de crapaud, gros yeux furieux, diadème de temple, crocs de pierre, coiffe de plumes -----------------------
 part("Head")
 a(0, 1, 1.5, 14, 5.6, 11, "rouge")                           # crâne large et plat
 a(0, -1.6, 6, 12, 4.4, 2.6, "rouge sombre")                  # nuque
-a(0, .6, -4.8, 12, 4, 1.8, "rouge")                          # museau, sous le masque
-for X, Z, s in ((-3, 4.2, 1.6), (2.8, 5.6, 1.2), (0, 6.4, 1.4), (-5.4, 1.4, 1)):
+a(0, 0, -5.2, 12, 3.6, 2.4, "rouge")                         # museau qui avance
+a(0, 1.95, -5.4, 5, .5, 1.8, "rouge sombre")                 # arête du nez
+m(1.4, 1.2, -6.45, .8, .5, .2, "creux")                      # narines
+a(0, -1.6, -6.45, 12.2, .4, .2, "rouge sombre")                # lèvre sombre
+m(6.4, -.2, -3.4, 1.4, 3.4, 3.6, "rouge sombre")             # joues en relief
+m(3.8, .9, -6.45, 1, 1, .2, "noir"); m(5.2, -.6, -6.45, .7, .7, .2, "noir")   # taches du museau
+for X, Z, s in ((-3, 4.2, 1.6), (2.8, 5.6, 1.2)):
     a(X, 3.95, Z, s, .3, s, "noir")                          # taches du crâne
 m(7.15, 1.4, 1.5, .3, .6, 10, "jaune")                       # liseré jaune des tempes (la grenouille du Capybrome)
 m(7.15, -.4, 2.4, .3, 1.4, 1.4, "noir")
-m(4.6, 5, -1.4, 4.4, 4, 4.4, "rouge")                        # gros yeux sur le dessus
-m(4.6, 5, -3.75, 3.6, 3.2, .3, "noir")                       # cerne noir : l'œil se lit, même rouge en NO MERCY
-eyes += [[4.6, 5, -3.95, 2.8, 2.4, .3, C["lueur or"]], [-4.6, 5, -3.95, 2.8, 2.4, .3, C["lueur or"]]]
-bone("*Pupil", "Head", (4.4, 4.8, -4.25)); m(4.4, 4.8, -4.25, 2, .7, .3, "creux"); m(5.6, 5.6, -4.25, .5, .5, .3, "blanc")
-bone("*Brow", "Head", (3, 7.2, -2.6)); m(4.6, 7.4, -2.8, 4.8, 1, 1.6, "pierre", (0, 0, 12)); m(4.6, 8.05, -2.8, 4.2, .3, 1.2, "or", (0, 0, 12))
-bone("Mask", "Head", (0, 1.5, -5.2), (.5, 0, 0), (-6, 0, 0))   # masque de temple (Masquapir)
-a(0, 1.4, -5.8, 12.4, 5.2, 1.2, "pierre")
-a(0, 4.3, -5.9, 12.8, .8, 1.4, "or"); a(0, -1.4, -5.9, 12.8, .6, 1.4, "pierre sombre")
-a(0, 2.6, -6.55, 2.6, 2.6, .3, "jade"); a(0, 2.6, -6.8, 1.4, 1.4, .2, "or")
-m(4, 1.2, -6.5, 2.2, 2.2, .2, "jade sombre"); m(4, 1.2, -6.65, 1, 1, .15, "jade")   # glyphes des joues (taches du Toucanjade)
-m(2.2, .1, -6.5, .4, 2.6, .2, "pierre sombre"); a(0, .4, -6.5, 1.6, .4, .2, "pierre sombre")
-m(1.2, -.6, -6.55, .8, .6, .2, "creux")                      # narines gravées
-m(3.4, -2.1, -6, .8, 1.2, .8, "blanc"); m(1.4, -2, -6.1, .7, 1, .7, "blanc")   # crocs sculptés
-m(6.6, 1.4, -5, 1, 2.4, 2.4, "or"); m(7.2, 1.4, -5, .2, 1.2, 1.2, "jade")       # disques d'oreilles
+for X, Z, s in ((1.8, 2.6, .8), (-1.6, 3.2, .7), (4.6, 4.4, .9)):
+    a(X, 4, Z, s, .5, s, "rouge clair")                     # verrues du crâne
+m(7.2, .4, -1.6, .3, .8, .8, "rouge clair")
+m(4.4, 4.2, -2.6, 4.4, 4.2, 4.4, "rouge")                    # gros yeux de crapaud, tournés vers l'avant
+m(4.4, 6.4, -2, 3.6, .3, 3, "rouge clair"); m(6.65, 4.2, -2.6, .2, 2.6, 3, "rouge sombre")   # reflet et ombre des yeux
+m(4.4, 4.1, -4.95, 3.6, 3, .3, "noir")                       # orbite sombre : le regard se lit, même rouge en NO MERCY
+eyes += [[4.4, 4.1, -5.15, 2.8, 2.2, .3, C["lueur or"]], [-4.4, 4.1, -5.15, 2.8, 2.2, .3, C["lueur or"]]]
+bone("*Pupil", "Head", (4.2, 3.9, -5.45)); m(4.2, 3.9, -5.45, 1.8, .8, .3, "creux"); m(5.3, 4.7, -5.45, .5, .5, .3, "blanc")
+bone("*Brow", "Head", (3, 6.6, -4.4)); m(4.4, 6.5, -4.7, 5.2, 1.2, 1.8, "rouge sombre", (0, 0, 18)); m(4.4, 7.15, -4.7, 4.6, .3, 1.4, "or", (0, 0, 18))
+bone("Mask", "Head", (0, 4.6, -4.4), (.5, 0, 0), (-6, 0, 0))   # diadème de temple sur le front (Masquapir)
+a(0, 4.6, -4.6, 4, 3, .8, "pierre"); a(0, 6.25, -4.6, 4.4, .5, 1, "or")
+a(0, 4.6, -5.1, 2, 2, .2, "jade"); a(0, 4.6, -5.25, 1, 1, .15, "or")
+m(1.6, 3.4, -5.05, .4, .6, .2, "jade sombre")
+use(None)
+m(6.05, 0, -5.2, .2, 1.6, 1.6, "jade"); m(6.1, 0, -5.2, .1, .8, .8, "jade sombre")   # glyphes des joues (Toucanjade)
+m(3.6, -2.4, -5.6, .9, 1.6, .9, "blanc"); m(1.4, -2.2, -5.9, .8, 1.2, .8, "blanc")   # crocs de pierre sculptée
+m(7.3, 1.4, -1, .6, 2.4, 2.4, "or"); m(7.65, 1.4, -1, .2, 1.2, 1.2, "jade")       # disques d'oreilles
 use(None)
 a(0, -2.4, -1.2, 12, 2.4, 8, "creux")                        # gueule
 bone("Jaw", "Head", (0, -3.6, 3.5))
-a(0, -4.4, -1, 13, 1.8, 10.4, "jaune"); a(0, -3.5, -5.6, 12, .6, 1.2, "rouge sombre")
+a(0, -4.4, -1, 13, 1.8, 10.4, "jaune"); a(0, -3.5, -5.6, 12, .6, 1.2, "rouge sombre"); m(2.6, -3, -5.8, .8, 1.2, .8, "blanc")
 m(6.65, -4.4, -1, .3, .8, 8, "rouge")
+for X, Z, s in ((2.2, -3.6, 1), (-3.4, -1, 1.2)):
+    a(X, -5.35, Z, s, .2, s, "noir")                         # taches sous le menton
 bone("Tongue", "Jaw", (0, -3.3, 0), (4, 8, 0), (12, 0, 0))   # langue collante
 a(0, -3.2, -2.6, 3, .6, 6, "langue"); a(0, -3.1, -5.4, 3.6, .8, 1.6, "langue")
 bone("ThroatSac", "Jaw", (0, -5.4, 0), (3, 0, 0), (-16, 0, 0))   # sac vocal qui se gonfle
@@ -71,40 +81,45 @@ PLUMES = ((-8, 5, "feuille"), (-6, 7, "rouge"), (-4, 9, "plume bleue"), (-2, 10.
           (2, 10.5, "feuille"), (4, 9, "plume bleue"), (6, 7, "rouge"), (8, 5, "feuille"))
 for i, (X, H, c) in enumerate(PLUMES):                       # coiffe de plumes en éventail (Jaguaroi)
     bone(f"Plume{i + 1}", "Crown", (X * .35, 4.9, 4.2), (2, 0, 2), (0, 0, -X * 2.5))
-    for s in range(3):
-        a(X * (.35 + .25 * s), 4.9 + H * (s + .5) / 3, 4.2, 1.4, H / 3 + .2, 1, c)
+    for s in range(2):
+        a(X * (.4 + .35 * s), 4.9 + H * (s + .5) / 2, 4.2, 1.4, H / 2 + .2, 1, c)
     a(X * 1.15, 5.5 + H, 4.2, 1.6, 1.2, 1.2, "jaune" if c != "feuille" else "orange")
 
 # Cou (copié sur les trois os) ----------------------------------------------------------------------------------------
 part("Neck")
 a(0, 0, 0, 8, 6, 8, "rouge"); a(0, -3.2, 0, 8.4, .6, 8.2, "jaune"); a(0, 3.15, 0, 6, .3, 4, "rouge sombre")
-m(4.15, .6, 0, .3, .6, 7, "jaune")
 
 # Torse : dos tacheté, selle de pierre gravée, broméliades, lianes fleuries, pattes arrière repliées --------------------
 part("Torso")
-a(0, -1, .4, 22, 11.6, 13.4, "rouge"); a(0, -2.4, -6.4, 15, 7, .4, "jaune"); a(0, -6.3, 0, 18, 1, 11, "jaune")
+a(0, -1, .4, 22, 11.6, 13.4, "rouge"); a(0, -2.4, -6.4, 15, 7, .4, "jaune")
 m(11.15, 1.6, .4, .3, .8, 12, "jaune"); m(11.15, -3, .4, .3, 3, 11, "bleu")
 m(11.3, -.6, -3, .3, 1.6, 1.6, "noir"); m(11.3, .2, 3.6, .3, 1.2, 1.2, "noir")
-for X, Z, s in ((-7, -3, 2), (-2, -4.4, 1.4), (5.6, -3.6, 1.8), (8.4, 1.4, 1.4), (-5, 3, 1.6), (2, 5.4, 2), (-8.8, 5.8, 1.2)):
+for X, Z, s in ((-7, -3, 2), (5.6, -3.6, 1.8), (2, 5.4, 2)):
     a(X, 5.05, Z, s, .3, s, "noir")                          # taches du dos
-a(0, 5.3, .6, 9, .8, 7, "pierre"); a(0, 5.85, .6, 7, .3, 5, "pierre sombre"); a(0, 6.1, .6, 2, .4, 2, "or")   # selle de temple
-m(3.6, 5.9, -2.6, 1, .4, 1, "jade"); m(3.6, 5.9, 3.8, 1, .4, 1, "jade")
+for X, Z, s in ((-3.8, -1.6, .9), (4.8, -5.2, 1), (9.4, -2.4, 1.1), (-9.4, 2.8, 1)):
+    a(X, 5.15, Z, s, .5, s, "rouge clair")                  # verrues du dos
+m(11.3, 2.8, -5, .3, 1, 1, "noir"); m(11.25, .8, -.8, .3, .8, .8, "rouge clair")
+for i, X in enumerate((-4.5, -1.5, 1.5, 4.5)):               # ventre en écailles claires
+    for j, Y in enumerate((-3.2,)):
+        a(X, Y, -6.65, 2.4, 2.6, .2, ("jaune clair", "jaune")[(i + j) % 2])
+a(0, 1.6, -6.75, 15.4, 1, .4, "or"); a(0, 2.15, -6.75, 15, .2, .3, "or sombre")   # collier d'or et de jade (Jaguaroi, Gorillamide)
+for k, X in enumerate((-6, -3, 0, 3, 6)):
+    a(X, .5, -6.8, 1.2, 1.6 if X else 2.2, .3, ("jade", "or")[k % 2]); a(X, -.6 - (.4 if X == 0 else 0), -6.85, .7, .7, .2, ("or", "jade")[k % 2])
+a(0, 5.3, .6, 9, .8, 7, "pierre"); a(0, 5.85, .6, 2, .4, 2, "or")   # selle de temple
 for i, (X, Z) in enumerate(((-7.2, -.8), (7.4, 4.6), (-6, 6.2))):   # broméliades du Capybrome
     bone(f"Bromeliad{i + 1}", "Torso", (X, 5.2, Z), (4, 0, 4), (-8, 0, 0))
     a(X + 1.4, 5.9, Z, 2.8, .6, 1, "feuille", (0, 0, -25)); a(X - 1.4, 5.9, Z, 2.8, .6, 1, "feuille", (0, 0, 25))
     a(X, 5.9, Z + 1.4, 1, .6, 2.8, "feuille sombre", (25, 0, 0)); a(X, 5.9, Z - 1.4, 1, .6, 2.8, "feuille sombre", (-25, 0, 0))
-    a(X, 6.2, Z, 1.6, 1.2, 1.6, "feuille")
     bone(f"Bract{i + 1}", f"Bromeliad{i + 1}", (X, 6.8, Z), (6, 0, 6), (-12, 0, 0))
     a(X, 7.6, Z, 1.2, 1.6, 1.2, "orange"); a(X + .7, 7.2, Z, .6, 1, .6, "rose"); a(X, 8.7, Z, .8, .6, .8, "jaune")
 for k, Z in enumerate((-2.4, 2.6)):                          # lianes fleuries qui pendent (Gorillamide)
     bone(f"*FlankVine{k + 1}", "Torso", (11.4, 4.6, Z), (6, 0, 10), (0, 0, 20))
     m(11.5, 3.2, Z, .6, 2.6, .6, "feuille sombre"); m(11.5, 1.4, Z + .3, .6, 1.2, .6, "feuille sombre")
-    m(11.6, .3, Z + .3, 1.2, 1.2, 1.2, "rose" if k else "orange"); m(11.75, 3.6, Z + .7, .4, .6, 1.2, "feuille")
+    m(11.6, .3, Z + .3, 1.2, 1.2, 1.2, "rose" if k else "orange")
 bone("Rump", "Torso", (0, -2, 6.8), (.6, 2, 0), (3, 0, 0))
 a(0, -2.2, 9.2, 17, 8.4, 4.4, "rouge"); a(0, 2, 9.2, 12, .4, 3.6, "rouge sombre")
-a(-3, 2.25, 9.6, 1.6, .3, 1.6, "noir"); a(4, 2.25, 8.6, 1.2, .3, 1.2, "noir")
 bone("*Thigh", "Rump", (8.4, -2, 8), (1, 0, 1), (0, 0, -6))  # pattes arrière repliées
-m(9.6, -2.6, 8.6, 5, 6, 8, "bleu"); m(9.6, .45, 7.4, 1.6, .3, 1.6, "noir"); m(12.15, -2.2, 9.4, .3, 1.4, 1.4, "noir")
+m(9.6, -2.6, 8.6, 5, 6, 8, "bleu"); m(12.15, -2.2, 9.4, .3, 1.4, 1.4, "noir")
 bone("*Shin", "*Thigh", (9, -5, 5)); m(10.4, -5.4, 4.4, 3.6, 2.4, 6, "bleu sombre")
 bone("*Foot", "*Shin", (10.6, -6.4, 1.6), (0, 4, 0), (0, 10, 0)); m(10.8, -6.6, .6, 4.4, .8, 3, "bleu")
 for k, X in enumerate((9.2, 10.8, 12.4)):
@@ -116,6 +131,8 @@ part("Shoulder")
 a(0, 0, 0, 7, 7.2, 7.4, "rouge"); a(0, 3.8, 0, 7.4, .6, 7.6, "rouge sombre"); a(3.65, 1, 0, .3, 1, 6.6, "jaune")
 a(-1.6, 4.25, 1.6, 1.6, .3, 1.6, "noir")
 a(3.75, -.8, -1, .5, 2.6, 2.6, "or"); a(4.05, -.8, -1, .2, 1.2, 1.2, "jade")
+a(3.65, -2.8, 2, .3, 1.2, 1.2, "noir"); a(3.65, 2.6, 2.6, .3, .8, .8, "rouge clair"); a(1.8, 4.25, -2.4, .9, .4, .9, "rouge clair")
+a(0, -3.75, 0, 6, .3, 6, "rouge sombre"); a(3.65, -3, -2.6, .3, .8, 2, "rouge sombre")
 for i, Z in enumerate((-2.4, 0, 2.4)):
     bone(f"*ShoulderLeaf{i + 1}", "*Shoulder", (-1, 4.4, Z), (0, 0, 3), (0, 0, -20))
     a(1, 4.7, Z, 5, .5, 2.2, ("feuille", "feuille sombre")[i % 2], (0, 0, -14))
@@ -124,19 +141,30 @@ for i, Z in enumerate((-2.4, 0, 2.4)):
 part("UpperArm")
 a(0, 0, 0, 4.8, 4.6, 17, "bleu"); a(0, 0, 6.6, 5, 4.8, .8, "bleu sombre"); a(0, 0, -6.6, 5, 4.8, .8, "bleu sombre")
 a(0, 2.35, -3, 1.6, .3, 1.6, "noir"); a(-.8, 2.35, 3, 1.2, .3, 1.2, "noir"); a(2.45, .4, 0, .3, 1.4, 1.4, "noir")
+a(1, 2.4, 0, 1.2, .3, 1, "noir"); a(.8, 2.4, 5, .8, .4, .8, "bleu clair"); a(-1.2, 2.4, -.8, .7, .4, .7, "bleu clair"); a(.6, 2.4, -5.4, .9, .4, .9, "bleu clair")
+a(2.45, -.8, 4.6, .3, 1, 1, "noir"); a(1.6, 1.6, 0, 1.4, .2, 15, "bleu clair")
+a(0, 0, 3.2, 5.2, 5, .8, "or"); a(2.65, 0, 3.2, .2, 1, .4, "jade"); a(0, 2.55, 3.2, 1, .2, .4, "jade")
 part("Forearm")
 a(0, 0, .6, 4.4, 4.4, 13, "bleu"); a(0, -2.25, .6, 3.4, .2, 10, "jaune clair")
 a(0, 0, -5, 5, 5, 1.2, "or"); a(0, 0, 5.4, 5, 5, 1.2, "or")
 a(2.55, 0, -5, .2, 1, 1, "jade"); a(0, 2.55, -5, 1, .2, 1, "jade"); a(-2.55, 0, -5, .2, 1, 1, "jade"); a(2.55, 0, 5.4, .2, 1, 1, "jade")
 a(0, 2.25, 1.6, 1.4, .3, 1.4, "noir"); a(-2.25, .6, -1.6, .3, 1.2, 1.2, "noir")
+a(-1, 2.3, -2.4, .7, .4, .7, "bleu clair"); a(1.1, 2.3, 3.6, .8, .4, .8, "bleu clair"); a(-.9, 2.25, 3, .9, .3, .9, "noir"); a(1.2, 2.25, -2.6, .8, .3, .8, "noir")
+a(-2.3, -.8, 2.4, .3, .9, .9, "bleu clair"); a(1.5, 1.5, .6, 1.2, .2, 8, "bleu clair")
+a(0, 2.6, -5, 4.6, .2, .8, "or sombre"); a(0, 2.6, 5.4, 4.6, .2, .8, "or sombre")
 for L, Z in (("A", 2.6), ("B", -1.6)):
     bone(f"*Vine{L}", "*Forearm", (2.5, 2.2, Z), (14, 0, 10), (0, 0, 30))
     a(2.6, .8, Z, .5, 2.8, .5, "feuille sombre"); a(2.6, -1, Z, .9, .9, .9, "rose" if L == "A" else "orange")
 
-# Main : large patte de grenouille, doigts aux ventouses rondes (mêmes points que le Basilic) ---------------------------
+# Main : large patte de crapaud, verrues, palmures, coussinets, doigts aux ventouses rondes (mêmes points que le Basilic) ---------------------------
 part("Hand")
 a(0, .2, 1, 6, 3, 4.4, "bleu"); a(0, 1.85, 1, 4.6, .3, 3.6, "bleu sombre"); a(0, -1.45, 1, 4, .3, 3, "jaune clair")
-a(0, .3, 3.3, 6.2, 3.2, .6, "or")
+a(0, .3, 3.3, 6.2, 3.2, .6, "or"); a(0, .3, 3.7, 5.8, 2.6, .2, "or sombre")
+for X, Z, c in ((-1.4, 1.8, "bleu clair"), (1.6, .2, "bleu clair"), (.2, 2.4, "noir"), (-2, -.2, "noir"), (2.2, 2.4, "bleu clair")):
+    a(X, 2.1, Z, .7, .3, .7, c)                             # verrues et taches du dos de la main
+a(0, -1.7, 1.8, 2.4, .2, 1.6, "jaune"); a(0, -1.7, -.2, 3.6, .2, .6, "jaune")   # coussinets de la paume
+for X in (-.9, .9):
+    a(X, -.4, -1.7, .3, 1.2, 1.2, "bleu sombre")              # palmures entre les doigts
 for X in (-1.8, 0, 1.8):
     a(X, .5, -1.2, 1.5, 2, 1.8, "bleu"); a(X, -.85, -2.1, 1.7, 1.6, 1.7, "jaune clair")
 a(-3, -.6, .6, 1.4, 1.9, 2.6, "bleu")
