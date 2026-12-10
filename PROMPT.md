@@ -13,6 +13,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Fait : décor, créatures et gardien |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Fait : décor, créatures et gardien |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Décor fait ; reste les créatures et le gardien |
+| [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 
 ## Où en sont les zones ?
 
@@ -1128,4 +1129,452 @@ L'environnement doit être fonctionnel, identifiable et cohérent avec l'univers
 Mon collègue interviendra uniquement après ton travail pour améliorer, enrichir et embellir la zone que tu auras créée.
 
 **Identité finale à retenir : une jungle tropicale dense, luxuriante et humide, baignée de soleil, avec une végétation exotique colorée et d'immenses temples antiques progressivement engloutis par la nature. Quelques plantes aux formes inhabituelles apportent une légère touche fantastique, mais l'environnement reste principalement naturel et ne présente aucune manifestation magique visible.**
+```
+
+## PR-008 — Boutique Robux : audit et conception
+
+- **À quoi il sert :** faire l'audit du projet et proposer l'architecture de la boutique Robux. Elle comprend les achats, les cadeaux, les offres spéciales, la fidélité et les déblocages par zone.
+- **Comment l'utiliser :** dire « lance la boutique Robux ». Claude analyse seulement. Il ne modifie aucun fichier sans l'accord explicite du propriétaire.
+- **Déjà utilisé pour :** rien encore. Enregistré le 2026-12-10, en attente.
+- **À savoir :** le propriétaire prépare peut-être un autre prompt à faire passer avant celui-ci.
+
+```text
+# GREEDRUSH — Audit et conception de la boutique Robux
+
+Je souhaite maintenant travailler sur la création de la boutique Robux de GREEDRUSH.
+
+Nous avons déjà défini précisément son fonctionnement et ses fonctionnalités. Ton objectif est de réaliser un audit complet du projet, de comprendre l'architecture existante et de me proposer une solution technique cohérente avec le jeu.
+
+## 1. Consignes obligatoires avant de commencer
+
+Avant toute analyse :
+
+1. Lis intégralement le fichier `CLAUDE.md` et respecte toutes ses instructions.
+2. Effectue un `git pull` pour récupérer la dernière version du projet.
+3. Examine l'architecture actuelle du jeu avant de proposer des changements.
+4. Identifie les systèmes déjà existants et les possibilités de les réutiliser.
+
+**ATTENTION : TU NE DOIS MODIFIER AUCUN FICHIER ET NE DOIS COMMENCER AUCUNE IMPLÉMENTATION SANS MON AUTORISATION EXPLICITE.**
+
+Pour cette première intervention, tu dois uniquement analyser, comprendre et préparer une proposition.
+
+## 2. Accès à la boutique depuis l'ATH
+
+Une boutique physique Robux existe déjà dans le hub de GREEDRUSH.
+
+Il ne faut surtout pas en créer une nouvelle ni modifier inutilement son emplacement ou son apparence.
+
+Fonctionnement souhaité :
+
+- Le joueur doit se trouver dans la zone physique précise de cette boutique pour accéder à la boutique Robux.
+- Un bouton avec le symbole officiel Robux apparaît dans l'ATH uniquement lorsque le joueur entre dans cette zone.
+- Le bouton disparaît lorsqu'il quitte cette zone.
+- Si la boutique est ouverte, elle se ferme automatiquement lorsque le joueur quitte la zone.
+- Elle se ferme également lorsqu'une course commence.
+- Elle se ferme lorsqu'une autre interface principale est ouverte.
+- Une seule interface principale peut être ouverte à la fois.
+
+Le bouton Robux doit également comporter :
+- Un indicateur visuel lorsqu'une offre spéciale est active.
+- Une petite étiquette « OFFRES » pendant les promotions.
+- Un effet animé discret et temporaire lorsqu'une nouvelle offre spéciale apparaît.
+- Aucun compteur de nouveautés.
+
+La boutique doit être intégrée au système d'interfaces déjà utilisé dans GREEDRUSH.
+
+## 3. Organisation de la boutique
+
+La boutique comporte cinq catégories :
+
+1. Cosmétiques
+2. Boosts
+3. Avantages
+4. Offres spéciales
+5. Nouveautés
+
+Les produits pourront être :
+- Des articles individuels.
+- Des packs regroupant plusieurs articles.
+- Des offres spéciales limitées dans le temps.
+
+Les produits pourront être permanents ou temporaires.
+
+Les produits permanents restent acquis après reconnexion. Les produits temporaires et consommables peuvent être achetés plusieurs fois.
+
+Les réductions ne sont autorisées que pendant les offres spéciales. En dehors de ces périodes, chaque produit conserve son prix fixe.
+
+Il n'y a :
+- Aucun moteur de recherche.
+- Aucun filtre.
+- Aucun système de favoris.
+- Aucun historique général des achats visible.
+- Aucune statistique publique sur les ventes.
+- Aucune catégorie « Recommandés ».
+- Aucune catégorie d'offres passées.
+
+Les offres spéciales sont indépendantes des événements de gameplay.
+
+### Présentation
+
+La boutique doit reprendre exactement l'identité visuelle et les composants des interfaces Amélioration et Enclos.
+
+Il faut notamment conserver :
+- Les mêmes couleurs.
+- La même typographie.
+- Les mêmes bordures.
+- Les mêmes boutons.
+- Le même comportement des fonds.
+- La même organisation générale de navigation.
+
+La structure doit être adaptée aux catégories de la boutique, sans inventer une nouvelle identité graphique.
+
+La grille des produits doit être responsive :
+- PC : 4 produits par ligne.
+- Tablette : 3 produits par ligne.
+- Mobile : 2 produits par ligne.
+- Console : adaptation à l'écran et aux commandes disponibles.
+
+La boutique s'ouvre instantanément, sans animation particulière.
+
+À chaque ouverture, elle revient sur sa page d'accueil, sans conserver la dernière catégorie consultée.
+
+### Cartes des produits
+
+Chaque carte présente :
+- Un visuel.
+- Le nom du produit.
+- Une description courte.
+- Le prix en Robux.
+- Un compte à rebours lorsqu'une offre spéciale est limitée dans le temps.
+
+Les produits permanents déjà possédés affichent « POSSÉDÉ » et ne peuvent plus être achetés.
+
+Les produits temporaires et consommables restent achetables plusieurs fois.
+
+Les nouveaux produits affichent une indication « NOUVEAU » pendant une durée configurable. Ils sont également regroupés dans la catégorie Nouveautés.
+
+Les produits verrouillés restent visibles avec :
+- Leur visuel.
+- Leur nom.
+- Leur prix.
+- Un cadenas.
+- Leur condition de déblocage, par exemple « Débloqué à la zone 8 ».
+
+**La progression est obligatoire : aucun joueur ne peut acheter un produit verrouillé avant d'avoir atteint la zone nécessaire, même en dépensant des Robux.**
+
+### Fiches détaillées
+
+Lorsqu'un joueur sélectionne un produit, une fiche détaillée s'ouvre avant tout achat.
+
+Elle reprend le style et les composants des fiches déjà présentes dans GREEDRUSH.
+
+Elle contient :
+- Le visuel.
+- Le nom.
+- La description complète.
+- Le prix en Robux.
+- Les conditions d'obtention.
+- Les limites éventuelles.
+- La durée pour les produits temporaires.
+- Le bouton d'achat.
+
+Les produits qui peuvent être représentés en 3D doivent proposer un aperçu 3D.
+
+Pour les cosmétiques :
+- Prévisualisation sur le personnage du joueur.
+- Possibilité de faire tourner le personnage pour observer le cosmétique.
+- Aperçu isolé qui ne modifie jamais le véritable personnage ni son inventaire.
+- Aucun équipement automatique après achat.
+
+Pour les boosts et avantages qui ne se prêtent pas à une représentation 3D, une simple description suffit.
+
+## 4. Achats Robux
+
+Les achats doivent utiliser exclusivement les systèmes officiels de Roblox.
+
+Lorsqu'un joueur clique sur Acheter :
+- Le système de paiement officiel Roblox s'ouvre directement.
+- Il n'y a pas de confirmation supplémentaire créée par GREEDRUSH.
+- Le produit n'est accordé qu'après validation serveur de la transaction.
+- Le joueur reçoit ensuite une notification discrète avec le visuel et le nom du produit acheté.
+
+Le solde Robux du joueur ne doit pas être affiché dans l'interface.
+
+Les achats permanents ne doivent pas être facturés plusieurs fois inutilement.
+
+Pour les packs, il faut étudier la possibilité d'éviter de facturer les éléments que le joueur possède déjà.
+
+Tu dois examiner les différents types de produits Roblox et déterminer la meilleure architecture selon leur fonctionnement :
+- Developer Products.
+- Game Passes.
+- Autres mécanismes officiels pertinents.
+
+Ne pars pas du principe que tous les types d'achats ont les mêmes possibilités.
+
+## 5. Système de cadeaux
+
+Les joueurs peuvent offrir certains produits à d'autres joueurs.
+
+Règles :
+
+- Seuls les cosmétiques et les packs sont éligibles.
+- Les boosts, consommables et avantages permanents de gameplay ne sont pas offerts.
+- Le destinataire doit être présent dans le même serveur.
+- Le joueur sélectionne le destinataire dans une liste des joueurs présents.
+- Le paiement se fait via le système officiel Roblox.
+- Le produit n'est accordé au destinataire qu'après confirmation serveur de la transaction.
+- Le destinataire reçoit une notification avec le nom de l'expéditeur, le nom du produit et son visuel.
+- Aucun historique des cadeaux n'est affiché.
+- Aucune limite arbitraire de cadeaux n'est prévue.
+
+La sécurité doit néanmoins empêcher les abus, les doublons et les erreurs d'attribution.
+
+**Point technique important :** étudie attentivement les contraintes des API Roblox concernant les cadeaux. Ne suppose pas qu'un Game Pass puisse être transféré d'un compte à un autre.
+
+Il faut notamment étudier :
+- La gestion sécurisée du destinataire.
+- L'association entre paiement et cadeau.
+- Le traitement des reçus.
+- Les achats interrompus.
+- Les déconnexions pendant une transaction.
+- La prévention des doubles attributions.
+- Les éventuelles limites imposées par Roblox.
+
+Si une fonctionnalité n'est pas réalisable de manière fiable avec les API officielles, explique-le et propose une alternative.
+
+## 6. Offres spéciales
+
+Les offres spéciales doivent :
+- Être limitées dans le temps, jamais en quantité.
+- Tourner automatiquement.
+- Avoir des dates de début et de fin configurables.
+- Afficher un compte à rebours.
+- Disparaître automatiquement à leur expiration.
+- Ne pas être liées aux événements de gameplay.
+
+Une notification discrète doit avertir le joueur lorsqu'une nouvelle offre apparaît.
+
+Une autre notification discrète doit prévenir le joueur avant l'expiration d'une offre. Le délai de rappel doit être configurable.
+
+Les réductions affichent l'ancien prix barré et le nouveau prix.
+
+Les consommables et produits temporaires peuvent être achetés plusieurs fois pendant une offre. Les produits permanents déjà possédés restent non achetables.
+
+## 7. Système de fidélité Robux
+
+Je souhaite un système de fidélité basé sur le montant total de Robux dépensés dans GREEDRUSH.
+
+### Fonctionnement général
+
+- Les achats Robux réalisés dans toute l'expérience comptent, pas uniquement ceux de la boutique ATH.
+- Les cadeaux comptent également pour la fidélité de celui qui paie.
+- Le destinataire d'un cadeau ne reçoit aucun crédit de fidélité grâce à ce cadeau.
+- Les seuils sont identiques pour tous les joueurs.
+- Les paliers sont progressifs et de plus en plus élevés.
+- Le système comporte un nombre défini de paliers.
+- Il existe une récompense finale particulièrement prestigieuse.
+- Le montant total nécessaire pour atteindre le dernier palier ne doit pas être affiché.
+- Chaque palier affiche son propre seuil.
+
+Claude devra proposer une grille de paliers et des récompenses après avoir analysé les prix des produits et l'économie du jeu. Ne fixe pas de montants arbitraires sans justification.
+
+### Récompenses
+
+Les récompenses sont exclusivement cosmétiques et destinées au personnage du joueur.
+
+Elles peuvent prendre des formes variées :
+- Accessoires.
+- Tenues.
+- Effets visuels.
+- Auras.
+- Autres cosmétiques compatibles avec le personnage Roblox.
+
+Chaque palier débloque un seul cosmétique exclusif.
+
+Il n'y a pas de thème visuel obligatoire commun à toutes les récompenses.
+
+La récompense finale doit être exceptionnelle, immédiatement reconnaissable et impossible à obtenir autrement dans GREEDRUSH.
+
+Les récompenses :
+- Sont ajoutées automatiquement à l'inventaire cosmétique habituel.
+- Ne sont jamais équipées automatiquement.
+- Ne peuvent pas être offertes.
+- Ne peuvent pas être transférées.
+- Ne peuvent pas être revendues.
+- Ne peuvent pas être achetées dans une autre boutique.
+- Ne donnent aucun avantage de gameplay.
+
+Elles doivent être compatibles avec PC, mobile, tablette et console.
+
+### Présentation dans la boutique
+
+Le système de fidélité est intégré directement à la boutique Robux, sans page séparée.
+
+Il affiche :
+- Le montant total de Robux comptabilisé.
+- La progression vers le prochain palier.
+- Le montant restant avant le prochain palier.
+- Tous les paliers, même ceux qui sont encore très éloignés.
+- Les récompenses de chaque palier.
+- Les paliers déjà atteints.
+- L'historique des paliers débloqués et les dates correspondantes.
+
+Les cosmétiques peuvent être prévisualisés en 3D avant leur obtention.
+
+Les récompenses de fidélité sont uniquement visibles dans la progression de fidélité et dans l'inventaire cosmétique habituel après obtention. Il ne faut pas créer d'onglet spécial dans le Bestiaire ou dans l'ATH.
+
+Il n'y a :
+- Aucun classement de fidélité.
+- Aucun badge de fidélité sur le profil.
+- Aucune statistique publique de possession.
+- Aucune boutique spéciale de points.
+- Aucune animation prestigieuse particulière à chaque palier.
+
+Chaque palier déclenche la même notification discrète.
+
+### Remboursements
+
+Les remboursements confirmés doivent être pris en compte dans le calcul du montant total dépensé.
+
+Une fois une récompense de palier attribuée, elle reste définitivement acquise, même si le montant cumulé diminue ensuite à cause d'un remboursement.
+
+Les remboursements peuvent donc réduire la progression vers les futurs paliers, mais ne doivent pas retirer les récompenses déjà obtenues.
+
+Il faut étudier les possibilités réelles de détection et de traitement des remboursements avec les systèmes Roblox. Ne suppose pas qu'un mécanisme de remboursement ou de notification soit disponible sans vérification.
+
+### Historique des anciens achats
+
+Les anciens achats réalisés avant l'introduction du système de fidélité doivent être pris en compte si les données sont récupérables.
+
+C'est une exigence importante : les joueurs ayant déjà dépensé des Robux dans GREEDRUSH ne doivent pas être pénalisés par l'arrivée tardive de ce système.
+
+Il faut donc examiner :
+- Les historiques de transactions déjà enregistrés.
+- Les systèmes de sauvegarde existants.
+- Les éventuelles données de reçus.
+- Les possibilités de reconstitution de l'historique.
+- Les identifiants de transaction disponibles.
+- Les possibilités de détection des remboursements.
+
+Chaque transaction doit être comptabilisée une seule fois.
+
+Si les données historiques sont insuffisantes pour reconstituer fidèlement les anciens achats, indique précisément ce qui est récupérable et ce qui ne l'est pas. Ne fabrique jamais de données et ne prétends pas pouvoir récupérer des informations que Roblox ne fournit pas.
+
+Les anciens joueurs ne reçoivent aucune notification spéciale lors de l'activation du système. Leur progression est simplement recalculée en arrière-plan.
+
+## 8. Déblocages et notifications de progression
+
+Certains produits sont accessibles uniquement après avoir atteint une zone précise.
+
+Lorsqu'un joueur atteint une nouvelle zone pendant une course, aucun message de boutique ne doit apparaître pendant la course.
+
+Le système doit attendre le retour du joueur au hub à la fin de sa course.
+
+À ce moment :
+- Le jeu vérifie les nouveaux produits débloqués.
+- Si plusieurs produits sont débloqués, ils sont regroupés dans une seule notification.
+- La notification présente les nouveaux produits disponibles.
+- Elle propose une possibilité de rejoindre directement la boutique.
+
+Si le joueur choisit « Oui », son personnage est téléporté directement devant l'emplacement physique de la boutique Robux déjà existante.
+
+Il peut immédiatement se déplacer librement, sans immobilisation.
+
+La boutique ne s'ouvre pas automatiquement : le joueur doit se trouver dans la zone physique de la boutique et utiliser le bouton Robux de l'ATH.
+
+La notification ne doit pas réapparaître sans nouveau déblocage.
+
+## 9. Compatibilité multiplateforme
+
+La boutique doit fonctionner sur :
+- PC.
+- Mobile.
+- Tablette.
+- Console.
+
+Il faut adapter :
+- Les dimensions.
+- La grille de produits.
+- Les interactions.
+- Les contrôles.
+- Les aperçus 3D.
+- Les fenêtres de paiement.
+- Les navigations.
+
+Il ne doit pas y avoir de différence de contenu entre les plateformes.
+
+Vérifie les contraintes des achats officiels Roblox sur chacune de ces plateformes et signale toute limitation réelle.
+
+## 10. Audit technique demandé
+
+Avant de proposer une implémentation, examine attentivement les systèmes existants.
+
+Je veux notamment que tu analyses :
+
+### Interfaces et ATH
+- Le fonctionnement de l'ATH.
+- Le système d'ouverture et de fermeture des interfaces.
+- La gestion des interfaces simultanées.
+- La détection des zones physiques du hub.
+- Le fonctionnement de la boutique physique existante.
+- Le système de téléportation.
+
+### Économie et inventaire
+- Les boutiques déjà présentes.
+- Les achats avec monnaie classique.
+- Les achats avec gemmes.
+- Les systèmes d'inventaire.
+- Les cosmétiques et leur équipement.
+- Les boosts et consommables.
+- Les packs et avantages permanents.
+
+### Sauvegardes et sécurité
+- Le système de sauvegarde des joueurs.
+- La structure des données persistantes.
+- La validation serveur des transactions.
+- Les mécanismes anti-doublons.
+- Les mécanismes anti-exploit.
+- Les possibilités de conserver un historique fiable des achats.
+
+### Personnages et prévisualisations
+- Les systèmes existants de cosmétiques.
+- Les modèles 3D.
+- Les méthodes de prévisualisation.
+- Les possibilités de faire tourner un personnage dans une interface.
+- Les contraintes liées aux différentes plateformes.
+
+### Roblox et monétisation
+- Les API officielles de paiement.
+- Les Developer Products.
+- Les Game Passes.
+- Le traitement des reçus avec ProcessReceipt.
+- Les cadeaux.
+- Les remboursements.
+- Les possibilités de récupérer les anciennes transactions.
+
+Vérifie les documentations Roblox actuelles lorsque cela est nécessaire. Ne te base pas uniquement sur des souvenirs d'anciennes API.
+
+## 11. Ce que j'attends de ton retour
+
+Après ton audit, présente-moi ton analyse selon ta méthode habituelle de travail sur GREEDRUSH.
+
+Je veux notamment comprendre :
+
+1. Comment l'architecture actuelle fonctionne.
+2. Quels scripts, modules et composants peuvent être réutilisés.
+3. Quels éléments doivent être créés ou adaptés.
+4. Comment organiser techniquement la boutique.
+5. Comment sécuriser les achats et les cadeaux.
+6. Comment intégrer le système de fidélité aux achats existants.
+7. Comment gérer les anciens achats.
+8. Quels sont les risques, limites ou incompatibilités éventuels.
+9. Quel plan de développement tu proposes.
+
+Sois précis et appuie-toi sur les fichiers et systèmes réellement présents dans le projet.
+
+Ne crée pas de système parallèle si un système existant peut être réutilisé.
+
+Ne modifie aucun fichier, ne crée aucun script et ne commence aucune implémentation avant ma validation explicite.
+
+**Pour cette première étape, ton travail s'arrête à l'audit, à tes recommandations et à ta proposition de développement.**
 ```
