@@ -2724,11 +2724,11 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : En attente (style à valider par le propriétaire)
 
-#### IMP-156 — Créatures animées des Ruines dégelées (zone 9)
+#### IMP-157 — Créatures animées des Ruines dégelées (zone 9)
 
 - Date : 2026-12-10
 - Description : les 5 créatures de la zone 9 sont ajoutées avec leurs squelettes et leurs animations : Pavortue, Tuilangolin, Anneléon, Héronnade et Serpanthéon. Elles reprennent les matières du décor : pierre claire, frises ocre, tuiles, bronze vert-de-gris et mousse, sans glace. Seul l'emblème du Serpanthéon brille, en or discret. La Héronnade ouvre ses ailes-stèles en portique, déploie son aigrette et salue. Le Serpanthéon, qui flotte, se cabre en arche, fait tourner son anneau et rugit. Le cadrage des vignettes tient compte aussi de la longueur de la créature.
-- Fichiers créés : art/creatures/thawed_ruins_creatures.py, AUDITS/IMP-156.md
+- Fichiers créés : art/creatures/thawed_ruins_creatures.py, AUDITS/IMP-157.md
 - Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, CreatureMotion, GrandMotion, CreatureModel, CreatureViews, PROMPT.md, PROGRESSION.md
 - Bibliothèque utilisée : aucun nouvel usage de LihFolk
 - Tests réalisés : os, revenus et valeurs des mouvements calculés ; fiches animées du Bestiaire, récompense de la zone 9 et apparition en zone 9 en Play, sur PC

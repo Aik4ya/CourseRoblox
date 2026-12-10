@@ -22,7 +22,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | 6, Forêt montagneuse | Faits (IMP-117) | Fait (IMP-128) | Faites et animées (IMP-129) | Fait et animé (IMP-130) |
 | 7, Montagnes enneigées | Faits (IMP-127) | Fait (IMP-142) | Faites et animées (IMP-144) | Fait et animé (IMP-146) |
 | 8, Royaume de glace | Faits (IMP-131) | Fait (IMP-143) | Faites et animées (IMP-150) | Fait et animé (IMP-151) |
-| 9, Ruines dégelées | Faits (IMP-132) | Fait (IMP-154) | Faites et animées (IMP-156) | À faire |
+| 9, Ruines dégelées | Faits (IMP-132) | Fait (IMP-154) | Faites et animées (IMP-157) | À faire |
 | 10, Jungle antique | Faits (IMP-134) | À faire | À faire, après l'embellissement | À faire, après les créatures |
 
 ## Comment s'en servir ?
@@ -669,7 +669,7 @@ Mon collègue interviendra uniquement après ton travail pour améliorer et embe
 
 - **À quoi il sert :** créer la zone 9 : son décor et ses obstacles. Le collègue du propriétaire embellit le décor ensuite.
 - **Comment l'utiliser :** dire « lance la zone 9 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** décor et obstacles (IMP-132), embellissement par Aik4ya (IMP-154), créatures (IMP-156). Reste le gardien.
+- **Déjà utilisé pour :** décor et obstacles (IMP-132), embellissement par Aik4ya (IMP-154), créatures (IMP-157). Reste le gardien.
 - **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text
