@@ -66,7 +66,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 7, Montagnes enneigées : Yéti des avalanches (IMP-146, style validé le 2026-12-09)
   - [x] Zone 8, Royaume de glace : Prédateur du givre (IMP-151)
   - [x] Zone 9, Ruines dégelées : Basilic des ruines (IMP-158, style validé le 2026-12-10)
-  - [ ] Zone 10, Jungle antique : à définir, après ses créatures (décor : IMP-134)
+  - [x] Zone 10, Jungle antique : Crapaud-idole (IMP-174)
   - [ ] Zones 11 à 20 : à définir (zones pas encore construites)
 - À respecter :
   - Ne pas toucher à la poursuite (`GuardianPursuit.luau`) : distances et vitesses sont validées.

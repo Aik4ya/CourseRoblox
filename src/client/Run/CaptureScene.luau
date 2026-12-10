@@ -37,7 +37,7 @@ local HIPS = 2.4 -- studs : une main fermée tient le joueur par les jambes, sou
 local rad = math.rad
 
 -- Prise de chaque gardien, par zone.
-local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug", "Snowball", "Hourglass", "Statue" }
+local STYLES: { [number]: string } = { "Clasp", "Jaws", "Palm", "Claw", "Hook", "Hug", "Snowball", "Hourglass", "Statue", "Tongue" }
 local JUMP: { [string]: number } = { Clasp = 2.7, Hook = 3.8 } -- studs : il saute de peur, les mains se referment sur ses jambes
 local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Clasp = Vector3.new(0, 7.6, -2),
@@ -49,10 +49,13 @@ local TOP: { [string]: Vector3 } = { -- où le joueur est tenu
 	Snowball = Vector3.new(7, 9.5, -1),
 	Hourglass = Vector3.new(7, 9.5, -1),
 	Statue = Vector3.new(7, 10.5, -1),
+	Tongue = Vector3.new(0, 7.5, -1),
 }
 local MOUTH = CFrame.new(0, -4.5, -11) -- bout de la gueule, dans le repère de la tête
 local THROAT = CFrame.new(0, -3, 0.5) -- où il avale le joueur
 local YETI_MOUTH = CFrame.new(0, -3.4, -7.5) -- gueule du Yéti, d'où part le blizzard
+local TOAD_MOUTH = CFrame.new(0, -3.4, -6) -- bout de la gueule du Crapaud-idole, d'où part la langue
+local TOAD_SAC = CFrame.new(0, -6.6, -1.4) -- son sac vocal, sous la mâchoire
 local BALL_DROP = Vector3.new(0, 1.2, 0) -- la boule est un peu plus basse que le milieu du corps : la tête du joueur dépasse
 
 export type CaptureScene = typeof(setmetatable(
@@ -68,6 +71,9 @@ export type CaptureScene = typeof(setmetatable(
 		_ring: Model?, -- anneau de pierre du Basilic des ruines (zone 9)
 		_flash: BasePart?, -- éclair doré qui le pétrifie
 		_stone: Highlight?,
+		_tongue: BasePart?, -- langue du Crapaud-idole (zone 10)
+		_tip: BasePart?,
+		_sac: BasePart?,
 		_breath: BasePart?, -- souffle du blizzard et petite avalanche (zone 7)
 		_jet: ParticleEmitter?,
 		_fall: ParticleEmitter?,
@@ -444,6 +450,26 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 			(part :: BasePart).Transparency = if form > 0.02 then 0 else 1
 		end
 	end
+	local croak = 0
+	if style == "Tongue" then -- collé par la langue, soulevé devant la gueule, projeté dans la coiffe ; il coasse et frappe le sol
+		local flight = smooth(t, { 2.78, 3.02 })
+		local land = headAt + Vector3.new(0, 8, 1)
+		body = body:Lerp(land, flight) + Vector3.new(0, 9 * flight * (1 - flight), 0)
+		swing = swing:Lerp(CFrame.identity, flight) * CFrame.Angles(-math.pi * 2 * flight, 0, 0)
+		local lift, slam = smooth(t, { 2.8, 3 }), smooth(t, { 3.04, 3.14 })
+		local function press(side: number): CFrame -- les deux pattes se lèvent puis frappent le sol
+			return idle(side):Lerp(CFrame.new(side * 13, GROUND_HAND + 4, 3), lift):Lerp(CFrame.new(side * 14, GROUND_HAND, 1), slam)
+		end
+		left, right = press(-1), press(1)
+		mood.Left.Curl, mood.Right.Curl = -14 * rear - 10 * lift * (1 - slam), -14 * rear - 10 * lift * (1 - slam)
+		local out = smooth(t, { 0.6, 0.78 }) * (1 - smooth(t, { 2.86, 3 }))
+		croak = pulse(t, 3.18, 0.2)
+		mood.Jaw = math.max(mood.Jaw, 0.8 * out, 0.5 * croak)
+		mood.Flare = math.max(mood.Flare, 0.4 * show, croak)
+		mood.Tremble = math.max(mood.Tremble, croak)
+		wide = 0.85 * lift
+		shakes += pulse(t, 0.8, 0.1) * 0.25 + pulse(t, 3.12, 0.12) * 0.4
+	end
 	local head = CFrame.lookAt(headAt, body:Lerp(EYE_TOP, 0.4)) * CFrame.Angles(rad(10) * rear - rad(nod), 0, rad(tilt) + sin(t * 44) * 0.02 * mood.Tremble)
 	if style == "Jaws" then -- mordu par le sac, secoué, lancé en l'air et avalé
 		local shake = smooth(t, { 1.85, 2 }) * (1 - smooth(t, { 2.45, 2.6 }))
@@ -465,7 +491,47 @@ function CaptureScene.update(self: CaptureScene, dt: number)
 		shakes += shake * 0.15 + pulse(t, 3.12, 0.12) * 0.5
 	end
 
+	if style == "Tongue" then -- il retombe pile dans la coiffe, entre les yeux et les plumes
+		body = body:Lerp((head * CFrame.new(0, 8.2, 0.8)).Position, smooth(t, { 2.98, 3.08 }))
+	end
+
 	local origin = CFrame.new(runner.X, RunConfig.FloorTop, runner.Z)
+	if style == "Tongue" then
+		local tongue, tip, sac = self._tongue, self._tip, self._sac
+		if not (tongue and tip and sac) then
+			local function piece(name: string, color: Color3): BasePart
+				local part = Instance.new("Part")
+				part.Name = name
+				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+				part.Material = Enum.Material.SmoothPlastic
+				part.Color = color
+				part.Transparency = 1
+				part.Parent = workspace
+				return part
+			end
+			tongue = piece("CaptureTongue", Color3.fromRGB(236, 112, 140))
+			tip = piece("CaptureTongueTip", Color3.fromRGB(236, 112, 140))
+			sac = piece("CaptureThroatSac", Color3.fromRGB(252, 232, 150))
+			self._tongue, self._tip, self._sac = tongue, tip, sac
+		end
+		assert(tongue and tip and sac)
+		local from = (origin * head * TOAD_MOUTH).Position
+		local grab = (origin * CFrame.new(body - Vector3.new(0, 0.3, 0))).Position
+		local reach = smooth(t, { 0.6, 0.8 }) * (1 - smooth(t, { 2.88, 3 })) -- la langue jaillit, colle, puis lâche et revient
+		local to = from:Lerp(grab, reach)
+		local length = (to - from).Magnitude
+		tongue.Transparency = if length > 0.1 then 0 else 1
+		tip.Transparency = tongue.Transparency
+		if length > 0.1 then
+			tongue.Size = Vector3.new(1.3, 0.6, length)
+			tongue.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), to)
+			tip.Size = Vector3.new(1.4, 1, 1.4):Lerp(Vector3.new(3.4, 1.4, 3.4), smooth(t, { 0.78, 0.9 }))
+			tip.CFrame = CFrame.new(to)
+		end
+		sac.Transparency = if croak > 0.03 then 0 else 1
+		sac.Size = Vector3.new(6 + 2.5 * croak, 1.6 + 4.4 * croak, 5 + 3.5 * croak)
+		sac.CFrame = origin * head * TOAD_SAC * CFrame.new(0, -2.6 * croak, -1.2 * croak)
+	end
 	local flash = self._flash
 	if flash then -- éclair doré de l'emblème jusqu'au joueur
 		local from, to = (origin * head * CFrame.new(0, 4.4, -4.8)).Position, (origin * CFrame.new(body)).Position
@@ -508,7 +574,7 @@ end
 
 -- Fin de course : l'image revient pendant le retour au hub.
 function CaptureScene.Destroy(self: CaptureScene)
-	for _, thing in { self._ball, self._glass, self._breath, self._ring, self._flash } :: { Instance? } do
+	for _, thing in { self._ball, self._glass, self._breath, self._ring, self._flash, self._tongue, self._tip, self._sac } :: { Instance? } do
 		if thing then
 			thing:Destroy()
 		end
