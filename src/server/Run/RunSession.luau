@@ -82,6 +82,7 @@ local EventService = require(script.Parent.Parent.Events.EventService)
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
+local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local RunBag = require(script.Parent.Parent.Creatures.RunBag)
@@ -252,6 +253,8 @@ function RunSession.endRun(player: Player, reason: string)
 	local kept = reason == "Secured" or (session.Decision ~= nil and reason ~= "Caught" and reason ~= "Hit")
 	session.Decision, session.EarlyChoice = nil, nil
 	local creatures = RunBag.finish(player, kept)
+	-- Zone atteinte : débloquée dans le Bestiaire (IMP-153). Sécuriser pile au checkpoint n'ouvre pas encore la suivante.
+	Bestiary.reach(player, (Difficulty.zoneAt(math.max(0, meters - 1))))
 	if kept then
 		PlayerStore.earn(player, coins, "Run")
 		PlayerStore.earnGems(player, gems)

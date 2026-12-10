@@ -226,6 +226,11 @@ local function animate(actor: Actor, dt: number)
 	end
 end
 
+-- Maillage à os prêt pour `species` (modèle à copier, échelle CreatureTemplates.Scale), ou nil. Fiche du Bestiaire (IMP-153).
+function CreatureAnimator.mesh(species: string): Model?
+	return meshes[species]
+end
+
 function CreatureAnimator.start()
 	-- Un maillage à la fois, après les modèles fusionnés, pour étaler le travail.
 	task.spawn(function()

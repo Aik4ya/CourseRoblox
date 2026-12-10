@@ -2662,3 +2662,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: replace the checkpoint gate with a voxel arch »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-10)
+
+#### IMP-153 — Bestiaire
+
+- Date : 2026-12-10
+- Description : nouvelle fenêtre « Bestiaire » au hub (bouton dans la colonne de gauche), au style Folk Stud. Elle a trois écrans : les 20 zones (progression, cadenas, zone complète), la grille d'une zone (silhouettes des inconnues, 4, 3 ou 2 cartes par ligne) et la fiche 3D animée, qui rugit une fois. Les découvertes et les zones atteintes sont sauvegardées et décidées par le serveur. Une zone complète verse 1 h de revenu de la zone et 5 gemmes, une seule fois. De petites notifications en haut à droite annoncent une nouvelle créature ou une zone complétée. Les anciennes sauvegardes sont rattrapées avec les créatures déjà possédées.
+- Fichiers créés : BestiaryConfig, Bestiary (serveur), BestiaryMenu, CreatureViews, AUDITS/IMP-153.md
+- Fichiers modifiés : PlayerStore, RunBag, RunSession, Main.server, Main.client, HubHud, SanctuaryMenu, CreatureAnimator, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (PlayerData, Currency, Net, kit Folk Stud)
+- Tests réalisés : dans Studio, sur PC (voir l'audit)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; tablette, téléphone et plusieurs joueurs non testés)
+- Commit : « feat: add the bestiary »
+- Push GitHub : voir historique Git
+- Statut : En attente (style à valider par le propriétaire)

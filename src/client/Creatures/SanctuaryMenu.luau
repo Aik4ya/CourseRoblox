@@ -10,7 +10,7 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
-local CreatureModel = require(script.Parent.CreatureModel)
+local CreatureViews = require(script.Parent.CreatureViews)
 
 local SanctuaryMenu = {}
 SanctuaryMenu.gui = nil :: ScreenGui?
@@ -21,40 +21,13 @@ local MESSAGES = {
 	NotReady = "Chargement de ta sauvegarde…",
 }
 
--- Couleur Folk de chaque rareté (toujours vive).
-local RARITY = {
-	Common = UI.COLOR.green,
-	Uncommon = UI.COLOR.sky,
-	Rare = UI.COLOR.blue,
-	Epic = UI.COLOR.purple,
-	Legendary = UI.COLOR.gold,
-}
+local RARITY = CreatureViews.RARITY
 
 local W, H = 900, 600
 local LIST_W = W - 32 - 26 -- largeur utile de la liste : marge de 8 px de chaque côté pour le survol, plus la barre
 local ROW_H, ITEM_H, GAP = 100, 64, 10
 
--- Créature en 3D dans une vignette (vue de trois quarts, face à la caméra).
-local function preview(parent: Instance, species: string, x: number, y: number, size: number, z: number)
-	local vp = UI.new("ViewportFrame", {
-		Name = "Preview", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), ZIndex = z,
-		Ambient = Color3.fromRGB(200, 200, 200), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, 1),
-	}, parent)
-	local h = 4
-	local model = CreatureModel.new(species, h)
-	model.Parent = vp
-	-- Cadrage serré : la plus grande dimension remplit environ 85 % de la vignette (GetBoundingBox est décalé
-	-- sur les pièces fusionnées, d'où CreatureModel.extents).
-	local extents = CreatureModel.extents(species)
-	local span = math.max(h, extents.Width * h)
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	local target = Vector3.new(0, h * (0.5 + extents.Bottom), 0)
-	local dist = (span / 2) / math.tan(math.rad(camera.FieldOfView / 2)) * 1.15
-	camera.CFrame = CFrame.lookAt(target + Vector3.new(1.4, 0.6, -2.6).Unit * dist, target)
-	camera.Parent = vp
-	vp.CurrentCamera = camera
-end
+local preview = CreatureViews.preview
 
 function SanctuaryMenu.start()
 	local player = Players.LocalPlayer

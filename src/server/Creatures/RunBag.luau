@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local Bestiary = require(script.Parent.Bestiary)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Sanctuary = require(script.Parent.Sanctuary)
 
@@ -53,6 +54,7 @@ function RunBag.finish(player: Player, kept: boolean): { CreatureConfig.Carried 
 	bags[player] = nil
 	if kept and #bag > 0 then
 		Sanctuary.carry(player, CreatureStore.add(player, bag)) -- déjà à l'abri, portées jusqu'à l'enclos
+		Bestiary.discover(player, bag) -- premières sécurisées : découvertes (IMP-153)
 	end
 	publish(player)
 	return bag

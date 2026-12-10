@@ -2,7 +2,7 @@
 -- Sauvegarde et portefeuille du joueur (IMP-049), au-dessus de LihFolk PlayerData et Currency.
 --
 -- Pièces : la monnaie "Coins" (attribut Coins du joueur). Gemmes, monnaie Premium : "Gems" (attribut Gems, IMP-075). L'origine des gains est comptée
--- à part dans Stats : RunCoins (courses) et SanctuaryCoins (sanctuaire).
+-- à part dans Stats : RunCoins (courses), SanctuaryCoins (sanctuaire) et BestiaryCoins (zones complétées du Bestiaire, IMP-153).
 -- Studio utilise un magasin séparé (suffixe _STUDIO) : les essais ne touchent jamais les vraies données.
 -- StoreName ne doit plus changer une fois le jeu publié. Nouveau champ : valeur par défaut dans la partie
 -- concernée, les anciennes sauvegardes sont complétées au chargement sans être écrasées.
@@ -12,12 +12,12 @@ local PlayerData = require(script.Parent.Parent.LihFolk.PlayerData)
 
 local PlayerStore = {}
 
-export type Source = "Run" | "Sanctuary"
+export type Source = "Run" | "Sanctuary" | "Bestiary"
 
 PlayerData.Configure({ storeName = "GreedrushData_v1", schemaVersion = 1 })
 Currency.Init({ currencies = { Coins = { start = 0, paid = false, leaderstat = true }, Gems = { start = 0, paid = false } } })
 PlayerData.RegisterSlice("Stats", function()
-	return { RunCoins = 0, SanctuaryCoins = 0 }
+	return { RunCoins = 0, SanctuaryCoins = 0, BestiaryCoins = 0 }
 end)
 
 -- Partie de la sauvegarde d'un autre système : à déclarer au chargement du module, avant start.
@@ -64,8 +64,8 @@ function PlayerStore.earn(player: Player, amount: number, source: Source): boole
 	return true
 end
 
-function PlayerStore.earnGems(player: Player, amount: number): boolean
-	return Currency.Add(player, "Gems", amount, "Run")
+function PlayerStore.earnGems(player: Player, amount: number, source: Source?): boolean
+	return Currency.Add(player, "Gems", amount, source or "Run")
 end
 
 function PlayerStore.spend(player: Player, amount: number, reason: string): boolean

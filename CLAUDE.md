@@ -300,6 +300,17 @@ Chaque joueur possède un seul enclos : 10 places au niveau 1, +5 par niveau, 10
 
 Les revenus s'accumulent dans une réserve unique, même hors ligne, pendant 24 heures au plus. Un bouton les récupère en une fois (décision du propriétaire du 2026-12-07, à la place du ramassage devant les enclos).
 
+## Bestiaire
+
+Le Bestiaire montre, zone par zone, toutes les créatures que le joueur a déjà obtenues au moins une fois (décisions du propriétaire du 2026-12-10) :
+
+- Il s'ouvre depuis un bouton du hub, jamais pendant une course.
+- Une créature est découverte quand le joueur la sécurise pour la première fois. Elle ne redevient jamais inconnue.
+- Une zone est débloquée quand le joueur l'a atteinte en course. Une zone sans créatures affiche « Bientôt ».
+- Les créatures inconnues restent visibles en silhouette, avec « ??? », leur rareté et leur zone.
+- La fiche d'une créature découverte la montre en 3D. Elle rugit une fois à l'ouverture : le geste des épiques et légendaires, un cri commun pour les autres.
+- Zone complète : 1 h du revenu d'un exemplaire de chaque créature de la zone (taille Normale), et 5 gemmes, une seule fois.
+
 ## Améliorations permanentes
 
 Améliorations prévues :

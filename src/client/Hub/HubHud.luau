@@ -1,6 +1,6 @@
 --!strict
 -- Interface du hub (IMP-063, style Folk Stud) : compteurs de pièces et de gemmes (IMP-075) en haut à gauche, rangée de boutons à
--- gauche (Sanctuaire, Améliorations, Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
+-- gauche (Sanctuaire, Améliorations, Bestiaire (IMP-153), Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
 -- Rien n'est affiché pendant une course.
 
 local Players = game:GetService("Players")
@@ -13,6 +13,7 @@ local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
 local GemModel = require(script.Parent.Parent.Run.GemModel)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
+local BestiaryMenu = require(script.Parent.Parent.Creatures.BestiaryMenu)
 
 local HubHud = {}
 
@@ -105,7 +106,7 @@ function HubHud.start()
 	end)
 
 	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
-	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Settings = settings }
+	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = settings }
 	local function open(name: string?)
 		local sanctuary = SanctuaryMenu.gui
 		local wasOpen = sanctuary ~= nil and sanctuary:GetAttribute("Open") == true
@@ -131,6 +132,7 @@ function HubHud.start()
 	local rail = UI.rail(playerGui, "HubRail", {
 		{ label = "Sanctuaire", icon = Assets.Paw, color = UI.COLOR.gold, action = "open", arg = "Sanctuary" },
 		{ label = "Améliorer", icon = Assets.Upgrade, color = UI.COLOR.lime, action = "open", arg = "Upgrades" },
+		{ label = "Bestiaire", icon = Assets.Trophy, color = UI.COLOR.purple, action = "open", arg = "Bestiary" },
 		{ label = "Paramètres", icon = Assets.Settings, color = UI.COLOR.sky, action = "open", arg = "Settings" },
 	})
 	tile = (rail :: any).Root.Stage["TileAméliorer"]
