@@ -358,9 +358,12 @@ local function announceCreatures(player: Player, session: Session, studs: number
 		if CoinGenerator.creatureOnTrap(session.Seed, encounter.Segment, session.Rules, session.CoinCache) then
 			luck = math.max(luck, #CreatureConfig.LuckCosts) -- sur un piège au sol : chances du dernier niveau (IMP-159)
 		end
-		local species, size = CreatureConfig.roll(rng, encounter.Zone, luck, session.Rules.RarityBoost, session.Rules.SizeChances)
-		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size }
-		runCreature:Fire(player, session.RunId, encounter.Segment, species, size)
+		local rules = session.Rules
+		local species, size, variant = CreatureConfig.roll(rng, encounter.Zone, luck, rules.RarityBoost, rules.SizeChances)
+		-- « 1 sur N » réel de cette combinaison, avec la chance utilisée par ce tirage (IMP-169).
+		local odds = CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, encounter.Zone, luck, rules.RarityBoost, rules.SizeChances))
+		session.CreatureRolls[encounter.Segment] = { Species = species, Size = size, Variant = variant, Odds = odds }
+		runCreature:Fire(player, session.RunId, encounter.Segment, species, size, variant, odds)
 	end
 end
 
@@ -583,7 +586,7 @@ local function processCoins(player: Player, session: Session)
 				local roll = session.CreatureRolls[segment]
 				if near and roll then
 					session.CreatureRolls[segment] = nil -- une seule tentative par rencontre
-					RunBag.tryAdd(player, roll.Species, roll.Size)
+					RunBag.tryAdd(player, roll)
 				end
 			end
 		elseif q.Gem then

@@ -89,8 +89,9 @@ function CreatureModel.outline(model: Model, species: string)
 end
 
 -- Étiquette au-dessus du modèle, accrochée au sommet réel (la position d'une pièce fusionnée est celle de son
--- premier bloc) : nom en couleur de rareté, puis « Detail » (rareté, taille, revenu). `compact` : Detail masqué au
--- départ (enclos, IMP-082), le montrer avec CreatureModel.showDetail. Police et contour du style Folk Stud.
+-- premier bloc). IMP-169 : nom en couleur de rareté, puis « Rareté — Taille — Variante » (chacune à sa couleur), puis
+-- le nombre de rareté en grand (« 1 IN 265K », CreatureConfig.shownOdds). Dans l'enclos, le revenu suit. `compact` :
+-- tout sauf le nom masqué au départ (enclos, IMP-082), à montrer avec CreatureModel.showDetail. Style Folk Stud.
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 local function line(parent: Instance, name: string, text: string, height: number, order: number, color: Color3): TextLabel
 	local l = Instance.new("TextLabel")
@@ -112,8 +113,29 @@ local function line(parent: Instance, name: string, text: string, height: number
 	return l
 end
 
-function CreatureModel.label(model: Model, species: string, size: number, height: number, maxDistance: number, compact: boolean?): BillboardGui?
-	local def = CreatureConfig.Species[species]
+local function hex(color: Color3): string
+	return "#" .. color:ToHex()
+end
+
+-- Couleurs des tailles sur l'étiquette (le système des tailles n'en a pas).
+local SIZE_COLORS = { Color3.fromRGB(120, 220, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 140, 60) }
+
+-- Texte « 1 IN 265K » d'une créature (course, enclos, menus).
+function CreatureModel.oddsText(c: CreatureConfig.Carried): string
+	local odds = c.Odds or CreatureConfig.defaultOdds(c.Species, c.Size, c.Variant)
+	return `1 IN {CreatureConfig.formatOdds(CreatureConfig.shownOdds(c.Species, odds))}`
+end
+
+-- « Rareté — Taille — Variante », chacune à sa couleur (texte enrichi).
+function CreatureModel.traitsText(c: CreatureConfig.Carried): string
+	local rarity = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity]
+	local variant = CreatureConfig.variant(c.Variant)
+	local size = CreatureConfig.Sizes[c.Size]
+	return `<font color="{hex(rarity.Color)}">{string.upper(rarity.Name)}</font> — <font color="{hex(SIZE_COLORS[c.Size] or Color3.new(1, 1, 1))}">{string.upper(size.Name)}</font> — <font color="{hex(variant.Color)}">{string.upper(variant.Name)}</font>`
+end
+
+function CreatureModel.label(model: Model, c: CreatureConfig.Carried, height: number, maxDistance: number, compact: boolean?): BillboardGui?
+	local def = CreatureConfig.Species[c.Species]
 	local rarity = CreatureConfig.Rarities[def.Rarity]
 	local body = model:FindFirstChildWhichIsA("BasePart")
 	if not body then
@@ -125,7 +147,7 @@ function CreatureModel.label(model: Model, species: string, size: number, height
 	top.Parent = body
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromScale(9, 3.3)
+	gui.Size = UDim2.fromScale(11, if compact then 4.6 else 4)
 	gui.SizeOffset = Vector2.new(0, 0.5) -- le bas du texte reste au-dessus de la tête
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 0.4, 0)
 	gui.MaxDistance = maxDistance
@@ -135,10 +157,25 @@ function CreatureModel.label(model: Model, species: string, size: number, height
 	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.Parent = gui
-	line(gui, "Name", def.Name, 0.36, 1, rarity.Color)
-	local income = string.gsub(string.format("%g", CreatureConfig.income(species, size)), "%.", ",")
-	local detail = line(gui, "Detail", `{rarity.Name} · {CreatureConfig.Sizes[size].Name}\n<font color="#FFD63C">{income} pièces/min</font>`, 0.56, 2, Color3.new(1, 1, 1))
+	local detail = Instance.new("Frame")
+	detail.Name = "Detail"
+	detail.BackgroundTransparency = 1
+	detail.Size = UDim2.fromScale(1, 0.72)
+	detail.LayoutOrder = 2
+	local inner = Instance.new("UIListLayout")
+	inner.SortOrder = Enum.SortOrder.LayoutOrder
+	inner.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	inner.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	inner.Parent = detail
+	line(gui, "Name", def.Name, 0.28, 1, rarity.Color)
+	line(detail, "Traits", CreatureModel.traitsText(c), if compact then 0.24 else 0.3, 1, Color3.new(1, 1, 1))
+	line(detail, "Odds", CreatureModel.oddsText(c), if compact then 0.48 else 0.7, 2, Color3.new(1, 1, 1))
+	if compact then
+		local income = string.gsub(string.format("%g", CreatureConfig.income(c.Species, c.Size, c.Variant)), "%.", ",")
+		line(detail, "Income", `{income} pièces/min`, 0.28, 3, Color3.fromRGB(255, 214, 60))
+	end
 	detail.Visible = not compact
+	detail.Parent = gui
 	gui.Parent = model
 	return gui
 end
@@ -146,7 +183,7 @@ end
 function CreatureModel.showDetail(gui: BillboardGui?, on: boolean)
 	local detail = gui and gui:FindFirstChild("Detail")
 	if detail then
-		(detail :: TextLabel).Visible = on
+		(detail :: GuiObject).Visible = on
 	end
 end
 

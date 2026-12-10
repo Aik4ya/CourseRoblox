@@ -708,9 +708,9 @@ function RunController.start()
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.
 	end)
-	Net.On("RunCreature", function(runId: number, segment: number, species: string, size: number)
+	Net.On("RunCreature", function(runId: number, segment: number, species: string, size: number, variant: string?, odds: number?)
 		if current and current.RunId == runId then
-			creatures:announce(segment, species, size)
+			creatures:announce(segment, species, size, variant, odds)
 		end
 	end)
 	Net.On("RunGem", function(runId: number, segment: number, x: number, z: number)

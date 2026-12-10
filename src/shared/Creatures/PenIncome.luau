@@ -11,7 +11,8 @@ local PenIncome = {}
 
 PenIncome.MaxSeconds = 24 * 3600
 
-export type Owned = { S: string, Z: number, P: boolean? }
+-- V : variante (nil = Normal), O : « 1 sur N » à la capture (nil : chances de base), IMP-169.
+export type Owned = { S: string, Z: number, P: boolean?, V: string?, O: number? }
 export type Pen = { Owned: { [string]: Owned }, Reserve: number, Accrued: number, Since: number }
 
 -- Pièces par minute des créatures placées, et leur nombre.
@@ -21,7 +22,7 @@ function PenIncome.rate(owned: { [string]: Owned }): (number, number)
 		if c.P then
 			count += 1
 			if CreatureConfig.Species[c.S] then
-				total += CreatureConfig.income(c.S, c.Z)
+				total += CreatureConfig.income(c.S, c.Z, c.V)
 			end
 		end
 	end

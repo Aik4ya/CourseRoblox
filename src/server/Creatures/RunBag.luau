@@ -26,12 +26,13 @@ function RunBag.reset(player: Player)
 end
 
 -- Ajoute la créature s'il reste assez de place pour sa taille.
-function RunBag.tryAdd(player: Player, species: string, size: number): boolean
+function RunBag.tryAdd(player: Player, creature: CreatureConfig.Carried): boolean
+	local size = creature.Size
 	local bag = bags[player]
 	if not bag or CreatureConfig.usedSlots(bag) + CreatureConfig.slots(size) > CreatureStore.bagCapacity(player) then
 		return false
 	end
-	table.insert(bag, { Species = species, Size = size })
+	table.insert(bag, creature)
 	publish(player)
 	return true
 end

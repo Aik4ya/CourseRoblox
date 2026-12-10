@@ -1,7 +1,8 @@
 --!strict
 -- Créatures possédées par le joueur (IMP-050), dans la sauvegarde (PlayerStore).
 --
--- Owned : numéro d'exemplaire → { S = espèce, Z = taille (1 à 3), P = true si placé dans l'enclos }.
+-- Owned : numéro d'exemplaire → { S = espèce, Z = taille (1 à 3), P = true si placé dans l'enclos, V = variante
+-- (absente : Normal), O = « 1 sur N » à la capture (absent : chances de base) }. V et O depuis IMP-169.
 -- La rareté, le revenu et les capacités se déduisent de CreatureConfig : jamais enregistrés en double.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,7 +55,8 @@ function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): { s
 	end
 	for _, c in bag do
 		local id = tostring(data.NextId)
-		data.Owned[id] = { S = c.Species, Z = c.Size }
+		local variant = CreatureConfig.variant(c.Variant).Id
+		data.Owned[id] = { S = c.Species, Z = c.Size, V = if variant ~= "Normal" then variant else nil, O = c.Odds }
 		table.insert(ids, id)
 		data.NextId += 1
 	end

@@ -142,8 +142,8 @@ function CreatureManager.hide(self: CreatureManager)
 	self._container.Parent = nil
 end
 
-function CreatureManager.announce(self: CreatureManager, segment: number, species: string, size: number)
-	self._rolls[segment] = { Species = species, Size = size }
+function CreatureManager.announce(self: CreatureManager, segment: number, species: string, size: number, variant: string?, odds: number?)
+	self._rolls[segment] = { Species = species, Size = size, Variant = variant, Odds = odds }
 end
 
 function CreatureManager.load(self: CreatureManager, segment: SegmentManager.Segment)
@@ -203,7 +203,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 			if not spot.Model then
 				local height = CreatureModel.heightOf(roll.Species, roll.Size)
 				local model = CreatureModel.new(roll.Species, height)
-				CreatureModel.label(model, roll.Species, roll.Size, height, 260)
+				CreatureModel.label(model, roll, height, 260)
 				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container
 				CreatureAnimator.add(model, roll.Species, height, true)

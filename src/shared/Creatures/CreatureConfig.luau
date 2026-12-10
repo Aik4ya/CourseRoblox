@@ -11,6 +11,7 @@ local CreatureConfig = {}
 
 export type Species = { Name: string, Rarity: string, Zone: number, Height: number }
 export type Size = { Name: string, Chance: number, Income: number, Slots: number, Scale: number }
+export type Variant = { Id: string, Name: string, Chance: number, Income: number, Color: Color3 }
 
 CreatureConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
 CreatureConfig.Rarities = {
@@ -76,6 +77,38 @@ CreatureConfig.Sizes = {
 	{ Name = "Big", Chance = 15, Income = 1.2, Slots = 3, Scale = 1.35 },
 } :: { Size }
 
+-- Variantes (IMP-169, décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille,
+-- mêmes chances pour toutes les créatures et dans toutes les zones, sans effet de la chance. Chance en % ; la
+-- première (Normal) prend le reste pour faire 100 %. Income : multiplicateur de revenu. Les identifiants sont
+-- sauvegardés : ne jamais les renommer ; on peut en ajouter à la fin.
+CreatureConfig.Variants = {
+	{ Id = "Normal", Name = "Normal", Chance = 0, Income = 1, Color = Color3.fromRGB(255, 255, 255) },
+	{ Id = "Silver", Name = "Silver", Chance = 4, Income = 1.5, Color = Color3.fromRGB(205, 215, 225) },
+	{ Id = "Gold", Name = "Gold", Chance = 1, Income = 2, Color = Color3.fromRGB(255, 200, 40) },
+	{ Id = "Ruby", Name = "Ruby", Chance = 0.25, Income = 3, Color = Color3.fromRGB(235, 40, 70) },
+	{ Id = "Diamond", Name = "Diamond", Chance = 0.1, Income = 5, Color = Color3.fromRGB(140, 230, 255) },
+	{ Id = "Neon", Name = "Neon", Chance = 0.02, Income = 10, Color = Color3.fromRGB(60, 255, 140) },
+	{ Id = "Shadow", Name = "Shadow", Chance = 0.005, Income = 20, Color = Color3.fromRGB(150, 90, 210) },
+	{ Id = "Rainbow", Name = "Rainbow", Chance = 0.001, Income = 50, Color = Color3.fromRGB(255, 120, 220) },
+} :: { Variant }
+do
+	local others = 0
+	for i = 2, #CreatureConfig.Variants do
+		others += CreatureConfig.Variants[i].Chance
+	end
+	assert(others < 100, "CreatureConfig : variantes au-delà de 100 %")
+	CreatureConfig.Variants[1].Chance = 100 - others
+end
+CreatureConfig.VariantById = {} :: { [string]: Variant }
+for _, v in CreatureConfig.Variants do
+	CreatureConfig.VariantById[v.Id] = v
+end
+
+-- Variante d'une créature (nil ou inconnue : Normal, créatures d'avant IMP-169).
+function CreatureConfig.variant(id: string?): Variant
+	return (id and CreatureConfig.VariantById[id]) or CreatureConfig.Variants[1]
+end
+
 -- Multiplicateur de revenu selon la zone d'origine de la créature.
 CreatureConfig.ZoneIncome = { 1, 1.5, 2.25, 3.4, 5, 7.5, 11, 16, 23, 33, 47, 67, 95, 135, 190, 270, 380, 530, 740, 1000 }
 
@@ -115,10 +148,10 @@ function CreatureConfig.slots(size: number): number
 	return CreatureConfig.Sizes[size].Slots
 end
 
--- Seul calcul du revenu d'une créature (pièces par minute).
-function CreatureConfig.income(species: string, size: number): number
+-- Seul calcul du revenu d'une créature (pièces par minute). `variant` : nil = Normal.
+function CreatureConfig.income(species: string, size: number, variant: string?): number
 	local def = CreatureConfig.Species[species]
-	return CreatureConfig.Rarities[def.Rarity].Income * CreatureConfig.ZoneIncome[def.Zone] * CreatureConfig.Sizes[size].Income
+	return CreatureConfig.Rarities[def.Rarity].Income * CreatureConfig.ZoneIncome[def.Zone] * CreatureConfig.Sizes[size].Income * CreatureConfig.variant(variant).Income
 end
 
 function CreatureConfig.bagCapacity(level: number): number
@@ -179,14 +212,24 @@ for _, rarities in byZone do
 	end
 end
 
--- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce et taille, indépendantes.
--- `boost` et `sizeChances` (vide : chances normales) viennent des règles de la course.
-function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }): (string, number)
+-- Espèces tirées dans la zone `zone` : celles de la dernière zone qui en a (IMP-100).
+local function poolOf(zone: number): { [string]: { string } }
 	local from = zone
 	while from > 1 and not byZone[from] do
 		from -= 1
 	end
-	local pool = byZone[from]
+	return byZone[from]
+end
+
+-- Chance (0 à 1) de la taille `size`, avec les chances de la course (`sizeChances` vide : normales).
+local function sizeChance(size: number, sizeChances: { number }): number
+	return (sizeChances[size] or CreatureConfig.Sizes[size].Chance) / 100
+end
+
+-- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce, taille et variante, indépendantes.
+-- `boost` et `sizeChances` (vide : chances normales) viennent des règles de la course.
+function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }): (string, number, string)
+	local pool = poolOf(zone)
 	local total = 0
 	for rank, rarity in CreatureConfig.RarityOrder do
 		total += if pool[rarity] then CreatureConfig.rarityWeight(rank, luck, boost) else 0
@@ -203,23 +246,98 @@ function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: num
 			end
 		end
 	end
-	local s = rng:NextNumber() * 100
-	for size, def in CreatureConfig.Sizes do
-		s -= sizeChances[size] or def.Chance
+	local size = 2
+	local s = rng:NextNumber()
+	for k in CreatureConfig.Sizes do
+		s -= sizeChance(k, sizeChances)
 		if s < 0 then
-			return species, size
+			size = k
+			break
 		end
 	end
-	return species, 2
+	local variant = CreatureConfig.Variants[1].Id
+	local v = rng:NextNumber() * 100
+	for _, def in CreatureConfig.Variants do
+		v -= def.Chance
+		if v < 0 then
+			variant = def.Id
+			break
+		end
+	end
+	return species, size, variant
 end
 
-export type Carried = { Species: string, Size: number }
+-- Chance réelle (0 à 1) d'obtenir cette rareté, cette taille et cette variante lors d'un tirage de `roll` avec les
+-- mêmes réglages (IMP-169). Rareté : son poids divisé par le total des raretés présentes dans la zone, exactement
+-- comme le tirage. Les trois tirages étant indépendants, la chance de la combinaison est le produit.
+function CreatureConfig.chanceOf(species: string, size: number, variant: string?, zone: number, luck: number, boost: number, sizeChances: { number }): number
+	local pool = poolOf(zone)
+	local total, mine = 0, 0
+	local rarity = CreatureConfig.Species[species].Rarity
+	for rank, name in CreatureConfig.RarityOrder do
+		if pool[name] then
+			local w = CreatureConfig.rarityWeight(rank, luck, boost)
+			total += w
+			if name == rarity then
+				mine = w
+			end
+		end
+	end
+	return (mine / total) * sizeChance(size, sizeChances) * CreatureConfig.variant(variant).Chance / 100
+end
+
+-- « 1 sur N » enregistré avec la créature (N = 1 / chance), arrondi pour la sauvegarde et les attributs.
+function CreatureConfig.oddsOf(chance: number): number
+	local n = 1 / math.max(chance, 1e-15)
+	return if n >= 100 then math.round(n) else math.round(n * 100) / 100
+end
+
+-- Créature sans « 1 sur N » enregistré (d'avant IMP-169) : chances de base, dans sa zone d'origine.
+function CreatureConfig.defaultOdds(species: string, size: number, variant: string?): number
+	return CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, CreatureConfig.Species[species].Zone, 0, 1, {}))
+end
+
+-- Nombre affiché (course et hub) : le « 1 sur N » multiplié par le multiplicateur de revenu de la zone d'origine de
+-- l'espèce. Pour l'impressionner seulement : les chances d'apparition n'en dépendent pas (décision du propriétaire
+-- du 2026-12-10).
+function CreatureConfig.shownOdds(species: string, odds: number): number
+	return odds * CreatureConfig.ZoneIncome[CreatureConfig.Species[species].Zone]
+end
+
+-- Texte du nombre affiché, réduit par palier : 950, 1.25K, 265K, 3.4M, 12B, 1.5T (anglais, choix du propriétaire).
+local SUFFIXES = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+local function trim(x: number, decimals: number): string
+	local text = string.format(`%.{decimals}f`, x)
+	if string.find(text, "%.") then
+		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
+	end
+	return text
+end
+function CreatureConfig.formatOdds(n: number): string
+	for _, step in SUFFIXES do
+		if n >= step[1] * 0.9995 then
+			local x = n / step[1]
+			return trim(x, if x >= 100 then 0 elseif x >= 10 then 1 else 2) .. step[2]
+		end
+	end
+	return trim(n, if n >= 100 then 0 elseif n >= 10 then 1 else 2)
+end
+
+-- Variant : nil = Normal. Odds : « 1 sur N » au moment de la capture (nil : CreatureConfig.defaultOdds).
+export type Carried = { Species: string, Size: number, Variant: string?, Odds: number? }
+
+-- Clé d'une créature : « Espèce:Taille:Variante:N ». Sert aux attributs RunBag, HubBag et Pen, et à reconnaître une
+-- créature de la pile dans l'enclos. Les anciennes clés « Espèce:Taille » restent lisibles.
+function CreatureConfig.key(c: Carried): string
+	local odds = c.Odds or CreatureConfig.defaultOdds(c.Species, c.Size, c.Variant)
+	return `{c.Species}:{c.Size}:{CreatureConfig.variant(c.Variant).Id}:{odds}`
+end
 
 -- Contenu du sac publié dans l'attribut RunBag du joueur, dans l'ordre des captures.
 function CreatureConfig.encodeBag(bag: { Carried }): string
 	local out = {}
 	for _, c in bag do
-		table.insert(out, `{c.Species}:{c.Size}`)
+		table.insert(out, CreatureConfig.key(c))
 	end
 	return table.concat(out, ",")
 end
@@ -227,10 +345,17 @@ end
 function CreatureConfig.decodeBag(text: any): { Carried }
 	local bag: { Carried } = {}
 	if type(text) == "string" then
-		for species, size in string.gmatch(text, "(%w+):(%d)") do
-			local n = tonumber(size) :: number
-			if CreatureConfig.Species[species] and CreatureConfig.Sizes[n] then
-				table.insert(bag, { Species = species, Size = n })
+		for item in string.gmatch(text, "[^,]+") do
+			local fields = string.split(item, ":")
+			local species, size, variant, odds = fields[1], tonumber(fields[2]), fields[3], tonumber(fields[4])
+			if species and CreatureConfig.Species[species] and size and CreatureConfig.Sizes[size] then
+				local v = CreatureConfig.variant(variant).Id
+				table.insert(bag, {
+					Species = species,
+					Size = size,
+					Variant = v,
+					Odds = odds or CreatureConfig.defaultOdds(species, size, v),
+				})
 			end
 		end
 	end
@@ -243,7 +368,7 @@ function CreatureConfig.missing(before: { Carried }, after: { Carried }): { Carr
 	local k = 1
 	for _, c in before do
 		local kept = after[k]
-		if kept and kept.Species == c.Species and kept.Size == c.Size then
+		if kept and CreatureConfig.key(kept) == CreatureConfig.key(c) then
 			k += 1
 		else
 			table.insert(out, c)

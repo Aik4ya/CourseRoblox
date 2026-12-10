@@ -2879,3 +2879,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: keep transition patches on the ground and fork branches apart »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-169 — Variantes de créatures et nombre de rareté
+
+- Date : 2026-12-10
+- Description : les créatures reçoivent une variante, tirée indépendamment par le serveur et augmentant leur revenu : Silver, Gold, Ruby, Diamond, Neon, Shadow, Rainbow, et Normal pour le reste. En course, l'étiquette montre maintenant « RARETÉ — TAILLE — VARIANTE » et le nombre de rareté « 1 IN N » au lieu du revenu. Ce nombre est la chance réelle de la combinaison, multipliée par le multiplicateur de zone (décisions du propriétaire du 2026-12-10).
+- Fichiers créés : AUDITS/IMP-169.md
+- Fichiers modifiés : CreatureConfig, PenIncome, CreatureStore, Sanctuary, RunBag, RunSession, CreatureModel, CreatureManager, RunController, PenView, BagView, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : PlayerData (LihFolk), inchangé
+- Tests réalisés : somme des chances égale à 1 dans 4 réglages ; 1 million de tirages conformes ; format et anciennes sauvegardes vérifiés ; en Play sur PC, étiquette de course, capture et sécurisation avec variante et taux, sans erreur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (apparence des variantes à venir, téléphone non testé)
+- Commit : « feat: add creature variants and rarity odds »
+- Push GitHub : voir historique Git
+- Statut : Terminé

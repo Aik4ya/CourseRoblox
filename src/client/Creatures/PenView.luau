@@ -81,7 +81,7 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 	pen.Dirty = false
 	local seen: { [string]: boolean } = {}
 	local text = player:GetAttribute("Pen")
-	for id, key in string.gmatch(if type(text) == "string" then text else "", "(%d+)=([%w:]+)") do
+	for id, key in string.gmatch(if type(text) == "string" then text else "", "(%d+)=([%w:%.]+)") do
 		local c = CreatureConfig.decodeBag(key)[1]
 		if not c then
 			continue
@@ -99,7 +99,7 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 			pen.Leaves[id] = nil
 			local height = CreatureModel.heightOf(c.Species, c.Size)
 			local model = CreatureModel.new(c.Species, height)
-			local label = CreatureModel.label(model, c.Species, c.Size, height, LABEL_DISTANCE, true)
+			local label = CreatureModel.label(model, c, height, LABEL_DISTANCE, true)
 			local _, size = model:GetBoundingBox()
 			local margin = Vector2.new(size.X, size.Z).Magnitude / 2 + 0.5
 			local limit = half - margin

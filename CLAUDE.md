@@ -246,6 +246,10 @@ Créatures (décision du propriétaire du 2026-12-07, référence visuelle : `Il
 
 Tailles : Petite (30 %, revenu ×1,10, 1 place dans le sac), Normale (55 %, ×1, 2 places), Big (15 %, ×1,20, 3 places).
 
+Variantes (décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille, mêmes chances pour toutes les créatures et dans toutes les zones, dès la zone 1, sans effet de la chance. Silver (4 %, revenu ×1,5), Gold (1 %, ×2), Ruby (0,25 %, ×3), Diamond (0,1 %, ×5), Neon (0,02 %, ×10), Shadow (0,005 %, ×20), Rainbow (0,001 %, ×50) ; Normal prend le reste. Les 5 raretés actuelles restent liées à l'espèce, avec leurs chances et l'amélioration Chance actuelles ; d'autres raretés viendront plus tard.
+
+Nombre de rareté (décision du propriétaire du 2026-12-10) : en course et au hub, chaque créature affiche « 1 IN N », où N est l'inverse de la chance réelle de sa combinaison rareté × taille × variante au moment de sa capture, multiplié par le multiplicateur de revenu de sa zone (sans effet sur les chances d'apparition), et réduit par palier (K, M, B, T). Il remplace l'affichage du revenu pendant les courses. Le texte est en anglais : tout le jeu sera traduit avant la publication.
+
 Les zones sans créatures utilisent celles de la forêt en attendant les leurs.
 
 ## Sauvetage des créatures

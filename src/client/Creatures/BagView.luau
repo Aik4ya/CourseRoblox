@@ -208,7 +208,7 @@ local function refresh(player: Player)
 		end
 		group.Parent = holder
 		if not leaping then
-			table.insert(pile.Riders, { Key = `{c.Species}:{c.Size}`, Model = group, Seat = seat, Species = c.Species, Height = height })
+			table.insert(pile.Riders, { Key = CreatureConfig.key(c), Model = group, Seat = seat, Species = c.Species, Height = height })
 		end
 		model:Destroy()
 	end

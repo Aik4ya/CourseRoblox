@@ -38,7 +38,7 @@ local function publishCarried(player: Player, data: Data)
 	for _, id in carried[player] or {} do
 		local c = data.Owned[id]
 		if c and not c.P then -- placée depuis le menu : plus sur le dos
-			table.insert(bag, { Species = c.S, Size = c.Z })
+			table.insert(bag, { Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })
 		end
 	end
 	if #bag == 0 then
@@ -61,7 +61,7 @@ local function publish(player: Player, data: Data)
 	local out = {}
 	for id, c in data.Owned do
 		if c.P and CreatureConfig.Species[c.S] then
-			table.insert(out, `{id}={c.S}:{c.Z}`)
+			table.insert(out, `{id}={CreatureConfig.key({ Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })}`)
 		end
 	end
 	table.sort(out)
@@ -88,7 +88,7 @@ local function snapshot(player: Player, data: Data): { [string]: any }
 	for id, c in data.Owned do
 		if CreatureConfig.Species[c.S] then
 			counts[c.S] = (counts[c.S] or 0) + 1
-			table.insert(list, { Id = id, S = c.S, Z = c.Z, P = c.P == true, Income = CreatureConfig.income(c.S, c.Z) })
+			table.insert(list, { Id = id, S = c.S, Z = c.Z, V = CreatureConfig.variant(c.V).Id, O = c.O or CreatureConfig.defaultOdds(c.S, c.Z, c.V), P = c.P == true, Income = CreatureConfig.income(c.S, c.Z, c.V) })
 		end
 	end
 	table.sort(list, function(a, b)
@@ -204,7 +204,7 @@ local function deposit(player: Player, data: Data): (number, number)
 	end
 	table.sort(ids, function(a, b)
 		local x, y = data.Owned[a], data.Owned[b]
-		local incomeX, incomeY = CreatureConfig.income(x.S, x.Z), CreatureConfig.income(y.S, y.Z)
+		local incomeX, incomeY = CreatureConfig.income(x.S, x.Z, x.V), CreatureConfig.income(y.S, y.Z, y.V)
 		return if incomeX ~= incomeY then incomeX > incomeY else (tonumber(a) or 0) < (tonumber(b) or 0)
 	end)
 	PenIncome.settle(data, os.time())
