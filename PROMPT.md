@@ -24,7 +24,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | 7, Montagnes enneigées | Faits (IMP-127) | Fait (IMP-142) | Faites et animées (IMP-144) | Fait et animé (IMP-146) |
 | 8, Royaume de glace | Faits (IMP-131) | Fait (IMP-143) | Faites et animées (IMP-150) | Fait et animé (IMP-151) |
 | 9, Ruines dégelées | Faits (IMP-132) | Fait (IMP-154) | Faites et animées (IMP-157) | Fait et animé (IMP-158) |
-| 10, Jungle antique | Faits (IMP-134) | À faire | À faire, après l'embellissement | À faire, après les créatures |
+| 10, Jungle antique | Faits (IMP-134), refaits en voxel (IMP-156) | — | Faites et animées (IMP-173) | À faire |
 
 ## Comment s'en servir ?
 
