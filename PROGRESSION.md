@@ -2688,3 +2688,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: dress the thawed ruins with v2 props and effects »
 - Push GitHub : voir historique Git
 - Statut : En attente (style à valider par le propriétaire)
+
+#### IMP-155 — Paysage de chaque zone dans le Bestiaire
+
+- Date : 2026-12-10
+- Description : demande du propriétaire, chaque ligne de la liste des zones a son propre style. Le fond reprend le ciel de la zone et un petit paysage fait avec ses vrais décors voxel (arbres, rochers, maisons…), vu de côté. Une zone pas encore atteinte ne montre que la silhouette noire de son paysage, sur un ciel sombre, avec le cadenas. Une zone complète a un contour doré qui brille. Les lignes sont plus hautes (124 px) pour mieux voir le paysage.
+- Fichiers créés : src/client/Creatures/BestiaryScenes.luau, AUDITS/IMP-155.md
+- Fichiers modifiés : BestiaryMenu, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Stud (LihFolk), VoxelModel du projet
+- Tests réalisés : liste des zones dans Studio sur PC, zones 1 à 10 ouvertes (avec les nouveaux décors de la zone 9 d'Aik4ya, IMP-154) puis fermées (zone atteinte réglée côté client pour le test) ; aucune erreur, aucun décor manquant
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; téléphone non testé)
+- Commit : « feat: give each bestiary zone its own landscape »
+- Push GitHub : voir historique Git
+- Statut : En attente (style à valider par le propriétaire)

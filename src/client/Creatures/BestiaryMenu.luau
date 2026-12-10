@@ -21,6 +21,7 @@ local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
+local BestiaryScenes = require(script.Parent.BestiaryScenes)
 local CreatureViews = require(script.Parent.CreatureViews)
 local CreatureMotion = require(script.Parent.Parent.Animation.CreatureMotion)
 local GrandMotion = require(script.Parent.Parent.Animation.GrandMotion)
@@ -30,8 +31,8 @@ local BestiaryMenu = {}
 
 local W, H = 900, 600
 local LIST_W = W - 32 - 26 -- comme le sanctuaire : marge de survol et barre de défilement
-local ROW_H, GAP = 96, 10
-local DARK = { Color3.fromHex("6E7387"), Color3.fromHex("454A5E"), Color3.fromHex("2A2E3D") } -- zone fermée, créature inconnue
+local ROW_H, GAP = 124, 10 -- ligne haute : le paysage de la zone se voit bien (IMP-155)
+local DARK = { Color3.fromHex("6E7387"), Color3.fromHex("454A5E"), Color3.fromHex("2A2E3D") } -- créature inconnue
 local RARITY = CreatureViews.RARITY
 local SHEET_H = 4 -- studs : hauteur de la créature dans la fiche
 local CRY = 1.4 -- s : cri des communes, peu communes et rares
@@ -139,7 +140,7 @@ function BestiaryMenu.new(): ScreenGui
 			local list = BestiaryConfig.species(z)
 			local total, seen = #list, BestiaryConfig.seenCount(state, z)
 			local open, done = z <= state.MaxZone, state.Done[z] == true
-			local pal = if not open then DARK elseif done then UI.COLOR.gold elseif total == 0 then UI.COLOR.purple else UI.COLOR.blue
+			local pal = BestiaryScenes.sky(z, not open) -- chaque zone a son ciel (IMP-155)
 			UI.shadow(content, "Zone" .. z, 0, y, LIST_W, ROW_H, 16, 2)
 			local row: GuiObject
 			if open and total > 0 then
@@ -152,24 +153,29 @@ function BestiaryMenu.new(): ScreenGui
 				row = UI.plate(content, "Zone" .. z, 0, y, LIST_W, ROW_H, 16, pal, 3)
 			end
 			local zi = row.ZIndex
-			local badge = UI.rect(row, "Number", 18, 14, 64, 64, 32, zi + 1, UI.BLACK)
+			-- Paysage de la zone sous le texte ; pas encore atteinte : sa silhouette seulement.
+			BestiaryScenes.view(row, z, 6, 6, LIST_W - 12, ROW_H - 16, zi, not open)
+			local badge = UI.rect(row, "Number", 18, 26, 64, 64, 32, zi + 1, UI.BLACK)
 			badge.BackgroundTransparency = 0.6
-			UI.text(row, "Num", tostring(z), 50, 46, 32, zi + 2)
-			UI.text(row, "ZoneName", BestiaryConfig.zoneName(z), 104, 32, 28, zi + 2, UI.WHITE, "left")
+			UI.text(row, "Num", tostring(z), 50, 58, 32, zi + 2)
+			UI.text(row, "ZoneName", BestiaryConfig.zoneName(z), 104, 42, 30, zi + 2, UI.WHITE, "left")
 			if total == 0 then
-				UI.text(row, "Soon", "Bientôt", LIST_W - 40, 48, 30, zi + 2, UI.WHITE, "right")
+				UI.text(row, "Soon", "Bientôt", LIST_W - 40, 60, 30, zi + 2, UI.WHITE, "right")
 			else
-				local track = UI.bar(row, "Progress", 104, 58, 420, 20, if done then UI.COLOR.lime else UI.COLOR.gold, zi + 1)
+				local track = UI.bar(row, "Progress", 104, 72, 420, 20, if done then UI.COLOR.lime else UI.COLOR.gold, zi + 1)
 				UI.setBar(track, seen / total)
-				UI.text(row, "Count", `{seen}/{total}`, LIST_W - 40, 48, 36, zi + 2, UI.WHITE, "right")
+				UI.text(row, "Count", `{seen}/{total}`, LIST_W - 40, 60, 36, zi + 2, UI.WHITE, "right")
 			end
-			if done then
-				UI.sticker(row, "Done", Assets.Check, LIST_W - 170, 48, 56, zi + 3)
+			if done then -- zone complète : contour doré qui brille, et une coche
+				UI.sticker(row, "Done", Assets.Check, LIST_W - 150, 60, 56, zi + 3)
+				local outline = row:FindFirstChild("Outline") :: UIStroke?
+				if outline then
+					outline.Thickness = 6
+				end
+				row:SetAttribute("Glint", true)
 			end
 			if not open then
-				local veil = UI.rect(row, "Veil", 0, 0, LIST_W, ROW_H, 16, zi + 4, UI.BLACK)
-				veil.BackgroundTransparency = 0.5
-				padlock(row, LIST_W - 170, 50, zi + 5)
+				padlock(row, if total == 0 then LIST_W - 230 else LIST_W - 150, 62, zi + 5) -- à gauche de « Bientôt »
 			end
 			y += ROW_H + GAP
 		end
