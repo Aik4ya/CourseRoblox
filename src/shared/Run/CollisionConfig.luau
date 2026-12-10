@@ -25,17 +25,18 @@ CollisionConfig.SlowFactor = 0.55 -- part de la vitesse conservée
 CollisionConfig.SlowDuration = 1.2 -- s à vitesse réduite (un nouveau contact relance, sans cumul)
 CollisionConfig.SlowRecoverTime = 0.5 -- s pour retrouver la vitesse normale
 
--- Obstacles au sol, par biome.
+-- Obstacles au sol, par biome. Les grandes fosses de 30 studs (douve, torrent, rivière, rue effondrée, mare, gouffre)
+-- en font partie depuis IMP-167 : elles restent des murs pour le générateur, mais ne font que ralentir.
 CollisionConfig.Ground = {
 	Desert = { Quicksand = true },
 	Volcano = { Crack = true, Flow = true, Flood = true },
 	AshDesert = { Crevasse = true, DuneCollapse = true },
-	Highlands = { Crevasse = true, CollapseSlab = true },
-	MountainForest = { Stream = true, CrystalSheet = true },
-	SnowMountains = { FrozenStream = true, ThinIce = true },
-	IceKingdom = { RoyalCanal = true, TimeTiles = true },
-	ThawedRuins = { MeltGutter = true, CrackedPaving = true },
-	AncientJungle = { MudPuddle = true, LeafPit = true },
+	Highlands = { Crevasse = true, CollapseSlab = true, Chasm = true },
+	MountainForest = { Stream = true, CrystalSheet = true, Torrent = true },
+	SnowMountains = { FrozenStream = true, ThinIce = true, IceRiver = true },
+	IceKingdom = { RoyalCanal = true, TimeTiles = true, IceMoat = true },
+	ThawedRuins = { MeltGutter = true, CrackedPaving = true, SunkenStreet = true },
+	AncientJungle = { MudPuddle = true, LeafPit = true, JungleSwamp = true },
 } :: { [string]: { [string]: boolean } }
 
 function CollisionConfig.categoryOf(biomeId: string, typeName: string): string

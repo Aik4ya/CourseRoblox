@@ -576,7 +576,8 @@ local function trapSpot(track: Track, rng: Random, target: number, biomeId: stri
 				continue
 			end
 			for lane = o.LaneFrom, o.LaneTo do
-				if track.Alive[i][lane] and not blocked(track, lane, z, o) then
+				-- Grande fosse (mur pour le générateur, IMP-167) : ses voies ne sont pas « vivantes », mais on y passe en ralentissant.
+				if (track.Alive[i][lane] or o.Kind == "Wall") and not blocked(track, lane, z, o) then
 					table.insert(options, { z, lane })
 				end
 			end
