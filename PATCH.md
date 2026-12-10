@@ -64,7 +64,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [x] Zone 6, Forêt montagneuse : Ours des cascades (IMP-130, style validé le 2026-12-08)
   - [x] Zone 7, Montagnes enneigées : Yéti des avalanches (IMP-146, style validé le 2026-12-09)
   - [x] Zone 8, Royaume de glace : Prédateur du givre (IMP-151)
-  - [ ] Zone 9, Ruines dégelées : à définir, après ses créatures (décor : IMP-132)
+  - [x] Zone 9, Ruines dégelées : Basilic des ruines (IMP-158)
   - [ ] Zone 10, Jungle antique : à définir, après ses créatures (décor : IMP-134)
   - [ ] Zones 11 à 20 : à définir (zones pas encore construites)
 - À respecter :
@@ -82,6 +82,7 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - 2026-12-07, Yaokiz : repris avec Claude. Méthode : les créatures de la zone d'abord, puis son gardien. Apparences dans `GuardianSkins.luau`.
   - 2026-12-09, Yaokiz (Claude) : zone 7, Yéti des avalanches (IMP-146), prise « boule de neige » ajoutée à la capture.
   - 2026-12-10, Yaokiz (Claude) : zone 8, Prédateur du givre (IMP-151), prise « sablier » ajoutée à la capture.
+  - 2026-12-10, Yaokiz (Claude) : zone 9, Basilic des ruines (IMP-158), prise « statue » ajoutée à la capture.
 - IMP / commit :
 
 ### P-002 — Problèmes de texture aux transitions entre les zones

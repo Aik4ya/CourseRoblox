@@ -2736,3 +2736,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the animated thawed ruins creatures »
 - Push GitHub : voir historique Git
 - Statut : Terminé (modèles et style des animations validés par le propriétaire le 2026-12-10)
+
+#### IMP-158 — Gardien des Ruines dégelées : le Basilic des ruines
+
+- Date : 2026-12-10
+- Description : le gardien de la zone 9 est un lézard géant de pierre moussue qui porte un temple en ruine sur son dos. Il reprend les créatures de la zone : dos de pavés fleuris (Pavortue), tuiles ocre (Tuilangolin), yeux-tourelles à créneaux qui pivotent (Anneléon), avant-bras en colonnes cannelées (Héronnade), couronne de tours, grand anneau et emblème doré (Serpanthéon). Nouvelle prise « Statue » : un anneau de pierre sort du sol autour du joueur, le Basilic le porte sur sa paume, puis l'éclair doré de son emblème le pétrifie et l'anneau se verrouille d'un quart de tour.
+- Fichiers créés : art/guardians/ruins_basilisk_guardian.py, AUDITS/IMP-158.md
+- Fichiers modifiés : GuardianSkins, GuardianBones, CaptureScene, PATCH.md, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : limites et os contrôlés par le générateur ; en Play sur PC, gardien en zone 9 à 1 m et à 4 m, vraie capture en course, scène de capture image par image, yeux rouges NO MERCY
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bifurcation, capture réelle en NO MERCY et téléphone non testés)
+- Commit : « feat: add the ruins basilisk guardian »
+- Push GitHub : voir historique Git
+- Statut : En attente de l'avis du propriétaire sur le style
