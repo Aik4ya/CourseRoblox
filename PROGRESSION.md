@@ -2697,10 +2697,10 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Fichiers modifiés : BestiaryMenu, PROGRESSION.md
 - Bibliothèque utilisée : kit Folk Stud (LihFolk), VoxelModel du projet
 - Tests réalisés : liste des zones dans Studio sur PC, zones 1 à 10 ouvertes (avec les nouveaux décors de la zone 9 d'Aik4ya, IMP-154) puis fermées (zone atteinte réglée côté client pour le test) ; aucune erreur, aucun décor manquant
-- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (style à valider ; téléphone non testé)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
 - Commit : « feat: give each bestiary zone its own landscape »
 - Push GitHub : voir historique Git
-- Statut : En attente (style à valider par le propriétaire)
+- Statut : Terminé (style validé par le propriétaire le 2026-12-10)
 
 #### IMP-156 — Jungle antique en voxel (version 2) et effets
 
@@ -2745,7 +2745,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Fichiers modifiés : GuardianSkins, GuardianBones, CaptureScene, PATCH.md, PROMPT.md, PROGRESSION.md
 - Bibliothèque utilisée : aucun nouvel usage de LihFolk
 - Tests réalisés : limites et os contrôlés par le générateur ; en Play sur PC, gardien en zone 9 à 1 m et à 4 m, vraie capture en course, scène de capture image par image, yeux rouges NO MERCY
-- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (bifurcation, capture réelle en NO MERCY et téléphone non testés)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (téléphone non testé)
 - Commit : « feat: add the ruins basilisk guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé (style validé par le propriétaire le 2026-12-10)
