@@ -133,8 +133,10 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [ ] Mesurer la progression actuelle (revenus, prix, distance moyenne)
   - [ ] Proposer les nouvelles valeurs et les faire valider
   - [ ] Les appliquer, puis vérifier avec de vrais joueurs
+  - [ ] Faire apparaître aussi les créatures sur les pièges au sol qui ralentissent (lave, sables mouvants, crevasses…) : le joueur choisit entre sauver la créature et être ralenti, ou l'éviter
 - À respecter : aucune valeur déjà validée ne change sans l'accord de Yaokiz. L'habileté reste déterminante et aucune amélioration de vitesse n'est vendue (`CLAUDE.md`).
 - À savoir : seules les zones 1 à 5 sont construites. Le réglage des zones 6 à 10 restera théorique jusque-là.
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
+  - 2026-12-10, Yaokiz : ajout des créatures sur les pièges au sol qui ralentissent. Aujourd'hui, `creatureSpot` (`src/shared/Run/CoinGenerator.luau`) ne garde que les voies libres de tout obstacle : il faudra y accepter les obstacles de catégorie « Ground » (`CollisionConfig`), sans les autres. Le choc avec un piège au sol fait déjà perdre une créature (`CreatureConfig.LossByCategory`) : à décider en même temps.
 - IMP / commit :
