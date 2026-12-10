@@ -8,7 +8,6 @@ Ce fichier sert à se confier des tâches et à voir où chacun en est. L'histor
 |---|---|---|---|---|---|---|
 | P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Yaokiz (Claude) | 🟡 En cours |
 | P-002 | Problèmes de texture aux transitions entre les zones | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
-| P-003 | Déplacer les arches de la forêt et du désert aux checkpoints | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 | P-004 | Rééquilibrer la progression : zone 10 en 15 h de jeu environ | Correction | À définir | Yaokiz | À définir | 🔴 À faire |
 
 **Statuts :** 🔴 À faire · 🟡 En cours · 🔵 À vérifier · ⛔ Bloqué · ✅ Terminé
@@ -100,27 +99,6 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - [ ] Désert de cendres → Hautes Terres (4 000 m)
 - Piste à vérifier : le sol peint (`Common.paintFloor`) n'existe qu'en forêt et dans le désert, et chaque segment garde le sol de son propre biome. Il change donc d'un coup à la limite.
 - À respecter : ne pas changer les limites des zones, les obstacles ni les 30 m dégagés après chaque checkpoint.
-- Suivi :
-  - 2026-12-07, Yaokiz : tâche créée.
-- IMP / commit :
-
-### P-003 — Déplacer les arches de la forêt et du désert aux checkpoints
-
-- Demandé par / pour : Yaokiz / Aik4ya
-- Date : 2026-12-07
-- Où : `Forest.luau` (repère `RootArch`), `Desert.luau` (repère `SandArch`), `src/client/Run/CheckpointGate.luau`
-- Problème ou besoin : les très grandes arches faites par Aik4ya au-dessus des voies apparaissent en plein milieu des zones.
-- Résultat attendu : plus aucune grande arche au milieu de la zone. Elles servent de portique de checkpoint, à la place du portique blanc provisoire.
-- Étapes :
-  - [ ] Retirer les deux arches du décor des zones
-  - [ ] Arche de racines au checkpoint de fin de forêt (1 000 m)
-  - [ ] Arche de grès au checkpoint de fin de désert (2 000 m)
-- À respecter :
-  - Ne concerne pas les petites arches à passer en glissade : ce sont des obstacles.
-  - L'arche se place à la limite exacte de la zone, là où la décision se déclenche, et suit la courbure du monde comme le portique actuel.
-  - Rien sous 28 studs au-dessus des voies (Jetpack), piliers hors du couloir libre de ±31 studs.
-  - Garder le portique provisoire pour les zones sans arche.
-- À vérifier : passage à pied et en Jetpack, gardien à 1 m, menu de décision lisible.
 - Suivi :
   - 2026-12-07, Yaokiz : tâche créée.
 - IMP / commit :
