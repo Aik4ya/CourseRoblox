@@ -38,7 +38,7 @@ local ThawedRuins = {}
 
 ThawedRuins.Id = "ThawedRuins"
 ThawedRuins.DisplayName = "Ruines dégelées"
-ThawedRuins.LengthMeters = 1000
+ThawedRuins.LengthMeters = 1500 -- +500 m toutes les 5 zones (décision du propriétaire du 2026-12-10, IMP-161)
 
 ThawedRuins.Colors = {
 	-- Socle (Common.buildShell) : avenue pavée brune entre des bas-côtés de terre claire.

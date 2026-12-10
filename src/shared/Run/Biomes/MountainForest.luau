@@ -36,7 +36,7 @@ local MountainForest = {}
 
 MountainForest.Id = "MountainForest"
 MountainForest.DisplayName = "Forêt montagneuse"
-MountainForest.LengthMeters = 1000
+MountainForest.LengthMeters = 1500 -- +500 m toutes les 5 zones (décision du propriétaire du 2026-12-10, IMP-161)
 
 MountainForest.Colors = {
 	-- Socle (Common.buildShell) : pierre claire à peine verte, bordures de mousse sombre.

@@ -35,7 +35,7 @@ local IceKingdom = {}
 
 IceKingdom.Id = "IceKingdom"
 IceKingdom.DisplayName = "Royaume de glace"
-IceKingdom.LengthMeters = 1000
+IceKingdom.LengthMeters = 1500 -- +500 m toutes les 5 zones (décision du propriétaire du 2026-12-10, IMP-161)
 
 IceKingdom.Colors = {
 	-- Socle (Common.buildShell) : dalles bleu profond entre des bas-côtés de glace claire.

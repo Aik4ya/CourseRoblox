@@ -58,16 +58,16 @@ BiomeManager.Order = {
 	{ Id = "ThawedRuins", DisplayName = ThawedRuins.DisplayName, LengthMeters = ThawedRuins.LengthMeters, Def = ThawedRuins :: any },
 	{ Id = "AncientJungle", DisplayName = AncientJungle.DisplayName, LengthMeters = AncientJungle.LengthMeters, Def = AncientJungle :: any },
 	-- Zones prévues (liste de CLAUDE.md).
-	{ Id = "Zone11", DisplayName = "Jungle profonde", LengthMeters = 1000 },
-	{ Id = "Zone12", DisplayName = "Marais enchanté", LengthMeters = 1000 },
-	{ Id = "Zone13", DisplayName = "Cité oubliée", LengthMeters = 1000 },
-	{ Id = "Zone14", DisplayName = "Royaume des temples", LengthMeters = 1000 },
-	{ Id = "Zone15", DisplayName = "Montagnes suspendues", LengthMeters = 1000 },
-	{ Id = "Zone16", DisplayName = "Royaume céleste", LengthMeters = 1000 },
-	{ Id = "Zone17", DisplayName = "Royaume des cristaux", LengthMeters = 1000 },
-	{ Id = "Zone18", DisplayName = "Dimension instable", LengthMeters = 1000 },
-	{ Id = "Zone19", DisplayName = "Terres des titans", LengthMeters = 1000 },
-	{ Id = "Zone20", DisplayName = "Royaume des titans", LengthMeters = 1000 },
+	{ Id = "Zone11", DisplayName = "Jungle profonde", LengthMeters = 2000 },
+	{ Id = "Zone12", DisplayName = "Marais enchanté", LengthMeters = 2000 },
+	{ Id = "Zone13", DisplayName = "Cité oubliée", LengthMeters = 2000 },
+	{ Id = "Zone14", DisplayName = "Royaume des temples", LengthMeters = 2000 },
+	{ Id = "Zone15", DisplayName = "Montagnes suspendues", LengthMeters = 2000 },
+	{ Id = "Zone16", DisplayName = "Royaume céleste", LengthMeters = 2500 },
+	{ Id = "Zone17", DisplayName = "Royaume des cristaux", LengthMeters = 2500 },
+	{ Id = "Zone18", DisplayName = "Dimension instable", LengthMeters = 2500 },
+	{ Id = "Zone19", DisplayName = "Terres des titans", LengthMeters = 2500 },
+	{ Id = "Zone20", DisplayName = "Royaume des titans", LengthMeters = 2500 },
 } :: { Entry }
 
 local function lastBuiltIndex(): number

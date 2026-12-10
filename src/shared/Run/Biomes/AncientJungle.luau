@@ -39,7 +39,7 @@ local AncientJungle = {}
 
 AncientJungle.Id = "AncientJungle"
 AncientJungle.DisplayName = "Jungle antique"
-AncientJungle.LengthMeters = 1000
+AncientJungle.LengthMeters = 1500 -- +500 m toutes les 5 zones (décision du propriétaire du 2026-12-10, IMP-161)
 
 AncientJungle.Colors = {
 	-- Socle (Common.buildShell) : chaussée de pierre moussue entre des bas-côtés d'herbe grasse.

@@ -35,7 +35,7 @@ local SnowMountains = {}
 
 SnowMountains.Id = "SnowMountains"
 SnowMountains.DisplayName = "Montagnes enneigées"
-SnowMountains.LengthMeters = 1000
+SnowMountains.LengthMeters = 1500 -- +500 m toutes les 5 zones (décision du propriétaire du 2026-12-10, IMP-161)
 
 SnowMountains.Colors = {
 	-- Socle (Common.buildShell) : neige tassée bleu-gris, plus sombre que les bas-côtés.
