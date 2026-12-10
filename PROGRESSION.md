@@ -2814,3 +2814,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: redesign the bestiary with one zone at a time »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-164 — Sanctuaire refait
+
+- Date : 2026-12-10
+- Description : grand bouton RÉCUPÉRER avec une pastille rouge lisible « RÉSERVE PLEINE ! », et places de l'enclos avec une jauge. Une carte par espèce possédée à gauche, ses exemplaires à placer ou retirer à droite. Le remplacement quand l'enclos est plein s'affiche dans la colonne de droite.
+- Fichiers créés : AUDITS/IMP-164.md
+- Fichiers modifiés : src/client/Creatures/SanctuaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Net, comme avant
+- Tests réalisés : en Play sur PC, ouverture avec les vraies données, changement d'espèce, défilement, aucune erreur ; les boutons d'action et le téléphone ne sont pas testés
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: redesign the sanctuary window »
+- Push GitHub : voir historique Git
+- Statut : Terminé
