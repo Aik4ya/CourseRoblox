@@ -58,6 +58,11 @@ CreatureConfig.Species = {
 	StormOwl = { Name = "Chouragan", Rarity = "Rare", Zone = 7, Height = 4 },
 	FrostMoose = { Name = "Givrélan", Rarity = "Epic", Zone = 7, Height = 7.5 },
 	AuroraLynx = { Name = "Aurorynx", Rarity = "Legendary", Zone = 7, Height = 10 },
+	HourglassPenguin = { Name = "Sablingouin", Rarity = "Common", Zone = 8, Height = 3 },
+	TowerWalrus = { Name = "Tourmorse", Rarity = "Uncommon", Zone = 8, Height = 3 },
+	ClockErmine = { Name = "Herminute", Rarity = "Rare", Zone = 8, Height = 4 },
+	ChandelierSwan = { Name = "Cygnelustre", Rarity = "Epic", Zone = 8, Height = 7.5 },
+	ChronoUnicorn = { Name = "Chronocorne", Rarity = "Legendary", Zone = 8, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {

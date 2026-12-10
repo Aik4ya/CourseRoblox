@@ -2623,3 +2623,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: show a chase gauge with player and guardian heads »
 - Push GitHub : voir historique Git
 - Statut : Terminé (version à gauche validée par le propriétaire le 2026-12-09 ; version horizontale en bas essayée puis écartée)
+
+#### IMP-150 — Créatures animées du Royaume de glace (zone 8)
+
+- Date : 2026-12-10
+- Description : 5 créatures de la zone 8 sont ajoutées (Sablingouin, Tourmorse, Herminute, Cygnelustre, Chronocorne), avec leurs squelettes et leurs animations. Glace, marbre de palais et bleu profond ; le violet, discret, est réservé à la magie du temps. Le Cygnelustre déploie ses ailes-lustres puis tout se fige une seconde ; la Chronocorne, qui flotte, se cabre, ses anneaux d'horloge s'emballent et sa crinière se fige.
+- Fichiers créés : art/creatures/ice_kingdom_creatures.py, AUDITS/IMP-150.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, CreatureMotion, GrandMotion, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : os, tirages, revenus, valeurs des mouvements ; enclos et scène d'animation en Play, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (course réelle et téléphone non testés)
+- Commit : « feat: add the animated ice kingdom creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé (modèles et style des animations validés par le propriétaire le 2026-12-10)

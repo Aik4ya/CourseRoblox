@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -910,6 +910,129 @@ function Species.AuroraLynx(pose, t, p, w, x) -- rugit vers le ciel ; les rubans
 		end
 	end
 	walk(pose, p, w, 0.38, 1.4, { "FrontLeg", "BackLeg" }, { "FrontShin", "BackShin" }, { "FrontPaw", "BackPaw" }, 0, sit)
+end
+
+-- Zone 8 -----------------------------------------------------------------------------------------------------------
+
+-- Temps figé par la magie : s'arrête entre `from` et `to` secondes du geste, puis repart (avec le retard pris).
+local function frozen(t: number, x: number, from: number, to: number): number
+	if x < from then
+		return t
+	end
+	return t - (math.min(x, to) - from)
+end
+
+function Species.ChandelierSwan(pose, t, p, w, x) -- déploie ses ailes-lustres, les pendeloques se balancent en cascade, puis tout se fige une seconde
+	local rest, breath = calm(w, x), sin(t * 1.5)
+	local T = frozen(t, x, 1.7, 2.7)
+	local spread = key(x, 0, 0, 0.8, 1, 2.9, 1, 3.6, 0)
+	local proud = key(x, 0, 0, 0.7, 1, 2.9, 1, 3.6, 0)
+	local swing = key(x, 0, 0, 0.6, 0, 1, 1, 3.2, 1, 3.6, 0)
+	pose.Body = at(0, abs(sin(p)) * 0.6 * w + breath * 0.12 * rest, 0, sin(2 * p) * 0.02 * w - proud * 0.05, 0, sin(p) * 0.05 * w)
+	for i = 1, 8 do
+		local u = i / 8
+		pose[`Neck{i}`] = angles(sin(T * 1.3 - i * 0.5) * 0.035 * rest + proud * (if i < 4 then -0.04 else 0.05) - sin(2 * p - i * 0.3) * 0.02 * w, look(t) * 0.05 * u * rest, sin(T * 1 - i * 0.4) * 0.03 * rest)
+	end
+	pose.Head = angles(sin(T * 1.3 - 4.5) * 0.04 * rest - proud * 0.15, look(t) * 0.25 * rest, look(t) * 0.06 * rest)
+	pose.Beak = angles(-proud * 0.05, 0, 0)
+	pose.Jaw = angles(proud * 0.18 * max(0, sin(T * 6)), 0, 0)
+	pose.Crown = angles(0, 0, sin(T * 1.1) * 0.02)
+	for i = 1, 6 do
+		pose[`CrownSpire{i}`] = at(0, proud * 0.25 * (1 + sin(T * 7 + i)), 0, 0, 0, 0)
+	end
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, proud * 0.3, 0)
+	end)
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, s * spread * 0.15, s * (spread * 0.3 + sin(T * 1.2) * 0.03 + abs(sin(p)) * 0.06 * w))
+	end)
+	pair(pose, "WingArm", function(s: number): CFrame
+		return angles(0, 0, s * (spread * 0.25 + sin(T * 1.2 - 0.5) * 0.03))
+	end)
+	pair(pose, "WingTip", function(s: number): CFrame
+		return angles(0, 0, s * (spread * 0.2 + sin(T * 1.2 - 1) * 0.04))
+	end)
+	for i = 1, 4 do
+		pair(pose, `Feather{i}`, function(s: number): CFrame
+			return angles(sin(T * 2 + i) * 0.05, 0, s * (spread * 0.12 * i / 4 + sin(T * 1.6 + i) * 0.04))
+		end)
+	end
+	-- Pendeloques : elles pendent tout droit malgré l'aile qui se lève, et se balancent en cascade de l'épaule au bout.
+	for k = 1, 12 do
+		local col = (k - 1) // 3
+		pair(pose, `Pendant{k}`, function(s: number): CFrame
+			return angles(sin(T * 2.2 + k) * 0.05 + swing * sin(T * 7 - col * 0.9) * 0.3, 0, -s * spread * 0.55 + sin(T * 1.7 + k * 0.7) * 0.05 + swing * sin(T * 6 - col * 0.9 + 1) * 0.15)
+		end)
+	end
+	for k = 1, 4 do
+		pair(pose, `TipPendant{k}`, function(s: number): CFrame
+			return angles(sin(T * 2.4 + k) * 0.06 + swing * sin(T * 7 - 4) * 0.3, 0, -s * spread * 0.75 + sin(T * 1.9 + k) * 0.05)
+		end)
+	end
+	for i = 1, 7 do
+		pose[`Drop{i}`] = at(0, sin(T * 1.2 + i * 1.7) * 0.8 + proud * 1.2, 0, 0, T * 0.8 + i, 0)
+	end
+	pose.Tail1 = angles(sin(T * 1.4) * 0.04 + proud * 0.1, sin(p) * 0.08 * w, 0)
+	pose.Tail2 = angles(sin(T * 1.4 - 0.5) * 0.05, sin(p - 0.5) * 0.1 * w, 0)
+	for i = 1, 3 do
+		pose[`TailFeather{i}`] = angles(sin(T * 2 + i) * 0.05 - proud * 0.15, 0, (i - 2) * proud * 0.2)
+	end
+	pair(pose, "Leg", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return angles(sin(phase) * 0.45 * w, 0, 0)
+	end)
+	pair(pose, "Foot", function(s: number): CFrame
+		local phase = p + (if s > 0 then 0 else pi)
+		return at(0, max(0, cos(phase)) * 0.8 * w, 0, -sin(phase) * 0.3 * w + max(0, cos(phase)) * 0.4 * w, 0, 0)
+	end)
+end
+
+function Species.ChronoUnicorn(pose, t, p, w, x) -- se cabre, les anneaux d'horloge s'emballent, la crinière se fige en plein vent, puis le temps repart
+	local rest, breath = calm(w, x), sin(t * 1.4)
+	local T = frozen(t, x, 1.4, 2.4)
+	local rear = key(x, 0, 0, 0.8, 0.5, 2.4, 0.45, 3.2, 0, 3.6, 0)
+	local paw = key(x, 0, 0, 0.8, 0.9, 2.4, 0.8, 3.2, 0) * (0.9 + sin(T * 9) * 0.2)
+	local whirl = key(x, 0, 0, 0.6, 0.5, 2.6, 10, 3.6, 4 * pi) -- deux tours en plus : l'anneau, symétrique, revient à sa place
+	local hover = sin(t * 1.5) * 0.6
+	pose.Body = tilt(rear, -4, 14.4) * at(0, hover + abs(sin(p)) * 0.8 * w + breath * 0.08 * rest, 0, 0, 0, sin(p) * 0.03 * w)
+	pose.Hourglass = angles(0, 0, key(x, 0, 0, 1.2, 0, 2.8, 2 * pi)) -- un tour complet : il revient à sa place
+	pose.Neck1 = angles(breath * 0.02 * rest + rear * 0.2 - sin(2 * p) * 0.04 * w, look(t) * 0.15 * rest, 0)
+	pose.Neck2 = angles(breath * 0.02 * rest + rear * 0.15 - sin(2 * p - 0.3) * 0.04 * w, look(t) * 0.15 * rest, 0)
+	pose.Head = angles(-rear * 0.15 + sin(2 * p - 0.5) * 0.04 * w, look(t) * 0.3 * rest, look(t) * 0.07 * rest)
+	pose.Snout = angles(-rear * 0.05, 0, 0)
+	pose.Jaw = angles(-key(x, 0, 0, 0.9, 0.3, 1.4, 0.3, 2.6, 0) - max(0, sin(t * 1.4)) * 0.02, 0, 0)
+	pose.Horn1 = angles(0, 0, sin(T * 0.9) * 0.01)
+	pose.Horn3 = at(0, 0, 0, 0, T * 0.5, 0)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(rear * 0.4, 0, s * max(0, sin(t * 2 + s * 2) - 0.8) * 1.5 * rest)
+	end)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, rear * 0.5, 0)
+	end)
+	-- Crinière et queue « figées dans le vent » : elles ondulent avec le temps de la magie, qui s'arrête pendant le geste.
+	for k = 1, 7 do
+		pose[`Mane{k}_1`] = angles(sin(T * 1.6 - k * 0.6) * 0.06 + rear * 0.15, sin(T * 1.2 - k * 0.5) * 0.08 + sin(p - k * 0.3) * 0.05 * w, 0)
+		pose[`Mane{k}_2`] = angles(sin(T * 1.6 - k * 0.6 - 0.7) * 0.1, sin(T * 1.2 - k * 0.5 - 0.6) * 0.12, 0)
+	end
+	for i = 1, 11 do
+		local u = i / 11
+		pose[`Tail{i}`] = angles(sin(T * 1.5 - i * 0.5) * 0.05 * (0.5 + u) - rear * 0.06 + sin(2 * p - i * 0.4) * 0.03 * w, sin(T * 1.1 - i * 0.45) * 0.08 * (0.5 + u) + sin(p - i * 0.4) * 0.05 * w, 0)
+	end
+	for i = 1, 4 do
+		pair(pose, `Drape{i}`, function(s: number): CFrame
+			return angles(sin(T * 1.8 + i) * 0.02 + sin(p - i * 0.4) * 0.05 * w, 0, s * (0.02 + abs(sin(p)) * 0.06 * w + rear * 0.1))
+		end)
+	end
+	pose.Ring1 = at(0, sin(t * 1.1) * 0.5, 0, sin(t * 0.8) * 0.03, t * 0.35 + whirl, sin(t * 0.7) * 0.03)
+	pose.Ring2 = at(0, sin(t * 1.3 + 1) * 0.4, 0, 0, sin(t * 0.6) * 0.15, 0)
+	pose.HandLong = angles(0, 0, -T * 0.8 - whirl * 1.5)
+	pose.HandShort = angles(0, 0, -T * 0.08 - whirl * 0.5)
+	for _, leg in { "Front", "Back" } do
+		pair(pose, `{leg}Ripple`, function(s: number): CFrame
+			return at(0, sin(t * 3 + s) * 0.3 - hover * 0.5, 0, 0, t * 0.6 * s, 0)
+		end)
+	end
+	walk(pose, p, w, 0.4, 1.5, { "FrontLeg", "BackLeg" }, { "FrontShin", "BackShin" }, { "FrontHoof", "BackHoof" }, paw, rear)
 end
 
 return GrandMotion

@@ -62,7 +62,7 @@ local function trot(pose: Pose, t: number, p: number, w: number, hop: number, sw
 end
 
 -- Vitesse de marche, en radians par seconde. Absente : WALK_RATE.
-CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10 } :: { [string]: number }
+CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10, HourglassPenguin = 10, TowerWalrus = 6, ClockErmine = 9 } :: { [string]: number }
 CreatureMotion.WALK_RATE = 11
 
 local Species: { [string]: Motion } = {}
@@ -377,6 +377,59 @@ function Species.StormOwl(pose, t, p, w) -- se dandine en battant un peu des ail
 		return leg(p + (if s > 0 then 0 else pi), w, 0.4, 0.8)
 	end)
 	pose.Tail = angles(sin(t * 2.5) * 0.05, sin(p) * 0.2 * w + sin(t * 1.7) * 0.1 * rest, 0)
+end
+
+-- Zone 8 -----------------------------------------------------------------------------------------------------------
+
+function Species.HourglassPenguin(pose, t, p, w) -- se dandine en battant des nageoires ; à l'arrêt, penche tout le corps comme un sablier qu'on retourne
+	local rest = 1 - w
+	local flip = pulse(t, 5.4, 2.2) * rest
+	local side = sin((t % 5.4) / 2.2 * pi * 2) * flip -- un côté, puis l'autre
+	pose.Body = at(0, abs(sin(p)) * 0.7 * w + sin(t * 2.4) * 0.08 * rest, 0, sin(2 * p) * 0.04 * w, sin(p) * 0.1 * w, sin(p) * 0.2 * w + side * 0.3)
+	pose.Head = angles(sin(t * 2.4 - 0.5) * 0.04 * rest, look(t) * 0.35 * rest * (1 - flip), -sin(p) * 0.1 * w - side * 0.2)
+	pair(pose, "Flipper", function(s: number): CFrame
+		return angles(0, 0, s * (0.08 + abs(sin(p)) * 0.35 * w + flip * 0.4 + max(0, s * side) * 0.3))
+	end)
+	pair(pose, "Foot", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.3, 0.9)
+	end)
+end
+
+function Species.TowerWalrus(pose, t, p, w) -- avance par poussées des nageoires, corps qui ondule ; à l'arrêt, souffle en levant la tête, la tourelle tremble
+	local rest = 1 - w
+	local push = sin(p)
+	local puff = pulse(t, 4.8, 1.2) * rest
+	local wob = puff * sin(t * 24)
+	pose.Body = at(0, max(0, push) * 1.2 * w + sin(t * 1.8) * 0.1 * rest, -max(0, push) * 0.8 * w, push * 0.08 * w - puff * 0.04, 0, sin(p * 0.5) * 0.04 * w)
+	pose.Head = angles(-push * 0.1 * w + puff * 0.3 + sin(t * 1.8 - 0.5) * 0.03 * rest, look(t) * 0.3 * rest * (1 - puff), wob * 0.03)
+	pose.Tower = angles(sin(p - 0.8) * 0.08 * w + wob * 0.04 + sin(t * 1.3) * 0.015, 0, sin(p * 0.5 - 0.8) * 0.06 * w + wob * 0.05)
+	pair(pose, "Flipper", function(s: number): CFrame
+		return angles(-push * 0.55 * w, 0, s * (0.05 + max(0, -push) * 0.25 * w))
+	end)
+	pose.Tail = angles(-max(0, -push) * 0.4 * w + sin(t * 2.2) * 0.06 * rest, sin(t * 1.5) * 0.1 * rest, 0)
+end
+
+function Species.ClockErmine(pose, t, p, w) -- bonds souples ; à l'arrêt, se dresse sur ses pattes arrière, l'aiguille de la queue avance par crans
+	local rest = 1 - w
+	local air = max(0, sin(p))
+	local stand = pulse(t, 7.2, 2.6) * rest
+	local a = stand * 0.75 -- bascule autour des hanches (y -1, z 4 par rapport à la racine)
+	local hip = CFrame.new(0, -1 - (-1 * cos(a) - 4 * sin(a)), 4 - (-1 * sin(a) + 4 * cos(a))) * angles(a, 0, 0)
+	pose.Body = hip * at(0, air * 2.2 * w + sin(t * 2.8) * 0.08 * rest, 0, -cos(p) * 0.14 * w, 0, 0)
+	pose.Neck = angles(-stand * 0.35 + air * 0.08 * w, look(t) * 0.25 * rest, 0)
+	pose.Head = angles(-stand * 0.3 + sin(t * 2.8 - 0.5) * 0.03 * rest, look(t) * 0.3 * rest, look(t) * 0.1 * rest)
+	pair(pose, "FrontLeg", function(_s: number): CFrame
+		return angles(air * 0.6 * w - stand * 0.9, 0, 0)
+	end)
+	pair(pose, "BackLeg", function(_s: number): CFrame
+		return angles(-air * 0.8 * w - a, 0, 0)
+	end)
+	for i = 1, 8 do
+		pose[`Tail{i}`] = angles(sin(t * 2 - i * 0.6) * 0.04 + sin(2 * p - i * 0.5) * 0.05 * w - stand * 0.03, sin(t * 1.4 - i * 0.5) * 0.06 * rest + sin(p - i * 0.5) * 0.07 * w, 0)
+	end
+	local tick = t * 1.5
+	local step = math.floor(tick) % 5 + clamp((tick % 1) * 6, 0, 1) -- un cran par tic ; retour au départ après cinq
+	pose.Hand = angles(-step * 0.16, 0, 0)
 end
 
 return CreatureMotion
