@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1119,6 +1119,100 @@ function Species.PantheonSerpent(pose, t, p, w, x) -- se cabre et courbe tout so
 		pose[`CrownTower{i}`] = at(0, roar * 0.6 * (1 + sin(t * 9 + i)) * 0.5 + arch * 0.3, 0, 0, 0, 0)
 	end
 	pose.Halo = angles(sin(t * 0.8) * 0.03, sin(t * 0.6) * 0.05, whirl + sin(t * 0.5) * 0.04)
+end
+
+-- Zone 10 ----------------------------------------------------------------------------------------------------------
+
+function Species.JaguarKing(pose, t, p, w, x) -- se cabre et rugit ; la coiffe s'ouvre en éventail, puis les plaques du dos se soulèvent une à une comme une vague
+	local rest, breath = calm(w, x), sin(t * 1.4)
+	local rear = key(x, 0, 0, 0.7, 1, 2.2, 1, 3.2, 0)
+	local roar = key(x, 0, 0, 0.6, 0, 0.9, 1, 2.3, 1, 2.7, 0)
+	local fan = key(x, 0, 0, 0.8, 0, 1.3, 1, 2.8, 1, 3.5, 0)
+	pose.Body = tilt(rear * 0.45, -3, 9.5) * at(0, abs(sin(2 * p)) * 0.8 * w + breath * 0.15 * rest, 0, sin(2 * p + 0.6) * 0.03 * w, 0, sin(p) * 0.04 * w)
+	pose.Neck = angles(breath * 0.02 * rest - rear * 0.15 + roar * 0.2 - sin(2 * p) * 0.05 * w, look(t) * 0.25 * rest, 0)
+	pose.Head = angles(roar * 0.25 + sin(2 * p - 0.5) * 0.04 * w, look(t) * 0.3 * rest, look(t) * 0.08 * rest + roar * sin(t * 30) * 0.02)
+	pose.Jaw = angles(-roar * 0.55 - max(0, sin(t * 1.4)) * 0.03 * rest, 0, 0)
+	pose.Snout = angles(roar * 0.06, 0, 0)
+	pose.Pendant = angles(sin(t * 2) * 0.06 * rest + sin(2 * p) * 0.12 * w - rear * 0.3, 0, sin(t * 1.6) * 0.05)
+	pair(pose, "Brow", function(s: number): CFrame
+		return at(0, -roar * 0.3, 0, 0, 0, s * roar * 0.15)
+	end)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(roar * 0.5, 0, s * max(0, sin(t * 2.2 + s * 2) - 0.8) * 1.6 * rest)
+	end)
+	pair(pose, "Shoulder", function(s: number): CFrame
+		return angles(sin(p + (if s > 0 then 0 else pi)) * 0.06 * w, 0, 0)
+	end)
+	-- Coiffe : 7 plumes de gauche à droite, en éventail pendant le geste.
+	pose.Crown = angles(-fan * 0.1, 0, 0)
+	for i = 1, 7 do
+		local side = (i - 4) / 3
+		pose[`Plume{i}`] = angles(-fan * 0.2 + sin(t * 1.9 + i * 0.6) * 0.04, 0, -side * fan * 0.5 + sin(t * 1.5 + i) * 0.03 + sin(p + i) * 0.02 * w)
+	end
+	-- Plaques du dos : la vague part de la nuque.
+	for i = 1, 5 do
+		local lift = key(x - (i - 1) * 0.18, 0, 0, 1.4, 0, 1.8, 1, 2.4, 1, 2.9, 0)
+		pose[`Plate{i}`] = at(0, lift * 1.6 + sin(t * 1.5 - i * 0.7) * 0.05 * rest, 0, sin(t * 1.5 - i * 0.7) * 0.02 - lift * 0.15, 0, 0)
+	end
+	for i = 1, 6 do
+		local u = i / 6
+		pose[`Tail{i}`] = angles(sin(t * 1.8 - i * 0.5) * 0.06 * (0.5 + u) - fan * 0.08 + sin(2 * p - i * 0.4) * 0.03 * w, sin(t * 1.3 - i * 0.45) * 0.1 * (0.5 + u) + sin(p - i * 0.4) * 0.08 * w, 0)
+	end
+	pose.Flower = angles(sin(t * 2.2) * 0.08 + fan * 0.3, sin(t * 1.5) * 0.1, 0)
+	walk(pose, p, w, 0.38, 1.4, { "FrontLeg", "BackLeg" }, { "FrontPaw", "BackPaw" }, { "", "" }, rear * 0.8, rear * 0.45)
+end
+
+function Species.PyramidGorilla(pose, t, p, w, x) -- se dresse et se frappe la poitrine en rugissant ; les portes du sanctuaire s'ouvrent, les pétales jaillissent, la pyramide tremble
+	local rest, breath = calm(w, x), sin(t * 1.2)
+	local rise = key(x, 0, 0, 0.8, 1, 2.8, 1, 3.5, 0)
+	local beat = key(x, 0, 0, 0.9, 0, 1.2, 1, 2.3, 1, 2.7, 0)
+	local open = key(x, 0, 0, 1.6, 0, 2, 1, 3, 1, 3.5, 0)
+	local burst = key(x, 0, 0, 1.9, 0, 2.5, 1, 3.1, 1, 3.6, 0)
+	local roar = key(x, 0, 0, 2.1, 0, 2.4, 1, 3, 1, 3.3, 0)
+	local quake = max(beat, roar) * sin(t * 26)
+	pose.Body = tilt(rise * 0.75, -8, 2) * at(0, abs(sin(p)) * 0.7 * w + breath * 0.2 * rest, 0, sin(2 * p) * 0.03 * w, sin(p) * 0.05 * w, sin(p) * 0.06 * w)
+	pose.Head = angles(-rise * 0.5 + roar * 0.25 + breath * 0.02 * rest - sin(2 * p) * 0.04 * w, look(t) * 0.3 * rest, look(t) * 0.06 * rest)
+	pose.Jaw = angles(-roar * 0.5 - max(0, sin(t * 1.2)) * 0.03 * rest, 0, 0)
+	pose.Crest = angles(0, 0, roar * sin(t * 30) * 0.04)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(0, 0, s * max(0, sin(t * 2 + s * 2) - 0.85) * 2 * rest)
+	end)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, -roar * 0.3 - beat * 0.15, 0)
+	end)
+	-- Bras : marche sur les poings ; pendant le geste, poings ramenés sur la poitrine, frappés tour à tour.
+	for _, s in { 1, -1 } do
+		local side = if s > 0 then "Right" else "Left"
+		local phase = p + (if s > 0 then 0 else pi)
+		local up = max(0, cos(phase)) * w
+		local punch = beat * max(0, sin(x * 16 + (if s > 0 then 0 else pi)))
+		pose[side .. "Arm"] = at(0, up * 0.6, 0, sin(phase) * 0.35 * w + beat * 0.7, 0, -s * beat * 0.35)
+		pose[side .. "Forearm"] = angles(-up * 0.4 + beat * (1.5 + punch * 0.4), 0, 0)
+		pose[side .. "Hand"] = angles(up * 0.3 - beat * 0.3, 0, 0)
+		for k = 1, 3 do
+			pose[`{side}Knuckle{k}`] = angles(beat * 0.6 + max(0, sin(t * 2 + k + s)) * 0.1 * rest, 0, 0)
+		end
+		pose[side .. "Fern"] = angles(sin(t * 1.6 + s) * 0.04 + punch * 0.2, 0, s * (sin(t * 1.3) * 0.05 + beat * 0.15))
+		pose[side .. "Vine"] = angles(sin(t * 1.8 + s) * 0.12 - sin(phase) * 0.3 * w, 0, s * sin(t * 1.4) * 0.08)
+		local legPhase = p + (if s > 0 then pi else 0)
+		pose[side .. "Leg"] = at(0, max(0, cos(legPhase)) * 0.5 * w, 0, sin(legPhase) * 0.35 * w - rise * 0.75, 0, 0)
+	end
+	-- Pyramide : les marches tremblent à chaque coup, le sanctuaire s'ouvre.
+	for i = 1, 5 do
+		pose[`Step{i}`] = angles(sin(t * 1.1 + i) * 0.006 * rest + quake * 0.012, 0, sin(p - i * 0.3) * 0.012 * w + quake * 0.01)
+	end
+	for k = 1, 5 do
+		pose[`Vine{k}`] = angles(sin(t * 1.7 + k) * 0.1 + sin(p + k) * 0.15 * w + quake * 0.15, 0, sin(t * 1.3 + k) * 0.08)
+	end
+	pose.Shrine = at(0, open * 0.3, 0, 0, 0, quake * 0.02)
+	pair(pose, "Door", function(s: number): CFrame
+		return angles(0, -s * open * 1.7, 0)
+	end)
+	local spread = { -1, 1, -0.6, 0.6, -0.2, 0.2 }
+	for i = 1, 6 do
+		local d = burst * (0.8 + i * 0.08)
+		pose[`Petal{i}`] = at(spread[i] * d * 2.5, d * (3 + i * 0.6), -d * (4 + i * 0.5), d * t * 3, d * t * 2, 0)
+	end
 end
 
 return GrandMotion

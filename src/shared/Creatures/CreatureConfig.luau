@@ -69,6 +69,11 @@ CreatureConfig.Species = {
 	RingChameleon = { Name = "Anneléon", Rarity = "Rare", Zone = 9, Height = 4 },
 	ColonnadeHeron = { Name = "Héronnade", Rarity = "Epic", Zone = 9, Height = 7.5 },
 	PantheonSerpent = { Name = "Serpanthéon", Rarity = "Legendary", Zone = 9, Height = 10 },
+	BromeliadCapybara = { Name = "Capybrome", Rarity = "Common", Zone = 10, Height = 3 },
+	JadeToucan = { Name = "Toucanjade", Rarity = "Uncommon", Zone = 10, Height = 3 },
+	MaskTapir = { Name = "Masquapir", Rarity = "Rare", Zone = 10, Height = 4 },
+	JaguarKing = { Name = "Jaguaroi", Rarity = "Epic", Zone = 10, Height = 7.5 },
+	PyramidGorilla = { Name = "Gorillamide", Rarity = "Legendary", Zone = 10, Height = 10 },
 } :: { [string]: Species }
 
 CreatureConfig.Sizes = {

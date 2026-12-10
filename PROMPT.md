@@ -12,7 +12,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-004](#pr-004--zone-7--montagnes-enneigées) | Créer la zone 7, Montagnes enneigées | Rien | Fait : décor, créatures et gardien |
 | [PR-005](#pr-005--zone-8--royaume-de-glace) | Créer la zone 8, Royaume de glace | Rien | Fait : décor, créatures et gardien |
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Fait : décor, créatures et gardien |
-| [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Décor fait ; reste les créatures et le gardien |
+| [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Décor et créatures faits ; reste le gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 
 ## Où en sont les zones ?
@@ -55,7 +55,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 
 - **À quoi il sert :** imaginer puis ajouter les 5 créatures d'une zone.
 - **Ce qu'on obtient :** d'abord des propositions à valider, puis des images à valider, et enfin les créatures dans le jeu, avec leur squelette et leurs animations.
-- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4), les Hautes terres rocheuses (zone 5), la Forêt montagneuse (zone 6), les Montagnes enneigées (zone 7), le Royaume de glace (zone 8) et les Ruines dégelées (zone 9).
+- **Déjà utilisé pour :** le Désert (zone 2), dans sa première version, les Terres volcaniques (zone 3), le Désert de cendres (zone 4), les Hautes terres rocheuses (zone 5), la Forêt montagneuse (zone 6), les Montagnes enneigées (zone 7), le Royaume de glace (zone 8), les Ruines dégelées (zone 9) et la Jungle antique (zone 10).
 
 ```text
 # GREEDRUSH — Créatures d'une nouvelle zone
@@ -894,7 +894,7 @@ Mon collègue interviendra uniquement après ton travail pour améliorer, enrich
 
 - **À quoi il sert :** créer la zone 10 : son décor et ses obstacles. Le collègue du propriétaire embellit le décor ensuite.
 - **Comment l'utiliser :** dire « lance la zone 10 ». Claude construit d'abord la zone, puis suit PR-001 (créatures) et PR-002 (gardien), avec ce texte comme ambiance. Les validations de ces deux prompts restent valables.
-- **Déjà utilisé pour :** décor et obstacles (IMP-134). Restent l'embellissement par Aik4ya, puis les créatures et le gardien.
+- **Déjà utilisé pour :** décor et obstacles (IMP-134), refaits en voxel (IMP-156) ; créatures (IMP-173). Reste le gardien.
 - **À savoir :** La partie 7 demande du cel shading et des textures peintes à la main. Ne pas en tenir compte : ni contour noir ni cel shading (décisions du propriétaire des 2026-12-06 et 2026-12-08), et le style cubique aux textures discrètes de `CLAUDE.md`.
 
 ```text

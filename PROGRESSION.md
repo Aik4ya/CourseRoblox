@@ -2931,3 +2931,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: scale variant effects with rarity »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-173 — Créatures animées de la Jungle antique (zone 10)
+
+- Date : 2026-12-11
+- Description : les 5 créatures de la zone 10 sont ajoutées avec leurs squelettes et leurs animations : Capybrome, Toucanjade, Masquapir, Jaguaroi (épique) et Gorillamide (légendaire). Elles reprennent les matières du décor : feuillages, fleurs tropicales, pierre de temple, jade et or ; rien ne brille. Elles ont été refaites au niveau de détail des zones 1 à 6 à la demande du propriétaire. Le Jaguaroi se cabre en déployant sa coiffe de plumes. Le Gorillamide se dresse, frappe sa poitrine et ouvre les portes du sanctuaire posé sur sa pyramide.
+- Fichiers créés : art/creatures/ancient_jungle_creatures.py, AUDITS/IMP-173.md
+- Fichiers modifiés : CreatureProps, CreatureConfig, CreatureBones, CreatureMotion, GrandMotion, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : os, revenus et valeurs des mouvements calculés ; images de marche et des gestes ; apparition en zone 10 en Play, sur PC
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (Bestiaire, enclos, créature vue de près en course et téléphone non testés)
+- Commit : « feat: add the animated ancient jungle creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé (modèles validés par le propriétaire le 2026-12-11)

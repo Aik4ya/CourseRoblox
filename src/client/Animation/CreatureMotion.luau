@@ -62,7 +62,7 @@ local function trot(pose: Pose, t: number, p: number, w: number, hop: number, sw
 end
 
 -- Vitesse de marche, en radians par seconde. Absente : WALK_RATE.
-CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10, HourglassPenguin = 10, TowerWalrus = 6, ClockErmine = 9, CobbleTortoise = 5, TilePangolin = 9, RingChameleon = 6 } :: { [string]: number }
+CreatureMotion.Rates = { Fragment = 6.5, AnvilDuck = 9, CairnMarmot = 8, GongArmadillo = 9, ObsidianMantis = 9, JarScarab = 13, LanternCrab = 12, SootHedgehog = 14, GeodeFrog = 8, CascadeSnail = 5, CrystalWolf = 9, FirHare = 9, SledOtter = 6, StormOwl = 10, HourglassPenguin = 10, TowerWalrus = 6, ClockErmine = 9, CobbleTortoise = 5, TilePangolin = 9, RingChameleon = 6, BromeliadCapybara = 7, JadeToucan = 9, MaskTapir = 7 } :: { [string]: number }
 CreatureMotion.WALK_RATE = 11
 
 local Species: { [string]: Motion } = {}
@@ -488,6 +488,60 @@ function Species.RingChameleon(pose, t, p, w) -- avance par à-coups prudents ; 
 		local u = if i > 1 then 1 else 0
 		pose[`Tail{i}`] = angles(-unroll * 0.3 * u + sin(t * 1.2 - i * 0.4) * 0.03 * rest, sin(jerk - i * 0.4) * 0.05 * w, 0)
 	end
+end
+
+-- Zone 10 ----------------------------------------------------------------------------------------------------------
+
+function Species.BromeliadCapybara(pose, t, p, w) -- trottine en se dandinant ; à l'arrêt, mâchonne, la broméliade se balance et la grenouille fait un bond
+	local rest = 1 - w
+	local chew = sin(t * 7) * rest
+	local hop = pulse(t, 5.2, 0.7)
+	pose.Body = at(0, abs(sin(p)) * 0.6 * w + sin(t * 1.8) * 0.1 * rest, 0, sin(2 * p) * 0.04 * w, sin(p) * 0.06 * w, sin(p) * 0.1 * w)
+	pose.Head = angles(sin(t * 1.8 - 0.5) * 0.03 * rest + chew * 0.025 - sin(2 * p) * 0.05 * w, look(t) * 0.25 * rest, sin(p) * 0.05 * w)
+	pair(pose, "FrontLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.4, 1)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then pi else 0), w, 0.4, 1)
+	end)
+	pose.Plant = angles(sin(t * 1.5) * 0.03 + sin(2 * p - 1) * 0.06 * w, 0, sin(t * 1.2) * 0.04 + sin(p - 0.8) * 0.08 * w)
+	pose.Frog = at(0, hop * 2.5, 0, -hop * 0.3, 0, 0)
+end
+
+function Species.JadeToucan(pose, t, p, w) -- avance à petits bonds pieds joints ; à l'arrêt, penche la tête d'un côté puis de l'autre et lance son bec en l'air
+	local rest = 1 - w
+	local air = max(0, sin(p))
+	local toss = pulse(t, 4.4, 0.8) * rest
+	pose.Body = at(0, air * 2.4 * w + sin(t * 2.4) * 0.08 * rest, 0, -cos(p) * 0.1 * w * (if sin(p) > 0 then 1 else 0.3), 0, 0)
+	pose.Head = angles(toss * 0.6 + sin(t * 2.4 - 0.5) * 0.03 * rest + air * 0.1 * w, look(t) * 0.4 * rest * (1 - toss), look(t) * 0.25 * rest * (1 - toss))
+	pose.Beak = angles(toss * 0.15, 0, 0)
+	pair(pose, "Leg", function(_s: number): CFrame
+		return angles(-air * 0.4 * w, 0, 0)
+	end)
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, 0, s * (0.05 + air * 0.5 * w + toss * 0.2))
+	end)
+	pose.Tail = angles(-air * 0.3 * w + sin(t * 3) * 0.06 * rest, sin(t * 1.7) * 0.1 * rest, 0)
+end
+
+local TRUNK = { "Trunk", "Trunk2", "Trunk3", "Trunk4", "TrunkTip" }
+function Species.MaskTapir(pose, t, p, w) -- trotte d'un pas mesuré ; à l'arrêt, la trompe renifle à gauche et à droite puis s'enroule, la crête de fougères frémit
+	local rest = 1 - w
+	local sniff = look(t) * rest
+	local curl = pulse(t, 6, 2) * rest
+	pose.Body = at(0, abs(sin(p)) * 0.5 * w + sin(t * 1.6) * 0.1 * rest, 0, sin(2 * p) * 0.03 * w, 0, sin(p) * 0.05 * w)
+	pose.Head = angles(sin(t * 1.6 - 0.5) * 0.03 * rest - sin(2 * p) * 0.04 * w, sniff * 0.2, 0)
+	for i, name in TRUNK do
+		pose[name] = angles(curl * 0.35 * i / #TRUNK - sin(2 * p - i * 0.5) * 0.06 * w + sin(t * 3 - i * 0.6) * 0.05 * rest, sniff * 0.12 + sin(t * 2.2 - i * 0.5) * 0.06 * rest + sin(p - i * 0.4) * 0.08 * w, 0)
+	end
+	pair(pose, "FrontLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then 0 else pi), w, 0.4, 1)
+	end)
+	pair(pose, "BackLeg", function(s: number): CFrame
+		return leg(p + (if s > 0 then pi else 0), w, 0.4, 1)
+	end)
+	pose.Crest = angles(sin(t * 2.6) * 0.05 + sin(2 * p) * 0.06 * w, 0, sin(t * 2.1) * 0.05)
+	pose.Tail = angles(0, sin(t * 4) * 0.2 * rest + sin(p) * 0.2 * w, 0)
 end
 
 return CreatureMotion
