@@ -2788,3 +2788,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: lengthen zones by 500 m every five zones »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-162 — Jauge du gardien en bas de l'écran
+
+- Date : 2026-12-10
+- Description : la poursuite du gardien s'affiche dans une jauge horizontale en bas de l'écran, avec la tête du joueur (« TOI ») et celle du gardien qui se rapproche. Une phrase en clair change de couleur : « LE GARDIEN TE SUIT », « IL SE RAPPROCHE ! » et « FUIS ! ». Style Folk Stud.
+- Fichiers créés : AUDITS/IMP-162.md
+- Fichiers modifiés : src/client/Run/RunHud.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur PC, écarts de 80, 35 et 12 studs, état rouge vérifié par capture, aucune erreur ; téléphone non testé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: move the guardian chase gauge to the bottom of the screen »
+- Push GitHub : voir historique Git
+- Statut : Terminé

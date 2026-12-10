@@ -1,7 +1,7 @@
 --!strict
 -- Interface de course (IMP-008, style Folk Stud en IMP-063) : distance et zone en haut, pièces, sac et
--- chocs à gauche, bouton du hub et gardien à droite, bonus actifs, bonus stocké en bas à droite
--- (IMP-067), messages en bandeau.
+-- chocs à gauche, bouton du hub à droite, jauge du gardien en bas au centre, bonus actifs, bonus stocké en bas à
+-- droite (IMP-067), messages en bandeau.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,13 +18,15 @@ local GuardianHeadIcon = require(script.Parent.GuardianHeadIcon)
 
 local RunHud = {}
 
--- Jauge de poursuite (IMP-149) : au-delà de CHASE_FAR studs, la tête du gardien est tout en bas de la colonne ; à 0,
--- elle touche celle du joueur, en haut. À gauche, sous les vies ; sa longueur suit la place libre jusqu'en bas de l'écran.
+-- Jauge de poursuite (IMP-149, refaite en bas de l'écran) : au-delà de CHASE_FAR studs, la tête du gardien est au
+-- début du rail, à gauche ; à 0, elle touche celle du joueur, à droite. Le rail se remplit vert, puis or, puis rouge.
 local CHASE_FAR = 90 -- studs : écart au départ de la poursuite (GuardianPursuit.StartGap)
-local CHASE_TOP = 92 -- px : centre de la tête du gardien collée à celle du joueur
-local GAUGE_Y = 210 -- px sous le haut de la colonne de gauche (les vies finissent vers 190)
-local GAUGE_H = { 200, 600 } -- px : longueur de la jauge, au plus court et au plus long
-local BOTTOM_GAP = 24 -- px d'écran laissés sous la jauge
+local TRACK_X, TRACK_Y, TRACK_W, TRACK_H = 40, 58, 480, 34 -- px dans le bloc du bas (600 x 130)
+local CHASE_STATES = { -- seuil de proximité, mot, couleurs du rail et du mot
+	{ at = 0, word = "LE GARDIEN TE SUIT", pal = UI.COLOR.lime, col = UI.LIME },
+	{ at = 0.5, word = "IL SE RAPPROCHE !", pal = UI.COLOR.gold, col = UI.GOLD },
+	{ at = 0.8, word = "FUIS !", pal = UI.COLOR.red, col = UI.WARN },
+}
 RunHud.__index = RunHud
 
 export type RunHud = typeof(setmetatable(
@@ -40,7 +42,9 @@ export type RunHud = typeof(setmetatable(
 		_chaserView: ViewportFrame,
 		_chaserSkull: ImageLabel,
 		_chaserZone: number?,
-		_chase: { Bottom: number }, -- px : centre de la tête du gardien quand il est loin
+		_track: Frame,
+		_status: TextLabel,
+		_state: number, -- indice dans CHASE_STATES
 		_escape: Frame, -- jauge de fuite (IMP-095)
 		_distance: TextLabel,
 		_biome: TextLabel,
@@ -113,61 +117,43 @@ function RunHud.new(oneLife: boolean): RunHud
 	if gemsDrop then
 		gemsDrop.Visible = false
 	end
-	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(118, GAUGE_Y), Size = UDim2.fromOffset(260, 220) }, left) -- à droite de la jauge de poursuite
+	local bonus = UI.new("Frame", { Name = "Bonus", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 210), Size = UDim2.fromOffset(260, 220) }, left) -- sous les vies
 
-	-- Droite : bouton du hub. Jauge de poursuite : à gauche, sous les vies (IMP-149).
+	-- Droite : bouton du hub.
 	local right = UI.corner(gui, "Right", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), 150, 220)
 	UI.shadow(right, "Return", 34, 4, 104, 100, 16, 2)
 	local button = UI.button(right, "Return", 34, 4, 104, 100, 16, UI.COLOR.red, 3, { lip = 6, studs = 0.72, action = "back" })
 	UI.art(button, "Icon", Assets.House, 52, 38, 62, button.ZIndex + 1)
 	local returnLabel = UI.text(button, "Label", "HUB", 52, 78, 20, button.ZIndex + 2)
-	-- Jauge de poursuite verticale (IMP-149) : la tête du joueur en haut ; celle du gardien monte vers elle depuis le
-	-- bas, le long d'une colonne en dégradé du vert (loin) au rouge (sur le joueur).
-	local guardian = UI.new("Frame", { Name = "Guardian", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(55, GAUGE_Y), Size = UDim2.fromOffset(110, GAUGE_H[1]), Visible = false }, left)
-	local plate = UI.rect(guardian, "Plate", 27, 46, 56, 170, 28, 4, Color3.fromRGB(34, 26, 46))
-	plate.BackgroundTransparency = 0.15
-	UI.ink(plate, 4)
-	UI.grad(plate, Color3.fromRGB(70, 56, 92), Color3.fromRGB(28, 20, 38))
-	local column = UI.rect(plate, "Column", 16, 24, 24, 100, 12, 5, Color3.fromRGB(18, 12, 26))
-	UI.ink(column, 2, Color3.fromRGB(110, 90, 140))
-	-- Intérieur : dégradé fixe, vert en bas (gardien loin) et rouge en haut (gardien sur le joueur).
-	local paint = UI.rect(column, "Paint", 0, 0, 24, 100, 12, 6)
-	paint.Size = UDim2.fromScale(1, 1)
-	UI.new("UIGradient", { Rotation = -90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 230, 60)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 210, 0)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 30, 40)),
-	}) }, paint)
-	UI.text(plate, "Mark", "!", 28, 37, 22, 9, UI.WHITE)
-	for k = 1, 4 do
-		local tick = UI.rect(column, "Tick" .. k, 3, 0, 18, 3, 1, 8, Color3.new(1, 1, 1))
-		tick.Position = UDim2.new(0, 3, k / 5, -1)
-		tick.BackgroundTransparency = 0.45
-	end
-	local function head(name: string, y: number, size: number, ring: Color3, z: number): Frame
-		local outer = UI.new("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(55, y), Size = UDim2.fromOffset(size + 10, size + 10), BackgroundColor3 = ring, ZIndex = z }, guardian)
+
+	-- Bas, au centre : jauge de poursuite horizontale. La tête du gardien avance sur le rail vers celle du joueur ;
+	-- un mot au-dessus dit où il en est. Plate, sans lèvre ni studs : elle se lit, elle ne se presse pas.
+	local guardian = UI.corner(gui, "Guardian", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12), 600, 130)
+	guardian.Visible = false
+	local status = UI.text(guardian, "Status", CHASE_STATES[1].word, 300, 22, 28, 6, CHASE_STATES[1].col) -- 28 px : sans ombre portée, qui ne battrait pas avec lui
+	UI.shadow(guardian, "Track", TRACK_X, TRACK_Y, TRACK_W, TRACK_H, TRACK_H // 2, 2)
+	local track = UI.bar(guardian, "Track", TRACK_X, TRACK_Y, TRACK_W, TRACK_H, CHASE_STATES[1].pal, 3)
+	local function head(name: string, x: number, size: number, ring: { Color3 }, z: number): Frame
+		local outer = UI.new("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, TRACK_Y + TRACK_H / 2), Size = UDim2.fromOffset(size + 12, size + 12), ZIndex = z }, guardian)
 		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, outer)
 		UI.ink(outer, 4)
+		UI.grad(outer, ring[1], ring[2])
 		local inner = UI.new("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), BackgroundColor3 = UI.WHITE, ZIndex = z + 1, ClipsDescendants = true }, outer)
 		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, inner)
+		UI.ink(inner, 3)
 		return inner
 	end
-	local you = head("Player", 32, 56, Color3.fromRGB(255, 220, 60), 9)
+	local you = head("Player", TRACK_X + TRACK_W + 22, 64, UI.COLOR.gold, 9)
 	UI.new("ImageLabel", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 11, Image = `rbxthumb://type=AvatarHeadShot&id={Players.LocalPlayer.UserId}&w=150&h=150` }, you)
-	local chaserFace = head("Chaser", CHASE_TOP, 50, Color3.fromRGB(230, 40, 40), 12)
+	UI.text(guardian, "You", "TOI", TRACK_X + TRACK_W + 22, 118, 20, 12, UI.GOLD)
+	local chaserFace = head("Chaser", TRACK_X + TRACK_H / 2, 54, UI.COLOR.red, 12)
 	chaserFace.BackgroundColor3 = Color3.fromRGB(70, 34, 40)
 	local chaser = chaserFace.Parent :: Frame
 	local chaserView = UI.new("ViewportFrame", { Name = "View", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 14, Ambient = Color3.fromRGB(200, 200, 200), LightDirection = Vector3.new(-0.3, -1, 0.6) }, chaserFace)
 	local chaserSkull = UI.new("ImageLabel", { Name = "Skull", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 14, Visible = false }, chaserFace)
-	local escape = UI.bar(guardian, "Escape", 5, 0, 100, 18, UI.COLOR.lime, 5)
+	-- Jauge de fuite après une dernière chance (IMP-095) : sous le rail.
+	local escape = UI.bar(guardian, "Escape", 150, 108, 300, 18, UI.COLOR.lime, 5)
 	escape.Visible = false
-	-- Longueur `h` : le cadre, la colonne, la jauge de fuite et le bas de la course de la tête suivent.
-	local chase = { Bottom = 0 }
-	local function sizeGauge(h: number)
-		guardian.Size = UDim2.fromOffset(110, h)
-		plate.Size = UDim2.fromOffset(56, h - 86)
-		column.Size = UDim2.fromOffset(24, h - 130)
-		escape.Position = UDim2.fromOffset(5, h - 26)
-		chase.Bottom = h - 40
-	end
 
 	-- Bas, à droite : emplacement du bonus stocké (IMP-067), bouton tactile et rappel de la touche.
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -205,7 +191,9 @@ function RunHud.new(oneLife: boolean): RunHud
 		_chaserView = chaserView,
 		_chaserSkull = chaserSkull,
 		_chaserZone = nil,
-		_chase = chase,
+		_track = track,
+		_status = status,
+		_state = 1,
 		_escape = escape,
 		_distance = distance,
 		_biome = biome,
@@ -223,7 +211,8 @@ function RunHud.new(oneLife: boolean): RunHud
 	-- Quitter hors checkpoint perd le butin (IMP-041) : un second appui confirme, dans les 3 s.
 	local confirmUntil = 0
 	UI.beat(button, false)
-	UI.beat(guardian, false)
+	UI.beat(chaser, false)
+	UI.beat(status, false)
 	UI.live(gui, { bonus = function()
 		self.BonusPressed:Fire()
 	end, back = function()
@@ -249,19 +238,14 @@ function RunHud.new(oneLife: boolean): RunHud
 	local function placeColumns()
 		local y = math.floor(60 * fit.Scale)
 		left.Position, right.Position = UDim2.new(0, 12, 0, y), UDim2.new(1, -12, 0, y)
-		-- Jusqu'en bas de l'écran, mesuré à l'écran.
-		local room = (gui.AbsoluteSize.Y - BOTTOM_GAP - guardian.AbsolutePosition.Y) / fit.Scale
-		sizeGauge(math.clamp(room, GAUGE_H[1], GAUGE_H[2]))
 	end
 	fit:GetPropertyChangedSignal("Scale"):Connect(placeColumns)
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeColumns) -- grand écran : l'échelle reste à 1
-	left:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeColumns)
 	placeColumns()
 
 	-- Rappel des contrôles (réglage « Aide aux contrôles », activé par défaut).
 	local player = Players.LocalPlayer
 	if player:GetAttribute("SetHints") ~= false then
-		local hint = UI.banner(gui, "Hint", UDim.new(1, -50))
+		local hint = UI.banner(gui, "Hint", UDim.new(1, -170)) -- au-dessus de la jauge de poursuite
 		UI.flash(hint, if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser · E : bonus", 5)
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
@@ -275,10 +259,24 @@ function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean, zon
 		GuardianHeadIcon.show(self._chaserView, self._chaserSkull, zone, redEyes)
 	end
 	local near = 1 - math.clamp(gapStuds / CHASE_FAR, 0, 1)
-	local bottom = self._chase.Bottom
-	self._chaser.Position = UDim2.fromOffset(55, bottom + (CHASE_TOP - bottom) * near)
-	if (self._guardian:GetAttribute("Beat") == true) ~= danger then
-		UI.beat(self._guardian, danger)
+	UI.setBar(self._track, near)
+	self._chaser.Position = UDim2.fromOffset(TRACK_X + math.max(TRACK_H, near * TRACK_W) - TRACK_H / 2, TRACK_Y + TRACK_H / 2)
+	local state = 1
+	for i, s in CHASE_STATES do
+		if near >= s.at then
+			state = i
+		end
+	end
+	if state ~= self._state then
+		self._state = state
+		local s = CHASE_STATES[state]
+		UI.setText(self._status, s.word)
+		self._status.TextColor3 = s.col;
+		((self._track :: any).Fill.UIGradient :: UIGradient).Color = ColorSequence.new(s.pal[1], s.pal[2])
+	end
+	if (self._chaser:GetAttribute("Beat") == true) ~= danger then
+		UI.beat(self._chaser, danger)
+		UI.beat(self._status, danger)
 	end
 end
 
