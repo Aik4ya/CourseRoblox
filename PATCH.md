@@ -9,6 +9,7 @@ Ce fichier sert à se confier des tâches et à voir où chacun en est. L'histor
 | P-001 | Apparence du gardien de chaque zone | Ajout | Moyenne | Yaokiz | Yaokiz (Claude) | 🟡 En cours |
 | P-002 | Problèmes de texture aux transitions entre les zones | Correction | Moyenne | Yaokiz | Aik4ya | 🔴 À faire |
 | P-004 | Rééquilibrer la progression : zone 10 en 15 h de jeu environ | Correction | À définir | Yaokiz | À définir | 🔴 À faire |
+| P-005 | Nouvelle apparence des bonus et des gemmes en course | Ajout | À définir | Yaokiz | À définir | 🔴 À faire |
 
 **Statuts :** 🔴 À faire · 🟡 En cours · 🔵 À vérifier · ⛔ Bloqué · ✅ Terminé
 
@@ -142,4 +143,21 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - 2026-12-10, Yaokiz : ajout des créatures sur les pièges au sol qui ralentissent. Aujourd'hui, `creatureSpot` (`src/shared/Run/CoinGenerator.luau`) ne garde que les voies libres de tout obstacle : il faudra y accepter les obstacles de catégorie « Ground » (`CollisionConfig`), sans les autres. Le choc avec un piège au sol fait déjà perdre une créature (`CreatureConfig.LossByCategory`) : à décider en même temps.
   - 2026-12-10, Yaokiz (Claude) : fait (IMP-159). Les pièges au sol ne font plus que ralentir (ni choc ni perte), et une créature proche d'un piège y est posée 3 fois sur 4, avec les chances de Chance niveau 10.
   - 2026-12-10, Yaokiz (Claude) : la vitesse monte de +1 stud/s à chaque checkpoint (IMP-160) et les zones s'allongent de 500 m toutes les 5 zones (IMP-161). La zone 10 commence désormais à 11 000 m.
+- IMP / commit :
+
+### P-005 — Nouvelle apparence des bonus et des gemmes en course
+
+- Demandé par / pour : Yaokiz / à définir
+- Date : 2026-12-10
+- Où : en course, les bonus à ramasser (ailes / vol, bouclier, aimant, éclair / ruée, super saut) et les gemmes
+- Problème ou besoin : l'apparence actuelle des bonus et des gemmes sur le parcours doit changer.
+- Résultat attendu : à définir avec Yaokiz. Chaque bonus et la gemme se reconnaissent tout de suite pendant la course, dans le style cubique, low-poly et coloré du jeu.
+- Étapes :
+  - [ ] Choisir avec Yaokiz la nouvelle apparence de chaque bonus et de la gemme
+  - [ ] Refaire les bonus
+  - [ ] Refaire la gemme
+  - [ ] Vérifier la lisibilité en course, sur PC et sur téléphone
+- À respecter : apparence seulement. Le fonctionnement des bonus et des gemmes ne change pas (`CLAUDE.md`).
+- Suivi :
+  - 2026-12-10, Yaokiz : tâche créée.
 - IMP / commit :
