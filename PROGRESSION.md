@@ -2801,3 +2801,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: move the guardian chase gauge to the bottom of the screen »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-163 — Bestiaire refait : une zone à la fois
+
+- Date : 2026-12-10
+- Description : grande fenêtre en trois colonnes. Onglets des zones à gauche. Au centre, une bannière avec le paysage de la zone et ses créatures en grandes cartes. À droite, la fiche 3D animée de la créature choisie et la récompense de la zone.
+- Fichiers créés : AUDITS/IMP-163.md
+- Fichiers modifiés : src/client/Creatures/BestiaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : en Play sur PC, changement d'onglet, zone complète, zone verrouillée, fiche légendaire, aucune erreur ; téléphone non testé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: redesign the bestiary with one zone at a time »
+- Push GitHub : voir historique Git
+- Statut : Terminé
