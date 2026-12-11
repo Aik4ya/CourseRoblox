@@ -219,7 +219,7 @@ function BestiaryMenu.new(): ScreenGui
 		else
 			local known = state.Seen[selected] == true
 			local card = K.panel(side, "Detail", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, DETAIL_H), Toy.RARITY[def.Rarity] or Toy.TAB, 3, 0.84)
-			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary") then
+			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary" or def.Rarity == "Secret") then
 				K.rays(card, UDim2.fromOffset(cx, 84), 300, "FFFFFF", 0.55, 4)
 			end
 			if known then
@@ -313,11 +313,17 @@ function BestiaryMenu.new(): ScreenGui
 			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
 		})
 		local cardList = {}
-		for i, id in list do
+		-- Les Secrètes viennent sur leur propre ligne, sous les autres : elles ne comptent pas dans la progression.
+		local rows = (total + 2) // 3
+		local shown = table.clone(list)
+		local secretList = BestiaryConfig.secrets(zone)
+		table.move(secretList, 1, #secretList, #shown + 1, shown)
+		for i, id in shown do
 			local def = CreatureConfig.Species[id]
 			local known = state.Seen[id] == true
-			local row, col = (i - 1) // 3, (i - 1) % 3
-			local inRow = math.min(3, total - row * 3)
+			local k = if i > total then i - total - 1 + rows * 3 else i - 1 -- index dans la grille
+			local row, col = k // 3, k % 3
+			local inRow = if i > total then math.min(3, #secretList - (row - rows) * 3) else math.min(3, total - row * 3)
 			local rowW = inRow * CARD_W + (inRow - 1) * GAP
 			local x = 6 + (INNER_W - rowW) / 2 + col * (CARD_W + GAP)
 			local y = 6 + row * (CARD_H + GAP)
@@ -345,7 +351,7 @@ function BestiaryMenu.new(): ScreenGui
 		S.cascade(cardList, 0.04)
 
 		-- Tailles (IMP-171) : chance, revenu et places dans le sac.
-		local rows = (total + 2) // 3
+		rows += (#secretList + 2) // 3
 		local y = 6 + rows * (CARD_H + GAP) + 10
 		tx(scroll, "SizesTitle", "TAILLES", 6 + INNER_W / 2, y + 16, 26, INNER_W)
 		y += 40

@@ -24,10 +24,19 @@ local byZone: { { string } } = {}
 for zone = 1, BestiaryConfig.ZoneCount do
 	byZone[zone] = {}
 end
+-- Les Secrètes ont leur case à part et ne comptent pas pour « zone complète » (décision du propriétaire du 2026-12-11).
+local secrets: { { string } } = {}
+for zone = 1, BestiaryConfig.ZoneCount do
+	secrets[zone] = {}
+end
 for id, def in CreatureConfig.Species do
-	if byZone[def.Zone] then
-		table.insert(byZone[def.Zone], id)
+	local into = if def.Rarity == "Secret" then secrets else byZone
+	if into[def.Zone] then
+		table.insert(into[def.Zone], id)
 	end
+end
+for _, list in secrets do
+	table.sort(list)
 end
 for _, list in byZone do
 	table.sort(list, function(a: string, b: string): boolean
@@ -39,6 +48,11 @@ end
 
 function BestiaryConfig.species(zone: number): { string }
 	return byZone[zone] or {}
+end
+
+-- Secrètes de la zone, à montrer à part.
+function BestiaryConfig.secrets(zone: number): { string }
+	return secrets[zone] or {}
 end
 
 function BestiaryConfig.zoneName(zone: number): string

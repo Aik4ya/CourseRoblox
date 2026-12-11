@@ -16,6 +16,7 @@ CreatureViews.RARITY = {
 	Rare = UI.COLOR.blue,
 	Epic = UI.COLOR.purple,
 	Legendary = UI.COLOR.gold,
+	Secret = UI.COLOR.pink, -- nébuleuse rose et violette
 } :: { [string]: { Color3 } }
 
 -- Caméra qui cadre la créature de `species` (hauteur `h`) : `dir` part de la créature vers la caméra, `margin` ≥ 1.

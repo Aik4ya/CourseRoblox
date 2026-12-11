@@ -3222,3 +3222,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make the guardian catch up faster on low Endurance and start the bag at 5 slots »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-193 — Rareté Secrète et Quetzastral
+
+- Date : 2026-12-11
+- Description : nouvelle rareté « Secrète » (500 pièces/min, jamais tirée en course, réservée au futur portail trou noir), nombre de rareté 1/25 × taille × variante × zone. Première Secrète : le Quetzastral (zone 10), serpent à plumes géant de 15 studs, 409 blocs et 63 os, geste animé, aura d'énergie du SoulShroud VFX Pack, étoiles et nébuleuse. Bestiaire : ligne à part, hors « zone complète ». Ouverture du bloc avec la mise en scène des légendaires.
+- Fichiers créés : src/shared/Fx/PackFx.luau, src/client/Creatures/SecretFx.luau, art/creatures/secret_creatures.py (+ .out.luau, .bones.luau), art/creatures/render_creature.py, art/creatures/renders/StarQuetzal_v1.png, art/creatures/renders/StarQuetzal_v2.png, AUDITS/IMP-193.md
+- Fichiers modifiés : src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/BestiaryConfig.luau, src/shared/Creatures/CreatureProps.luau, src/shared/UI/Toy.luau, src/client/Creatures/CreatureBones.luau, src/client/Creatures/CreatureModel.luau, src/client/Creatures/CreatureAnimator.luau, src/client/Creatures/CreatureViews.luau, src/client/Creatures/BlockView.luau, src/client/Creatures/BestiaryMenu.luau, src/client/Animation/GrandMotion.luau, src/client/Hub/ShopMenu.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (pipeline de créatures, VfxPresets, kit Folk Toybox) ; textures du SoulShroud VFX Pack (Open Use)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Secret rarity and the Quetzastral »
+- Push GitHub : voir historique Git
+- Statut : Terminé

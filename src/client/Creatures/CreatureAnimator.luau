@@ -126,7 +126,7 @@ end
 local function setActive(actor: Actor, active: boolean)
 	actor.Active = active
 	for _, part in actor.Model:GetChildren() do
-		if part:IsA("BasePart") and not table.find(actor._meshes, part) then
+		if part:IsA("BasePart") and not table.find(actor._meshes, part) and not part:GetAttribute("Fx") then -- Fx : aura d'une Secrète, toujours invisible
 			part.Transparency = if active then 1 else 0
 		end
 	end

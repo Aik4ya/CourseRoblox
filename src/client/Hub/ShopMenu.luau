@@ -43,6 +43,9 @@ local function luckOdds(): string
 	local parts = {}
 	for i = #CreatureConfig.RarityOrder, 1, -1 do
 		local r = CreatureConfig.RarityOrder[i]
+		if CreatureConfig.Rarities[r].Chance <= 0 then
+			continue -- Secrète : jamais tirée en course
+		end
 		table.insert(parts, `{CreatureConfig.Rarities[r].Name} {math.round(CreatureConfig.rarityChance(r, level))} %`)
 	end
 	return "Chance max : " .. table.concat(parts, " · ")

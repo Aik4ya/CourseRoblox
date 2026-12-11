@@ -87,8 +87,8 @@ local function open(area: Area, block: Block)
 		click:Destroy()
 	end
 	local rarity = CreatureConfig.Species[c.Species].Rarity
-	local grand = rarity == "Epic" or rarity == "Legendary"
-	local legend = rarity == "Legendary"
+	local grand = rarity == "Epic" or rarity == "Legendary" or rarity == "Secret"
+	local legend = rarity == "Legendary" or rarity == "Secret" -- une Secrète a toute la mise en scène des légendaires
 	local glow = CreatureConfig.Rarities[rarity].Color
 	local charge = if legend then CHARGE_LEGEND elseif grand then CHARGE_GRAND else CHARGE_TIME
 	local lift = if legend then LIFT_LEGEND else CHARGE_LIFT

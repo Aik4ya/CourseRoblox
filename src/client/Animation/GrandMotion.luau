@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1212,6 +1212,54 @@ function Species.PyramidGorilla(pose, t, p, w, x) -- se dresse et se frappe la p
 	for i = 1, 6 do
 		local d = burst * (0.8 + i * 0.08)
 		pose[`Petal{i}`] = at(spread[i] * d * 2.5, d * (3 + i * 0.6), -d * (4 + i * 0.5), d * t * 3, d * t * 2, 0)
+	end
+end
+
+-- Secrètes --------------------------------------------------------------------------------------------------------
+
+function Species.StarQuetzal(pose, t, p, w, x) -- plane en battant des ailes ; se dresse, déploie ailes et collerette, rugit vers le ciel
+	local rest, breath = calm(w, x), sin(t * 1.2)
+	local rise = key(x, 0, 0, 0.8, 1, 2.8, 1, 3.5, 0)
+	local spread = key(x, 0, 0, 0.6, 0, 1.2, 1, 2.9, 1, 3.5, 0)
+	local roar = key(x, 0, 0, 1.4, 0, 1.7, 1, 2.6, 1, 3, 0)
+	local flap = sin(t * 2.2) * (0.5 + 0.5 * rest) + sin(t * 7) * spread * 0.6
+	pose.Body = at(0, sin(t * 1.4) * 1.1 + rise * 5 + abs(sin(p)) * 0.6 * w + breath * 0.15 * rest, 0, -rise * 0.1, sin(p) * 0.06 * w, sin(t * 0.7) * 0.03)
+	for i = 1, 6 do
+		pose[`Neck{i}`] = angles(rise * 0.09 + sin(t * 1.1 - i * 0.5) * 0.035 * rest - sin(2 * p - i * 0.4) * 0.03 * w, sin(t * 0.9 - i * 0.6) * 0.06 * rest + sin(p - i * 0.6) * 0.07 * w, sin(t * 0.7 - i * 0.5) * 0.03 * rest)
+	end
+	for i = 1, 9 do
+		local u = i / 9
+		pose[`Tail{i}`] = angles(-rise * 0.1 + sin(t * 1.3 - i * 0.5) * 0.05 * (0.5 + u) + sin(2 * p - i * 0.5) * 0.04 * w, sin(t * 0.9 - i * 0.55) * 0.1 * (0.5 + u) * rest + sin(p - i * 0.55) * 0.12 * w, 0)
+	end
+	for i = 1, 5 do
+		pose[`TailFan{i}`] = angles(sin(t * 2 + i) * 0.08 + spread * 0.2, 0, (i - 3) * spread * 0.12)
+	end
+	pose.Head = angles(sin(t * 1.1 - 3.5) * 0.04 * rest + roar * 0.45 - rise * 0.25, look(t) * 0.3 * rest, look(t) * 0.06 * rest)
+	pose.Snout = angles(roar * 0.06, 0, 0)
+	pose.Jaw = angles(-roar * 0.55 - max(0, sin(t * 1.3)) * 0.03 * rest, 0, 0)
+	pair(pose, "Brow", function(_s: number): CFrame
+		return CFrame.new(0, roar * 0.5, 0)
+	end)
+	pose.Crown = CFrame.new(0, spread * 0.4, 0)
+	pose.Gem = CFrame.new(0, 0, -roar * 0.3)
+	for i = 1, 9 do
+		local fan = (i - 5) / 4 -- -1 à droite, +1 à gauche
+		pose[`Plume{i}`] = angles(-spread * 0.35 + sin(t * 2.4 + i) * 0.05, 0, fan * spread * 0.25 + sin(t * 1.6 + i * 0.7) * 0.04)
+	end
+	-- Ailes : battement lent au repos, grand déploiement (et battement rapide) pendant le geste.
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, -s * spread * 0.2, s * (flap * 0.25 + spread * 0.35))
+	end)
+	pair(pose, "Wing2", function(s: number): CFrame
+		return angles(0, 0, s * (flap * 0.18 + spread * 0.2))
+	end)
+	pair(pose, "Wing3", function(s: number): CFrame
+		return angles(0, 0, s * (flap * 0.14 + spread * 0.15))
+	end)
+	for i = 1, 9 do
+		pair(pose, `Feather{i}`, function(s: number): CFrame
+			return angles(sin(t * 3 + i * 0.6) * 0.06 - spread * 0.15, 0, s * sin(t * 2.2 - i * 0.3) * 0.05)
+		end)
 	end
 end
 

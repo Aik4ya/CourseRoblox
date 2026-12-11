@@ -10,6 +10,7 @@ local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
 local CreatureVariants = require(script.Parent.CreatureVariants)
+local SecretFx = require(script.Parent.SecretFx)
 
 local CreatureModel = {}
 
@@ -26,6 +27,9 @@ function CreatureModel.new(species: string, height: number, variant: string?): M
 		model.Parent = nil
 	end
 	CreatureVariants.apply(model, variant, height)
+	if CreatureConfig.Species[species].Rarity == "Secret" then
+		SecretFx.attach(model, species, height)
+	end
 	return model
 end
 

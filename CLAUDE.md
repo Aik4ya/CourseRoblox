@@ -276,6 +276,15 @@ Voie céleste (décisions du propriétaire du 2026-12-11) :
 - Au bout, une créature garantie de la zone (75 % épique, 25 % légendaire), qui affiche son nombre de rareté habituel. Sac plein : elle remplace les moins rentables, juste assez. Puis descente planée jusqu'à la piste.
 - Tomber fait perdre une créature comme un choc (le bouclier protège), et la récompense.
 
+Portail trou noir et créatures Secrètes (décisions du propriétaire du 2026-12-11) :
+- Nouvelle rareté « Secrète », au-dessus de légendaire : 500 pièces/min de base. Une créature Secrète ne s'obtient que par le portail trou noir.
+- Les Secrètes commencent à la zone 10, puis chaque nouvelle zone pourra avoir la sienne. Première : le Quetzastral (zone 10), serpent à plumes géant, ailes et plumes en nébuleuse violette, étoiles dans le corps, couronne de temple en or ; grand, avec beaucoup d'effets VFX.
+- Le portail (le portail violet et rose du pack SoulShroud) apparaît dans les zones qui ont une Secrète, avec une chance sur 25 par zone.
+- En y entrant, le joueur passe dans un hyperespace où il plane et esquive des objets qui foncent vers lui : 5 voies × 3 hauteurs, mêmes commandes que la course (saut = monter, glissade = descendre). Il encaisse 3 touches ; à la 3e, il perd la caisse et retombe dans la course, sans perdre de créature.
+- Au bout, une caisse enchaînée venue de l'espace, avec des effets. Le joueur l'attrape avec un peu de mal (animation très stylée), puis retombe dans la course en tombant du ciel. Elle contient la Secrète de la zone.
+- Nombre de rareté d'une Secrète : 1/25 × chance de la taille × chance de la variante, puis × multiplicateur de la zone, comme les autres.
+- Bestiaire : la Secrète a sa propre case à part ; elle ne compte pas pour « zone complète ».
+
 Les créatures récupérées sont transportées dans un sac magique visible sur le personnage.
 
 Leur accumulation doit être visuellement représentée.
