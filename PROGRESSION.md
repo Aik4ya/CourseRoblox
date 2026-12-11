@@ -3139,3 +3139,20 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-187 — Ouverture des blocs légendaires plus spectaculaire
+
+- Date : 2026-12-11
+- Description : ouverture des légendaires enrichie.
+  - Charge : le bloc monte en tournoyant ; des rayons sortent du bloc et s'allongent, des étincelles sont aspirées vers lui, la lumière pulse, la caméra tremble et un grondement grave s'ajoute.
+  - Éclat : colonne de lumière, trois ondes, confettis arc-en-ciel, flash blanc et « boom » profond.
+  - Présentation : rayons tournants derrière la créature et pluie d'étincelles.
+  Le mode calme coupe le tremblement et le flash.
+- Fichiers créés : src/client/Creatures/LegendFx.luau, AUDITS/IMP-187.md
+- Fichiers modifiés : src/client/Creatures/BlockView.luau, src/client/Sfx.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk, aucun nouvel usage
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: make legendary block openings more spectacular »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

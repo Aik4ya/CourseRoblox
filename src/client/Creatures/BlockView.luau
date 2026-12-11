@@ -3,7 +3,7 @@
 -- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups, qui ouvrent peu à peu les fissures, puis les chaînes
 -- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 -- Sons et effets (IMP-186) : poussière et coup à chaque frappe, charge, éclat à la couleur de la rareté, carte. Épiques et
--- légendaires : même déroulé, plus long et plus fort.
+-- légendaires : même déroulé, plus long et plus fort. Légendaires : en plus, le spectacle de LegendFx (IMP-187).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +15,7 @@ local BlockCard = require(script.Parent.BlockCard)
 local BlockModel = require(script.Parent.BlockModel)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
+local LegendFx = require(script.Parent.LegendFx)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Sfx = require(script.Parent.Parent.Sfx)
@@ -31,6 +32,7 @@ local FLOOR_Y = 0.5
 local FLY_TIME, FLY_ARC = 0.5, 6
 local POP_TIME = 0.35
 local CHARGE_TIME, CHARGE_GRAND, CHARGE_LIFT = 1.6, 2.4, 1.2 -- s, s, studs : le bloc s'illumine avant d'éclater
+local CHARGE_LEGEND, LIFT_LEGEND, SPIN_LEGEND = 3.2, 2.6, 9 -- s, studs, tours (en radians × u²) : le légendaire monte en tournoyant
 local HOP = 0.6 -- studs : petit bond à chaque coup
 local HOLD, HOLD_GRAND = 3.2, 4.5 -- s : présentation de la créature (les épiques et légendaires rugissent)
 local LEAP_MARGIN = 1.5 -- s : place gardée pour PenView après le départ
@@ -86,17 +88,29 @@ local function open(area: Area, block: Block)
 	end
 	local rarity = CreatureConfig.Species[c.Species].Rarity
 	local grand = rarity == "Epic" or rarity == "Legendary"
-	local charge = if grand then CHARGE_GRAND else CHARGE_TIME
+	local legend = rarity == "Legendary"
+	local glow = CreatureConfig.Rarities[rarity].Color
+	local charge = if legend then CHARGE_LEGEND elseif grand then CHARGE_GRAND else CHARGE_TIME
+	local lift = if legend then LIFT_LEGEND else CHARGE_LIFT
 	Sfx.play(if grand then "ChargeGrand" else "Charge")
+	if legend then
+		Sfx.play("Charge", 0.75, 0.45) -- grondement plus grave sous la montée
+		LegendFx.charge(block.Model, glow, BlockModel.Height, container, charge)
+	end
 	local began = os.clock()
 	while os.clock() - began < charge do
 		local u = (os.clock() - began) / charge
 		BlockModel.charge(block.Model, c, u)
-		block.Model:PivotTo(at * CFrame.new(0, CHARGE_LIFT * u, 0) * CFrame.Angles(0, 0, math.sin(os.clock() * 45) * 0.1 * u))
+		local spin = if legend then SPIN_LEGEND * u * u else 0
+		block.Model:PivotTo(at * CFrame.new(0, lift * u, 0) * CFrame.Angles(0, spin, math.sin(os.clock() * 45) * 0.1 * u))
 		RunService.Heartbeat:Wait()
 	end
 	BlockModel.flash(c, at.Position + Vector3.yAxis * BlockModel.Height / 2, container, grand) -- au sol : l'onde part du pied du bloc
 	Sfx.play(if grand then "ShatterGrand" else "Shatter")
+	if legend then
+		LegendFx.burst(glow, at.Position + Vector3.yAxis * (lift + BlockModel.Height / 2), at.Position.Y, container)
+		Sfx.play("Boom", 1, 0.8)
+	end
 	BlockModel.shatter(block.Model, c.Species, container)
 
 	local height = leave.Height
@@ -111,6 +125,9 @@ local function open(area: Area, block: Block)
 	local hold = if grand then HOLD_GRAND else HOLD
 	leave.At, leave.Model = os.clock() + hold, model
 	BlockCard.show(c, hold)
+	if legend then
+		LegendFx.aura(glow, place, height, hold, container)
+	end
 	Sfx.play("Poof")
 	Sfx.play("Sparkle", 1, 0.4)
 	task.delay(0.25, Sfx.play, if grand then "RevealGrand" else "Reveal", 1, 0.5)

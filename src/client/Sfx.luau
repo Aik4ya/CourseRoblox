@@ -14,6 +14,7 @@ local IDS: { [string]: { number } } = {
 	ChargeGrand = { 9065783664 }, -- power up sfx
 	Shatter = { 9114857307 }, -- Ice Chunk Drop Onto Concrete Some Break
 	ShatterGrand = { 9120705982 }, -- Whoosh Explosion
+	Boom = { 9125401975 }, -- Boom Impact Deep Distant Thumping Hits (légendaires, IMP-187)
 	Poof = { 9116406151 }, -- Magic Poofs Short Breathy Bursts
 	Sparkle = { 9119834423 }, -- Synth Sparkle Tone Burst
 	Reveal = { 9116395085 }, -- Magic Glows Soft Clusters Of Chiming Hits
