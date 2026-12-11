@@ -18,6 +18,7 @@ GOLD100 = 8                                              # pièces ramassées pa
 DAY, NIGHT = 3*3600, 21*3600
 STEPS = 5                                                # niveaux de Vitesse par zone
 BONUS, MAXBONUS, LEVELS = 1.0, 5, 120
+START_BACK = 5                                           # départ au choix : au plus 5 zones avant la meilleure ; None = toujours en zone 1
 TARGET_H = [0,.25,.7,1.3,2,4,6.5,9,12,15,17.2,19.5,22,24.5,27,29.6,32.2,34.8,37.4,40]  # arrivée en zone 1…20
 
 def drift(d, zone):
@@ -77,28 +78,31 @@ class Player:
         return RARE[r]*MULT[zone]*SIZE*v
     def risk(s, zone):
         return max(-MAXBONUS*STEPS, zone*STEPS - s.vit)
+    def starts(s):
+        if START_BACK is None: return [0]
+        return list(range(0, max(0, s.reach-START_BACK)+1))
     def target(s):
-        """Zone visée : celle qui rapporte le plus par minute ; une zone jamais vue attire toujours si elle est jouable."""
-        best, score = 0, -1; p = 1.; tm = HUB
-        need = None
-        for z in range(min(ZONES, s.reach+2)):
-            d = s.risk(z)
-            if d > 3*STEPS: break
-            ok, hits = survive(s.rate, z, d)
-            p *= ok; tm += T[z]+CHECK
-            per = T[z]/22+1
-            k = max(1, math.ceil((10+2*(s.bag-1))/per))
-            val = p*sum(MULT[x]*per for x in range(max(0, z-k+1), z+1))/(tm+25)
-            if z == s.reach+1: val *= 1.6                    # attrait d'une nouvelle zone
-            if val > score: best, score = z, val
+        """(départ, zone visée) : ce qui rapporte le plus par minute ; une zone jamais vue attire toujours si elle est jouable."""
+        best, score = (0, 0), -1
+        for st in s.starts():
+            p = 1.; tm = HUB
+            for z in range(st, min(ZONES, s.reach+2)):
+                d = s.risk(z)
+                if d > 3*STEPS: break
+                ok, hits = survive(s.rate, z, d)
+                p *= ok; tm += T[z]+CHECK
+                per = T[z]/22+1
+                k = max(1, math.ceil((10+2*(s.bag-1))/per))
+                val = p*sum(MULT[x]*per for x in range(max(st, z-k+1), z+1))/(tm+25)
+                if z == s.reach+1: val *= 1.6                    # attrait d'une nouvelle zone
+                if val > score: best, score = (st, z), val
         return best
     def run(s):
-        goal = s.target(); cap = 10+2*(s.bag-1)
-        per = sum(1 for _ in range(1))
+        start, goal = s.target(); cap = 10+2*(s.bag-1)
         first, left = goal, cap
-        while first > 0 and left > T[first]/22+1: left -= T[first]/22+1; first -= 1
+        while first > start and left > T[first]/22+1: left -= T[first]/22+1; first -= 1
         bag, gold, t = [], 0., HUB
-        for z in range(goal+1):
+        for z in range(start, goal+1):
             ok, hits = survive(s.rate, z, s.risk(z))
             at = s.t + t
             if z not in s.arrive: s.arrive[z] = at; s.reach = max(s.reach, z)

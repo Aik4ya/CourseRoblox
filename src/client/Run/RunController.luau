@@ -25,6 +25,7 @@ local BonusManager = require(script.Parent.BonusManager)
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local CaptureScene = require(script.Parent.CaptureScene)
 local CheckpointGate = require(script.Parent.CheckpointGate)
+local Endurance = require(ReplicatedStorage.Shared.Run.Endurance)
 local CheckpointMenu = require(script.Parent.CheckpointMenu)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CoinManager = require(script.Parent.CoinManager)
@@ -319,7 +320,8 @@ function RunController._beginRun(run: Current)
 
 	-- Poursuite (IMP-043) : calculée au même pas que le coureur (même horloge : une image lente ne change
 	-- pas la distance). La capture est annoncée au serveur, qui termine la course et perd les pièces.
-	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
+	local endurance = player:GetAttribute("EnduranceLevel")
+	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose, if type(endurance) == "number" then endurance else 0)
 	run.Pursuit = pursuit
 	local entrance = GuardianEntrance.new(run.Guardian, bendCFrame)
 	janitor:Add(function()
@@ -459,7 +461,7 @@ function RunController._beginRun(run: Current)
 			Creatures = #CreatureConfig.decodeBag(player:GetAttribute("RunBag")),
 			Coins = coinTotal,
 			Gems = (player:GetAttribute("RunGems") :: number?) or 0,
-		}, run.Rules.OneLife)
+		}, run.Rules.OneLife, { Level = pursuit.Endurance, Advised = Endurance.advised(zone + 1) })
 		run.Menu = menu
 		if bench then
 			task.delay(0.3, menu.choose, menu, "Continue")

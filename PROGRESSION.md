@@ -3196,3 +3196,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+
+#### IMP-191 — Endurance face au gardien, nouveaux prix du sac et de l'enclos
+
+- Date : 2026-12-11
+- Description : nouvelle amélioration « Endurance » (P-004) : 120 niveaux, 5 par zone, qui ralentissent le rattrapage du gardien sans changer la vitesse de course. Endurance du joueur et Endurance conseillée dans la fenêtre « Sécuriser / Continuer » du checkpoint. Nouveaux prix du sac et de l'enclos. Le simulateur gère le départ au choix.
+- Fichiers créés : src/shared/Run/Endurance.luau, AUDITS/IMP-191.md
+- Fichiers modifiés : src/shared/Run/GuardianPursuit.luau, src/shared/Creatures/CreatureConfig.luau, src/server/Creatures/CreatureStore.luau, src/server/Creatures/Sanctuary.luau, src/server/Run/RunSession.luau, src/client/Run/RunController.luau, src/client/Run/CheckpointMenu.luau, src/client/Hub/UpgradeMenu.luau, tools/balance/sim.py, tools/balance/prix.py, CLAUDE.md, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData, kit Toybox)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Endurance upgrade against the guardian »
+- Push GitHub : voir historique Git
+- Statut : Terminé

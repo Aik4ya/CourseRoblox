@@ -55,7 +55,7 @@ La progression permanente doit aider les joueurs à aller plus loin sans remplac
 
 La difficulté ne doit pas principalement augmenter en accélérant le personnage.
 
-La vitesse de course augmente d'une zone à l'autre : +1 stud/s à chaque checkpoint, de 30 studs/s en zone 1 à 49 studs/s au maximum en zone 20, sans à-coup (fondu pendant les transitions) (décision du propriétaire du 2026-12-10, qui remplace celle du 2026-12-06). Elle reste toujours équilibrée avec la difficulté des obstacles et compatible avec les temps de réaction. Aucune amélioration de vitesse n'est achetable.
+La vitesse de course augmente d'une zone à l'autre : +1 stud/s à chaque checkpoint, de 30 studs/s en zone 1 à 49 studs/s au maximum en zone 20, sans à-coup (fondu pendant les transitions) (décision du propriétaire du 2026-12-10, qui remplace celle du 2026-12-06). Elle reste toujours équilibrée avec la difficulté des obstacles et compatible avec les temps de réaction. Aucune amélioration de vitesse n'est achetable (l'Endurance, achetée en pièces, ralentit seulement le rattrapage du gardien).
 
 La difficulté augmente grâce à :
 - De nouveaux obstacles.
@@ -343,6 +343,7 @@ Améliorations prévues :
 3. Multiplicateur de Gold : +7,5 % par niveau sur les pièces ramassées en course, 20 niveaux à partir de 0, ×2,5 au maximum. Le Gold dépend aussi de la zone de la pièce : son multiplicateur est celui du revenu des créatures de la zone, ×1 en zone 1 à ×1 000 en zone 20 (décision du propriétaire du 2026-12-11, qui remplace +0,25 par zone). Les revenus des créatures ne sont pas concernés (décision du propriétaire du 2026-12-07).
 4. Résistance du bouclier : 5 niveaux, 1 à 5 chocs encaissés, contre tous les obstacles. Pas de régénération, durée inchangée, 0,5 s de protection après chaque choc (décision du propriétaire du 2026-12-07).
 5. Chance de gemmes : 10 niveaux, de 1,60 % à 3,60 % de chance par 100 m, un peu plus que les créatures légendaires (décision du propriétaire du 2026-12-07).
+6. Endurance : ralentit le rattrapage du gardien, sans changer la vitesse de course. 120 niveaux à partir de 0, 5 par zone ; Endurance conseillée : 5 × (zone − 1), soit 0 en zone 1, 20 en zone 5, 45 en zone 10, 95 en zone 20. Une zone de retard : le gardien se rapproche doucement ; deux : il faut presque un sans-faute ; trois : il arrive au contact même sans faute. En avance, le joueur distance plus vite le gardien après un choc. L'Endurance du joueur et celle conseillée pour la zone suivante s'affichent dans la fenêtre « Sécuriser / Continuer » du checkpoint. Prix de 1 180 (niveau 1) à 1,3 B (niveau 120) (décisions du propriétaire du 2026-12-11).
 
 Les gemmes sont la monnaie Premium, réservée aux futurs skins Premium. Elles apparaissent une par une sur le parcours. L'aimant ne les attire pas, elles ne se ramassent pas en Jetpack et le multiplicateur de Gold ne s'y applique pas. Elles sont perdues si le joueur est attrapé (décision du propriétaire du 2026-12-07).
 
@@ -350,7 +351,11 @@ Les améliorations sont achetées avec les pièces et conservées entre les cour
 
 Prix des améliorations à niveaux fixes (Gold, Chance, Chance de gemmes, Bouclier, Durée des bonus) : chaque niveau coûte plus que le précédent, et le dernier vaut environ 2 h de revenus d'un enclos plein de la zone où l'on devrait le finir : zone 6 pour le Gold, zone 8 pour le Bouclier et la Durée, zone 10 pour la Chance et les Gemmes (décision du propriétaire du 2026-12-11).
 
-Aucune amélioration de vitesse de course n'est prévue.
+Aucune amélioration de vitesse de course n'est prévue (l'Endurance ne change pas la vitesse de course).
+
+Prix du sac et de l'enclos (décision du propriétaire du 2026-12-11) : sac de 500 (niveau 2) à 875 M (niveau 20), enclos de 1 000 (niveau 2) à 1,85 B (niveau 20). Objectif d'équilibrage : un joueur moyen termine les 20 zones en environ 42 h (2 semaines à 3 h par jour). Valeurs tirées du simulateur `tools/balance`, à revoir avec de vrais joueurs.
+
+Départ au choix (décision du propriétaire du 2026-12-11) : avant chaque course, le joueur choisit son départ parmi les checkpoints déjà atteints, au plus 5 zones avant sa meilleure zone. La zone 1 reste toujours possible, pour finir sa collection.
 
 Les améliorations s'achètent dans la fenêtre « Améliorations » du hub. Il n'y a plus de panneaux devant les terrains. Chaque amélioration, présente ou future, est mise en évidence quand le joueur a assez de pièces (décision du propriétaire du 2026-12-07).
 

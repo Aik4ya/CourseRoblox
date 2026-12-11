@@ -7,7 +7,7 @@
 -- sauvegardés : rien à perdre. En entrant dans son terrain, il les pose ; il les ouvre un par un (Open). La créature
 -- prend une place libre de l'enclos, sinon elle reste dans la collection.
 -- Attributs publiés : HubBag (blocs portés au hub), Blocks (blocs posés), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
--- BonusDurationLevel (durée des bonus de course, IMP-069), LuckLevel (IMP-071), GoldLevel (IMP-073), ShieldLevel (IMP-074), GemLevel (IMP-075).
+-- BonusDurationLevel (durée des bonus de course, IMP-069), LuckLevel (IMP-071), GoldLevel (IMP-073), ShieldLevel (IMP-074), GemLevel (IMP-075), EnduranceLevel (P-004).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
+local Endurance = require(ReplicatedStorage.Shared.Run.Endurance)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local Bestiary = require(script.Parent.Bestiary)
@@ -95,6 +96,7 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("GoldLevel", data.GoldLevel)
 	player:SetAttribute("ShieldLevel", data.ShieldLevel)
 	player:SetAttribute("GemLevel", data.GemLevel)
+	player:SetAttribute("EnduranceLevel", data.EnduranceLevel)
 	local plot = PlotService.getPlot(player)
 	if plot then
 		PenAppearance.set(plot, data.PenLevel)
@@ -221,6 +223,7 @@ local ACTIONS: { [string]: Action } = {
 	UpgradeGold = upgrade("GoldLevel", CoinConfig.goldCost),
 	UpgradeShield = upgrade("ShieldLevel", BonusConfig.shieldCost),
 	UpgradeGem = upgrade("GemLevel", GemConfig.cost),
+	UpgradeEndurance = upgrade("EnduranceLevel", Endurance.cost),
 }
 
 local function inOwnPlot(player: Player): boolean

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local Endurance = require(ReplicatedStorage.Shared.Run.Endurance)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
@@ -37,6 +38,10 @@ local ROWS = {
 	{ Id = "Duration", Tab = "Course", Title = "Durée des bonus", Icon = Assets.Clock, Desc = "Les bonus ramassés en course durent plus longtemps.", Action = "UpgradeBonus", Level = "BonusDurationLevel", Cost = BonusConfig.durationCost,
 		Effect = function(level)
 			return `+{math.round(level * BonusConfig.DurationPerLevel * 100)} %`
+		end },
+	{ Id = "Endurance", Tab = "Course", Title = "Endurance", Icon = Assets.Shoe, Desc = "Le gardien te rattrape moins vite. Conseillée : 5 par zone, affichée à chaque checkpoint.", Action = "UpgradeEndurance", Level = "EnduranceLevel", Cost = Endurance.cost,
+		Effect = function(level)
+			return tostring(level)
 		end },
 	{ Id = "Luck", Tab = "Butin", Title = "Chance", Icon = Assets.Trophy, Desc = "Plus de créatures rares. Valeur : chance de tomber sur une légendaire.", Action = "UpgradeLuck", Level = "LuckLevel", Cost = CreatureConfig.luckCost,
 		Effect = function(level)

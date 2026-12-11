@@ -122,9 +122,16 @@ CreatureConfig.ZoneIncome = { 1, 1.5, 2.25, 3.4, 5, 7.5, 11, 16, 23, 33, 47, 67,
 CreatureConfig.MaxLevel = 20
 CreatureConfig.BagBase, CreatureConfig.BagPerLevel = 10, 2
 CreatureConfig.PenBase, CreatureConfig.PenPerLevel = 10, 5
--- Prix pour atteindre les niveaux 2 à 6 ; ensuite × CostGrowth par niveau (base provisoire).
-CreatureConfig.BagCosts = { 500, 1500, 4000, 9000, 18000 }
-CreatureConfig.PenCosts = { 1000, 3000, 7500, 15000, 30000 }
+-- Prix pour atteindre les niveaux 2 à 20 (P-004, validés par le propriétaire le 2026-12-11, tirés de `tools/balance`) ;
+-- au-delà de la liste : × CostGrowth par niveau.
+CreatureConfig.BagCosts = {
+	500, 1750, 6120, 14000, 49000, 172000, 600000, 2100000, 6400000, 8370000,
+	15900000, 31100000, 55100000, 94200000, 163000000, 270000000, 400000000, 600000000, 875000000,
+}
+CreatureConfig.PenCosts = {
+	1000, 3500, 12200, 29000, 102000, 355000, 1240000, 4350000, 13000000, 17600000,
+	33200000, 65200000, 114000000, 194000000, 334000000, 565000000, 850000000, 1250000000, 1850000000,
+}
 CreatureConfig.CostGrowth = 2.2
 
 -- Amélioration « Chance » (IMP-071), niveaux 0 à 10 : points ajoutés à chaque rareté par niveau (somme nulle).

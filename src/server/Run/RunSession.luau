@@ -422,7 +422,7 @@ local function startRun(player: Player)
 	session.State = "Running"
 	session.StartTime = os.clock()
 	session.Flagged = false
-	session.Pursuit = GuardianPursuit.new(RunConfig.StartLineZ)
+	session.Pursuit = GuardianPursuit.new(RunConfig.StartLineZ, nil, CreatureStore.endurance(player))
 	session.GuardianFlagged = false
 	session.WatchZ = RunConfig.StartLineZ
 	session.Coins = 0

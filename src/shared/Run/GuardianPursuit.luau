@@ -22,8 +22,12 @@
 --
 -- Gardien collé (`close`, RunRules.GuardianClose, IMP-086) : il rejoint le joueur dès le départ (CloseSpeed), puis
 -- reste à LastGap toute la course, checkpoints compris. Il ne capture jamais : c'est le premier choc qui la termine.
+--
+-- Endurance (P-004) : selon l'écart avec l'Endurance conseillée de la zone, le gardien gagne en plus du terrain en
+-- continu (retard), ou le joueur regagne plus vite vers le plafond (avance). Voir Endurance.drift.
 
 local Difficulty = require(script.Parent.Difficulty)
+local Endurance = require(script.Parent.Endurance)
 
 local GuardianPursuit = {}
 GuardianPursuit.__index = GuardianPursuit
@@ -60,6 +64,7 @@ export type GuardianPursuit = typeof(setmetatable(
 		Charge: boolean, -- dernière chance disponible
 		Close: boolean, -- collé au joueur toute la course
 		Holding: boolean, -- retenu à LastGap par la dernière chance
+		Endurance: number, -- niveau d'Endurance du joueur, fixé au départ
 		_show: number, -- s restantes à se montrer
 		_clean: number,
 		_surge: number, -- s d'accélération restantes
@@ -70,8 +75,9 @@ export type GuardianPursuit = typeof(setmetatable(
 	GuardianPursuit
 ))
 
-function GuardianPursuit.new(runnerZ: number, close: boolean?): GuardianPursuit
+function GuardianPursuit.new(runnerZ: number, close: boolean?, endurance: number?): GuardianPursuit
 	return setmetatable({
+		Endurance = endurance or 0,
 		Z = runnerZ + GuardianPursuit.StartGap,
 		Gap = GuardianPursuit.StartGap,
 		Safe = close ~= true,
@@ -162,11 +168,15 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 		advance += (G.SurgeFirst + (G.SurgeLast - G.SurgeFirst) * t) * math.min(dt, self._surge) / G.SurgeTime
 		self._surge -= dt
 	end
+	local drift = Endurance.drift(self.Endurance, zone)
+	if drift > 0 then
+		advance += drift * dt
+	end
 	if self._clean > G.CleanDelay then
 		local cap = G.CapStart + (G.CapEnd - G.CapStart) * math.min(1, self._clock / G.CapTime)
 		local regain = (G.RegainFirst + (G.RegainLast - G.RegainFirst) * t) * dt
-		-- Vers le plafond, d'au plus `regain` par pas, dans les deux sens.
-		advance -= math.clamp(cap - gap, -regain, regain)
+		-- Vers le plafond, d'au plus `regain` par pas (plus l'avance d'Endurance en remontant).
+		advance -= math.clamp(cap - gap, -regain, regain + math.max(0, -drift) * dt)
 	end
 	self.Z -= advance
 	if self.Charge and self.Z - runnerZ <= G.LastGap then

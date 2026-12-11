@@ -1,6 +1,7 @@
 --!strict
 -- Menu de décision au checkpoint (IMP-042, style Folk Toybox depuis IMP-185) : deux gros boutons et un
 -- compte à rebours. Un seul choix possible ; sans choix à la fin du temps, "Secure". Pas de croix : il faut choisir.
+-- Rangée Endurance (P-004) : celle du joueur et celle conseillée pour la zone suivante, en rouge si elle manque.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,14 +28,17 @@ export type CheckpointMenu = typeof(setmetatable(
 	CheckpointMenu
 ))
 
-local W, H, HH = 820, 520, K.HH
+local W, H, HH = 820, 590, K.HH
 local BTN_Y, BTN_W, BTN_H = HH + 26, 360, 230
 local STAKES_Y = BTN_Y + BTN_H + 22
+local ENDURANCE_Y = STAKES_Y + 76
 
 -- Ce que le joueur risque s'il continue (IMP-082) : créatures du sac, pièces et gemmes de la course.
 export type Stakes = { Creatures: number, Coins: number, Gems: number }
+-- Endurance du joueur et Endurance conseillée pour la zone suivante.
+export type EnduranceInfo = { Level: number, Advised: number }
 
-function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?, oneLife: boolean?): CheckpointMenu
+function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?, oneLife: boolean?, endurance: EnduranceInfo?): CheckpointMenu
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui, pop = K.shell({ name = "CheckpointMenu", parent = playerGui, W = W, H = H, order = 30, title = "Checkpoint !", titleW = 380, icon = Assets.Check, head = K.C.buy })
 	local close = (pop :: any).Close :: GuiObject
@@ -78,6 +82,13 @@ function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stak
 			K.icon(row, item[1], 44, UDim2.fromOffset(x, 33), 6)
 			M.text(row, UI.number(item[2]), 28, { name = "Value" .. i, anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(x + 30, 33), size = UDim2.fromOffset(140, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = Toy.GOLD })
 		end
+	end
+	if endurance then
+		local short = endurance.Level < endurance.Advised
+		local row = K.panel(pop, "Endurance", UDim2.fromOffset(30, ENDURANCE_Y), Vector2.new(W - 60, 56), K.C.dark, 3, 0.9)
+		K.icon(row, Assets.Shoe, 40, UDim2.fromOffset(44, 28), 6)
+		M.text(row, `ENDURANCE : {endurance.Level}`, 24, { name = "Mine", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(80, 28), size = UDim2.fromOffset(300, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = if short then Toy.BAD else Toy.GOOD })
+		M.text(row, `Conseillée en zone {zone + 1} : {endurance.Advised}`, 24, { name = "Advised", anchor = Vector2.new(1, 0.5), pos = UDim2.fromOffset(W - 60 - 24, 28), size = UDim2.fromOffset(400, 40), alignX = Enum.TextXAlignment.Right, z = 6, color = Toy.GOLD })
 	end
 	local note = M.text(pop, if oneLife then "Attention : au moindre choc, tu perds tout !" else "Attention : si le gardien t'attrape, tu perds tout !", 22, {
 		name = "Note", anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(W / 2, H - 30), size = UDim2.fromOffset(W - 60, 32), z = 6, color = Toy.BAD,
