@@ -32,7 +32,6 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 
 ### Créatures et parcours
 
-- [ ] **I-009** — Happening : le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir une créature très rare. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
 
 - [ ] **I-010** — Happening : aux zones très avancées comme la zone 20, un autre gardien apparaît, mais dans les airs, et fait apparaître des obstacles très tard et très proches du joueur. (Yaokiz, 2026-12-08)
 - [ ] **I-011** — Happening : un portail d'ouvre vers une autre dimension, où la difficulté est très élevé mais permet au joueur si il réussi le parcours, d'avoir une créature très rare.
@@ -48,6 +47,8 @@ _Aucune idée pour l'instant._
 - [x] **I-007** — Quand le joueur est en phase dernière chance, il jette un coup d'œil en arrière. (Yaokiz, 2026-12-07)
   - Réalisée : IMP-135.
 - [x] **I-008** — Animation : pendant les courses, le gardien se déplace comme s'il rampait, en s'aidant de ses bras pour avancer. (Yaokiz, 2026-12-07)
+
+- [x] **I-009** — Happening : le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir une créature très rare. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
   - Réalisée : IMP-097.
 
 ## Abandonnées

@@ -262,6 +262,15 @@ Il ne faut pas ajouter de bouton de capture.
 
 Dans chaque bifurcation, une créature est garantie sur la piste risquée, en plus des rencontres normales (décision du propriétaire du 2026-12-07).
 
+Pistes risquées (décision du propriétaire du 2026-12-11) : environ 10 zones plus difficiles que la zone (au lieu de 5), toujours faisables.
+
+Voie céleste (décisions du propriétaire du 2026-12-11) :
+- Un parcours de petits îlots en hauteur, aux couleurs et avec les obstacles de la zone. On y accède en sautant dans un tremplin : un petit îlot décoré selon la zone, surmonté d'une flèche vers le haut.
+- À partir de la zone 2, une chance sur quatre par zone, une seule par zone au plus, jamais près d'une bifurcation ni d'un checkpoint.
+- Les îlots n'apparaissent que si le joueur prend le tremplin. Difficulté : celle de la piste risquée de la zone.
+- Au bout, une créature garantie de la zone (75 % épique, 25 % légendaire), qui affiche son nombre de rareté habituel. Sac plein : elle remplace les moins rentables, juste assez. Puis descente planée jusqu'à la piste.
+- Tomber fait perdre une créature comme un choc (le bouclier protège), et la récompense.
+
 Les créatures récupérées sont transportées dans un sac magique visible sur le personnage.
 
 Leur accumulation doit être visuellement représentée.

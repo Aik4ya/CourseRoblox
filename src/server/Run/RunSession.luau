@@ -82,6 +82,7 @@ local EventService = require(script.Parent.Parent.Events.EventService)
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
+local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
 local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
 local Perks = require(script.Parent.Parent.Shop.Perks)
@@ -125,6 +126,8 @@ type Session = {
 	AirSerial: number,
 	CreatureNext: number, -- prochaine rencontre à annoncer (IMP-050)
 	CreatureRolls: { [number]: CreatureConfig.Carried }, -- par segment, retirée une fois capturée ou refusée
+	SkyPaths: { SkyPath.Path }, -- voies célestes de la course (IMP-180)
+	SkyNext: number, -- prochaine récompense à annoncer
 	GemNext: number, -- prochain segment à tirer (IMP-075)
 	GemLevel: number,
 	GemPending: boolean, -- tirage gagné dans un segment sans place libre : reporté au suivant
@@ -141,7 +144,7 @@ type Slot = { Id: number, Kind: string, StoredAt: number, Until: number }
 
 type Decision = { Zone: number, OpenedAt: number, Until: number, Choice: string? }
 
-type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean, Creature: boolean?, Gem: boolean? }
+type QueuedCoin = { Id: number, Z: number, X: number, Until: number, Bonus: string?, Air: boolean, Creature: boolean?, Gem: boolean?, Sky: boolean? }
 
 local CREATURE_AHEAD = 1100 -- studs : rencontre annoncée au client avant d'être visible (900)
 local CREATURE_REACH = 6 -- studs dans l'axe (capture à CaptureDepth)
@@ -163,7 +166,7 @@ local runBonusUsed: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, SkyPaths = {}, SkyNext = 1, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -351,6 +354,21 @@ local function startPrepare(player: Player)
 	runPrepare:Fire(player, session.RunId, session.Seed, session.Rules.Id)
 end
 
+-- Tire et annonce la créature garantie d'une voie céleste proche (IMP-180) : rareté imposée, taille et variante normales.
+local function announceRewards(player: Player, session: Session, studs: number)
+	while session.SkyNext <= #session.SkyPaths and session.SkyPaths[session.SkyNext].Spring.At <= studs + CREATURE_AHEAD do
+		local path = session.SkyPaths[session.SkyNext]
+		session.SkyNext += 1
+		local rules = session.Rules
+		local species, size, variant = CreatureConfig.roll(rng, path.Zone, 0, 1, rules.SizeChances, CreatureConfig.SkyRarities)
+		-- « 1 sur N » d'une rencontre ordinaire (choix du propriétaire) : garantie ici, elle paraîtrait banale.
+		local odds = CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, path.Zone, CreatureStore.luck(player), rules.RarityBoost, rules.SizeChances))
+		local segment = SkyPath.rewardSegment(path)
+		session.CreatureRolls[segment] = { Species = species, Size = size, Variant = variant, Odds = odds }
+		runCreature:Fire(player, session.RunId, segment, species, size, variant, odds)
+	end
+end
+
 -- Tire et annonce les rencontres proches (espèce et taille inconnues du client avant).
 local function announceCreatures(player: Player, session: Session, studs: number)
 	local list = CreatureSpawns.schedule(session.Seed, session.Rules).List
@@ -421,6 +439,8 @@ local function startRun(player: Player)
 	session.TrailHead = 0
 	session.CreatureNext = 1
 	table.clear(session.CreatureRolls)
+	session.SkyPaths = SkyPath.forRun(session.Seed, session.Rules)
+	session.SkyNext = 1
 	session.GemNext = GemConfig.FirstSegment
 	session.GemLevel = CreatureStore.gem(player)
 	session.GemPending = false
@@ -451,6 +471,7 @@ local function startRun(player: Player)
 	player:SetAttribute("RunState", "Running")
 	runStarted:Fire(player, session.RunId)
 	announceCreatures(player, session, 0)
+	announceRewards(player, session, 0)
 	announceGems(player, session, 0)
 end
 
@@ -533,6 +554,7 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	end
 	distance:setMeters(math.min(observed, allowed))
 	announceCreatures(player, session, distance.Meters * RunConfig.StudsPerMeter)
+	announceRewards(player, session, distance.Meters * RunConfig.StudsPerMeter)
 	announceGems(player, session, distance.Meters * RunConfig.StudsPerMeter)
 end
 
@@ -588,14 +610,18 @@ local function processCoins(player: Player, session: Session)
 		local q = queue[i]
 		local kind = q.Bonus
 		if q.Creature then
-			local near = passedNear(session, q.X, q.Z, CREATURE_REACH, CoinConfig.CoinLateralTolerance)
+			local near = passedNear(session, q.X, q.Z, CREATURE_REACH, if q.Sky then SkyPath.RewardReach + CoinConfig.CoinLateralTolerance else CoinConfig.CoinLateralTolerance)
 			if near ~= nil or now > q.Until then
 				table.remove(queue, i)
 				local segment = q.Id // 1000
 				local roll = session.CreatureRolls[segment]
 				if near and roll then
 					session.CreatureRolls[segment] = nil -- une seule tentative par rencontre
-					RunBag.tryAdd(player, roll)
+					if q.Sky then
+						RunBag.forceAdd(player, roll)
+					else
+						RunBag.tryAdd(player, roll)
+					end
 				end
 			end
 		elseif q.Gem then
@@ -809,7 +835,19 @@ function RunSession.start()
 			if not session or session.State ~= "Running" or not distance or not root then
 				return
 			end
-			if root.Position.Y - RunConfig.FloorTop > CREATURE_MAX_HEIGHT or not session.CreatureRolls[id // 1000] then
+			local segment = id // 1000
+			if not session.CreatureRolls[segment] then
+				return
+			end
+			-- Récompense d'une voie céleste (IMP-180) : il faut être là-haut, au bout.
+			local reward: SkyPath.Path? = nil
+			for _, path in session.SkyPaths do
+				if SkyPath.rewardSegment(path) == segment then
+					reward = path
+				end
+			end
+			local height = root.Position.Y - RunConfig.FloorTop
+			if (reward and height < SkyPath.Height - 4) or (not reward and height > CREATURE_MAX_HEIGHT) then
 				return
 			end
 			for _, q in session.CoinQueue do
@@ -818,7 +856,14 @@ function RunSession.start()
 				end
 			end
 			local progress = distance.Meters * RunConfig.StudsPerMeter
-			if not segmentInWindow(id, progress) then
+			if reward then
+				local at = SkyPath.rewardAt(reward)
+				if at <= progress + CoinConfig.ServerAheadTolerance and at >= progress - CoinConfig.ServerBehindTolerance then
+					table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = 0, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = false, Creature = true, Sky = true })
+					processCoins(player, session)
+				end
+				return
+			elseif not segmentInWindow(id, progress) then
 				return
 			end
 			local spot = CoinGenerator.findCreature(session.Seed, id, session.Rules, session.CoinCache)

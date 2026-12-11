@@ -12,7 +12,7 @@ local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local RunnerPose = {}
 RunnerPose.__index = RunnerPose
 
-export type State = "Run" | "Jump" | "Slide" | "Rise" | "Hit" | "Fly" | "Caught"
+export type State = "Run" | "Jump" | "Slide" | "Rise" | "Hit" | "Fly" | "Fall" | "Roll" | "Caught"
 
 local CLIPS: { [State]: Clip.Clip } = {
 	Run = Clip.load(require(script.Parent.Clips.PlayerRun).Run),
@@ -21,6 +21,8 @@ local CLIPS: { [State]: Clip.Clip } = {
 	Rise = Clip.load(Moves.SlideOut), -- se relève d'une glissade (IMP-126)
 	Hit = Clip.load(Moves.Hit),
 	Fly = Clip.load(Moves.Fly),
+	Fall = Clip.load(Moves.Jump), -- chute des îlots (IMP-182) : pose calculée dans step
+	Roll = Clip.load(Moves.Jump),
 	Caught = Clip.load(Moves.Caught),
 }
 local SLIDE_IN = Clip.load(Moves.SlideIn)
@@ -28,7 +30,7 @@ local LAND = Clip.load(Moves.Land)
 local WALK = Clip.load(Moves.Walk)
 local WALK_SPEED = 6 -- studs/s du clip
 local WALK_RANGE = { 8, 16 } -- studs/s : marche en dessous, course au-dessus, mélange entre les deux
-local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.06, Rise = 0.05, Hit = 0.05, Fly = 0.2, Caught = 0.1 } -- s de fondu à l'entrée
+local FADE: { [State]: number } = { Run = 0.12, Jump = 0.07, Slide = 0.06, Rise = 0.05, Hit = 0.05, Fly = 0.2, Fall = 0.1, Roll = 0.07, Caught = 0.1 } -- s de fondu à l'entrée
 local LAND_TIME = 0.2
 local LAND_WEIGHT = 0.7
 local LEAN = math.rad(16) -- inclinaison pendant un changement de voie
@@ -71,6 +73,20 @@ local TUCK = body(Vector3.new(-45, 20, 40), Vector3.new(75, 2, -105), Vector3.ne
 local ROCKET = body(Vector3.new(-12, 8, 4), Vector3.new(-6, 1, -4), Vector3.new(-10, 1, -10), 32) -- tendu vers le ciel
 local DESCENT = body(Vector3.new(15, 105, 15), Vector3.new(48, 8, -40), Vector3.new(30, 8, -50), -14) -- bras en balancier, pieds vers le sol
 local TUCK_TIME = 0.16
+-- Chute des îlots (IMP-182) : bras et jambes battent l'air, puis roulade, roulé en boule.
+local FLAIL_SPEED = 22 -- rad/s
+local function flail(time: number): { [string]: CFrame }
+	local a, b = math.sin(time * FLAIL_SPEED), math.sin(time * FLAIL_SPEED + 2)
+	local out = arms(Vector3.new(110 + 60 * a, 55 + 20 * b, 25), Vector3.new(110 - 60 * a, 55 - 20 * b, 25))
+	for name, cf in limbs(Vector3.new(40 * b, 14, -50 + 30 * a), Vector3.new(-40 * b, 14, -50 - 30 * a), "Leg", "LowerLeg") do
+		out[name] = cf
+	end
+	out.Head = CFrame.Angles(math.rad(35), math.rad(18 * a), 0)
+	out.UpperTorso = CFrame.Angles(math.rad(12), math.rad(14 * a), 0)
+	return out
+end
+local BALL = body(Vector3.new(70, -8, 80), Vector3.new(112, 2, -120), Vector3.new(105, 2, -120), -38)
+BALL.UpperTorso = CFrame.Angles(math.rad(-38), 0, 0)
 local JET_CLIMB = 20 -- studs/s : montée ou descente franche
 
 type Joint = Motor6D | AnimationConstraint
@@ -175,8 +191,8 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 	-- Vol : décollage ramassé puis tendu, descente pieds en avant.
 	local jet = if state ~= "Fly" or math.abs(climb) < JET_CLIMB then 0 else math.sign(climb)
 	self._jet += (jet - self._jet) * math.min(1, 12 * dt)
-	local flight = if state ~= "Fly" then nil elseif self._jet < 0 then DESCENT elseif self._time < TUCK_TIME then TUCK else ROCKET
-	local flightWeight = if flight == TUCK then 1 else math.abs(self._jet)
+	local flight = if state == "Fall" then flail(self._time) elseif state == "Roll" then BALL elseif state ~= "Fly" then nil elseif self._jet < 0 then DESCENT elseif self._time < TUCK_TIME then TUCK else ROCKET
+	local flightWeight = if state ~= "Fly" or flight == TUCK then 1 else math.abs(self._jet)
 	self._gestureTime += dt
 	local gesture: Overlay? = nil
 	local gestureWeight = 0

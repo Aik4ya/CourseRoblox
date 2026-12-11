@@ -8,8 +8,8 @@
 --   * la part des configurations de niveau 1 à 5 (Weights) ;
 --   * l'écart entre deux configurations, en SECONDES (densité) ;
 --   * la fréquence des segments calmes (jamais supprimés sur le parcours normal).
--- Le chemin risqué d'une bifurcation joue avec ℓ + RiskyBonus (≈ 5 zones plus loin), sans segment
--- calme, à la même vitesse.
+-- Le chemin risqué d'une bifurcation joue avec ℓ + RiskyBonus (≈ 10 zones plus loin), sans segment
+-- calme, à la même vitesse, et garde la plus exigeante de RiskyDraws versions.
 --
 -- Vitesse : Speed en zone 1, puis + SpeedPerZone à chaque checkpoint (fin de zone) jusqu'à MaxSpeed en zone 20,
 -- fondue sur les deux segments de transition (aucun à-coup). Pour garder les temps de réaction, la géométrie des
@@ -34,7 +34,10 @@ Difficulty.MaxSpeed = RunConfig.Speed + Difficulty.SpeedPerZone * (Difficulty.Zo
 Difficulty.ZoneShift = 4
 Difficulty.EntryDip = 0.25 -- niveaux retirés au début d'une nouvelle zone (0,6 avant IMP-028)…
 Difficulty.EntryDipLength = 0.3 -- …qui s'estompent sur 30 % de la zone
-Difficulty.RiskyBonus = 5 -- chemin risqué : niveau d'environ 5 zones plus loin
+Difficulty.RiskyBonus = 10 -- chemin risqué : niveau d'environ 10 zones plus loin (propriétaire, 2026-12-11)
+-- Ce niveau plafonne vite : le chemin risqué tire aussi plusieurs versions de chaque segment et garde celle qui demande
+-- le plus de mouvements. Toutes sont faisables : les règles d'équité ne changent pas.
+Difficulty.RiskyDraws = 12
 
 -- Repères (niveau ℓ → poids des configurations de niveau 1 à 5), interpolés linéairement.
 -- ℓ 0-1 reprend la forêt d'avant IMP-019 ; désert (1-2) et volcan (2-3) sont un peu adoucis.
@@ -81,7 +84,7 @@ Difficulty.Tight = { 0, 0.1, 0.3, 1, 1, 0.6, 1, 1, 1, 1, 0.3 }
 Difficulty.SafeCrowd = 0.6 -- piste sûre d'une bifurcation : Crowd multiplié d'autant, écarts normaux
 
 -- Pistes risquées sinueuses à partir de cette zone (IMP-133) : leur passage change plus souvent de côté.
-Difficulty.WindingFrom = 7
+Difficulty.WindingFrom = 2
 
 -- Réglages particuliers d'une zone, s'il le faut : { Speed = …, LevelOffset = …, RiskyBonus = … }.
 Difficulty.Overrides = {} :: { [number]: { Speed: number?, LevelOffset: number?, RiskyBonus: number? } }

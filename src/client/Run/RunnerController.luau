@@ -36,6 +36,9 @@
 -- (Locked) ; leaveCheckpoint les rend et relance la vitesse. Combiné aux autres ralentissements par la
 -- vitesse la plus basse. Un mouvement déjà commencé se termine ; les bonus sont en pause.
 --
+-- Voie céleste (IMP-180) : sur les dalles (Sky), `Base` remplace le sol ; un choc ralentit, sans recul. Sans dalle
+-- sous les pieds, le coureur retombe sur la piste (_falling) : l'atterrissage compte comme un choc, sans recul, puis protège.
+--
 -- Commandes :
 --   PC     : Q / A / ← gauche, D / → droite, Z / W / ↑ / Espace saut, S / ↓ glissade
 --   Mobile : glisser le doigt à gauche / droite / haut / bas
@@ -55,6 +58,7 @@ local CollisionConfig = require(ReplicatedStorage.Shared.Run.CollisionConfig)
 local Difficulty = require(ReplicatedStorage.Shared.Run.Difficulty)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
 local RunnerPose = require(script.Parent.Parent.Animation.RunnerPose)
 local RunCamera = require(script.Parent.RunCamera)
 local SegmentManager = require(script.Parent.SegmentManager)
@@ -62,6 +66,11 @@ local StartPose = require(script.Parent.StartPose)
 local TrackGenerator = require(script.Parent.TrackGenerator)
 
 type ActiveObstacle = SegmentManager.ActiveObstacle
+
+local FALL_GRAVITY = 2.1 -- chute des îlots : 0,55 s au lieu de 0,8 s
+local FALL_TILT, FALL_TILT_TIME = -78, 0.3 -- degrés, s : bascule ventre vers le sol
+local ROLL_TIME = 0.5 -- s : roulade à l'atterrissage
+local ROLL_DIP = 1.3 -- studs : corps plus bas pendant la roulade
 
 local RunnerController = {}
 RunnerController.__index = RunnerController
@@ -99,6 +108,15 @@ export type RunnerController = typeof(setmetatable(
 		OneLife: boolean, -- une seule vie (RunRules, IMP-084) : le bouclier n'absorbe rien
 		Shield: number, -- charges du bouclier, 0 sans bouclier (IMP-035, IMP-074)
 		Flying: boolean, -- en Jetpack (la caméra suit alors toute la hauteur)
+		Path: SkyPath.Path?, -- prochaine voie céleste, ou celle en cours (IMP-180)
+		Sky: boolean, -- sur la voie céleste
+		Aloft: boolean, -- sur la voie céleste, ou en train d'en tomber
+		Base: number, -- hauteur du sol sous le coureur (0, sauf sur la voie céleste)
+		SkyChanged: Signal.Signal, -- ("Up" | "Done" | "Fell" | "Left")
+		_falling: boolean,
+		_fallTime: number, -- chute des îlots, puis roulade (affichage)
+		_rollTime: number,
+		_skyUsed: boolean, -- déjà monté sur cette voie
 		ShieldHit: Signal.Signal, -- (charges restantes)
 		BonusRequested: Signal.Signal,
 		JetLanded: Signal.Signal,
@@ -202,6 +220,15 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		OneLife = false,
 		Shield = 0,
 		Flying = false,
+		Path = nil,
+		Sky = false,
+		Aloft = false,
+		Base = 0,
+		SkyChanged = Signal.new(),
+		_falling = false,
+		_fallTime = 0,
+		_rollTime = 0,
+		_skyUsed = false,
 		ShieldHit = Signal.new(),
 		BonusRequested = Signal.new(),
 		JetLanded = Signal.new(),
@@ -259,9 +286,9 @@ function RunnerController.action(self: RunnerController, name: string)
 		return
 	elseif name == "RunLeft" or name == "RunRight" then
 		self._laneWanted = name
-	elseif self._knockTime > 0 or self._jetPhase then
-		return -- pendant le recul ou le vol : seuls les changements de voie restent possibles
-	elseif name == "RunSlide" and self.Y > 0 then
+	elseif self._knockTime > 0 or self._jetPhase or self._falling or self:_gliding() then
+		return -- pendant le recul, la chute ou le vol : seuls les changements de voie restent possibles
+	elseif name == "RunSlide" and self.Y > self.Base then
 		self._fastFall = true -- retombe vite puis glisse à l'atterrissage
 		self._slideQueued = true
 		self._actionWanted = nil
@@ -290,7 +317,7 @@ function RunnerController._flushInput(self: RunnerController)
 	end
 	if self._clock > self._actionUntil then
 		self._actionWanted = nil
-	elseif self.Y > 0 or self._vy > 0 then
+	elseif self.Y > self.Base or self._vy > 0 then
 		return -- en l'air : attend l'atterrissage (ou expire)
 	elseif wanted == "RunJump" and now >= self._jumpReady then
 		self._actionWanted = nil
@@ -381,7 +408,11 @@ function RunnerController._impact(self: RunnerController, box: ActiveObstacle)
 	end
 	self.Hits += 1
 	self._invulnerable = CollisionConfig.HitInvulnerability
-	self._knockTime = CollisionConfig.KnockbackTime
+	if self.Sky then
+		self._slowTime = CollisionConfig.SlowDuration + CollisionConfig.SlowRecoverTime -- pas de recul : il ferait tomber
+	else
+		self._knockTime = CollisionConfig.KnockbackTime
+	end
 	self._recoverTime = 0
 	self._slideTime = 0
 	self._slideQueued = false
@@ -405,6 +436,11 @@ function RunnerController.startJetpack(self: RunnerController, duration: number)
 	elseif self._jetPhase == "Up" then
 		return -- la durée pleine sera appliquée en fin de montée
 	end
+	if self.Sky then
+		self.SkyChanged:Fire("Left") -- quitte la voie céleste
+	end
+	self.Sky, self._falling, self.Base = false, false, 0
+	self._rollTime = 0
 	self._jetPhase = "Up"
 	self._jetTime = BonusConfig.JetUpTime
 	self._jetFrom = self.Y
@@ -456,17 +492,20 @@ function RunnerController._stepJetpack(self: RunnerController, dt: number)
 end
 
 function RunnerController._checkCollisions(self: RunnerController)
-	if self._jetPhase then
+	if self._jetPhase or self._falling then
 		return -- en vol : aucune collision (IMP-035)
 	end
 	local hw, hd = RunConfig.CharacterHalfWidth, RunConfig.CharacterHalfDepth
-	local top = self.Y + (if self.Sliding then RunConfig.SlideHeight else RunConfig.StandHeight)
+	local feet = self.Y - self.Base
+	local top = feet + (if self.Sliding then RunConfig.SlideHeight else RunConfig.StandHeight)
 	local touching, nextTouch = self._touching, self._touchNext
 	table.clear(nextTouch)
-	for _, box in self._track:hitboxesNear(self.Z, 6, self._boxes, self.FurthestZ) do
+	local path = self.Path
+	local boxes = if self.Sky and path then path.Boxes else self._track:hitboxesNear(self.Z, 6, self._boxes, self.FurthestZ)
+	for _, box in boxes do
 		if self.X + hw > box.MinX and self.X - hw < box.MaxX and self.Z - hd < box.FrontZ and self.Z + hd > box.BackZ then
 			local hit = (box.Kind == "Wall")
-				or (box.Kind == "Low" and self.Y < (box.Height :: number))
+				or (box.Kind == "Low" and feet < (box.Height :: number))
 				or (box.Kind == "High" and top > (box.Bottom :: number))
 			if hit then
 				nextTouch[box] = true
@@ -612,6 +651,69 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 	return true
 end
 
+-- Prochaine voie céleste de la course (IMP-180).
+function RunnerController.setSkyPath(self: RunnerController, path: SkyPath.Path?)
+	self.Path, self._skyUsed = path, false
+end
+
+-- Descente planée à la fin de la voie céleste.
+function RunnerController._gliding(self: RunnerController): boolean
+	local path = self.Path
+	return self.Sky and path ~= nil and RunConfig.StartLineZ - self.Z >= path.DeckEnd
+end
+
+-- Voie céleste (IMP-180) : propulsion par un tremplin, hauteur du parcours, sortie et chute. Après le déplacement latéral.
+function RunnerController._stepSky(self: RunnerController)
+	local path = self.Path
+	if not path or self.Phase ~= "Run" then
+		return
+	end
+	local dist = RunConfig.StartLineZ - self.Z
+	local height = SkyPath.heightAt(path, dist)
+	if not self.Sky then
+		-- Tremplin : touché seulement en sautant. Une seule montée par voie céleste.
+		if not self._skyUsed and not self._jetPhase and self._knockTime <= 0 and SkyPath.onSpring(path, dist, self.X, self.Y) then
+			self.Sky, self._skyUsed = true, true
+			self.Base, self._vy, self._fastFall = height, SkyPath.SpringVelocity, false
+			self._slideTime, self._slideQueued = 0, false
+			self.SkyChanged:Fire("Up")
+		end
+		return
+	end
+	local grounded = self.Y <= self.Base + 0.01 and self._vy <= 0
+	self.Base = height
+	if grounded then
+		self.Y = height
+	end
+	if dist >= path.End then
+		self.Sky, self.Base = false, 0
+		self._invulnerable = math.max(self._invulnerable, BonusConfig.JetLandProtection) -- retour au sol, peut-être sur un obstacle
+		self.SkyChanged:Fire("Done")
+	elseif grounded and not SkyPath.supports(path, dist, self.X) then
+		self:_fallSky()
+	end
+end
+
+function RunnerController._fallSky(self: RunnerController)
+	self.Sky, self._falling, self.Base = false, true, 0
+	self._vy, self._slideTime, self._slideQueued = 0, 0, false
+	self._fastFall, self._fallTime = false, 0
+	self.SkyChanged:Fire("Fell")
+end
+
+-- Retombé de la voie céleste : comme un choc (bouclier compris), mais sans recul.
+function RunnerController._landFall(self: RunnerController)
+	self._falling, self._rollTime = false, ROLL_TIME
+	self._invulnerable = math.max(CollisionConfig.HitInvulnerability, BonusConfig.JetLandProtection)
+	if self.Shield > 0 and not self.OneLife then
+		self.Shield -= 1
+		self.ShieldHit:Fire(self.Shield)
+		return
+	end
+	self.Hits += 1
+	self.Hit:Fire(nil, "Physical")
+end
+
 function RunnerController._step(self: RunnerController, dt: number)
 	if self.Captured then
 		self:_stepCaptured(dt)
@@ -690,17 +792,24 @@ function RunnerController._step(self: RunnerController, dt: number)
 	localX += math.clamp(targetX - localX, -maxStep, maxStep)
 	self.X = localX + shift
 	self._forkShift = shift
+	self:_stepSky()
 	-- Jetpack (IMP-035), sinon saut.
 	if self._jetPhase then
 		if not (self.Locked and self._jetPhase == "Cruise") then -- vol en pause au checkpoint
 			self:_stepJetpack(dt)
 		end
-	elseif self.Y > 0 or self._vy > 0 then
-		local gravity = RunConfig.Gravity * (if self._fastFall then RunConfig.FastFallMultiplier else 1)
+	elseif self.Y > self.Base or self._vy > 0 then
+		local gravity = RunConfig.Gravity * (if self._fastFall and self.Y > self.Base then RunConfig.FastFallMultiplier elseif self._falling then FALL_GRAVITY else 1)
 		self._vy -= gravity * dt
 		self.Y += self._vy * dt
-		if self.Y <= 0 then
-			self.Y, self._vy, self._fastFall = 0, 0, false
+		local path = self.Path
+		if self.Y <= self.Base and self._vy <= 0 and path and self.Sky and not SkyPath.supports(path, RunConfig.StartLineZ - self.Z, self.X) then
+			self:_fallSky() -- saut manqué : au-dessus d'un trou
+		elseif self.Y <= self.Base and self._vy <= 0 then
+			self.Y, self._vy, self._fastFall = self.Base, 0, false
+			if self._falling then
+				self:_landFall()
+			end
 			self:_flushInput() -- saut demandé juste avant l'atterrissage
 			if self._slideQueued then
 				self._slideQueued = false
@@ -728,7 +837,18 @@ function RunnerController._step(self: RunnerController, dt: number)
 	elseif self._jetPhase then
 		tilt = -14 -- penché en avant pendant le vol
 	end
-	local height = math.lerp(self._rootOffset + self.Y, SLIDE_ROOT, lie)
+	-- Chute des îlots : le corps bascule vers l'avant, puis finit le tour en roulade. Un saut ou une glissade l'interrompt.
+	self._rollTime = if self.Y > self.Base or self.Sliding then 0 else math.max(0, self._rollTime - dt)
+	local dip = 0
+	if self._falling then
+		self._fallTime += dt
+		local t = smooth(math.min(1, self._fallTime / FALL_TILT_TIME))
+		tilt, dip = FALL_TILT * t, ROLL_DIP * t
+	elseif self._rollTime > 0 then
+		local t = 1 - self._rollTime / ROLL_TIME
+		tilt, dip = math.lerp(FALL_TILT, -360, 1 - (1 - t) ^ 1.6), ROLL_DIP * (1 - t * t)
+	end
+	local height = math.lerp(self._rootOffset + self.Y - dip, SLIDE_ROOT, lie)
 	self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + height, self.Z) * CFrame.Angles(math.rad(math.lerp(tilt, SLIDE_TILT, lie)), 0, 0)
 	self._root.AssemblyLinearVelocity = Vector3.new(0, self._vy, -self._speed)
 
@@ -737,14 +857,17 @@ function RunnerController._step(self: RunnerController, dt: number)
 			then "Slide"
 			elseif self._knockTime > 0 or self._recoverTime > 0 then "Hit"
 			elseif self._jetPhase then "Fly"
-			elseif self.Y > 0 then "Jump"
+			elseif self._falling then "Fall"
+			elseif self._rollTime > 0 then "Roll"
+			elseif self.Y > self.Base or self:_gliding() then "Jump"
 			elseif self._lie > 0 then "Rise"
 			else "Run"
 		local toLane = targetX - localX
 		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, if self._jetPhase == "Up" then 34 elseif self._jetPhase == "Down" then -34 else self._vy)
 	end
 
-	self.Flying = self._jetPhase ~= nil
+	self.Aloft = self.Sky or self._falling
+	self.Flying = self._jetPhase ~= nil or self.Aloft
 	self:_checkCollisions()
 	if self._invulnerable > 0 then
 		self._invulnerable -= dt

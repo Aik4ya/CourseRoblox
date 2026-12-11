@@ -176,6 +176,7 @@
     - [x] Kit installé, rail du hub à droite, compteurs pièces et gemmes, Boutique en onglets (IMP-179).
     - [x] Boutons du hub corrigés (arrondis, espacés, mot dessous), Améliorations en onglets, Réglages, Sanctuaire (IMP-180).
     - [x] Bestiaire : bannière de zone à flèches, cartes aérées, fiche 3D, tailles et variantes (IMP-181).
+  - [x] Voie céleste : tremplin, îlots en hauteur, créature garantie ; pistes risquées durcies ; chute animée (IMP-182).
     - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
@@ -3062,3 +3063,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: restyle the bestiary with the Toybox kit »
 - Push GitHub : voir historique Git
 - Statut : Terminé (troisième lot de la refonte)
+
+#### IMP-182 — Voie céleste, pistes risquées durcies
+
+- Date : 2026-12-11
+- Description : idée I-009. Un tremplin (une chance sur quatre par zone, dès la zone 2) propulse sur un parcours d'îlots de 250 m, construit seulement si on le prend ; créature épique ou légendaire garantie au bout, puis descente planée. Chute animée (bras et jambes, roulade, 0,53 s) : elle compte comme un choc. Pistes risquées : 10 zones d'avance au lieu de 5 et la plus exigeante de 12 versions faisables (35 à 80 % de mouvements en plus) ; le parcours suit leur rythme, zone par zone.
+- Fichiers créés : src/shared/Run/SkyPath.luau, src/client/Run/SkyPathView.luau, AUDITS/IMP-182.md
+- Fichiers modifiés : RunnerController, RunController, RunnerPose, CreatureManager, RunBag, RunSession, CreatureConfig, Difficulty, ObstacleGenerator, CLAUDE.md, IDEES.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal), aucun nouvel usage
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the sky path and harden risky tracks »
+- Push GitHub : voir historique Git
+- Statut : Terminé

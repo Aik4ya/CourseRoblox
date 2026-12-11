@@ -18,10 +18,12 @@ local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local Signal = require(ReplicatedStorage.LihFolk.Signal)
+local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
 local RunnerController = require(script.Parent.Parent.Run.RunnerController)
 local SegmentManager = require(script.Parent.Parent.Run.SegmentManager)
 
 local DRAW_RANGE = 900
+local SKY_RANGE = 450 -- comme les îlots : au-delà de l'horizon
 local FULL_DELAY = 0.6 -- s avant de disparaître quand le sac est plein
 
 local LEAP_TIME = 0.45 -- s
@@ -35,7 +37,7 @@ local DROP_BOUNCES = { { 0, 0.6, 3 }, { 0.6, 1, 1.8 }, { 1, 1.25, 0.6 } } -- dé
 
 type Drop = { Model: Model, Height: number, Side: number, Start: number }
 type Leap = { Model: Model, From: Vector3, Scale: number, Shrink: number, Start: number } -- From : par rapport au joueur
-type Spot = { Id: number, X: number, Z: number, Model: Model? }
+type Spot = { Id: number, X: number, Z: number, Model: Model?, Sky: boolean? } -- Sky : récompense de la voie céleste (IMP-180)
 
 local CreatureManager = {}
 CreatureManager.__index = CreatureManager
@@ -43,6 +45,7 @@ CreatureManager.__index = CreatureManager
 export type CreatureManager = typeof(setmetatable(
 	{} :: {
 		Full: Signal.Signal, -- capture refusée : sac trop plein
+		Reward: CreatureConfig.Carried?, -- récompense de voie céleste touchée, pas encore vue dans le sac
 		_container: Folder,
 		_seed: number?,
 		_spots: { [number]: { Spot } }, -- par segment chargé
@@ -58,13 +61,14 @@ function CreatureManager.new(parent: Instance): CreatureManager
 	local container = Instance.new("Folder")
 	container.Name = "RunCreatures"
 	container.Parent = parent
-	return setmetatable({ Full = Signal.new(), _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {}, _drops = {}, _leaps = {} }, CreatureManager)
+	return setmetatable({ Full = Signal.new(), Reward = nil, _container = container, _seed = nil, _spots = {}, _rolls = {}, _gone = {}, _drops = {}, _leaps = {} }, CreatureManager)
 end
 
 -- `seed` nil : fin de course.
 function CreatureManager.startRun(self: CreatureManager, seed: number?)
 	self._container.Parent = workspace
 	self._seed = seed
+	self.Reward = nil
 	self._container:ClearAllChildren()
 	table.clear(self._spots)
 	table.clear(self._rolls)
@@ -163,6 +167,13 @@ function CreatureManager.load(self: CreatureManager, segment: SegmentManager.Seg
 	end
 end
 
+-- Créature garantie au bout d'une voie céleste : visible et capturable seulement de là-haut.
+function CreatureManager.addReward(self: CreatureManager, path: SkyPath.Path)
+	local segment = SkyPath.rewardSegment(path)
+	local lane = path.Rows[#path.Rows].Main
+	self._spots[segment] = { { Id = segment * 1000, X = RunConfig.laneX(lane), Z = RunConfig.StartLineZ - SkyPath.rewardAt(path), Model = nil, Sky = true } }
+end
+
 local function clearSpots(spots: { Spot })
 	for _, spot in spots do
 		if spot.Model then
@@ -196,8 +207,12 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 			continue
 		end
 		for _, spot in spots do
+			if spot.Sky and not runner.Sky then
+				clearSpots(spots)
+				continue
+			end
 			local ahead = runner.Z - spot.Z
-			if ahead < -15 or ahead > DRAW_RANGE then
+			if ahead < -15 or ahead > (if spot.Sky then SKY_RANGE else DRAW_RANGE) then
 				continue
 			end
 			if not spot.Model then
@@ -210,16 +225,20 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				spot.Model = model
 			end
 			local model = spot.Model :: Model
-			model:PivotTo(bendCFrame(CFrame.new(spot.X, RunConfig.FloorTop, spot.Z) * CFrame.Angles(0, math.pi, 0), runner.Z))
-			if not gone and not runner.Flying and math.abs(ahead) < CreatureConfig.CaptureDepth and math.abs(spot.X - runner.X) < CreatureConfig.CaptureHalfWidth then
+			model:PivotTo(bendCFrame(CFrame.new(spot.X, RunConfig.FloorTop + (if spot.Sky then SkyPath.Height else 0), spot.Z) * CFrame.Angles(0, math.pi, 0), runner.Z))
+			local reach = if spot.Sky then SkyPath.RewardReach else CreatureConfig.CaptureHalfWidth
+			if not gone and (spot.Sky or not runner.Flying) and math.abs(ahead) < CreatureConfig.CaptureDepth and math.abs(spot.X - runner.X) < reach then
 				local player = Players.LocalPlayer
 				local used = CreatureConfig.usedSlots(CreatureConfig.decodeBag(player:GetAttribute("RunBag")))
 				local capacity = player:GetAttribute("BagCapacity")
-				if used + CreatureConfig.slots(roll.Size) > (if type(capacity) == "number" then capacity else CreatureConfig.BagBase) then
+				if not spot.Sky and used + CreatureConfig.slots(roll.Size) > (if type(capacity) == "number" then capacity else CreatureConfig.BagBase) then
 					self._gone[index] = now + FULL_DELAY
 					self.Full:Fire()
 				else
 					self._gone[index] = now
+					if spot.Sky then
+						self.Reward = roll
+					end
 					self:_leap(spot, roll, runner, now)
 					Net.Send("RunCreaturePickup", spot.Id)
 				end

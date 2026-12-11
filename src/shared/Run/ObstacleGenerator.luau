@@ -462,6 +462,24 @@ local function fill(def: BiomeDef, plan: SegmentPlan, rng: Random, weights: { nu
 	end
 end
 
+-- Mouvements nécessaires, au minimum, pour franchir ces rangées depuis la voie du milieu : voies changées, sauts, glissades.
+function ObstacleGenerator.effort(rows: { Row }): number
+	local costs = table.create(RunConfig.LaneCount, math.huge)
+	costs[(RunConfig.LaneCount + 1) // 2] = 0
+	for _, row in rows do
+		local nextCosts = table.create(RunConfig.LaneCount, math.huge)
+		for to, code in row.Lanes do
+			if PASSABLE[code] then
+				for from, cost in costs do
+					nextCosts[to] = math.min(nextCosts[to], cost + math.abs(to - from) + (if ACTION[code] then 1 else 0))
+				end
+			end
+		end
+		costs = nextCosts
+	end
+	return math.min(table.unpack(costs))
+end
+
 -- Plan complet du segment `index` pour la course de graine `seed` (`rules` : course normale si absentes).
 function ObstacleGenerator.planSegment(seed: number, index: number, runRules: RunRules.Rules?): SegmentPlan
 	local rules = runRules or RunRules.Normal
@@ -533,7 +551,7 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 		fill(def, plan, rng, weights, gapMin, gapMax, maxPatterns, math.max(ze, 0) + edge, L - edge, params, nil)
 	end
 	-- Piste sûre : difficulté normale de la zone (sans segment calme). Piste risquée : niveau
-	-- d'environ RiskyBonus zones plus loin, écarts plus serrés, même vitesse (IMP-019).
+	-- d'environ RiskyBonus zones plus loin, la plus exigeante de RiskyDraws versions, même vitesse.
 	local ps, pe = math.max(zs + zone.Def.Ramp, 0), math.min(ze - zone.Def.Ramp, L)
 	if pe > ps then
 		local m1 = startMeters + RunConfig.SegmentLengthMeters
@@ -543,7 +561,25 @@ function ObstacleGenerator.planSegment(seed: number, index: number, runRules: Ru
 				b.Crowd, b.Tight = b.Crowd * Difficulty.SafeCrowd, 0
 			end
 			local bMin = math.max(b.GapMin, RunConfig.EntryGap * scale)
-			fill(def, plan, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, b, branch[2])
+			local best: SegmentPlan, most = nil :: any, -1
+			for _ = 1, if branch[1] then Difficulty.RiskyDraws else 1 do
+				local draw = table.clone(plan)
+				draw.Obstacles, draw.Patterns = {}, {}
+				fill(def, draw, rng, b.Weights, bMin, math.max(b.GapMax, bMin), math.huge, ps + edge, pe - edge, b, branch[2])
+				local rows = ObstacleGenerator.rowsOf({ draw }, branch[2])
+				local effort = ObstacleGenerator.effort(rows)
+				for _, row in rows do
+					row.Z /= scale -- checkRows raisonne à la vitesse de départ
+				end
+				if effort > most and not ObstacleGenerator.checkRows(def, rows, nil) then
+					effort = 0 -- trop serrée : seulement s'il n'y a rien d'autre
+				end
+				if effort > most then
+					best, most = draw, effort
+				end
+			end
+			table.move(best.Obstacles, 1, #best.Obstacles, #plan.Obstacles + 1, plan.Obstacles)
+			table.move(best.Patterns, 1, #best.Patterns, #plan.Patterns + 1, plan.Patterns)
 		end
 	end
 	return plan

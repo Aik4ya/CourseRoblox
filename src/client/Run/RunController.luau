@@ -42,6 +42,8 @@ local RunHud = require(script.Parent.RunHud)
 local RunResult = require(script.Parent.RunResult)
 local RunVFX = require(script.Parent.RunVFX)
 local SegmentManager = require(script.Parent.SegmentManager)
+local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
+local SkyPathView = require(script.Parent.SkyPathView)
 local TrackGenerator = require(script.Parent.TrackGenerator)
 local WorldBend = require(script.Parent.WorldBend)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
@@ -66,6 +68,9 @@ type Current = {
 	Pursuit: GuardianPursuit.GuardianPursuit?, -- dès la ligne franchie (IMP-043)
 	Gate: CheckpointGate.CheckpointGate?,
 	Menu: CheckpointMenu.CheckpointMenu?, -- décision en cours (IMP-042)
+	Sky: SkyPathView.SkyPathView?, -- voie céleste (IMP-180)
+	SkyGone: boolean?, -- tombé ou redescendu
+	SkyPaths: { SkyPath.Path }?, -- les suivantes
 	Vfx: RunVFX.RunVFX?, -- ambiance et effets du coureur (IMP-036)
 }
 
@@ -168,6 +173,17 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 		track:animate(runner.Z, bendCFrame, runner.FurthestZ)
 		if run.Gate then
 			run.Gate:update(runner.Z, bendCFrame)
+		end
+		if run.SkyPaths and not runner.Sky and (not run.Sky or run.Sky.Done) then
+			local path = table.remove(run.SkyPaths, 1) -- voie céleste suivante
+			runner:setSkyPath(path)
+			run.Sky, run.SkyGone = if path then SkyPathView.new(workspace, path) else nil, false
+			if not path then
+				run.SkyPaths = nil
+			end
+		end
+		if run.Sky then
+			run.Sky:update(dt, RunConfig.StartLineZ - runner.Z, runner.Sky, run.SkyGone == true, bendCFrame, runner.Z)
 		end
 		if run.Menu then
 			run.Menu:update(dt)
@@ -280,6 +296,27 @@ function RunController._beginRun(run: Current)
 		distance:Destroy()
 	end)
 
+	-- Voie céleste (IMP-180).
+	run.SkyPaths = SkyPath.forRun(run.Seed, run.Rules)
+	for _, path in run.SkyPaths do
+		creatures:addReward(path)
+	end
+	janitor:Add(function()
+		if run.Sky then
+			run.Sky:Destroy()
+		end
+	end)
+	runner.SkyChanged:Connect(function(change: string)
+		if change == "Up" then
+			hud:toast("Voie céleste !", 1.5, UI.LIME)
+			return
+		end
+		run.SkyGone = true
+		if change == "Done" then
+			hud:toast("Voie céleste réussie !", 2, UI.LIME)
+		end
+	end)
+
 	-- Poursuite (IMP-043) : calculée au même pas que le coureur (même horloge : une image lente ne change
 	-- pas la distance). La capture est annoncée au serveur, qui termine la course et perd les pièces.
 	local pursuit = GuardianPursuit.new(runner.Z, run.Rules.GuardianClose)
@@ -353,6 +390,12 @@ function RunController._beginRun(run: Current)
 		local speed = Difficulty.speedAt(meters) * runner.Pace * RunConfig.TestSpeedMultiplier
 		local hadCharge = pursuit.Charge
 		caught = pursuit:step(dt, runner.Z, (Difficulty.zoneAt(meters)), speed, runner.Locked)
+		if runner.Aloft then -- hors de portée sur la voie céleste (IMP-180)
+			pursuit.Z = math.max(pursuit.Z, runner.Z + GuardianPursuit.LastGap)
+			pursuit.Gap = pursuit.Z - runner.Z
+			pursuit.Charge = hadCharge -- la dernière chance ne s'y use pas
+			caught = false
+		end
 		if hadCharge and not pursuit.Charge then
 			runner:protect()
 			hud:toast("Il est juste derrière toi !", 2)
@@ -466,7 +509,11 @@ function RunController._beginRun(run: Current)
 		local bag = CreatureConfig.decodeBag(player:GetAttribute("RunBag"))
 		local capacity = player:GetAttribute("BagCapacity")
 		hud:setBag(CreatureConfig.usedSlots(bag), if type(capacity) == "number" then capacity else CreatureConfig.BagBase)
-		if #bag > #carried then
+		local reward, last = creatures.Reward, bag[#bag]
+		if reward and last and CreatureConfig.key(last) == CreatureConfig.key(reward) then
+			creatures.Reward = nil -- créature de la voie céleste (IMP-180) : elle a pu en remplacer d'autres
+			hud:toast(`{CreatureConfig.Species[last.Species].Name} dans le sac !`, 2, CreatureConfig.Rarities[CreatureConfig.Species[last.Species].Rarity].Color)
+		elseif #bag > #carried then
 			hud:toast(`{CreatureConfig.Species[bag[#bag].Species].Name} dans le sac !`, 1.5)
 		elseif #bag == #carried - 1 and not caught and not runner.Locked then
 			-- Choc : une seule créature (IMP-106), nommée, et elle tombe (IMP-107). Fin de course : sac vidé sans chute.
@@ -664,6 +711,8 @@ local function installStudioTestHooks()
 			Y = r.Y,
 			Lane = r.Lane,
 			ForkSide = r.ForkSide,
+			Sky = r.Sky,
+			Path = r.Path,
 			Sliding = r.Sliding,
 			Speed = r._speed,
 			Hits = r.Hits,

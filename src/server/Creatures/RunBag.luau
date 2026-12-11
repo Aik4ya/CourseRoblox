@@ -37,6 +37,28 @@ function RunBag.tryAdd(player: Player, creature: CreatureConfig.Carried): boolea
 	return true
 end
 
+-- Récompense de voie céleste (IMP-180) : elle entre toujours. Les créatures qui rapportent le moins lui laissent la place,
+-- juste assez.
+function RunBag.forceAdd(player: Player, creature: CreatureConfig.Carried)
+	local bag = bags[player]
+	if not bag then
+		return
+	end
+	local room = CreatureStore.bagCapacity(player) - CreatureConfig.slots(creature.Size)
+	while #bag > 0 and CreatureConfig.usedSlots(bag) > room do
+		local worst, least = 1, math.huge
+		for i, c in bag do
+			local income = CreatureConfig.income(c.Species, c.Size, c.Variant)
+			if income < least then
+				worst, least = i, income
+			end
+		end
+		table.remove(bag, worst)
+	end
+	table.insert(bag, creature)
+	publish(player)
+end
+
 -- Collision : perd `count` créatures tirées au hasard, à chances égales (IMP-106 : impossible de choisir laquelle).
 function RunBag.lose(player: Player, count: number)
 	local bag = bags[player]

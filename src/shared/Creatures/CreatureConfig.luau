@@ -149,6 +149,8 @@ CreatureConfig.LossByCategory = { Physical = 1 }
 -- Créature sur un piège au sol (IMP-159) : quand la piste en a un près de la place visée, la créature y est posée
 -- avec cette probabilité, et sa rareté suit les chances du dernier niveau de l'amélioration Chance.
 CreatureConfig.TrapSpotChance = 0.75
+-- Créature garantie au bout d'une voie céleste (IMP-180) : chances (%) par rareté, sans effet de la Chance.
+CreatureConfig.SkyRarities = { Epic = 75, Legendary = 25 } :: { [string]: number }
 CreatureConfig.TrapSpotWindow = 250 -- studs autour de la place visée (un segment fait 300 studs)
 
 function CreatureConfig.slots(size: number): number
@@ -206,6 +208,11 @@ function CreatureConfig.rarityWeight(rank: number, luck: number, boost: number):
 	return CreatureConfig.rarityChance(CreatureConfig.RarityOrder[rank], luck) * boost ^ (rank - 1)
 end
 
+-- Poids de la rareté `rank` : imposé par `forced` (récompense de voie céleste), sinon rarityWeight.
+local function weightOf(rank: number, luck: number, boost: number, forced: { [string]: number }?): number
+	return if forced then forced[CreatureConfig.RarityOrder[rank]] or 0 else CreatureConfig.rarityWeight(rank, luck, boost)
+end
+
 local byZone: { [number]: { [string]: { string } } } = {}
 for id, def in CreatureConfig.Species do
 	assert(CreatureConfig.Rarities[def.Rarity] and CreatureConfig.ZoneIncome[def.Zone], `CreatureConfig : {id} mal déclarée`)
@@ -235,11 +242,11 @@ end
 
 -- Tirage d'une rencontre dans la zone `zone`, au niveau de chance `luck` : espèce, taille et variante, indépendantes.
 -- `boost` et `sizeChances` (vide : chances normales) viennent des règles de la course.
-function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }): (string, number, string)
+function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: number, sizeChances: { number }, forced: { [string]: number }?): (string, number, string)
 	local pool = poolOf(zone)
 	local total = 0
 	for rank, rarity in CreatureConfig.RarityOrder do
-		total += if pool[rarity] then CreatureConfig.rarityWeight(rank, luck, boost) else 0
+		total += if pool[rarity] then weightOf(rank, luck, boost, forced) else 0
 	end
 	local species = ""
 	local r = rng:NextNumber() * total
@@ -247,7 +254,7 @@ function CreatureConfig.roll(rng: Random, zone: number, luck: number, boost: num
 		local list = pool[rarity]
 		if list then
 			species = list[rng:NextInteger(1, #list)]
-			r -= CreatureConfig.rarityWeight(rank, luck, boost)
+			r -= weightOf(rank, luck, boost, forced)
 			if r < 0 then
 				break
 			end
