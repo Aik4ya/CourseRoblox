@@ -75,8 +75,8 @@ function BlockModel.outline(model: Model)
 	highlight.Parent = model
 end
 
--- Fissures ouvertes à `open` (0 à 1) : d'abord fines et sombres, elles s'élargissent et prennent la couleur de la rareté.
-function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number, smooth: boolean?)
+-- Fissures ouvertes à `open` (0 à 1), éclairées à `glow` (0 à 1) de la couleur de la rareté : noires à 0.
+function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number, glow: number, smooth: boolean?)
 	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
 	if not model:FindFirstChild("Crack") then
 		local height = BlockModel.Height
@@ -97,7 +97,7 @@ function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number,
 		if p:IsA("BasePart") and full then
 			local long, wide = 0.5 + 0.5 * open, 0.2 + 1.1 * open
 			local x, y = if full.X > full.Y then long else wide, if full.X > full.Y then wide else long
-			local size, tint = Vector3.new(full.X * x, full.Y * y, full.Z), Color3.new():Lerp(color, 0.3 + 0.7 * open)
+			local size, tint = Vector3.new(full.X * x, full.Y * y, full.Z), Color3.new():Lerp(color, glow)
 			if smooth then
 				TweenService:Create(p, TweenInfo.new(0.12), { Size = size, Color = tint }):Play()
 			else
@@ -105,7 +105,7 @@ function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number,
 			end
 			local light = p:FindFirstChildOfClass("PointLight")
 			if light then
-				light.Brightness = 2.5 * open
+				light.Brightness = 2.5 * glow
 			end
 		end
 	end
@@ -113,7 +113,7 @@ end
 
 -- Ouverture, `u` de 0 à 1 : les fissures finissent de s'ouvrir, puis les chaînes s'illuminent l'une après l'autre.
 function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
-	BlockModel.crack(model, c, math.min(1, 0.65 + 0.7 * u))
+	BlockModel.crack(model, c, math.min(1, 0.65 + 0.7 * u), math.min(1, 0.75 + 0.5 * u))
 	local chains = {}
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") and p.Name == "Chain" then

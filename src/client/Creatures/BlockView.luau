@@ -1,6 +1,6 @@
 --!strict
 -- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
--- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, qui ouvrent peu à peu les fissures, puis les chaînes
+-- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups, qui ouvrent peu à peu les fissures, puis les chaînes
 -- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 
 local Players = game:GetService("Players")
@@ -18,7 +18,8 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 
 local BlockView = {}
 
-local HITS = 3 -- coups pour ouvrir
+local HITS = 5 -- coups pour ouvrir
+local DARK_HITS = 2 -- les premiers n'indiquent pas la couleur de la rareté
 local REACH = 40 -- studs : distance de toucher
 local SHOW_DISTANCE = 420
 local COLUMNS, SPACING = 6, 7.5 -- rangement devant l'entrée du terrain
@@ -135,7 +136,8 @@ local function hit(area: Area, block: Block)
 	if block.Hits >= HITS then
 		open(area, block)
 	else
-		BlockModel.crack(block.Model, block.C, 0.65 * block.Hits / (HITS - 1), true)
+		local glow = if block.Hits <= DARK_HITS then 0 else 0.25 + 0.5 * (block.Hits - DARK_HITS) / (HITS - 1 - DARK_HITS)
+		BlockModel.crack(block.Model, block.C, 0.65 * block.Hits / (HITS - 1), glow, true)
 	end
 end
 
