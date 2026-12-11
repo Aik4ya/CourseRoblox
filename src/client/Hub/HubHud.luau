@@ -1,6 +1,6 @@
 --!strict
 -- Interface du hub (IMP-063, style Folk Toybox depuis IMP-179) : pièces et gemmes (IMP-075) en haut à gauche, rail de boutons à
--- droite (Sanctuaire, Améliorations, Bestiaire (IMP-153), Boutique, Réglages). Une seule fenêtre ouverte à la fois.
+-- gauche (Sanctuaire, Améliorations, Bestiaire (IMP-153), Boutique, Réglages). Une seule fenêtre ouverte à la fois.
 -- Rien n'est affiché pendant une course.
 
 local Players = game:GetService("Players")
@@ -142,7 +142,7 @@ function HubHud.start()
 			setOpen(target, true)
 		end
 	end
-	-- Boutons du hub : grille Folk Toybox à droite, 2 colonnes (choix du propriétaire, IMP-179).
+	-- Boutons du hub : grille Folk Toybox à gauche, 2 colonnes (choix du propriétaire, IMP-179 ; à gauche depuis IMP-190).
 	local RAIL = {
 		{ "Sanctuary", "SANCTUAIRE", Toy.ICON.paw, Toy.K.cs("FFE27A", "FFB52E", "E8801A") },
 		{ "Upgrades", "AMÉLIORER", Toy.ICON.strength, Toy.K.cs("C9FF92", "66E63C", "2FB21F") },
@@ -153,6 +153,7 @@ function HubHud.start()
 	local hud = HudRail.build(RAIL, playerGui)
 	hud.Name = "HubRail"
 	local railFrame = hud:FindFirstChild("Rail") :: Frame
+	railFrame.AnchorPoint, railFrame.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, 0)
 	for _, it in RAIL do
 		local b = railFrame:FindFirstChild("Open" .. it[1]) :: TextButton
 		Toy.S.press(b, function()

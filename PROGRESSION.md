@@ -172,7 +172,7 @@
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
 - [ ] Étape 14 — Polissages.
-  - [ ] Refonte de toutes les interfaces avec le kit Folk Toybox, plus aérées (demande du propriétaire du 2026-12-11 : menus et HUD du hub ; HUD de course restylé mais plat et léger ; boutons à droite sur 2 colonnes ; onglets, moins de texte, fenêtres à 76 % de l'écran au plus).
+  - [ ] Refonte de toutes les interfaces avec le kit Folk Toybox, plus aérées (demande du propriétaire du 2026-12-11 : menus et HUD du hub ; HUD de course restylé mais plat et léger ; boutons sur 2 colonnes, à gauche depuis IMP-190 ; onglets, moins de texte, fenêtres à 76 % de l'écran au plus).
     - [x] Kit installé, rail du hub à droite, compteurs pièces et gemmes, Boutique en onglets (IMP-179).
     - [x] Boutons du hub corrigés (arrondis, espacés, mot dessous), Améliorations en onglets, Réglages, Sanctuaire (IMP-180).
     - [x] Bestiaire : bannière de zone à flèches, cartes aérées, fiche 3D, tailles et variantes (IMP-181).
@@ -3180,6 +3180,19 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: give each zone its own sealed block and open it by snapping chains »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-190 — Rail du hub à gauche
+
+- Date : 2026-12-11
+- Description : à la demande du propriétaire, le rail de boutons du hub (Sanctuaire, Améliorer, Bestiaire, Boutique, Réglages) passe du bord droit au bord gauche, centré en hauteur, sous les pastilles pièces et gemmes.
+- Fichiers créés : AUDITS/IMP-190.md
+- Fichiers modifiés : src/client/Hub/HubHud.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Toybox, HudRail)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: move the hub button rail to the left edge »
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
