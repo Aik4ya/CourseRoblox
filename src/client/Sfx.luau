@@ -9,7 +9,8 @@ local Sfx = {}
 -- Un nom → un ou plusieurs ids (plusieurs : pris à tour de rôle, pour ne pas répéter le même coup).
 local IDS: { [string]: { number } } = {
 	Hit = { 9117969687, 9117969717, 9116908179 }, -- Punch Kit Beefy Hit 2 et 3, Metal Whomps
-	Crack = { 8044058354 }, -- crumble
+	Snap = { 9125819216 }, -- Robot Impact Miscellaneous Metal Clangs (une chaîne saute, IMP-189)
+	LockBreak = { 9116546968 }, -- Metal Crash 8 (le cadenas explose, IMP-189)
 	Charge = { 9125980459 }, -- Spaceship Pre Blast Electric Charge Up
 	ChargeGrand = { 9065783664 }, -- power up sfx
 	Shatter = { 9114857307 }, -- Ice Chunk Drop Onto Concrete Some Break

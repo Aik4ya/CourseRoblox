@@ -3169,3 +3169,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-189 — Un modèle de bloc scellé par zone, ouverture par chaînes
+
+- Date : 2026-12-11
+- Description : dix modèles voxel de blocs scellés, un par zone. L'ouverture ne craquelle plus le bloc : une chaîne saute à chaque coup, les jointures laissent filtrer la couleur de la rareté, puis le cadenas explose et les panneaux s'ouvrent comme des pétales.
+- Fichiers créés : AUDITS/IMP-189.md, art/blender/renders/SealedBlocks.png
+- Fichiers modifiés : art/blender/block_props.py, src/shared/Creatures/BlockProps.luau, src/client/Creatures/BlockModel.luau, src/client/Creatures/BlockView.luau, src/client/Sfx.luau, CLAUDE.md, PROGRESSION.md
+- Fichier supprimé : art/blender/renders/SealedBlock.png
+- Bibliothèque utilisée : Lihfolk (Sfx, Audio API)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: give each zone its own sealed block and open it by snapping chains »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

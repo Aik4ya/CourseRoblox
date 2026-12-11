@@ -1,7 +1,7 @@
 --!strict
 -- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
--- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups, qui ouvrent peu à peu les fissures, puis les chaînes
--- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
+-- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups ; une chaîne saute à chaque coup (IMP-189), puis le cadenas
+-- s'illumine, le bloc s'ouvre en pétales et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 -- Sons et effets (IMP-186) : poussière et coup à chaque frappe, charge, éclat à la couleur de la rareté, carte. Épiques et
 -- légendaires : même déroulé, plus long et plus fort. Légendaires : en plus, le spectacle de LegendFx (IMP-187).
 
@@ -38,7 +38,7 @@ local HOLD, HOLD_GRAND = 3.2, 4.5 -- s : présentation de la créature (les épi
 local LEAP_MARGIN = 1.5 -- s : place gardée pour PenView après le départ
 local SHAKE_TIME = 0.25
 
-type Block = { Id: string, C: CreatureConfig.Carried, Slot: number, Model: Model, Hits: number, Shake: number, From: Vector3?, Start: number }
+type Block = { Id: string, C: CreatureConfig.Carried, Slot: number, Model: Model, Rest: CFrame, Hits: number, Shake: number, From: Vector3?, Start: number }
 type Area = { Blocks: { [string]: Block }, Leaves: { [string]: BagView.Leave } }
 
 local areas: { [Player]: Area } = {}
@@ -72,7 +72,7 @@ end
 
 local function open(area: Area, block: Block)
 	local id, c = block.Id, block.C
-	local at = block.Model:GetPivot()
+	local at = block.Rest -- jamais la pose penchée d'une secousse en cours
 	area.Blocks[id] = nil
 	local seat = Instance.new("Part")
 	seat.Size, seat.Transparency, seat.Anchored = Vector3.one * 0.1, 1, true
@@ -107,11 +107,13 @@ local function open(area: Area, block: Block)
 	end
 	BlockModel.flash(c, at.Position + Vector3.yAxis * BlockModel.Height / 2, container, grand) -- au sol : l'onde part du pied du bloc
 	Sfx.play(if grand then "ShatterGrand" else "Shatter")
+	Sfx.play("LockBreak", 1, 0.5)
 	if legend then
 		LegendFx.burst(glow, at.Position + Vector3.yAxis * (lift + BlockModel.Height / 2), at.Position.Y, container)
 		Sfx.play("Boom", 1, 0.8)
 	end
-	BlockModel.shatter(block.Model, c.Species, container)
+	block.Model:PivotTo(at) -- les pétales s'ouvrent au sol
+	BlockModel.bloom(block.Model, c, container)
 
 	local height = leave.Height
 	local model = CreatureModel.new(c.Species, height, c.Variant)
@@ -165,14 +167,14 @@ local function hit(area: Area, block: Block)
 	BlockModel.burst(block.C.Species, center, 4, container)
 	BlockModel.dust(block.C.Species, center - Vector3.yAxis * BlockModel.Height / 3, container)
 	Sfx.play("Hit", 0.9 + 0.06 * block.Hits) -- un peu plus aigu à chaque coup
-	if block.Hits > DARK_HITS then
-		Sfx.play("Crack", 1, 0.45)
-	end
 	if block.Hits >= HITS then
 		open(area, block)
 	else
-		local glow = if block.Hits <= DARK_HITS then 0 else 0.25 + 0.5 * (block.Hits - DARK_HITS) / (HITS - 1 - DARK_HITS)
-		BlockModel.crack(block.Model, block.C, 0.65 * block.Hits / (HITS - 1), glow, true)
+		BlockModel.snap(block.Model, BlockModel.Runs[block.Hits], container)
+		Sfx.play("Snap", 0.95 + 0.05 * block.Hits, 0.55)
+		if block.Hits > DARK_HITS then -- la couleur de la rareté filtre par les jointures
+			BlockModel.seams(block.Model, block.C, 0.35 + 0.3 * (block.Hits - DARK_HITS))
+		end
 	end
 end
 
@@ -207,8 +209,9 @@ local function sync(player: Player, area: Area, origin: CFrame)
 		end
 		area.Leaves[id] = nil
 		local model = BlockModel.new(c.Species, BlockModel.Height)
-		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Model = model, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
-		model:PivotTo(slotOf(block, origin))
+		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Model = model, Rest = CFrame.identity, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
+		block.Rest = slotOf(block, origin)
+		model:PivotTo(block.Rest)
 		if player == Players.LocalPlayer then
 			for _, p in model:GetChildren() do
 				if p:IsA("BasePart") then

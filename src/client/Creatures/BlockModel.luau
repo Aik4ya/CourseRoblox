@@ -1,9 +1,11 @@
 --!strict
--- Bloc scellé (IMP-183, modèle voxel et effets depuis IMP-186) : cube de la matière de sa zone, encadré et enchaîné. Fermé, il ne dit rien de la créature enfermée : même
--- taille et même aspect pour toutes (décision du propriétaire). Chaque coup ouvre un peu plus ses fissures, à la
--- couleur de la rareté (crack) ; à l'ouverture (charge), ses chaînes s'allument à celle de la variante.
--- Purement visuel, pièces ancrées, pivot au sol, au centre. Le modèle complet vient de art/blender/block_props.py
--- (BlockProps) ; la version légère du sac reste en bandes simples. Garder des pièces nommées « Chain » et « Crack ».
+-- Bloc scellé (IMP-183, voxel depuis IMP-186, un modèle par zone et ouverture par les chaînes depuis IMP-189). Fermé, il ne
+-- dit rien de la créature : toutes les caisses d'une zone sont identiques (décision du propriétaire).
+-- Coups 1 à 4 : une chaîne saute à chaque coup ; à partir du 3e, les jointures des panneaux laissent filtrer la couleur
+-- de la rareté (seams). 5e coup (charge) : cadenas et anneau s'illuminent à la couleur de la variante ; puis le cadenas
+-- explose et les panneaux s'ouvrent comme des pétales (bloom).
+-- Purement visuel, pièces ancrées, pivot au sol, au centre. Modèles : art/blender/block_props.py (BlockProps) ; la
+-- version légère du sac reste en bandes simples.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -17,26 +19,35 @@ local BlockModel = {}
 BlockModel.Height = 3.4 -- studs de côté, en course et sur le terrain
 
 local rgb = Color3.fromRGB
--- Par zone : écorce, grès, lave, cendre, pierre, mousse, neige, glace, ruine, jungle.
-local ZONES = { rgb(122, 82, 48), rgb(226, 190, 120), rgb(72, 46, 44), rgb(92, 86, 86), rgb(150, 132, 112), rgb(64, 116, 84), rgb(226, 238, 250), rgb(120, 190, 240), rgb(190, 160, 116), rgb(84, 124, 62) }
 local STEEL, LOCK = rgb(108, 114, 128), rgb(230, 175, 50)
--- Fissures d'une face de 1 sur 1 : x, y, largeur, hauteur.
-local CRACKS = { { 0.14, 0.15, 0.08, 0.42 }, { -0.2, -0.16, 0.26, 0.08 }, { 0.26, 0.32, 0.24, 0.08 }, { -0.3, -0.3, 0.08, 0.28 }, { -0.22, 0.25, 0.08, 0.34 }, { 0.26, -0.24, 0.26, 0.08 } }
--- Avant, arrière, droite, gauche, dessus : la face est du côté -Z.
-local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0) }
-local TOP = #FACES
-local PANEL, PLATE = 0.455, 0.51 -- les fissures se posent sur les panneaux, en retrait du cadre, et sur la plaque du dessus
+-- Avant, arrière, droite, gauche : la face est du côté -Z.
+local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0) }
+local PANEL = 0.455 -- les jointures se posent sur les panneaux, en retrait du cadre
 local BRICKS = 18 -- côté du bloc voxel, en briques
--- Couleurs réservées de BlockProps (en hexadécimal) : matière de la zone et ses teintes ; acier et or deviennent des chaînes.
-local CHAINS = { ["6c7280"] = true, e6af32 = true }
-local LINKS = 3 -- maillons par côté
+-- Couleurs réservées de BlockProps (en hexadécimal) : acier = chaînes, or et serrure = cadenas.
+local CHAIN, LOCKS = "6c7280", { e6af32 = true, ["3a2a10"] = true }
+BlockModel.Runs = { "L", "R", "B", "F" } -- ordre où les chaînes sautent, un tour par coup
 
 local function put(model: Model, name: string, size: Vector3, cframe: CFrame, color: Color3, neon: boolean?): Part
 	return PartUtil.makeDecor({ Name = name, Size = size, CFrame = cframe, Color = color, Material = if neon then Enum.Material.Neon else nil }, model)
 end
 
+local function zoneProps(species: string): any
+	return BlockProps.Zones[(CreatureConfig.Species[species].Zone - 1) % #BlockProps.Zones + 1]
+end
+
 function BlockModel.color(species: string): Color3
-	return ZONES[(CreatureConfig.Species[species].Zone - 1) % #ZONES + 1]
+	return zoneProps(species).Base
+end
+
+-- Chaîne : tour de la face vers laquelle elle pointe (centre en briques) ; anneau au croisement du dessus.
+local function runOf(x: number, z: number): string
+	if math.abs(x) <= 3 and math.abs(z) <= 3 then
+		return "Ring"
+	elseif math.abs(z) >= math.abs(x) then
+		return if z < 0 then "F" else "B"
+	end
+	return if x < 0 then "L" else "R"
 end
 
 -- `light` : chaînes en bandes, pour la pile du sac (beaucoup de blocs).
@@ -46,15 +57,21 @@ function BlockModel.new(species: string, height: number, light: boolean?): Model
 	model.Name = "SealedBlock"
 	model.WorldPivot = CFrame.identity
 	if not light then
-		local data = BlockProps.SealedBlock
-		local tints = { ff00ff = base, ["800080"] = base:Lerp(Color3.new(), 0.3), ff80ff = base:Lerp(Color3.new(1, 1, 1), 0.25) }
+		local data = zoneProps(species)
 		local k, boxes = height / BRICKS, data.Boxes
 		for b = 1, #boxes, 7 do
-			local color = data.Palette[boxes[b + 6]]
+			local index = boxes[b + 6]
+			local color = data.Palette[index]
 			local size = Vector3.new(boxes[b + 3], boxes[b + 4], boxes[b + 5])
-			local at = (Vector3.new(boxes[b], boxes[b + 1], boxes[b + 2]) + size / 2) * k
+			local at = Vector3.new(boxes[b], boxes[b + 1], boxes[b + 2]) + size / 2
 			local key = color:ToHex():lower()
-			put(model, if CHAINS[key] then "Chain" else "Block", size * k, CFrame.new(at), tints[key] or color)
+			local name = if key == CHAIN then "Chain" elseif LOCKS[key] then "Lock" else "Block"
+			local p = put(model, name, size * k, CFrame.new(at * k), color, table.find(data.Glow, index) ~= nil)
+			if name == "Chain" then
+				p:SetAttribute("Run", runOf(at.X, at.Z))
+			elseif name == "Block" then
+				p:SetAttribute("Grid", at) -- position en briques : sert à ouvrir le bon pétale
+			end
 		end
 		return model
 	end
@@ -65,20 +82,12 @@ function BlockModel.new(species: string, height: number, light: boolean?): Model
 	end
 	-- Chaînes : deux tours qui se croisent sur le dessus.
 	local function chain(frame: CFrame)
-		if light then
-			put(model, "Chain", Vector3.new(0.16, 1.04, 0.06) * height, frame, STEEL)
-			return
-		end
-		for i = 1, LINKS do
-			local wide = i % 2 == 1 -- maillons à plat et de chant, en alternance
-			local size = if wide then Vector3.new(0.2, 0.36, 0.06) else Vector3.new(0.08, 0.44, 0.12)
-			put(model, "Chain", size * height, frame * CFrame.new(0, (i - (LINKS + 1) / 2) * 0.36 * height, 0), STEEL)
-		end
+		put(model, "Chain", Vector3.new(0.16, 1.04, 0.06) * height, frame, STEEL)
 	end
 	for _, face in FACES do
 		chain(center * face * CFrame.new(0, 0, -0.53 * height))
 	end
-	chain(center * FACES[TOP] * CFrame.new(0, 0, -0.55 * height) * CFrame.Angles(0, 0, math.pi / 2))
+	chain(center * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, 0, -0.55 * height) * CFrame.Angles(0, 0, math.pi / 2))
 	put(model, "Chain", Vector3.new(0.3, 0.26, 0.12) * height, center * CFrame.new(0, -0.06 * height, -0.58 * height), LOCK) -- cadenas
 	return model
 end
@@ -93,55 +102,44 @@ function BlockModel.outline(model: Model)
 	highlight.Parent = model
 end
 
--- Fissures ouvertes à `open` (0 à 1), éclairées à `glow` (0 à 1) de la couleur de la rareté : noires à 0.
-function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number, glow: number, smooth: boolean?)
+-- Jointures des panneaux éclairées à `glow` (0 à 1) de la couleur de la rareté ; invisibles à 0.
+function BlockModel.seams(model: Model, c: CreatureConfig.Carried, glow: number)
 	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
-	if not model:FindFirstChild("Crack") then
-		local height = BlockModel.Height
-		local center = model:GetPivot() * CFrame.new(0, height / 2, 0)
-		for _, crack in CRACKS do
-			for f, face in FACES do
-				local p = put(model, "Crack", Vector3.new(crack[3], crack[4], 0.04) * height, center * face * CFrame.new(crack[1] * height, crack[2] * height, -(if f == TOP then PLATE else PANEL) * height), color, true)
-				p:SetAttribute("Full", p.Size)
-				p.Size = Vector3.one * 0.04
+	if not model:FindFirstChild("Seam") then
+		local h = BlockModel.Height
+		local k = h / BRICKS
+		local center = model:GetPivot() * CFrame.new(0, h / 2, 0)
+		for _, face in FACES do
+			local panel = center * face * CFrame.new(0, 0, -PANEL * h)
+			for _, s in { { 0, 6.8, 12, 0.4 }, { 0, -6.8, 12, 0.4 }, { 5.8, 0, 0.4, 13.6 }, { -5.8, 0, 0.4, 13.6 } } do
+				put(model, "Seam", Vector3.new(s[3] * k, s[4] * k, 0.04), panel * CFrame.new(s[1] * k, s[2] * k, 0), color, true).Transparency = 1
 			end
 		end
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness = color, 18, 0
-		light.Parent = model:FindFirstChild("Crack")
+		light.Color, light.Range, light.Brightness = color, 9, 0 -- discrète : une lumière plus forte noie tout le terrain
+		light.Parent = model:FindFirstChild("Seam")
 	end
 	for _, p in model:GetChildren() do
-		local full = p:GetAttribute("Full")
-		if p:IsA("BasePart") and full then
-			local long, wide = 0.5 + 0.5 * open, 0.2 + 1.1 * open
-			local x, y = if full.X > full.Y then long else wide, if full.X > full.Y then wide else long
-			local size, tint = Vector3.new(full.X * x, full.Y * y, full.Z), Color3.new():Lerp(color, glow)
-			if smooth then
-				TweenService:Create(p, TweenInfo.new(0.12), { Size = size, Color = tint }):Play()
-			else
-				p.Size, p.Color = size, tint
-			end
+		if p:IsA("BasePart") and p.Name == "Seam" then
+			TweenService:Create(p, TweenInfo.new(0.15), { Transparency = 1 - glow }):Play()
 			local light = p:FindFirstChildOfClass("PointLight")
 			if light then
-				light.Brightness = 2.5 * glow
+				light.Brightness = 1.2 * glow
 			end
 		end
 	end
 end
 
--- Ouverture, `u` de 0 à 1 : les fissures finissent de s'ouvrir, puis les chaînes s'illuminent l'une après l'autre.
+-- Ouverture, `u` de 0 à 1 : jointures pleinement éclairées, puis cadenas et anneau à la couleur de la variante.
 function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
-	BlockModel.crack(model, c, math.min(1, 0.65 + 0.7 * u), math.min(1, 0.75 + 0.5 * u))
-	local chains = {}
-	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p.Name == "Chain" then
-			table.insert(chains, p)
-		end
+	if not model:GetAttribute("Charging") then
+		model:SetAttribute("Charging", true)
+		BlockModel.seams(model, c, 1)
 	end
 	local variant = CreatureConfig.variant(c.Variant)
 	local tint = if variant.Id == "Rainbow" then Color3.fromHSV(os.clock() % 1, 0.8, 1) else variant.Color
-	for i, p in chains do
-		if u >= 0.5 + 0.3 * i / #chains then
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Lock" or p:GetAttribute("Run") ~= nil) and u >= 0.45 then
 			p.Color, p.Material = tint, Enum.Material.Neon
 		end
 	end
@@ -208,16 +206,82 @@ function BlockModel.burst(species: string, at: Vector3, count: number, parent: I
 	end
 end
 
--- Le bloc éclate : ses chaînes se rompent.
-function BlockModel.shatter(model: Model, species: string, parent: Instance)
-	BlockModel.burst(species, model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2, 14, parent)
+-- Un tour de chaîne saute : ses maillons partent en étincelles.
+function BlockModel.snap(model: Model, run: string, parent: Instance)
+	local at: Vector3?
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p.Name == "Chain" then
+		if p:IsA("BasePart") and p:GetAttribute("Run") == run then
+			at = p.Position
 			p.Parent = parent
 			throw(p)
 		end
 	end
-	model:Destroy()
+	if at then
+		emit(at, parent, SPARKS, rgb(255, 220, 150), 14, 18, 0.7, 0.5)
+	end
+end
+
+-- Le cadenas explose et les panneaux s'ouvrent comme des pétales, autour du pied du bloc.
+function BlockModel.bloom(model: Model, c: CreatureConfig.Carried, parent: Instance)
+	local pivot = model:GetPivot()
+	local variant = CreatureConfig.variant(c.Variant)
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Lock" or p:GetAttribute("Run") ~= nil) then
+			p.Parent = parent
+			throw(p)
+		elseif p.Name == "Seam" then
+			p:Destroy() -- les jointures ne suivent pas les pétales : l'éclat prend le relais
+		end
+	end
+	emit(pivot.Position + Vector3.new(0, BlockModel.Height * 0.4, -BlockModel.Height * 0.6), parent, SPARKS, variant.Color, 24, 24, 1, 0.7)
+	local k = BlockModel.Height / BRICKS
+	local petals: { { parts: { BasePart }, rel: { CFrame }, hinge: CFrame, axis: Vector3, top: boolean } } = {}
+	local groups: { [string]: any } = {}
+	for _, p in model:GetChildren() do
+		local grid = p:GetAttribute("Grid")
+		if not p:IsA("BasePart") or typeof(grid) ~= "Vector3" then
+			continue
+		elseif math.abs(grid.X) < 6 and math.abs(grid.Z) < 6 and grid.Y <= 17 then
+			p:Destroy() -- coeur : la lumière apparaît à sa place
+			continue
+		end
+		local dir = if grid.Y > 17 then Vector3.yAxis
+			elseif math.abs(grid.Z) >= math.abs(grid.X) then Vector3.zAxis * math.sign(grid.Z)
+			else Vector3.xAxis * math.sign(grid.X)
+		if dir.Magnitude == 0 then
+			dir = -Vector3.zAxis
+		end
+		local key = tostring(dir)
+		local g = groups[key]
+		if not g then
+			local top = dir == Vector3.yAxis
+			local hinge = pivot * CFrame.new(if top then Vector3.yAxis * BRICKS * k else dir * BRICKS / 2 * k)
+			g = { parts = {}, rel = {}, hinge = hinge, axis = Vector3.yAxis:Cross(dir), top = top }
+			groups[key] = g
+			table.insert(petals, g)
+		end
+		table.insert(g.parts, p)
+		table.insert(g.rel, g.hinge:ToObjectSpace(p.CFrame))
+	end
+	local start = os.clock()
+	local conn
+	conn = game:GetService("RunService").Heartbeat:Connect(function()
+		local t = os.clock() - start
+		local u = math.min(1, t / 0.45)
+		local a = math.rad(95) * (1 - (1 - u) ^ 3)
+		local fade = math.clamp((t - 0.5) / 0.35, 0, 1)
+		for _, g in petals do
+			local move = if g.top then CFrame.new(0, 6 * u, 0) * CFrame.Angles(0, 4 * u, 0.6 * u) else CFrame.fromAxisAngle(g.axis, a)
+			for i, p in g.parts do
+				p.CFrame = g.hinge * move * g.rel[i]
+				p.Transparency = fade
+			end
+		end
+		if t >= 0.85 then
+			conn:Disconnect()
+			model:Destroy()
+		end
+	end)
 end
 
 return BlockModel
