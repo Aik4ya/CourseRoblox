@@ -37,6 +37,8 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 - [ ] **I-011** — Happening : un portail d'ouvre vers une autre dimension, où la difficulté est très élevé mais permet au joueur si il réussi le parcours, d'avoir une créature très rare.
 - [ ] **I-012** — Une musique qui donne l'impression d'être dans une autre dimension, à garder pour une prochaine mise à jour. (Yaokiz, 2026-12-11)
   - Précision : version « ampleur » de `art/audio/signatures.py`. Irait bien avec I-011.
+- [ ] **I-013** — Le pont des créatures : à la fin de chaque zone, un ravin ; les créatures sauvées dans la zone construisent peu à peu un pont, ouvert pour toujours, vers la zone suivante. (Claude, gardée pour plus tard par Yaokiz, 2026-12-11)
+  - Précision : chaque bloc de la zone ouvert ajoute un morceau, plus grand si la créature est rare ; pont inachevé : la course s'arrête et les blocs sont sécurisés. Proposée pour régler le rythme de progression (P-004).
 
 ## Retenues, à faire un jour
 
