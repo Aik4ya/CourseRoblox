@@ -35,6 +35,7 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 - [ ] **I-009** — Happening : le joueur voit une nouvelle voie se construire devant lui, avec des voies en hauteur. S'il réussit ce parcours, il peut avoir une créature très rare. Ce serait un complément aux bifurcations. (Yaokiz, 2026-12-07)
 
 - [ ] **I-010** — Happening : aux zones très avancées comme la zone 20, un autre gardien apparaît, mais dans les airs, et fait apparaître des obstacles très tard et très proches du joueur. (Yaokiz, 2026-12-08)
+- [ ] **I-011** — Happening : un portail d'ouvre vers une autre dimension, où la difficulté est très élevé mais permet au joueur si il réussi le parcours, d'avoir une créature très rare.
 
 ## Retenues, à faire un jour
 
