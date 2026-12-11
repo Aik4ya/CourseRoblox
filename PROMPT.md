@@ -14,7 +14,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Fait : décor, créatures et gardien |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
-| [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : audit validé, musique de course (groupe 1) en écriture (IMP-175) |
+| [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
 
 ## Où en sont les zones ?
 
@@ -1584,69 +1584,89 @@ Ne modifie aucun fichier, ne crée aucun script et ne commence aucune implément
 
 ## PR-009 — Système audio
 
-- **À quoi il sert :** donner à GREEDRUSH une identité sonore originale : musiques et effets sonores créés pour le jeu, puis intégrés.
-- **Comment l'utiliser :** dire « reprends l'audio ». Le texte ci-dessous résume fidèlement le prompt du propriétaire du 2026-12-11 et les décisions prises après l'audit.
-- **Déjà utilisé pour :** audit et plan (2026-12-11, validés) ; musique de course du groupe 1 en écriture (IMP-175).
-- **Décisions du propriétaire (2026-12-11) :**
-  - Claude compose lui-même toutes les musiques (partitions en Python, rendues avec la banque GeneralUser GS, licence libre d'usage commercial, rangée hors du dépôt dans `~/AudioTools`). Pas d'outil de musique par IA.
-  - On commence par l'essentiel : moteur audio, volumes dans Paramètres, musique de course du groupe 1, musique du hub, jingles de fin de course, sons d'interface, sons de course de base (pièce, saut, choc, checkpoint, alerte du gardien). Le reste plus tard.
-  - 4 groupes musicaux de course : zones 1-5, 6-10, 11-15, 16-20, tempo qui monte (145, 150, 155, 160 BPM), couches ajoutées, même mélodie.
-  - Musique de course : rythmée, « on court à 100 km/h », oppressante, on doit se sentir poursuivi ; pas épique ni trop orchestrale. Pas de musique de combat ou de boss.
-  - Les sons de rareté (première découverte d'une rareté, obtention) partent quand la créature est sauvée en course.
-  - Les sons de course et l'alerte du gardien, absents du prompt, sont ajoutés.
-  - Les « boosts » ne sont pas les bonus de course : à voir plus tard.
-  - Cris et rugissements des créatures : plus tard (outil IA ou voix retravaillée, à choisir).
+- **À quoi il sert :** créer les musiques et les sons de GREEDRUSH, puis les intégrer au jeu.
+- **Comment l'utiliser :** dire « reprends l'audio ». Claude reprend à la première étape non cochée.
+- **Origine :** décidé pas à pas avec le propriétaire le 2026-12-11. Remplace l'ancien prompt audio, abandonné le même jour.
+
+**Avancement :**
+
+- [ ] 1. La signature : 3 propositions, le propriétaire choisit.
+- [ ] 2. La musique de course, version joyeuse.
+- [ ] 3. Les couches du gardien, testées tout de suite dans Roblox.
+- [ ] 4. Les sons de priorité 1 et les deux réglages de volume.
+- [ ] 5. Les musiques du hub et de NO MERCY.
+- [ ] 6. Les sons de priorité 2, puis de priorité 3.
 
 ```text
-# GREEDRUSH — Système audio (résumé fidèle du prompt du propriétaire)
+# GREEDRUSH — Musiques et sons
 
-Règles : lire CLAUDE.md, git pull, aucune création ni modification sans accord explicite du propriétaire.
-Toutes les musiques et tous les sons sont originaux, avec des droits adaptés à une exploitation commerciale sur Roblox.
+## 1. Méthode
+- Lis CLAUDE.md, fais un git pull, puis lis PROGRESSION.md.
+- Suis les étapes de l'avancement dans l'ordre. Attends mon accord à la fin de chacune.
+- Tu n'entends pas le résultat : vérifie les volumes et le rythme par calcul, puis fais-moi écouter. Ne dis jamais
+  qu'un son est réussi avant mon avis.
+- Tous les sons doivent pouvoir être utilisés dans un jeu Roblox payant.
 
-Musique des courses : instrumentale, sans voix. Une seule composition évolutive : le tempo augmente et des couches
-s'ajoutent, la mélodie reste reconnaissable. Les 20 zones sont regroupées en groupes musicaux (tempo, instruments,
-intensité, ambiance propres) ; le changement se fait seulement à l'entrée d'une zone d'un nouveau groupe, avec une
-transition fluide. Musique individuelle par joueur. Elle démarre dès le lancement de la course, sans compte à rebours.
-Fin réussie : la musique baisse, son positif, la musique du hub reprend. Échec ou abandon : son sobre distinct, même
-enchaînement. Quitter le jeu pendant une course : fondu rapide.
+## 2. Ambiance
+- Aventure joyeuse et entraînante, qui se tend quand le gardien se rapproche.
+- Unique à GREEDRUSH : ne copie aucun jeu.
+- Instruments d'explorateur : marimba, kalimba, flûte, blocs de bois, claquements de mains, basse moderne qui rebondit.
+- Pas de grand orchestre épique.
 
-Musique du hub : calme, chaleureuse, orchestration classique douce, cordes légères, piano discret, sans magie
-excessive ni voix. Une seule musique fixe. Pas de bruits d'ambiance au hub : seulement musique et interfaces.
+## 3. La signature
+Une mélodie de 5 notes, très simple, qu'on retrouve partout :
+- Musiques : elle sert de mélodie principale, en course comme au hub.
+- Créature sauvée : commune 1 note, peu commune 2, rare 3, épique 4, légendaire la signature entière.
+- Capture par le gardien : à l'envers, en grave.
 
-Créatures : son d'apparition en course possible (pas de répétition trop fréquente, délais variables, nombre de sons
-simultanés limité, priorité aux rares), entendu seulement par le joueur, volume constant quelle que soit la distance.
-Sons partagés par catégorie ou rareté (communes discrètes, rares et légendaires impressionnantes). Obtention : son
-selon la rareté de base ; quelques paliers spéciaux pour les combinaisons rareté × taille × variante très rares ; les
-variantes ne changent pas le son. Première découverte d'une rareté : son spécial, une fois par joueur et par rareté.
-Bestiaire : le rugissement joue une fois à l'ouverture de la fiche, rejoué si on la rouvre ; complétion d'une zone :
-son de récompense classique.
+## 4. Musiques
+- Hub : la signature, calme et chaleureuse.
+- Course : la signature, rapide. Même mélodie dans toutes les zones, avec un instrument principal différent par zone.
+- NO MERCY : la musique de course en version sombre.
+- Checkpoint : la musique de course continue, étouffée, le temps du choix.
 
-Zones : son commun de transition à l'entrée d'une zone ; son spécial à la première découverte d'une zone (une fois),
-y compris la dernière. Entendus seulement par le joueur.
+Couches du gardien, pendant la course : plus il est proche, plus il prend le dessus.
+  1. Un tambour sourd, au rythme de ses pas.
+  2. Une basse menaçante.
+  3. La mélodie devient inquiétante.
+Quand on le sème, la musique redevient joyeuse. Toutes les couches restent parfaitement synchronisées.
 
-Événements (No Mercy inquiétant, Ruée vers l'or énergique, autres adaptés) : son d'annonce propre, effets pendant
-l'événement, son de fin commun ; locaux au joueur, équilibrés avec la musique.
+## 5. Sons
+Priorité 1
+- Pièce : petite note de kalimba, qui monte à chaque pièce enchaînée.
+- Saut, changement de voie, glissade : souffles courts et discrets.
+- Choc : gros « bonk » de bois.
+- Créature sauvée : notes de la signature selon la rareté.
+- Créature perdue : petit « pouf » triste qui descend.
+- Gardien : ses pas (dans la musique), et un rugissement à son arrivée.
+- Capture : la signature à l'envers, en grave.
+- Checkpoint : carillon à l'arrivée, petite fanfare si on sécurise.
+- Menus : clic de bois, achat réussi, achat refusé.
 
-Récompenses et actions : créature = son selon la rareté ; combinaison très rare = son du palier ; première rareté =
-son de découverte ; récompense classique ; récompense exceptionnelle hors créature = sons de récompense existants ;
-complétion du Bestiaire et palier de fidélité = récompense classique ; fin réussie = son dédié positif ; échec ou
-abandon = son dédié sobre ; activation d'un boost = son commun à tous les boosts ; fin d'un boost = aucun son ;
-consommable et amélioration = son de validation. Pas de son de niveau (aucun système de niveaux).
+Priorité 2
+- Gemme : tintement de cristal, plus précieux qu'une pièce.
+- Bonus : un son commun au ramassage, un son propre à chaque bonus à l'activation.
+- Choc bloqué par le bouclier : « ting » métallique.
+- Piège au sol : son étouffé et collant tant qu'on est ralenti.
+- Nouvelle zone : gong en bois.
+- Récupération des revenus : cascade de pièces.
+- Événements : annonce joyeuse pour la Ruée vers l'or, sinistre pour NO MERCY.
 
-Boutiques et cadeaux : achat Robux réussi et amélioration = validation ; cadeau reçu = notification ; achat échoué =
-erreur commune. Pas de son exclusif.
+Priorité 3
+- Variantes rares, de Diamond à Rainbow : étincelles en plus du son de rareté.
+- Bestiaire : un cri à l'ouverture d'une fiche, une fanfare quand une zone est complète.
+- Amélioration achetée, créatures déposées dans l'enclos.
+- Bruits de pas du joueur, très légers.
 
-Interfaces : seulement l'essentiel : clic et confirmation, ouverture, fermeture, achat réussi, achat échoué,
-amélioration, récompense, notification importante (discrète, reconnaissable, ne couvre pas la musique), erreur
-(courte, identifiable, pas agressive). Le Bestiaire utilise les sons classiques d'ouverture et de fermeture. Toujours
-locaux au joueur.
+Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 
-Volume : deux réglages indépendants dans Paramètres, musique et effets, jusqu'à 0 %, sauvegardés par joueur ; volume
-initial modéré, valeurs à proposer après écoute. Priorité : la musique baisse légèrement et brièvement pour les sons
-importants (créature rare, événement, récompense importante, notification importante), sans chevauchement désagréable.
+## 6. Règles dans le jeu
+- Chaque joueur n'entend que sa musique et ses sons de course.
+- Paramètres : deux volumes séparés, musique et sons, jusqu'à 0 %, sauvegardés.
+- Le danger et les sons importants doivent toujours s'entendre.
 
-Technique : fichiers organisés, gestion centralisée, musique et effets séparés, musique individuelle, transitions
-fluides, priorités, limite de sons simultanés, performances, PC / mobile / tablette / console, sauvegarde fiable des
-réglages. Vérifier les contraintes Roblox (formats, durées, tailles, import, permissions, droits, lecture par joueur).
+## 7. Fabrication
+- Musiques, signature et sons musicaux : composés par Claude (outils de art/audio).
+- Rugissements, souffles, chocs et pas : sons libres de droits, retravaillés.
+- Import dans Roblox : par le compte propriétaire du jeu, avec l'aide de Claude.
 ```
-
