@@ -245,8 +245,10 @@ function RunSession.endRun(player: Player, reason: string)
 	session.State = "Idle"
 	session.CooldownUntil = os.clock() + RunConfig.RestartCooldown
 	session.LastPos = nil
-	local newBest = meters > session.Best
-	session.Best = math.max(session.Best, meters)
+	-- Record sauvegardé entre les sessions (IMP-176) : c'est lui que lit le classement BEST DISTANCE.
+	local saved = PlayerStore.recordDistance(player, 0)
+	local newBest = meters > math.max(session.Best, saved)
+	session.Best = math.max(session.Best, PlayerStore.recordDistance(player, meters), meters)
 	local coins = session.Coins
 	local gems = session.Gems
 	session.Coins, session.Gems = 0, 0 -- versées ci-dessous ou perdues : jamais deux fois

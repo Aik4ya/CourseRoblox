@@ -126,9 +126,10 @@
   - [x] Toute l'interface au style Folk Stud (demande du propriétaire du 2026-12-07).
     - [x] Écrans : hub (pièces, barre Sanctuaire et Paramètres), sanctuaire, réglages, HUD de course, checkpoint, bilan (IMP-063).
     - [x] Survol des rangées sans débordement, créatures plus grandes dans les vignettes (IMP-064).
-    - [ ] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures.
+    - [x] Interfaces dans le monde : panneaux, enseignes, classements, étiquettes des créatures (IMP-176 ; étiquettes des créatures déjà au style depuis IMP-169).
   - [x] Affichage sur téléphone : fenêtres, boutons du hub, jauge de fuite (IMP-096).
-  - [ ] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07).
+  - [x] Compteur de distance caché par une grande pile de créatures (reporté ici le 2026-12-07) : déjà réglé par la pile limitée à 5 studs (IMP-054), vérifié par calcul le 2026-12-11 (IMP-176).
+  - [x] Vrais classements mondiaux sur les panneaux du hub : BEST DISTANCE et TOP EARNERS (IMP-176).
   - [x] Créatures parfois invisibles (Graine errante, enclos et vignette), noté le 2026-12-07 à la demande du propriétaire : modèles fusionnés chez chaque joueur et non plus par le serveur (IMP-109). Défaut rare, jamais reproduit à volonté : à surveiller.
   - [x] Playtest « buggé, impossible de jouer » signalé le 2026-12-08 : Studio était lancé en mode « Run » (aucun joueur) et non en mode « Play » (F5). Le propriétaire confirme le 2026-12-08 que tout marche avec F5.
 - [ ] Étape 10 — Animations.
@@ -2970,3 +2971,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the audio composition tools and the first run music draft »
 - Push GitHub : voir historique Git
 - Statut : En cours (en attente de l'avis du propriétaire sur la version 3)
+
+#### IMP-176 — Interfaces dans le monde au style Folk Stud et vrais classements
+
+- Date : 2026-12-11
+- Description : les panneaux du hub (terrains, boutiques, départ, classements) et les panneaux de la bifurcation prennent le contour noir Bevel du style Folk Stud (nouveau FolkStud.worldText). Les deux panneaux de classement affichent les vrais classements mondiaux au lieu des données fictives : BEST DISTANCE (record d'une course, nouveau champ sauvegardé Stats.BestDistance) et TOP EARNERS (pièces gagnées avec les créatures, Stats.SanctuaryCoins), avec le module Leaderboard de LihFolk installé tel quel. Noms d'affichage Roblox, valeurs abrégées, pièce de l'ATH pour les gains, « — » pour les places vides. Le compteur de distance n'est plus caché par la pile depuis IMP-054 : vérifié par calcul.
+- Fichiers créés : src/server/LihFolk/Leaderboard.luau (LihFolk, sans modification), src/server/Data/Leaderboards.luau, AUDITS/IMP-176.md
+- Fichiers modifiés : FolkStud, LeaderboardBuilder, MapConfig, PlayerStore, RunSession, Main.server, PlotBuilder, ShopBuilder, StartLineBuilder, Fork, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (Leaderboard, PlayerData.OnRelease, Net)
+- Tests réalisés : vérification des types ; en Play, classements Studio remplis par la relecture automatique (90 s) ; rendu des panneaux vérifié en 2D (vue 3D de Studio blanche) ; projection de la pile à l'écran pour 4 cadrages de caméra
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu 3D, téléphone et vrais serveurs non vus ; le classement mondial n'existe que pour les joueurs qui jouent après la mise à jour)
+- Commit : « feat: show real leaderboards and Folk Stud world signs »
+- Push GitHub : voir historique Git
+- Statut : Terminé

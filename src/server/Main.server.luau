@@ -16,6 +16,7 @@ local Sanctuary = require(script.Parent.Creatures.Sanctuary)
 local Bestiary = require(script.Parent.Creatures.Bestiary)
 local PlayerStore = require(script.Parent.Data.PlayerStore)
 local Settings = require(script.Parent.Data.Settings)
+local Leaderboards = require(script.Parent.Data.Leaderboards)
 
 local map = IslandBuilder.build()
 SpawnPlazaBuilder.build(map)
@@ -33,4 +34,5 @@ RunSession.start()
 Sanctuary.start()
 Bestiary.start()
 Settings.start()
+Leaderboards.start()
 PlayerStore.start() -- en dernier : toutes les parties de la sauvegarde sont déclarées

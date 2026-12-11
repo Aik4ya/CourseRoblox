@@ -3,6 +3,7 @@
 --
 -- Pièces : la monnaie "Coins" (attribut Coins du joueur). Gemmes, monnaie Premium : "Gems" (attribut Gems, IMP-075). L'origine des gains est comptée
 -- à part dans Stats : RunCoins (courses), SanctuaryCoins (sanctuaire) et BestiaryCoins (zones complétées du Bestiaire, IMP-153).
+-- Stats.BestDistance : record de distance en une course, en mètres (IMP-176, classement BEST DISTANCE).
 -- Studio utilise un magasin séparé (suffixe _STUDIO) : les essais ne touchent jamais les vraies données.
 -- StoreName ne doit plus changer une fois le jeu publié. Nouveau champ : valeur par défaut dans la partie
 -- concernée, les anciennes sauvegardes sont complétées au chargement sans être écrasées.
@@ -17,7 +18,7 @@ export type Source = "Run" | "Sanctuary" | "Bestiary"
 PlayerData.Configure({ storeName = "GreedrushData_v1", schemaVersion = 1 })
 Currency.Init({ currencies = { Coins = { start = 0, paid = false, leaderstat = true }, Gems = { start = 0, paid = false } } })
 PlayerData.RegisterSlice("Stats", function()
-	return { RunCoins = 0, SanctuaryCoins = 0, BestiaryCoins = 0 }
+	return { RunCoins = 0, SanctuaryCoins = 0, BestiaryCoins = 0, BestDistance = 0 }
 end)
 
 -- Partie de la sauvegarde d'un autre système : à déclarer au chargement du module, avant start.
@@ -62,6 +63,20 @@ function PlayerStore.earn(player: Player, amount: number, source: Source): boole
 	local key = source .. "Coins"
 	profile.Data.Stats[key] += amount
 	return true
+end
+
+-- Record de distance sauvegardé, mis à jour avec `meters` s'il le bat. 0 si la sauvegarde n'est pas chargée.
+function PlayerStore.recordDistance(player: Player, meters: number): number
+	local profile = PlayerData.Get(player)
+	if not profile then
+		return 0
+	end
+	local stats = profile.Data.Stats
+	if meters > stats.BestDistance then
+		stats.BestDistance = meters
+		PlayerData.MarkDirty(profile)
+	end
+	return stats.BestDistance
 end
 
 function PlayerStore.earnGems(player: Player, amount: number, source: Source?): boolean

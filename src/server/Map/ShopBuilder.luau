@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local VoxelModel = require(script.Parent.VoxelModel)
 
 local makePart = PartUtil.makePart
@@ -43,10 +44,9 @@ local function buildSign(model: Instance, origin: CFrame, def: ShopDef)
 	label.Name = "Title"
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- police des menus (IMP-082)
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0
+	UI.worldText(label, 7) -- style Folk Stud (IMP-176)
 	label.Text = def.Sign
 	label.Parent = gui
 end

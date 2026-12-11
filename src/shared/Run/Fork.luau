@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BiomeManager = require(script.Parent.BiomeManager)
 local Common = require(script.Parent.Biomes.Common)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
+local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local RunConfig = require(script.Parent.RunConfig)
 
 local makePart = PartUtil.makePart
@@ -135,10 +136,9 @@ local function sign(zone: Zone, localZ: number, signs: { { string } }, parent: I
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- police des menus (IMP-082)
 		label.TextSize = 60
 		label.TextColor3 = if i == 1 then Color3.fromRGB(150, 255, 120) else Color3.fromRGB(255, 110, 90)
-		label.TextStrokeTransparency = 0
+		UI.worldText(label, 4.5) -- style Folk Stud (IMP-176)
 		label.Text = info[1]
 		label.Parent = gui
 	end

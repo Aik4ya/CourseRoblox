@@ -172,6 +172,14 @@ M.new, M.round, M.ink, M.grad, M.rect, M.studs = new, round, ink, grad, rect, st
 M.text, M.art, M.shadow, M.sticker, M.rays = text, art, shadow, sticker, rays
 M.button, M.plate, M.bar, M.closeButton = button, plate, bar, closeButton
 
+-- Texte d'un panneau dans le monde (IMP-176) : même police et même contour Bevel noir que les écrans.
+-- `stroke` en pixels de la toile du panneau : environ 7 % de la hauteur des lettres.
+function M.worldText(l: TextLabel, stroke: number)
+	l.FontFace = FONT
+	l.TextStrokeTransparency = 1
+	new("UIStroke", { Name = "UIStroke", Thickness = stroke, Color = BLACK, LineJoinMode = TEXT_JOIN }, l)
+end
+
 -- Change un texte et son ombre portée.
 function M.setText(label: TextLabel, str: string)
 	label.Text = str
