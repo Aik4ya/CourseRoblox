@@ -3302,7 +3302,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 #### IMP-199 — L'Aiglastre, première Céleste, et vol des Célestes dans l'enclos
 
 - Date : 2026-12-12
-- Description : l'Aiglastre (Céleste de la zone 5) est ajouté au jeu : modèle de 308 blocs, 48 os, animation de vol stationnaire (battements d'ailes, pattes repliées, auréole qui tourne ; geste : ailes déployées, montée et cri). Dans l'enclos, toutes les Célestes volent à 0,45 × leur taille au-dessus du sol, avec un léger balancement, pour qu'on les repère de loin.
+- Description : l'Aiglastre (Céleste de la zone 5) est ajouté au jeu : modèle de 308 blocs, 48 os, animation de vol stationnaire (battements d'ailes, pattes repliées, auréole qui tourne ; geste : ailes déployées, montée et cri). Dans l'enclos, toutes les Célestes volent à 0,6 × leur taille (0,45 au départ, relevé à la demande du propriétaire) au-dessus du sol, avec un léger balancement, pour qu'on les repère de loin.
 - Fichiers créés : art/creatures/celestial_creatures.py, art/creatures/renders/PeakEagle_v2.png, AUDITS/IMP-199.md
 - Fichiers modifiés : src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, src/client/Creatures/PenView.luau, CLAUDE.md, PROGRESSION.md
 - Bibliothèque utilisée : aucune nouvelle API

@@ -31,7 +31,7 @@ local TURN_SPEED = 7 -- rad/s
 local LEAP_TIME, LEAP_ARC, LEAP_RANGE = 0.7, 6, { 4, 16 } -- s, studs, studs autour du joueur
 local HOP_HEIGHT, HOP_RATE = 0.35, 9 -- studs, rad/s : créature non animée en marche
 -- Les Célestes volent au-dessus de l'enclos, pour qu'on les repère de loin (décision du propriétaire du 2026-12-12).
-local SKY_LIFT, SKY_BOB = 0.45, 0.6 -- part de la hauteur de la créature, studs
+local SKY_LIFT, SKY_BOB = 0.6, 0.6 -- part de la hauteur de la créature, studs
 
 local LEAVE_EARLY = 1 / 20 -- s : un passage de sync au plus tôt, pour partir de la pile encore en place
 
