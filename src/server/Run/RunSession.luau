@@ -83,6 +83,7 @@ local EventService = require(script.Parent.Parent.Events.EventService)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
 local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
+local BlackHole = require(ReplicatedStorage.Shared.Run.BlackHole)
 local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
 local Perks = require(script.Parent.Parent.Shop.Perks)
@@ -130,6 +131,9 @@ type Session = {
 	CreatureRolls: { [number]: CreatureConfig.Carried }, -- par segment, retirée une fois capturée ou refusée
 	SkyPaths: { SkyPath.Path }, -- voies célestes de la course (IMP-180)
 	SkyNext: number, -- prochaine récompense à annoncer
+	Portals: { BlackHole.Portal }, -- portails trou noir de la course (IMP-195)
+	PortalUsed: { [number]: boolean },
+	Warp: { Portal: BlackHole.Portal, At: number }?, -- dans l'hyperespace depuis At (os.clock) : course en pause
 	GemNext: number, -- prochain segment à tirer (IMP-075)
 	GemLevel: number,
 	GemPending: boolean, -- tirage gagné dans un segment sans place libre : reporté au suivant
@@ -168,7 +172,7 @@ local runBonusUsed: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, StartZone = 1, StartStuds = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, SkyPaths = {}, SkyNext = 1, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, StartZone = 1, StartStuds = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, SkyPaths = {}, SkyNext = 1, Portals = {}, PortalUsed = {}, Warp = nil, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -305,6 +309,21 @@ function RunSession.endRun(player: Player, reason: string)
 	end
 end
 
+-- Bonus en pause depuis `since` (décision au checkpoint, hyperespace) : leur validité est prolongée d'autant.
+local function pauseBonuses(player: Player, session: Session, since: number)
+	local now = os.clock()
+	for kind, limit in session.BonusUntil do
+		if limit > since then
+			session.BonusUntil[kind] = limit + now - since
+		end
+	end
+	local slot = session.Slot
+	if slot then
+		slot.Until += now - math.max(since, slot.StoredAt)
+		sendSlot(player, session)
+	end
+end
+
 -- Applique le choix du joueur à la décision ouverte (le premier seulement).
 local function choose(player: Player, session: Session, decision: Decision, choice: string)
 	if decision.Choice then
@@ -313,17 +332,7 @@ local function choose(player: Player, session: Session, decision: Decision, choi
 	decision.Choice = choice
 	local now = os.clock()
 	if choice == "Continue" then
-		-- Bonus en pause pendant la décision : leur validité est prolongée d'autant.
-		for kind, limit in session.BonusUntil do
-			if limit > decision.OpenedAt then
-				session.BonusUntil[kind] = limit + now - decision.OpenedAt
-			end
-		end
-		local slot = session.Slot
-		if slot then
-			slot.Until += now - math.max(decision.OpenedAt, slot.StoredAt)
-			sendSlot(player, session)
-		end
+		pauseBonuses(player, session, decision.OpenedAt)
 		session.Decision = nil
 	else
 		decision.Until = math.min(decision.Until, now + CheckpointConfig.DrainTime)
@@ -455,6 +464,9 @@ local function startRun(player: Player)
 	while session.SkyNext <= #session.SkyPaths and session.SkyPaths[session.SkyNext].Spring.At < studs do
 		session.SkyNext += 1
 	end
+	session.Portals = BlackHole.forRun(session.Seed, session.Rules, session.SkyPaths)
+	table.clear(session.PortalUsed)
+	session.Warp = nil
 	session.GemNext = math.max(GemConfig.FirstSegment, math.ceil(studs / RunConfig.segmentLength()))
 	session.GemLevel = CreatureStore.gem(player)
 	session.GemPending = false
@@ -529,6 +541,14 @@ end
 local function watchGuardian(player: Player, session: Session, z: number, dt: number)
 	local pursuit = session.Pursuit
 	if not pursuit or session.GuardianFlagged then
+		return
+	end
+	local warp = session.Warp
+	if warp then -- hyperespace : le gardien attend (filet si le client ne revient jamais)
+		session.WatchZ = z
+		if os.clock() > warp.At + BlackHole.DodgeTime + BlackHole.CatchTime + 20 then
+			session.Warp = nil
+		end
 		return
 	end
 	local meters = RunConfig.metersAt(z)
@@ -895,6 +915,51 @@ function RunSession.start()
 			end
 			table.insert(session.CoinQueue, { Id = id, Z = RunConfig.StartLineZ - at, X = x, Until = os.clock() + CoinConfig.CoinQueueTime, Bonus = nil, Air = false, Creature = true })
 			processCoins(player, session)
+		end,
+	})
+	-- Portail trou noir (IMP-195) : le client annonce l'entrée, le serveur vérifie qu'il existe, n'a pas servi et que le
+	-- joueur est bien là, au sol. La course est alors en pause jusqu'à RunPortalDone.
+	Net.Listen("RunPortalEnter", {
+		rate = { burst = 2, perSecond = 0.2 },
+		args = { Net.T.integer(1, 100) },
+		handler = function(player: Player, index: number)
+			local session = sessions[player]
+			local distance = session and session.Distance
+			local root = rootOf(player)
+			local portal = session and session.Portals[index]
+			if not session or session.State ~= "Running" or not distance or not root or not portal or session.PortalUsed[index] or session.Warp or session.Decision then
+				return
+			end
+			local progress = distance.Meters * RunConfig.StudsPerMeter
+			if portal.At > progress + CoinConfig.ServerAheadTolerance or portal.At < progress - CoinConfig.ServerBehindTolerance or root.Position.Y - RunConfig.FloorTop > CREATURE_MAX_HEIGHT then
+				return
+			end
+			session.PortalUsed[index] = true
+			session.Warp = { Portal = portal, At = os.clock() }
+		end,
+	})
+	-- Sortie de l'hyperespace : `caught` = 1 si la caisse a été attrapée. Pas avant la fin de l'esquive (moins la latence).
+	-- shortcut: l'esquive est jugée par le client (comme RunHit) ; un client modifié peut toujours réussir. À durcir si on
+	-- voit des Secrètes en trop (rejouer les vagues côté serveur avec la même graine).
+	Net.Listen("RunPortalDone", {
+		rate = { burst = 2, perSecond = 0.2 },
+		args = { Net.T.integer(0, 1) },
+		handler = function(player: Player, caught: number)
+			local session = sessions[player]
+			local warp = session and session.Warp
+			if not session or session.State ~= "Running" or not warp then
+				return
+			end
+			session.Warp = nil
+			pauseBonuses(player, session, warp.At)
+			local zone = BlackHole.rewardZone(warp.Portal.Zone)
+			if caught ~= 1 or not zone or os.clock() - warp.At < BlackHole.DodgeTime + BlackHole.CatchTime * 0.5 - 1 then
+				return
+			end
+			local rules = session.Rules
+			local species, size, variant = CreatureConfig.roll(rng, zone, 0, 1, rules.SizeChances, { Secret = 1 })
+			local odds = CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, zone, 0, 1, rules.SizeChances))
+			RunBag.forceAdd(player, { Species = species, Size = size, Variant = variant, Odds = odds })
 		end,
 	})
 	-- Gemme touchée (IMP-075).

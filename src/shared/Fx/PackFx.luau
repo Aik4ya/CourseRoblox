@@ -2,8 +2,8 @@
 -- Effets repris du SoulShroud Ultimate VFX Pack V1.9 (BZ1 Studios, acheté par le propriétaire). Ses textures sont en
 -- « Open Use » sur Roblox : utilisables dans nos jeux, même monétisés (guide du pack, 2026-12-11). On garde ici leurs
 -- réglages, relevés dans la place du pack, pour reconstruire les émetteurs en jeu.
---   Portal : le portail violet et rose (« Portals/2 »), choisi par le propriétaire pour le trou noir (IMP-192).
---   Aura : l'aura d'énergie violette et rose (« Energy Auras/1 »), sur les créatures Secrètes (IMP-191).
+--   Portal : le portail violet et rose (« Portals/2 »), choisi par le propriétaire pour le trou noir (IMP-195).
+--   Aura : l'aura d'énergie violette et rose (« Energy Auras/1 »), sur les créatures Secrètes (IMP-193).
 -- Champs : T texture, C couleurs (temps, hex), S taille et A transparence (temps, valeur, enveloppe), L durée de vie,
 -- R débit, V vitesse, Sp angle d'ouverture, Rot et RS rotation et vitesse de rotation, LE/LI émission et influence de
 -- la lumière, B luminosité, O orientation, Z décalage vers la caméra, Acc, D traînée, Lk collé à la pièce,

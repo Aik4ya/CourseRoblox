@@ -293,4 +293,8 @@ function SkyPath.supports(path: Path, dist: number, x: number): boolean
 	return false
 end
 
+-- Repris par le portail trou noir (BlackHole, IMP-195) : même placement, loin des bifurcations, sur une voie dégagée.
+SkyPath.nearFork = nearFork
+SkyPath.findLane = findSpring
+
 return SkyPath

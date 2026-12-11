@@ -117,6 +117,10 @@ export type RunnerController = typeof(setmetatable(
 		_fallTime: number, -- chute des îlots, puis roulade (affichage)
 		_rollTime: number,
 		_skyUsed: boolean, -- déjà monté sur cette voie
+		Warped: boolean, -- dans l'hyperespace (IMP-195) : course en pause, Hyperspace pilote le corps et la caméra
+		OnWarp: ((number) -> ())?, -- pas de l'hyperespace
+		WarpInput: ((string) -> ())?, -- commandes pendant l'hyperespace
+		_dropping: boolean, -- retombe du ciel après l'hyperespace
 		ShieldHit: Signal.Signal, -- (charges restantes)
 		BonusRequested: Signal.Signal,
 		JetLanded: Signal.Signal,
@@ -231,6 +235,10 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		_fallTime = 0,
 		_rollTime = 0,
 		_skyUsed = false,
+		Warped = false,
+		OnWarp = nil,
+		WarpInput = nil,
+		_dropping = false,
 		ShieldHit = Signal.new(),
 		BonusRequested = Signal.new(),
 		JetLanded = Signal.new(),
@@ -283,12 +291,18 @@ function RunnerController.action(self: RunnerController, name: string)
 	if self.Phase ~= "Run" or self.Locked then
 		return -- bloqué pendant la séquence de départ et au checkpoint
 	end
+	if self.Warped then
+		if self.WarpInput then
+			self.WarpInput(name)
+		end
+		return
+	end
 	if name == "RunBonus" then
 		self.BonusRequested:Fire()
 		return
 	elseif name == "RunLeft" or name == "RunRight" then
 		self._laneWanted = name
-	elseif self._knockTime > 0 or self._jetPhase or self._falling or self:_gliding() then
+	elseif self._knockTime > 0 or self._jetPhase or self._falling or self._dropping or self:_gliding() then
 		return -- pendant le recul, la chute ou le vol : seuls les changements de voie restent possibles
 	elseif name == "RunSlide" and self.Y > self.Base then
 		self._fastFall = true -- retombe vite puis glisse à l'atterrissage
@@ -654,6 +668,28 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 	return true
 end
 
+-- Hyperespace (IMP-195). Entrée : la course s'arrête sur place, commandes et pas passent à Hyperspace. Sortie : le coureur
+-- retombe du ciel au même endroit, protégé jusqu'après l'atterrissage.
+function RunnerController.warp(self: RunnerController, on: boolean, fallHeight: number?, protection: number?)
+	self.Warped = on
+	self._laneWanted, self._actionWanted, self._slideQueued = nil, nil, false
+	self.Sliding, self._slideTime, self._lie, self._fastFall = false, 0, 0, false
+	if not on then
+		self.Y, self.Base, self._vy = fallHeight or 0, 0, 0
+		self._dropping = (fallHeight or 0) > 0
+		self._invulnerable = math.max(self._invulnerable, protection or 0)
+	end
+end
+
+-- Corps placé par l'hyperespace (racine du personnage, vitesse nulle) et sa pose.
+function RunnerController.placeRoot(self: RunnerController, cf: CFrame, dt: number, state: RunnerPose.State, side: number)
+	self._root.CFrame = cf
+	self._root.AssemblyLinearVelocity = Vector3.zero
+	if self._runPose then
+		self._runPose:step(dt, state, 0, side, 0)
+	end
+end
+
 -- Prochaine voie céleste de la course (IMP-180).
 function RunnerController.setSkyPath(self: RunnerController, path: SkyPath.Path?)
 	self.Path, self._skyUsed = path, false
@@ -720,6 +756,12 @@ end
 function RunnerController._step(self: RunnerController, dt: number)
 	if self.Captured then
 		self:_stepCaptured(dt)
+		return
+	end
+	if self.Warped then
+		if self.OnWarp then
+			self.OnWarp(dt)
+		end
 		return
 	end
 	if self._sprintTime then
@@ -812,6 +854,8 @@ function RunnerController._step(self: RunnerController, dt: number)
 			self.Y, self._vy, self._fastFall = self.Base, 0, false
 			if self._falling then
 				self:_landFall()
+			elseif self._dropping then
+				self._dropping, self._rollTime = false, ROLL_TIME -- retour de l'hyperespace : roulade, sans choc
 			end
 			self:_flushInput() -- saut demandé juste avant l'atterrissage
 			if self._slideQueued then
@@ -860,7 +904,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 			then "Slide"
 			elseif self._knockTime > 0 or self._recoverTime > 0 then "Hit"
 			elseif self._jetPhase then "Fly"
-			elseif self._falling then "Fall"
+			elseif self._falling or self._dropping then "Fall"
 			elseif self._rollTime > 0 then "Roll"
 			elseif self.Y > self.Base or self:_gliding() then "Jump"
 			elseif self._lie > 0 then "Rise"
@@ -869,7 +913,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 		self._runPose:step(dt, state, self._speed, if math.abs(toLane) > 0.05 then math.sign(toLane) else 0, if self._jetPhase == "Up" then 34 elseif self._jetPhase == "Down" then -34 else self._vy)
 	end
 
-	self.Aloft = self.Sky or self._falling
+	self.Aloft = self.Sky or self._falling or self._dropping
 	self.Flying = self._jetPhase ~= nil or self.Aloft
 	self:_checkCollisions()
 	if self._invulnerable > 0 then

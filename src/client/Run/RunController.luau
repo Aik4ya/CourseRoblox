@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Janitor = require(ReplicatedStorage.LihFolk.Janitor)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local BiomeManager = require(ReplicatedStorage.Shared.Run.BiomeManager)
+local BlackHole = require(ReplicatedStorage.Shared.Run.BlackHole)
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local BonusManager = require(script.Parent.BonusManager)
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
@@ -38,6 +39,7 @@ local GuardianEntrance = require(script.Parent.GuardianEntrance)
 local GuardianView = require(script.Parent.GuardianView)
 local DangerView = require(script.Parent.DangerView)
 local GemManager = require(script.Parent.GemManager)
+local Hyperspace = require(script.Parent.Hyperspace)
 local RunnerController = require(script.Parent.RunnerController)
 local RunHud = require(script.Parent.RunHud)
 local RunResult = require(script.Parent.RunResult)
@@ -73,6 +75,9 @@ type Current = {
 	Sky: SkyPathView.SkyPathView?, -- voie céleste (IMP-180)
 	SkyGone: boolean?, -- tombé ou redescendu
 	SkyPaths: { SkyPath.Path }?, -- les suivantes
+	Portals: { BlackHole.Portal }?, -- portails trou noir à venir (IMP-195)
+	PortalView: BasePart?, -- le prochain, affiché à l'approche
+	Warp: Hyperspace.Hyperspace?, -- hyperespace en cours
 	Vfx: RunVFX.RunVFX?, -- ambiance et effets du coureur (IMP-036)
 }
 
@@ -192,7 +197,7 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules, st
 			run.Menu:update(dt)
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
+		if root and root:IsA("BasePart") and not runner.Warped then -- bonus en pause dans l'hyperespace (le serveur aussi)
 			bonuses:update(dt, runner, root.CFrame, bendCFrame, coins) -- règle aussi l'aimant et la traînée du Jetpack
 		end
 		coins:update(dt, runner, bendCFrame)
@@ -300,17 +305,25 @@ function RunController._beginRun(run: Current)
 	end)
 
 	-- Voie céleste (IMP-180).
+	local allSky = SkyPath.forRun(run.Seed, run.Rules)
 	local skyPaths = {}
-	for _, path in SkyPath.forRun(run.Seed, run.Rules) do
+	for _, path in allSky do
 		if path.Spring.At >= runner.StartShift then -- derrière le départ choisi : sautée
 			table.insert(skyPaths, path)
 			creatures:addReward(path)
 		end
 	end
 	run.SkyPaths = skyPaths
+	run.Portals = BlackHole.forRun(run.Seed, run.Rules, allSky) -- même liste que le serveur : mêmes portails
 	janitor:Add(function()
 		if run.Sky then
 			run.Sky:Destroy()
+		end
+		if run.PortalView then
+			run.PortalView:Destroy()
+		end
+		if run.Warp then
+			run.Warp:Destroy()
 		end
 	end)
 	runner.SkyChanged:Connect(function(change: string)
@@ -334,6 +347,7 @@ function RunController._beginRun(run: Current)
 		entrance:Destroy()
 	end)
 	local caught = false
+	local updatePortal: () -> ()
 	-- Capture (IMP-123) : scène d'environ une seconde, puis `finish` annonce la fin de course au serveur.
 	local scene: CaptureScene.CaptureScene? = nil
 	local function capture(finish: () -> ())
@@ -384,6 +398,52 @@ function RunController._beginRun(run: Current)
 		danger:update(dt, progress)
 		hud:setEscape(progress or if os.clock() < escapedUntil and not pursuit.Safe then 1 else nil)
 	end
+	-- Portail trou noir (IMP-195) : affiché à l'approche, pris en passant dessus, au sol. L'hyperespace met la course en pause.
+	local function enterPortal(portal: BlackHole.Portal)
+		Net.Send("RunPortalEnter", portal.Index)
+		runner:warp(true)
+		hud:toast("Trou noir !", 1.5, UI.COLOR.pink[1])
+		local warp: Hyperspace.Hyperspace
+		warp = Hyperspace.new(runner, function(got: boolean)
+			Net.Send("RunPortalDone", if got then 1 else 0)
+			runner.OnWarp, runner.WarpInput = nil, nil
+			runner:warp(false, BlackHole.FallHeight, BlackHole.LandProtection)
+			warp:Destroy()
+			run.Warp = nil
+			hud:toast(if got then "Caisse cosmique dans le sac !" else "Caisse perdue…", 2.5, if got then UI.COLOR.pink[1] else nil)
+		end)
+		run.Warp = warp
+		runner.OnWarp = function(dt: number)
+			warp:step(dt)
+		end
+		runner.WarpInput = function(name: string)
+			warp:input(name)
+		end
+	end
+	function updatePortal()
+		local portal = run.Portals and run.Portals[1]
+		if not portal then
+			return
+		end
+		local dist = RunConfig.StartLineZ - runner.Z
+		local enter = not runner.Aloft and not runner.Flying and not runner.Locked and BlackHole.touches(portal, dist, runner.X, runner.Y)
+		if enter or dist > portal.At + 20 then
+			table.remove(run.Portals :: { BlackHole.Portal }, 1)
+			if run.PortalView then
+				run.PortalView:Destroy()
+				run.PortalView = nil
+			end
+			if enter then
+				enterPortal(portal)
+			end
+			return
+		end
+		if dist > portal.At - 700 then
+			local view = run.PortalView or Hyperspace.portal(workspace)
+			run.PortalView = view
+			view.CFrame = bendCFrame(CFrame.new(RunConfig.laneX(portal.Lane), RunConfig.FloorTop + BlackHole.Size / 2 + 0.5, RunConfig.StartLineZ - portal.At), runner.Z)
+		end
+	end
 	runner.OnStep = function(dt: number)
 		if scene then
 			danger:update(dt, nil)
@@ -421,7 +481,9 @@ function RunController._beginRun(run: Current)
 			capture(function()
 				Net.Send("RunCaught")
 			end)
+			return
 		end
+		updatePortal()
 	end
 	janitor:Add(function()
 		runner.OnStep = nil

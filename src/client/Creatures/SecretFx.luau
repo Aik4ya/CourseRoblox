@@ -1,5 +1,5 @@
 --!strict
--- Aura des créatures Secrètes (IMP-191, décision du propriétaire du 2026-12-11 : « grand avec plein d'effets VFX ») :
+-- Aura des créatures Secrètes (IMP-193, décision du propriétaire du 2026-12-11 : « grand avec plein d'effets VFX ») :
 -- flammes d'énergie violettes et roses du SoulShroud VFX Pack (PackFx.Aura), étoiles qui scintillent, brume de
 -- nébuleuse et lumière violette. Tout tient dans une pièce invisible du modèle, qui suit donc ses déplacements
 -- (PivotTo) ; l'attribut Fx la laisse invisible quand CreatureAnimator passe au maillage à os.

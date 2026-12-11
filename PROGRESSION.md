@@ -3248,3 +3248,15 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: let players start a run from a reached checkpoint »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+#### IMP-195 — Portail trou noir et hyperespace
+
+- Date : 2026-12-11
+- Description : portail trou noir (1 chance sur 25 par zone à Secrète, aspect SoulShroud). En y entrant, la course se met en pause et le joueur passe dans un hyperespace : 22 s d'esquive sur 5 voies × 3 hauteurs, 3 touches. Puis il attrape une caisse enchaînée venue de l'espace (animation de capture) et retombe du ciel dans la course. Le serveur ajoute la Secrète de la zone au sac.
+- Fichiers créés : src/shared/Run/BlackHole.luau, src/shared/Run/PortalProps.luau, src/client/Run/Hyperspace.luau, art/blender/portal_props.py, art/blender/renders/PortalProps.png, AUDITS/IMP-195.md
+- Fichiers modifiés : src/server/Run/RunSession.luau, src/client/Run/RunController.luau, src/client/Run/RunnerController.luau, src/shared/Run/SkyPath.luau, src/shared/Fx/PackFx.luau, src/client/Creatures/SecretFx.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, kit Folk Stud, VoxelModel) ; textures du SoulShroud VFX Pack (Open Use)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the black-hole portal, hyperspace dodge and space chest »
+- Push GitHub : voir historique Git
+- Statut : Terminé
