@@ -39,6 +39,7 @@ Ou dire à Claude : « Ajoute cette idée : … ».
   - Précision : version « ampleur » de `art/audio/signatures.py`. Irait bien avec I-011.
 - [ ] **I-013** — Le pont des créatures : à la fin de chaque zone, un ravin ; les créatures sauvées dans la zone construisent peu à peu un pont, ouvert pour toujours, vers la zone suivante. (Claude, gardée pour plus tard par Yaokiz, 2026-12-11)
   - Précision : chaque bloc de la zone ouvert ajoute un morceau, plus grand si la créature est rare ; pont inachevé : la course s'arrête et les blocs sont sécurisés. Proposée pour régler le rythme de progression (P-004).
+- [ ] **I-014** — La brume : une zone inconnue est noyée dans un brouillard qui cache les obstacles ; chaque bloc ramené l'éclaircit peu à peu. (Claude, gardée pour plus tard par Yaokiz, 2026-12-11)
 
 ## Retenues, à faire un jour
 
