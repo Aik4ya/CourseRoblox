@@ -3235,3 +3235,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Secret rarity and the Quetzastral »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-194 — Départ au choix
+
+- Date : 2026-12-11
+- Description : avant une course, une fenêtre « Départ » à l'entrée de l'allée permet de partir du début de n'importe quelle zone, de la zone 1 jusqu'à 5 zones avant la meilleure zone atteinte. Le serveur valide le choix et cale toute la course sur ce départ.
+- Fichiers créés : src/client/Run/StartMenu.luau, AUDITS/IMP-194.md
+- Fichiers modifiés : src/shared/Run/CheckpointConfig.luau, src/shared/Run/DistanceManager.luau, src/server/Creatures/Bestiary.luau, src/server/Run/RunSession.luau, src/client/Run/RunnerController.luau, src/client/Run/RunController.luau, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Signal, kit Toybox)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: let players start a run from a reached checkpoint »
+- Push GitHub : voir historique Git
+- Statut : Terminé

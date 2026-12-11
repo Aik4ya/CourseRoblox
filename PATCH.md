@@ -154,6 +154,8 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - 2026-12-11, Claude : avec le départ au choix, la 2e moitié du jeu coûte jusqu'à 2,5 fois plus (`LATE` dans `prix.py`) : joueur moyen en zone 10 à 12 h 18, en zone 20 à 39 h 34. Validé par Yaokiz.
   - 2026-12-11, Claude : Endurance, affichage au checkpoint et prix du sac et de l'enclos faits (IMP-191). Reste : le départ au choix, puis la vérification avec de vrais joueurs.
   - 2026-12-11, Yaokiz : test sur un profil vide, trop facile (zone 4 sans difficulté). Réglé (IMP-192) : zone 2 de justesse sans Endurance, rattrapé vite en zone 3, dernière chance de 4 s à partir de 2 zones de retard, sac de 5 places au départ.
+  - 2026-12-11, Yaokiz : réglage IMP-192 validé.
+  - 2026-12-11, Claude : départ au choix fait (IMP-194), avec une fenêtre « Départ » à l'entrée de l'allée. Reste : la vérification avec de vrais joueurs.
 - IMP / commit :
 
 ### P-005 — Nouvelle apparence des bonus et des gemmes en course

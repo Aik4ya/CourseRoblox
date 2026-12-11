@@ -20,7 +20,25 @@ CheckpointConfig.SlowFactor = 0.2 -- part de la vitesse gardée pendant la déci
 CheckpointConfig.SlowTime = 1.2 -- s de freinage
 CheckpointConfig.ResumeTime = 1.5 -- s de reprise
 
+-- Départ au choix (P-004, décision du propriétaire du 2026-12-11) : un checkpoint déjà atteint, au plus StartBack zones
+-- avant la meilleure zone ; la zone 1 reste toujours possible.
+CheckpointConfig.StartBack = 5
+
 local TAG = "Checkpoint"
+
+-- Zone de départ la plus loin permise quand la meilleure zone atteinte est `best`.
+function CheckpointConfig.maxStart(best: number): number
+	return math.max(1, best - CheckpointConfig.StartBack)
+end
+
+-- Début de la zone `zone`, en mètres depuis la ligne.
+function CheckpointConfig.startMeters(zone: number): number
+	local start = 0
+	for _ = 2, zone do
+		start = select(3, Difficulty.zoneAt(start))
+	end
+	return start
+end
 
 -- Appelle `fn(zone)` au franchissement de chaque fin de zone, une seule fois par zone (la distance ne
 -- recule jamais). `zone` : numéro de la zone terminée.

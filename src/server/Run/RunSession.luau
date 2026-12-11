@@ -101,6 +101,8 @@ type Session = {
 	Seed: number,
 	Rules: RunRules.Rules, -- fixées avec la graine, normales hors course (IMP-083)
 	StartTime: number,
+	StartZone: number, -- départ au choix (P-004), validé à la demande et au départ
+	StartStuds: number, -- distance de la ligne au départ choisi, fixée au départ
 	PrepUntil: number,
 	Distance: DistanceManager.DistanceManager?,
 	CooldownUntil: number,
@@ -166,7 +168,7 @@ local runBonusUsed: Net.Push
 local function getSession(player: Player): Session
 	local session = sessions[player]
 	if not session then
-		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, SkyPaths = {}, SkyNext = 1, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
+		session = { State = "Idle", RunId = 0, Seed = 0, Rules = RunRules.Normal, StartTime = 0, StartZone = 1, StartStuds = 0, PrepUntil = 0, Distance = nil, CooldownUntil = 0, LastPos = nil, Flagged = false, Best = 0, Pursuit = nil, GuardianFlagged = false, WatchZ = 0, Decision = nil, EarlyChoice = nil, BonusCount = {}, Coins = 0, GoldUnits = 0, GoldLevel = 0, CoinTaken = {}, CoinCache = {}, BonusTaken = {}, BonusUntil = {}, Slot = nil, SlotSerial = 0, AirCoins = {}, AirSerial = 0, CreatureNext = 1, CreatureRolls = {}, SkyPaths = {}, SkyNext = 1, GemNext = 0, GemLevel = 0, GemPending = false, GemSpots = {}, Gems = 0, CoinQueue = {}, TrailZ = {}, TrailX = {}, TrailHead = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -348,10 +350,12 @@ local function startPrepare(player: Player)
 	session.Seed = rng:NextInteger(1, 2147483646)
 	session.Rules = EventConfig.rulesFor(EventService.current())
 	session.PrepUntil = os.clock() + RunConfig.PrepTimeout
+	session.StartZone = math.min(session.StartZone, CheckpointConfig.maxStart(Bestiary.maxZone(player)))
+	session.StartStuds = CheckpointConfig.startMeters(session.StartZone) * RunConfig.StudsPerMeter
 	setGroup(player.Character, RUNNER_GROUP) -- l'élan n'est pas gêné par les autres joueurs
 	player:SetAttribute("RunId", session.RunId)
 	player:SetAttribute("RunState", "Preparing")
-	runPrepare:Fire(player, session.RunId, session.Seed, session.Rules.Id)
+	runPrepare:Fire(player, session.RunId, session.Seed, session.Rules.Id, session.StartZone)
 end
 
 -- Tire et annonce la créature garantie d'une voie céleste proche (IMP-180) : rareté imposée, taille et variante normales.
@@ -416,15 +420,17 @@ local function announceGems(player: Player, session: Session, studs: number)
 	end
 end
 
--- Franchissement de la ligne : lancement officiel, la distance part de 0.
+-- Franchissement de la ligne : lancement officiel, la distance part du début de la zone choisie (0 en zone 1).
 local function startRun(player: Player)
 	local session = getSession(player)
+	local studs = session.StartStuds
+	local startZ = RunConfig.StartLineZ - studs
 	session.State = "Running"
 	session.StartTime = os.clock()
 	session.Flagged = false
-	session.Pursuit = GuardianPursuit.new(RunConfig.StartLineZ, nil, CreatureStore.endurance(player))
+	session.Pursuit = GuardianPursuit.new(startZ, nil, CreatureStore.endurance(player))
 	session.GuardianFlagged = false
-	session.WatchZ = RunConfig.StartLineZ
+	session.WatchZ = startZ
 	session.Coins = 0
 	session.GoldUnits = 0
 	session.GoldLevel = CreatureStore.gold(player)
@@ -437,11 +443,19 @@ local function startRun(player: Player)
 	table.clear(session.TrailZ)
 	table.clear(session.TrailX)
 	session.TrailHead = 0
+	-- Rencontres, voies célestes et gemmes déjà derrière le départ choisi : sautées.
+	local encounters = CreatureSpawns.schedule(session.Seed, session.Rules).List
 	session.CreatureNext = 1
+	while session.CreatureNext <= #encounters and encounters[session.CreatureNext].At < studs do
+		session.CreatureNext += 1
+	end
 	table.clear(session.CreatureRolls)
 	session.SkyPaths = SkyPath.forRun(session.Seed, session.Rules)
 	session.SkyNext = 1
-	session.GemNext = GemConfig.FirstSegment
+	while session.SkyNext <= #session.SkyPaths and session.SkyPaths[session.SkyNext].Spring.At < studs do
+		session.SkyNext += 1
+	end
+	session.GemNext = math.max(GemConfig.FirstSegment, math.ceil(studs / RunConfig.segmentLength()))
 	session.GemLevel = CreatureStore.gem(player)
 	session.GemPending = false
 	session.Gems = 0
@@ -449,7 +463,7 @@ local function startRun(player: Player)
 	RunBag.reset(player)
 	player:SetAttribute("RunCoins", 0)
 	player:SetAttribute("RunGems", 0)
-	local distance = DistanceManager.new()
+	local distance = DistanceManager.new(studs / RunConfig.StudsPerMeter)
 	session.Distance = distance
 	distance.HundredCrossed:Connect(function(meters: number)
 		player:SetAttribute("RunDistance", meters)
@@ -465,14 +479,14 @@ local function startRun(player: Player)
 		openDecision(player, session, zone)
 	end)
 
-	player:SetAttribute("RunDistance", 0)
+	player:SetAttribute("RunDistance", math.floor(distance.Meters / 100) * 100)
 	player:SetAttribute("RunBiome", distance.Biome.Entry.Id)
 	player:SetAttribute("RunNextBiomeExpected", nil)
 	player:SetAttribute("RunState", "Running")
 	runStarted:Fire(player, session.RunId)
-	announceCreatures(player, session, 0)
-	announceRewards(player, session, 0)
-	announceGems(player, session, 0)
+	announceCreatures(player, session, studs)
+	announceRewards(player, session, studs)
+	announceGems(player, session, studs)
 end
 
 -- Franchissement du plan z = `planeZ` entre deux images, en venant de l'allée, dans la largeur de la ligne.
@@ -544,7 +558,7 @@ local function checkRunning(player: Player, session: Session, root: BasePart)
 	local observed = RunConfig.metersAt(position.Z)
 	local elapsed = os.clock() - session.StartTime
 	-- Distance maximale atteignable en `elapsed` secondes selon le profil de vitesse (IMP-019).
-	local allowed = (Difficulty.distanceAfter(elapsed * RunConfig.SpeedTolerance) + RunConfig.DistanceSlack) / RunConfig.StudsPerMeter
+	local allowed = (Difficulty.distanceAfter(Difficulty.timeToReach(session.StartStuds) + elapsed * RunConfig.SpeedTolerance) + RunConfig.DistanceSlack) / RunConfig.StudsPerMeter
 	if observed > allowed + 10 and not session.Flagged then
 		session.Flagged = true
 		warn(`[RunSession] {player.UserId} avance plus vite que la vitesse de course ({math.floor(observed)} m pour {math.floor(allowed)} m autorisés) : distance plafonnée`)
@@ -913,6 +927,18 @@ function RunSession.start()
 				RunSession.endRun(player, "Hit") -- une seule vie (IMP-084)
 			elseif session and session.State == "Running" and not session.Decision then
 				RunBag.lose(player, CreatureConfig.LossByCategory[category])
+			end
+		end,
+	})
+	-- Départ au choix (P-004) : retenu pour les prochaines courses s'il est permis ; refusé pendant une course.
+	Net.Listen("RunStartZone", {
+		rate = { burst = 4, perSecond = 1 },
+		args = { Net.T.integer(1, 1000) },
+		handler = function(player: Player, zone: number)
+			local session = getSession(player)
+			if session.State == "Idle" and zone <= CheckpointConfig.maxStart(Bestiary.maxZone(player)) then
+				session.StartZone = zone
+				player:SetAttribute("RunStartZone", zone)
 			end
 		end,
 	})

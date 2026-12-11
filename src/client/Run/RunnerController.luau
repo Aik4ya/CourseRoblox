@@ -125,6 +125,7 @@ export type RunnerController = typeof(setmetatable(
 		_jetDuration: number, -- durée du vol (phase Cruise)
 		_jetFrom: number, -- hauteur au début de la phase
 		LineCrossed: Signal.Signal,
+		StartShift: number, -- départ au choix (P-004) : studs sautés au franchissement de la ligne
 		_speed: number,
 		_phaseTime: number,
 		_sprintTime: number?,
@@ -205,6 +206,7 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		Sliding = false,
 		Hits = 0,
 		FurthestZ = math.huge,
+		StartShift = 0,
 		Phase = "Idle",
 		Transition = 0,
 		Hit = Signal.new(),
@@ -640,6 +642,7 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 		if pivot then
 			pivot:restore()
 		end
+		self:_shiftStart()
 		self.LineCrossed:Fire()
 		return false
 	end
@@ -897,6 +900,14 @@ function RunnerController.centerXAt(self: RunnerController, z: number): number
 	return if zone then self.ForkSide * Fork.offsetAt(zone, dist) else 0
 end
 
+-- Départ au choix (P-004) : ligne franchie, le coureur repart du début de la zone choisie.
+function RunnerController._shiftStart(self: RunnerController)
+	if self.StartShift > 0 then
+		self.Z -= self.StartShift
+		self._root.CFrame = CFrame.new(self.X, RunConfig.FloorTop + self._rootOffset, self.Z)
+	end
+end
+
 function RunnerController.start(self: RunnerController)
 	local position = self._root.Position
 	self.Z = position.Z
@@ -919,6 +930,7 @@ function RunnerController.start(self: RunnerController)
 		self.Z = math.min(position.Z, RunConfig.StartLineZ)
 		self._sprintTime = 0
 		self._speed = RunConfig.Speed
+		self:_shiftStart()
 		task.defer(function()
 			self.LineCrossed:Fire()
 		end)

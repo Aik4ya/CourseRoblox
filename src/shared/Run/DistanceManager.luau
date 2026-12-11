@@ -39,16 +39,18 @@ export type DistanceManager = typeof(setmetatable(
 	DistanceManager
 ))
 
-function DistanceManager.new(): DistanceManager
+-- `start` : mètres au départ (départ au choix, P-004) ; rien n'est signalé pour la distance déjà derrière.
+function DistanceManager.new(start: number?): DistanceManager
+	local meters = start or 0
 	local self = setmetatable({
-		Meters = 0,
-		Biome = BiomeManager.getInfo(0),
+		Meters = meters,
+		Biome = BiomeManager.getInfo(meters),
 		Changed = Signal.new(),
 		HundredCrossed = Signal.new(),
 		BiomeChanged = Signal.new(),
 		NextBiomeExpected = Signal.new(),
 		ThresholdCrossed = Signal.new(),
-		_lastWhole = 0,
+		_lastWhole = math.floor(meters),
 		_thresholds = {},
 		_expectedFired = false,
 	}, DistanceManager)

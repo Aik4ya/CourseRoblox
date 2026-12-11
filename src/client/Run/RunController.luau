@@ -45,6 +45,7 @@ local RunVFX = require(script.Parent.RunVFX)
 local SegmentManager = require(script.Parent.SegmentManager)
 local SkyPath = require(ReplicatedStorage.Shared.Run.SkyPath)
 local SkyPathView = require(script.Parent.SkyPathView)
+local StartMenu = require(script.Parent.StartMenu)
 local TrackGenerator = require(script.Parent.TrackGenerator)
 local WorldBend = require(script.Parent.WorldBend)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
@@ -127,7 +128,7 @@ local function endLocal()
 	track:showPreview()
 end
 
-local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
+local function startLocal(runId: number, seed: number, rules: RunRules.Rules, startZone: number)
 	endLocal()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -138,6 +139,7 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules)
 	local janitor = Janitor.new()
 	local runner = RunnerController.new(character, track)
 	runner.OneLife = rules.OneLife
+	runner.StartShift = CheckpointConfig.startMeters(startZone) * RunConfig.StudsPerMeter
 	janitor:Add(function()
 		runner:stop()
 	end)
@@ -284,7 +286,7 @@ function RunController._beginRun(run: Current)
 	end)
 	track:startRun(run.Seed, run.Rules)
 	track:update(runner.Z) -- segment du départ installé tout de suite (même image)
-	local distance = DistanceManager.new()
+	local distance = DistanceManager.new(runner.StartShift / RunConfig.StudsPerMeter)
 	run.Distance = distance
 	local vfx = RunVFX.new(runner)
 	run.Vfx = vfx
@@ -298,10 +300,14 @@ function RunController._beginRun(run: Current)
 	end)
 
 	-- Voie céleste (IMP-180).
-	run.SkyPaths = SkyPath.forRun(run.Seed, run.Rules)
-	for _, path in run.SkyPaths do
-		creatures:addReward(path)
+	local skyPaths = {}
+	for _, path in SkyPath.forRun(run.Seed, run.Rules) do
+		if path.Spring.At >= runner.StartShift then -- derrière le départ choisi : sautée
+			table.insert(skyPaths, path)
+			creatures:addReward(path)
+		end
 	end
+	run.SkyPaths = skyPaths
 	janitor:Add(function()
 		if run.Sky then
 			run.Sky:Destroy()
@@ -751,9 +757,23 @@ function RunController.start()
 	gems = GemManager.new(workspace)
 	track:showPreview()
 
-	Net.On("RunPrepare", function(runId: number, seed: number, eventId: string)
+	-- Départ au choix (P-004) : fenêtre ouverte en arrivant dans l'allée, avant la zone de préparation.
+	local inLane = false
+	RunService.Heartbeat:Connect(function()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local p = if root and root:IsA("BasePart") then root.Position else nil
+		local near = current == nil and p ~= nil and math.abs(p.X) <= RunConfig.trackHalfWidth()
+			and p.Z > RunConfig.StartLineZ + RunConfig.PrepZoneDepth + 5 and p.Z < RunConfig.StartLineZ + RunConfig.PrepZoneDepth + 45
+		if near and not inLane and StartMenu.maxStart() > 1 then
+			StartMenu.open()
+		end
+		inLane = near
+	end)
+
+	Net.On("RunPrepare", function(runId: number, seed: number, eventId: string, startZone: number?)
 		RunResult.close() -- le bilan précédent ne gêne pas la nouvelle course
-		startLocal(runId, seed, EventConfig.rulesFor(eventId))
+		StartMenu.close()
+		startLocal(runId, seed, EventConfig.rulesFor(eventId), startZone or 1)
 	end)
 	Net.On("RunStarted", function(_runId: number)
 		-- Confirmation serveur du franchissement : le client a déjà lancé la course localement.

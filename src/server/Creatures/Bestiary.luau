@@ -87,6 +87,12 @@ function Bestiary.discover(player: Player, bag: { CreatureConfig.Carried })
 	save(player, d)
 end
 
+-- Zone la plus loin atteinte (départ au choix, P-004).
+function Bestiary.maxZone(player: Player): number
+	local d = data(player)
+	return if d then d.MaxZone else 1
+end
+
 -- Fin de course : la zone atteinte est débloquée (distance validée par le serveur).
 function Bestiary.reach(player: Player, zone: number)
 	local d = data(player)
