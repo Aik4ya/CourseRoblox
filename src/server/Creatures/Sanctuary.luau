@@ -186,6 +186,24 @@ local ACTIONS: { [string]: Action } = {
 		into.P = true
 		return "Ok"
 	end,
+	-- Remplit l'enclos avec les exemplaires les plus rentables ; les autres restent dans la collection (IMP-188).
+	Best = function(_, data): string
+		local ids, income = {}, {}
+		for id, c in data.Owned do
+			c.P = nil
+			if CreatureConfig.Species[c.S] then
+				table.insert(ids, id)
+				income[id] = CreatureConfig.income(c.S, c.Z, c.V)
+			end
+		end
+		table.sort(ids, function(a, b)
+			return if income[a] ~= income[b] then income[a] > income[b] else (tonumber(a) or 0) < (tonumber(b) or 0)
+		end)
+		for i = 1, math.min(#ids, CreatureConfig.penCapacity(data.PenLevel)) do
+			data.Owned[ids[i]].P = true
+		end
+		return "Ok"
+	end,
 	Collect = function(player, data): string
 		local amount = PenIncome.available(data)
 		if amount < 1 then

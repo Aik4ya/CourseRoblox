@@ -3156,3 +3156,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Push GitHub : voir historique Git
 - Statut : Terminé
 
+#### IMP-188 — Bouton « Meilleurs » dans le sanctuaire
+
+- Date : 2026-12-11
+- Description : un bouton du menu Sanctuaire remplit l'enclos avec les créatures les plus rentables. Le serveur choisit ; les autres restent dans la collection.
+- Fichiers créés : AUDITS/IMP-188.md
+- Fichiers modifiés : src/server/Creatures/Sanctuary.luau, src/client/Creatures/SanctuaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: add a button that fills the pen with the best creatures »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+

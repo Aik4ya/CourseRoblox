@@ -38,6 +38,7 @@ local COLS, CARD_GAP = 3, 14
 local CARD_W = math.floor((LEFT_W - 14 - (COLS - 1) * CARD_GAP) / COLS)
 local CARD_H = 190
 local ITEM_H, ITEM_GAP = 72, 10
+local BEST_W = 190 -- bouton « placer les meilleurs », en bas à droite (IMP-188)
 
 local function scroller(parent: Instance, name: string, x: number, y: number, w: number, h: number): ScrollingFrame
 	return M.new("ScrollingFrame", parent, {
@@ -82,6 +83,9 @@ function SanctuaryMenu.start()
 	K.soft(pen, 8, 0.25)
 
 	local detail = Toy.detail(pop, W, H)
+	detail.Size = UDim2.fromOffset(W - 64 - BEST_W - 16, 34)
+	local best = K.button(pop, "Best", UDim2.fromOffset(W - 24 - BEST_W, H - 58), Vector2.new(BEST_W, 44), K.C.buy, "MEILLEURS", 18, 4)
+	K.tight(best, 4)
 	local gridScroll = scroller(pop, "Species", 18, BODY_Y, LEFT_W + 12, BODY_H)
 	local side = M.new("Frame", pop, { Name = "Copies", BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE_X, BODY_Y), Size = UDim2.fromOffset(SIDE_W, BODY_H), ZIndex = 3 })
 	K.finish(gui, nil, playerGui)
@@ -280,6 +284,9 @@ function SanctuaryMenu.start()
 	S.press(collect, function()
 		request("Collect")
 	end, 1.03)
+	S.press(best, function()
+		request("Best")
+	end)
 
 	local api = S.window(gui, Vector2.new(W, H), function()
 		say(nil)
