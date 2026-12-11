@@ -16,7 +16,9 @@ R.ITEMS = {
 	{"Settings", "SETTINGS", "rbxassetid://124331924736766", K.cs("E6ECF5", "A9B6C8", "6E7C92")},
 	{"Free", "FREE", "rbxassetid://103876842715011", K.cs("C9FF92", "66E63C", "2FB21F")},
 }
-R.SIZE = 104 -- squares overlap their outlines by 7 px
+-- GREEDRUSH (IMP-180) : carrés arrondis séparés par un espace, mot sous le carré (il ne tenait pas dedans), dernier
+-- carré seul centré. L'ancienne grille collée (contours superposés) faisait « pas beau ».
+R.SIZE, R.GAP, R.LABEL = 92, 26, 26
 function R.build(items, parent) -- GREEDRUSH : parent = PlayerGui (construit à l'exécution)
 	items = items or R.ITEMS
 	local sg = parent or game:GetService("StarterGui")
@@ -25,20 +27,26 @@ function R.build(items, parent) -- GREEDRUSH : parent = PlayerGui (construit à 
 	if not parent and sg:FindFirstChild("HUD") then sg.HUD:Destroy() end
 	local gui = new("ScreenGui", nil, {Name = "HUD", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets})
-	local s, step = R.SIZE, R.SIZE - 7 -- neighbours overlap their outlines
+	local s, cw = R.SIZE, R.SIZE + R.GAP
+	local ch = s + R.LABEL + R.GAP
 	local rows = math.ceil(#items / 2)
 	-- one holder carries the screen-fit UIScale (a GuiObject honours only one UIScale; squares keep theirs for press)
 	local rail = new("Frame", gui, {Name = "Rail", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0),
-		Size = UDim2.fromOffset(s + step, s + step * (rows - 1)), BackgroundTransparency = 1})
+		Size = UDim2.fromOffset(2 * cw, rows * ch), BackgroundTransparency = 1})
 	new("UIScale", rail, {Name = "Fit"})
 	for i, it in items do
 		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-		local b = K.button(rail, "Open" .. it[1], UDim2.fromOffset(s / 2 + col * step, s / 2 + row * step), Vector2.new(s, s), it[4], nil, nil, 2)
+		local cx = if i == #items and col == 0 then cw else cw / 2 + col * cw -- seul sur sa ligne : centré
+		local cy = R.GAP / 2 + s / 2 + row * ch
+		local b = K.button(rail, "Open" .. it[1], UDim2.fromOffset(cx, cy), Vector2.new(s, s), it[4], nil, nil, 2)
 		b.AnchorPoint = Vector2.new(0.5, 0.5) -- positions above are square centres
 		b.Base:Destroy() -- rail squares: gloss top, no base band
-		K.icon(b, it[3], 94, UDim2.new(0.5, 0, 0, 46), 6, -6).Name = "Icon"
-		M.text(b, it[2], #it[2] > 6 and 20 or 26, {name = "Label", pos = UDim2.new(0.5, 0, 1, -18), size = UDim2.new(1, 0, 0, 30), anchor = Vector2.new(0.5, 0.5), z = 9})
 		M.hudStuds(b)
+		local ic = K.icon(b, it[3], 74, UDim2.fromScale(0.5, 0.5), 6, -6)
+		ic.Name = "Icon"
+		local lb = M.text(rail, it[2], 18, {name = "Label" .. it[1], pos = UDim2.fromOffset(cx, cy + s / 2 + R.LABEL / 2 + 2), size = UDim2.fromOffset(cw - 8, R.LABEL), anchor = Vector2.new(0.5, 0.5), z = 9, w = 3})
+		lb.TextScaled = true
+		new("UITextSizeConstraint", lb, {MaxTextSize = 18})
 	end
 	return K.finish(gui, keep, parent) -- edges on top, centred anchors, parent to StarterGui
 end

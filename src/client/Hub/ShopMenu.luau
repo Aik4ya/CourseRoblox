@@ -76,24 +76,18 @@ function ShopMenu.new(): ScreenGui
 	local gui, pop = K.shell({ name = "Shop", parent = playerGui, W = W, H = H, title = "Boutique", titleW = 320, icon = I.bag, head = HEAD })
 
 	-- Onglets sous l'en-tête, centrés.
-	local TAB_W, TAB_H, TAB_Y = 214, 58, HH + 22
-	local tabX0 = (W - (#TABS * TAB_W + (#TABS - 1) * 16)) / 2
-	local PAGE_Y = TAB_Y + TAB_H + 22
+	local TAB_Y = HH + 22
+	local PAGE_Y = TAB_Y + 58 + 22
 	local PAGE_H = H - PAGE_Y - 66 -- reste la ligne de détail en bas
-	local tabs, pages = {}, {}
-	for i, t in TABS do
-		local b = K.button(pop, "Tab_" .. t.Id, UDim2.fromOffset(tabX0 + (i - 1) * (TAB_W + 16), TAB_Y), Vector2.new(TAB_W, TAB_H), Toy.TAB, nil, nil, 4)
-		b.Studs:Destroy()
-		b.Base:Destroy()
-		K.icon(b, t.Icon, 46, UDim2.fromOffset(34, TAB_H / 2), 6, -8)
-		M.text(b, t.Id, 24, { name = "Label", pos = UDim2.fromOffset(64, 0), size = UDim2.new(1, -72, 1, 0), alignX = Enum.TextXAlignment.Left, z = 9, w = 2.5 })
-		K.tight(b, 4)
-		tabs[t.Id] = b
+	local show -- défini plus bas
+	local _, selectTab = Toy.tabs(gui, pop, W, TAB_Y, TABS, function(id)
+		show(id)
+	end)
+	local pages = {}
+	for _, t in TABS do
 		pages[t.Id] = M.new("Frame", pop, { Name = "Page_" .. t.Id, Position = UDim2.fromOffset(24, PAGE_Y), Size = UDim2.fromOffset(W - 48, PAGE_H), BackgroundTransparency = 1, ZIndex = 3, Visible = false })
 	end
-	local detail = M.text(pop, "", 20, { name = "Detail", pos = UDim2.fromOffset(32, H - 54), size = UDim2.fromOffset(W - 64, 34), z = 6, w = 2, color = Toy.MUTED })
-	detail.TextScaled = true -- la ligne des chances doit tenir en entier
-	M.new("UITextSizeConstraint", detail, { MaxTextSize = 20 })
+	local detail = Toy.detail(pop, W, H)
 
 	-- Cartes : titre, icône sur rayons, une ligne (Tag), bouton. Moins de 3 cartes : plus larges, centrées.
 	local cards = {}
@@ -184,28 +178,15 @@ function ShopMenu.new(): ScreenGui
 		end
 	end
 
-	local function show(name: string)
+	function show(name: string)
 		current = name
-		for id, b in tabs do
-			Toy.paint(gui, b, if id == name then K.C.gold else Toy.TAB)
-		end
+		selectTab(name)
 		for id, p in pages do
 			p.Visible = id == name
 		end
 		defaultDetail = if name == "Boosts" then luckOdds() else "Touche une carte pour lire son détail."
 		setDetail(defaultDetail)
-		local list = {}
-		for _, c in pages[name]:GetChildren() do
-			if c:IsA("GuiObject") and not c.Name:find("_Shadow$") then
-				table.insert(list, c)
-			end
-		end
-		S.cascade(list, 0.05)
-	end
-	for id, b in tabs do
-		S.press(b, function()
-			show(id)
-		end, 1.05)
+		S.cascade(Toy.cards(pages[name]), 0.05)
 	end
 
 	local busy = false

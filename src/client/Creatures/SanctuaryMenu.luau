@@ -1,10 +1,10 @@
---!strict
--- Menu du sanctuaire (IMP-051, style Folk Stud en IMP-063) : réserve de pièces, places de l'enclos, collection
+--!nonstrict
+-- Menu du sanctuaire (IMP-051, style Folk Toybox depuis IMP-181) : réserve de pièces, places de l'enclos, collection
 -- (améliorations : UpgradeMenu, IMP-070). Tout vient du serveur (commande « Sanctuary »), qui renvoie l'état complet
--- après chaque action. S'ouvre depuis la rangée de boutons du hub (HubHud).
+-- après chaque action. S'ouvre depuis le rail du hub (HubHud) par l'attribut « Open ».
 -- En haut : le gros bouton RÉCUPÉRER et les places de l'enclos. Dessous, à gauche : une carte par espèce possédée ;
 -- à droite : les exemplaires de l'espèce choisie, à placer ou retirer. Enclos plein : la colonne de droite liste les
--- créatures de l'enclos, à remplacer.
+-- créatures de l'enclos, à remplacer. Messages sur la ligne du bas.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,9 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local CreatureViews = require(script.Parent.CreatureViews)
+local K, S, M = Toy.K, Toy.S, Toy.M
 
 local SanctuaryMenu = {}
 SanctuaryMenu.gui = nil :: ScreenGui?
@@ -24,87 +26,79 @@ local MESSAGES = {
 	NotReady = "Chargement de ta sauvegarde…",
 }
 
-local RARITY = CreatureViews.RARITY
+local W, H, HH = 900, 600, K.HH
+local TOP = HH + 18
+local HEAD_H = 88
+local BODY_Y = TOP + HEAD_H + 18
+local BODY_H = H - BODY_Y - 62 -- reste la ligne de message en bas
+local LEFT_W = 520
+local SIDE_X = 24 + LEFT_W + 16
+local SIDE_W = W - SIDE_X - 24
+local COLS, CARD_GAP = 3, 14
+local CARD_W = math.floor((LEFT_W - 14 - (COLS - 1) * CARD_GAP) / COLS)
+local CARD_H = 190
+local ITEM_H, ITEM_GAP = 72, 10
 
--- Fenêtre dessinée petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4
--- sur grand écran (MaxFit).
-local W, H = 1040, 440
-local TOP = 40
-local HEAD_H = 92 -- RÉCUPÉRER et enclos
-local BODY_Y = TOP + HEAD_H + 36 -- le message d'action s'affiche entre les deux
--- Gauche : cartes des espèces (défilent).
-local GRID_VIEW_W = 640
-local GRID_W = GRID_VIEW_W - 8 - 26
-local COLS, CARD_GAP = 3, 16
-local CARD_W = math.floor((GRID_W - (COLS - 1) * CARD_GAP) / COLS)
-local CARD_H = 236
--- Droite : exemplaires de l'espèce choisie.
-local SIDE_X = 20 + GRID_VIEW_W + 4
-local SIDE_W = W - SIDE_X - 20
-local ITEM_H, ITEM_GAP = 84, 10
-
--- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
-local function fitSize(str: string, width: number, max: number): number
-	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 16, max)
-end
-
--- Carte choisie : épais contour doré. UI.button crée toujours « Outline ».
-local function pick(b: Instance, on: boolean)
-	local stroke = (b :: any).Outline :: UIStroke
-	stroke.Color, stroke.Thickness = if on then UI.GOLD else UI.BLACK, if on then 7 else 4
-end
-
-local function scroller(parent: Instance, name: string, x: number, y: number, w: number, h: number): (ScrollingFrame, Frame)
-	local scroll = UI.new("ScrollingFrame", {
-		Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ZIndex = 2,
-		ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
+local function scroller(parent: Instance, name: string, x: number, y: number, w: number, h: number): ScrollingFrame
+	return M.new("ScrollingFrame", parent, {
+		Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ZIndex = 3,
+		ScrollBarThickness = 8, ScrollBarImageColor3 = Toy.MUTED, BottomImage = "", TopImage = "", BorderSizePixel = 0,
 		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
-	}, parent)
-	local content = UI.new("Frame", { Name = "Content", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(w - 34, 10), ZIndex = 2 }, scroll)
-	return scroll, content
+	})
+end
+
+-- Carte choisie : épais contour doré.
+local function pick(card: GuiObject, on: boolean)
+	local stroke = card:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if on then Toy.GOLD else Color3.new(0, 0, 0)
+		stroke.Thickness = if on then 7 else 4
+	end
 end
 
 function SanctuaryMenu.start()
 	local player = Players.LocalPlayer
-	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "SanctuaryMenu", W, H, 40)
+	local playerGui = player:WaitForChild("PlayerGui")
+	local gui, pop = K.shell({ name = "SanctuaryMenu", parent = playerGui, W = W, H = H, title = "Sanctuaire", titleW = 360, icon = Toy.ICON.paw, head = K.cs("FFE27A", "FFB52E", "E8801A") })
 	SanctuaryMenu.gui = gui
-	gui:SetAttribute("MaxFit", 1.4)
-	local win = UI.window(s, W, H, "Sanctuaire", Assets.Paw)
 
-	-- Réserve : un gros bouton vert, qui brille quand il y a de quoi récupérer.
-	local collectW = GRID_VIEW_W - 8
-	UI.shadow(win, "Collect", 20, TOP, collectW, HEAD_H, 18, 2)
-	local collect = UI.button(win, "Collect", 20, TOP, collectW, HEAD_H, 18, UI.COLOR.lime, 3, { lip = 8, action = "collect" })
-	UI.rays(collect, 58, 43, 130, 4, UI.GOLD)
-	UI.sticker(collect, "Icon", Assets.Coin, 58, 43, 68, 5, true)
-	UI.text(collect, "Label", "RÉCUPÉRER", 108, 26, 24, 6, UI.WHITE, "left")
-	local amount = UI.text(collect, "Amount", "0", 108, 60, 38, 6, UI.GOLD, "left")
-	local rate = UI.text(collect, "Rate", "", collectW - 24, 43, 24, 6, UI.WHITE, "right")
-	-- Réserve pleine : une pastille rouge, lisible sur le vert.
-	local full = UI.rect(collect, "Full", collectW - 250, 24, 230, 40, 20, 6, UI.COLOR.red[2])
-	UI.ink(full, 3)
-	UI.text(full, "Label", "RÉSERVE PLEINE !", 115, 20, 20, 7)
-	full.Visible = false
+	-- Réserve : un gros bouton vert.
+	local collect = K.button(pop, "Collect", UDim2.fromOffset(24, TOP), Vector2.new(LEFT_W, HEAD_H), K.C.buy, nil, nil, 4)
+	K.rays(collect, UDim2.fromOffset(50, HEAD_H / 2), 200, "FFF3B0", 0.45, 4)
+	K.icon(collect, Assets.Coin, 66, UDim2.fromOffset(50, HEAD_H / 2), 7, -8)
+	M.text(collect, "RÉCUPÉRER", 22, { name = "Label", pos = UDim2.fromOffset(96, 8), size = UDim2.fromOffset(240, 30), alignX = Enum.TextXAlignment.Left, z = 8, w = 2.5 })
+	local amount = M.text(collect, "0", 36, { name = "Amount", pos = UDim2.fromOffset(96, 36), size = UDim2.fromOffset(240, 44), alignX = Enum.TextXAlignment.Left, z = 8, color = Toy.CREAM })
+	local rate = M.text(collect, "", 22, { name = "Rate", pos = UDim2.fromOffset(LEFT_W - 200, 0), size = UDim2.fromOffset(180, HEAD_H), alignX = Enum.TextXAlignment.Right, z = 8, w = 2.5 })
+	local full = K.panel(collect, "Full", UDim2.fromOffset(LEFT_W - 226, 22), Vector2.new(210, 44), K.C.close, 8, 1)
+	M.text(full, "RÉSERVE PLEINE !", 18, { name = "Label", z = 10, w = 2.5 })
+	K.tight(collect, 4)
 
 	-- Enclos : places occupées et une jauge.
-	UI.shadow(win, "Pen", SIDE_X, TOP, SIDE_W, HEAD_H, 18, 2)
-	local pen = UI.plate(win, "Pen", SIDE_X, TOP, SIDE_W, HEAD_H, 18, UI.COLOR.purple, 3)
-	UI.sticker(pen, "Icon", Assets.Pen, 48, 43, 64, 5)
-	UI.text(pen, "Label", "ENCLOS", 94, 24, 22, 6, UI.WHITE, "left")
-	local places = UI.text(pen, "Places", "", SIDE_W - 20, 26, 30, 6, UI.WHITE, "right")
-	local penBar = UI.bar(pen, "Gauge", 94, 52, SIDE_W - 114, 22, UI.COLOR.lime, 5)
+	local pen = K.panel(pop, "Pen", UDim2.fromOffset(SIDE_X, TOP), Vector2.new(SIDE_W, HEAD_H), Toy.PURPLE, 3, 0.84)
+	K.icon(pen, Assets.Pen, 58, UDim2.fromOffset(42, HEAD_H / 2), 6, -6)
+	M.text(pen, "ENCLOS", 22, { name = "Label", pos = UDim2.fromOffset(80, 10), size = UDim2.fromOffset(120, 30), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
+	local places = M.text(pen, "", 28, { name = "Places", pos = UDim2.fromOffset(SIDE_W - 150, 8), size = UDim2.fromOffset(134, 34), alignX = Enum.TextXAlignment.Right, z = 6 })
+	local penBar = Toy.bar(pen, "Gauge", UDim2.fromOffset(80, 50), Vector2.new(SIDE_W - 96, 22), nil, 6)
+	K.soft(pen, 8, 0.25)
 
-	local message = UI.text(win, "Message", "", W / 2, TOP + HEAD_H + 18, 22, 6, UI.WARN)
+	local detail = Toy.detail(pop, W, H)
+	local gridScroll = scroller(pop, "Species", 18, BODY_Y, LEFT_W + 12, BODY_H)
+	local side = M.new("Frame", pop, { Name = "Copies", BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE_X, BODY_Y), Size = UDim2.fromOffset(SIDE_W, BODY_H), ZIndex = 3 })
+	K.finish(gui, nil, playerGui)
+	full.Visible = false
 
-	local gridScroll, grid = scroller(win, "Species", 12, BODY_Y - 8, GRID_VIEW_W, H - BODY_Y - 12)
-	local side = UI.new("Frame", { Name = "Copies", BackgroundTransparency = 1, Size = UDim2.fromOffset(W, H), ZIndex = 2 }, win)
-
-	local state: any = nil
+	local state = nil
 	local stateAt = 0
 	local selected = ""
 	local swapping: string? = nil -- exemplaire qui attend une place dans l'enclos plein
 	local busy = false
 	local render: () -> ()
+	local hintText = "Choisis une créature, puis place-la dans ton enclos."
+
+	local function say(str: string?)
+		detail.Text = str or hintText
+		detail.TextColor3 = if str then Toy.BAD else Toy.MUTED
+	end
 
 	local function request(action: string, a: string?, b: string?)
 		if busy then
@@ -117,7 +111,10 @@ function SanctuaryMenu.start()
 			state, stateAt = result.data, os.clock()
 		end
 		swapping = if result.code == "PenFull" then a else nil
-		UI.setText(message, if result.ok then "" else MESSAGES[result.code] or "Action impossible, réessaie.")
+		say(if result.ok then nil else MESSAGES[result.code] or "Action impossible, réessaie.")
+		if result.ok and action == "Collect" then
+			S.burst(collect, UDim2.fromOffset(50, HEAD_H / 2), 16)
+		end
 		render()
 	end
 
@@ -127,91 +124,90 @@ function SanctuaryMenu.start()
 		end
 		local seconds = math.min(os.clock() - stateAt, state.SecondsLeft)
 		local isFull = state.SecondsLeft - seconds <= 0 and state.Rate > 0
-		UI.setText(amount, "+" .. UI.number(state.Reserve + state.Rate * seconds / 60))
+		amount.Text = "+" .. UI.number(state.Reserve + state.Rate * seconds / 60)
 		rate.Text = `{UI.number(state.Rate)} / min`
 		full.Visible = isFull
 		rate.Visible = not isFull
 	end
 
-	-- Une ligne d'exemplaire : taille, revenu, et son bouton.
-	local function copyRow(parent: Instance, c: any, y: number, w: number, withName: boolean)
-		local item = UI.rect(parent, "Item" .. c.Id, 0, y, w, ITEM_H, 16, 3, UI.WHITE)
-		UI.ink(item, 4)
+	-- Une ligne d'exemplaire : taille (et nom), revenu, et son bouton.
+	local function copyRow(parent: Instance, c, y: number, w: number, withName: boolean)
 		local def = CreatureConfig.Species[c.S]
+		local item = K.panel(parent, "Item" .. c.Id, UDim2.fromOffset(0, y), Vector2.new(w, ITEM_H), K.C.dark, 4, 0.9)
 		local title = CreatureConfig.Sizes[c.Z].Name .. (if withName then ` · {def.Name}` else "")
-		UI.text(item, "Size", title, 16, 24, fitSize(title, w - 166, 22), 4, (RARITY[def.Rarity] or UI.COLOR.blue)[1], "left")
-		UI.art(item, "Coin", Assets.Coin, 30, 58, 26, 4)
-		UI.text(item, "Income", `{UI.number(c.Income)} / min`, 48, 58, 20, 4, UI.GOLD, "left")
-		local label, pal = "PLACER", UI.COLOR.lime
+		local t = M.text(item, title, 22, { name = "Size", pos = UDim2.fromOffset(14, 6), size = UDim2.fromOffset(w - 150, 30), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
+		t.TextScaled = true
+		M.new("UITextSizeConstraint", t, { MaxTextSize = 22 })
+		K.icon(item, Assets.Coin, 24, UDim2.fromOffset(26, 52), 6)
+		M.text(item, `{UI.number(c.Income)} / min`, 18, { name = "Income", pos = UDim2.fromOffset(44, 38), size = UDim2.fromOffset(w - 190, 28), alignX = Enum.TextXAlignment.Left, z = 6, w = 2, color = Toy.CREAM })
+		local label, seq = "PLACER", K.C.buy
 		if swapping then
-			label, pal = "REMPLACER", UI.COLOR.purple
+			label, seq = "REMPLACER", Toy.PURPLE
 		elseif c.P then
-			label, pal = "RETIRER", UI.COLOR.red
+			label, seq = "RETIRER", K.C.close
 		end
-		local b = UI.button(item, "Action", w - 150, 14, 138, 56, 14, pal, 4, { lip = 5 })
-		UI.text(b, "Label", label, 69, 26, fitSize(label, 124, 22), 5)
-		UI.press(b, function()
+		local b = K.button(item, "Action", UDim2.fromOffset(w - 132, 10), Vector2.new(120, ITEM_H - 20), seq, label, 20, 6)
+		b.Label.TextScaled = true
+		M.new("UITextSizeConstraint", b.Label, { MaxTextSize = 20 })
+		S.press(b, function()
 			if swapping then
 				request("Swap", c.Id, swapping)
 			else
 				request(if c.P then "Remove" else "Place", c.Id)
 			end
-		end)
+		end, 1.06)
+	end
+
+	-- Liste qui défile sous un en-tête de `headH` px.
+	local function list(headH: number, rows: { any }, withName: boolean)
+		local scroll = scroller(side, "List", 0, headH + 10, SIDE_W + 12, BODY_H - headH - 10)
+		local y = 4
+		for _, c in rows do
+			copyRow(scroll, c, y, SIDE_W - 8, withName)
+			y += ITEM_H + ITEM_GAP
+		end
+		scroll.CanvasSize = UDim2.fromOffset(0, y + 8)
 	end
 
 	-- Droite : exemplaires de l'espèce choisie (ou, enclos plein, les créatures de l'enclos à remplacer).
 	local function renderSide()
 		side:ClearAllChildren()
-		local top = BODY_Y
-		local listH = H - 20 - top
-		local w = SIDE_W
 		if swapping then
-			local head = UI.plate(side, "Swap", SIDE_X, top, w, 76, 16, UI.COLOR.purple, 3)
-			UI.text(head, "Title", "ENCLOS PLEIN", 16, 24, 22, 4, UI.WHITE, "left")
-			UI.text(head, "Hint", "Qui laisse sa place ?", 16, 54, 18, 4, UI.WHITE, "left")
-			local cancel = UI.button(side, "Cancel", SIDE_X + w - 112, top + 14, 100, 48, 12, UI.COLOR.red, 4, { lip = 4 })
-			UI.text(cancel, "Label", "ANNULER", 50, 22, 18, 5)
-			UI.press(cancel, function()
+			local head = K.panel(side, "Swap", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, 64), Toy.PURPLE, 3, 0.84)
+			M.text(head, "Qui laisse sa place ?", 22, { name = "Title", pos = UDim2.fromOffset(14, 0), size = UDim2.fromOffset(SIDE_W - 140, 64), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
+			local cancel = K.button(head, "Cancel", UDim2.fromOffset(SIDE_W - 120, 10), Vector2.new(108, 44), K.C.close, "ANNULER", 18, 6)
+			S.press(cancel, function()
 				swapping = nil
-				UI.setText(message, "")
+				say(nil)
 				render()
-			end)
-			local scroll, list = scroller(side, "List", SIDE_X - 8, top + 76, w + 26, listH - 76)
-			local y = 0
+			end, 1.06)
+			local rows = {}
 			for _, c in state.List do
 				if c.P then
-					copyRow(list, c, y, w - 8, true)
-					y += ITEM_H + ITEM_GAP
+					table.insert(rows, c)
 				end
 			end
-			list.Size = UDim2.fromOffset(w - 8, y)
-			scroll.CanvasSize = UDim2.fromOffset(0, y + 16)
+			list(64, rows, true)
 			return
 		end
 		local def = CreatureConfig.Species[selected]
 		if not def then
-			local plate = UI.plate(side, "Empty", SIDE_X, top, w, listH, 18, UI.COLOR.sky, 3)
-			UI.sticker(plate, "Icon", Assets.Shoe, w / 2, listH / 2 - 44, 90, 4, true)
-			UI.text(plate, "Hint", "Pars en course", w / 2, listH / 2 + 30, 26, 4)
-			UI.text(plate, "Hint2", "sauver des créatures !", w / 2, listH / 2 + 62, 20, 4)
-			UI.animate(gui)
+			local plate = K.panel(side, "Empty", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, BODY_H), K.C.dark, 3, 0.9)
+			K.icon(plate, Assets.Shoe, 90, UDim2.fromOffset(SIDE_W / 2, BODY_H / 2 - 40), 6, -6)
+			M.text(plate, "Pars en course sauver des créatures !", 22, { name = "Hint", pos = UDim2.fromOffset(16, BODY_H / 2 + 14), size = UDim2.fromOffset(SIDE_W - 32, 60), z = 6, w = 2.5 }).TextWrapped = true
 			return
 		end
-		local pal = RARITY[def.Rarity] or UI.COLOR.blue
-		local head = UI.plate(side, "Head", SIDE_X, top, w, 76, 16, pal, 3)
-		CreatureViews.preview(head, selected, 4, 2, 72, 4)
-		UI.text(head, "SpeciesName", def.Name, 84, 26, fitSize(def.Name, w - 96, 24), 5, UI.WHITE, "left")
-		UI.text(head, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 84, 54, 18, 5, UI.WHITE, "left")
-		local scroll, list = scroller(side, "List", SIDE_X - 8, top + 76, w + 26, listH - 76)
-		local y = 0
+		local head = K.panel(side, "Head", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, 76), Toy.RARITY[def.Rarity] or Toy.TAB, 3, 0.84)
+		CreatureViews.preview(head, selected, 4, 2, 72, 6)
+		M.text(head, def.Name, 24, { name = "SpeciesName", pos = UDim2.fromOffset(84, 8), size = UDim2.fromOffset(SIDE_W - 96, 34), alignX = Enum.TextXAlignment.Left, z = 6 }).TextScaled = true
+		M.text(head, string.upper(CreatureConfig.Rarities[def.Rarity].Name), 17, { name = "Rarity", pos = UDim2.fromOffset(84, 42), size = UDim2.fromOffset(SIDE_W - 96, 26), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
+		local rows = {}
 		for _, c in state.List do
 			if c.S == selected then
-				copyRow(list, c, y, w - 8, false)
-				y += ITEM_H + ITEM_GAP
+				table.insert(rows, c)
 			end
 		end
-		list.Size = UDim2.fromOffset(w - 8, y)
-		scroll.CanvasSize = UDim2.fromOffset(0, y + 16)
+		list(76, rows, false)
 	end
 
 	function render()
@@ -220,9 +216,9 @@ function SanctuaryMenu.start()
 		end
 		showReserve()
 		local capacity = CreatureConfig.penCapacity(state.PenLevel)
-		UI.setText(places, `{state.Placed}/{capacity}`)
-		places.TextColor3 = if state.Placed >= capacity then UI.WARN else UI.WHITE
-		UI.setBar(penBar, state.Placed / math.max(capacity, 1))
+		places.Text = `{state.Placed}/{capacity}`
+		places.TextColor3 = if state.Placed >= capacity then Toy.BAD else Color3.new(1, 1, 1)
+		Toy.setBar(penBar, state.Placed / math.max(capacity, 1))
 
 		-- Espèces possédées, des plus rentables aux moins rentables.
 		local species = {}
@@ -236,82 +232,75 @@ function SanctuaryMenu.start()
 		if not state.Counts[selected] then
 			selected = species[1] or ""
 		end
-		local placedOf: { [string]: number } = {}
+		local placedOf = {}
 		for _, c in state.List do
 			if c.P then
 				placedOf[c.S] = (placedOf[c.S] or 0) + 1
 			end
 		end
 
-		grid:ClearAllChildren()
+		gridScroll:ClearAllChildren()
 		if #species == 0 then
-			UI.sticker(grid, "Empty", Assets.Paw, GRID_W / 2, 80, 110, 4, true)
-			UI.text(grid, "EmptyText", "Aucune créature", GRID_W / 2, 170, 28, 5)
-			UI.text(grid, "EmptyHint", "Sauve-en pendant une course !", GRID_W / 2, 206, 22, 5, UI.GOLD)
+			K.icon(gridScroll, Toy.ICON.paw, 110, UDim2.fromOffset(LEFT_W / 2, 90), 6, -6)
+			M.text(gridScroll, "Aucune créature pour l'instant", 24, { name = "EmptyText", pos = UDim2.fromOffset(0, 160), size = UDim2.fromOffset(LEFT_W, 36), z = 6 })
 		end
 		for i, id in species do
 			local def = CreatureConfig.Species[id]
-			local x = ((i - 1) % COLS) * (CARD_W + CARD_GAP)
-			local y = ((i - 1) // COLS) * (CARD_H + CARD_GAP)
-			UI.shadow(grid, "Card" .. id, x, y, CARD_W, CARD_H, 16, 2)
-			local card = UI.button(grid, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
-			local cz = card.ZIndex
+			local x = 6 + ((i - 1) % COLS) * (CARD_W + CARD_GAP)
+			local y = 6 + ((i - 1) // COLS) * (CARD_H + CARD_GAP)
+			local card = K.button(gridScroll, "Card" .. id, UDim2.fromOffset(x, y), Vector2.new(CARD_W, CARD_H), Toy.RARITY[def.Rarity] or Toy.TAB, nil, nil, 4)
+			card.Base:Destroy()
 			pick(card, id == selected)
-			UI.text(card, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), CARD_W / 2, 20, 18, cz + 2)
-			CreatureViews.preview(card, id, (CARD_W - 120) / 2, 34, 120, cz + 1)
-			UI.text(card, "SpeciesName", def.Name, CARD_W / 2, 170, fitSize(def.Name, CARD_W - 16, 22), cz + 2)
+			CreatureViews.preview(card, id, (CARD_W - 112) / 2, 6, 112, 6)
+			local name = M.text(card, def.Name, 20, { name = "SpeciesName", pos = UDim2.fromOffset(6, 120), size = UDim2.fromOffset(CARD_W - 12, 28), z = 7, w = 2.5 })
+			name.TextScaled = true
+			M.new("UITextSizeConstraint", name, { MaxTextSize = 20 })
 			-- En bas : combien j'en ai, et combien sont dans l'enclos.
-			UI.text(card, "Count", `×{state.Counts[id]}`, 16, 206, 26, cz + 2, UI.WHITE, "left")
-			UI.art(card, "PenIcon", Assets.Pen, CARD_W - 58, 206, 32, cz + 2)
-			UI.text(card, "Placed", tostring(placedOf[id] or 0), CARD_W - 38, 206, 26, cz + 2, UI.WHITE, "left")
-			UI.press(card, function()
+			M.text(card, `×{state.Counts[id]}`, 24, { name = "Count", pos = UDim2.fromOffset(12, CARD_H - 40), size = UDim2.fromOffset(70, 32), alignX = Enum.TextXAlignment.Left, z = 7, color = Toy.CREAM })
+			K.icon(card, Assets.Pen, 28, UDim2.fromOffset(CARD_W - 56, CARD_H - 24), 7)
+			M.text(card, tostring(placedOf[id] or 0), 22, { name = "Placed", pos = UDim2.fromOffset(CARD_W - 40, CARD_H - 40), size = UDim2.fromOffset(34, 32), alignX = Enum.TextXAlignment.Left, z = 7 })
+			S.press(card, function()
 				if selected == id then
 					return
 				end
-				local old = grid:FindFirstChild("Card" .. selected)
+				local old = gridScroll:FindFirstChild("Card" .. selected)
 				if old then
 					pick(old, false)
 				end
 				selected = id
 				pick(card, true)
 				renderSide()
-			end)
+			end, 1.04)
 		end
 		local rows = math.ceil(#species / COLS)
-		local height = math.max(rows * (CARD_H + CARD_GAP), if #species == 0 then 240 else 0)
-		grid.Size = UDim2.fromOffset(GRID_W, height)
-		gridScroll.CanvasSize = UDim2.fromOffset(0, height + 16)
+		gridScroll.CanvasSize = UDim2.fromOffset(0, rows * (CARD_H + CARD_GAP) + 12)
 		renderSide()
-		UI.animate(gui)
 	end
 
-	UI.live(gui, {
-		close = function()
-			SanctuaryMenu.setOpen(false)
-		end,
-		collect = function()
-			request("Collect")
-		end,
-	})
+	S.press(collect, function()
+		request("Collect")
+	end, 1.03)
+
+	local api = S.window(gui, Vector2.new(W, H), function()
+		say(nil)
+		request("Get")
+		gridScroll.CanvasPosition = Vector2.zero
+	end)
+	gui:GetAttributeChangedSignal("Open"):Connect(function()
+		if gui:GetAttribute("Open") ~= true then
+			swapping = nil
+		end
+	end)
 
 	function SanctuaryMenu.setOpen(on: boolean)
-		if on == (gui:GetAttribute("Open") == true) then
-			return
-		end
-		UI.show(gui, on)
-		if on then
-			UI.setText(message, "")
-			request("Get")
-			-- Après le rendu : au tout premier affichage, la liste restait parfois décalée (défilement négatif).
-			gridScroll.CanvasPosition = Vector2.zero
-		else
-			swapping = nil
+		if on ~= (gui:GetAttribute("Open") == true) then
+			gui:SetAttribute("Open", on)
 		end
 	end
 
 	-- Retour de course avec des créatures sur le dos : consigne, puis résultat de l'installation.
-	local hud = UI.new("ScreenGui", { Name = "SanctuaryHint", ResetOnSpawn = false, DisplayOrder = 8, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }, player.PlayerGui)
-	local hint = UI.banner(hud, "Hint", UDim.new(0, 150))
+	local hud = M.new("ScreenGui", playerGui, { Name = "SanctuaryHint", ResetOnSpawn = false, DisplayOrder = 8, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets })
+	local hint = Toy.toast(hud, "Hint", 150)
 	local hintUntil = 0
 	Net.On("PenDeposit", function(placedCount: number, left: number)
 		local lines = {}
@@ -322,8 +311,8 @@ function SanctuaryMenu.start()
 			table.insert(lines, `Enclos plein : {left} dans ta collection.`)
 		end
 		hintUntil = os.clock() + 4
-		UI.flash(hint, table.concat(lines, " "), 4, UI.LIME)
-		if gui.Enabled then
+		Toy.flash(hint, table.concat(lines, " "), 4, Toy.GOOD)
+		if api.open then
 			request("Get")
 		end
 	end)
@@ -331,7 +320,7 @@ function SanctuaryMenu.start()
 	local function showState()
 		local idle = player:GetAttribute("RunState") == "Idle"
 		if idle and (player:GetAttribute("HubBag") or "") ~= "" then
-			UI.flash(hint, "Ramène tes créatures dans ton enclos !", nil, UI.GOLD)
+			Toy.flash(hint, "Ramène tes créatures dans ton enclos !", nil, Toy.CREAM)
 		elseif not idle or os.clock() >= hintUntil then
 			hint.Visible = false
 		end
@@ -345,7 +334,7 @@ function SanctuaryMenu.start()
 	task.spawn(function()
 		while gui.Parent do
 			task.wait(1)
-			if gui.Enabled then
+			if api.open then
 				showReserve()
 			end
 		end

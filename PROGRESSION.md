@@ -174,7 +174,8 @@
 - [ ] Étape 14 — Polissages.
   - [ ] Refonte de toutes les interfaces avec le kit Folk Toybox, plus aérées (demande du propriétaire du 2026-12-11 : menus et HUD du hub ; HUD de course restylé mais plat et léger ; boutons à droite sur 2 colonnes ; onglets, moins de texte, fenêtres à 76 % de l'écran au plus).
     - [x] Kit installé, rail du hub à droite, compteurs pièces et gemmes, Boutique en onglets (IMP-179).
-    - [ ] Améliorations, Bestiaire, Sanctuaire, Paramètres.
+    - [x] Boutons du hub corrigés (arrondis, espacés, mot dessous), Améliorations en onglets, Réglages, Sanctuaire (IMP-180).
+    - [ ] Bestiaire.
     - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
@@ -3035,3 +3036,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: restyle the hub rail, wallet and shop with the Folk Toybox kit »
 - Push GitHub : voir historique Git
 - Statut : Terminé (premier lot de la refonte)
+
+#### IMP-180 — Interfaces Folk Toybox : boutons du hub, Améliorations, Réglages, Sanctuaire
+
+- Date : 2026-12-11
+- Description : boutons du hub refaits (carrés arrondis et espacés, mot sous le carré, dernier centré) ; coins arrondis sur tous les boutons et cartes du kit ; Améliorations en trois onglets (Course, Butin, Enclos) d'une carte par amélioration (niveau, une ligne d'effet, prix ; détail au toucher ; « ! » sur l'onglet achetable) ; Réglages en lignes OUI / NON (Animations calmes coupe aussi les animations du kit) ; Sanctuaire au style du kit, même fonctionnement ; bandeau de message commun.
+- Fichiers créés : src/client/Hub/SettingsMenu.luau, AUDITS/IMP-180.md
+- Fichiers modifiés : src/shared/UI/Toy.luau, src/shared/UI/Toybox/{ScreenKit,ScreenMotion,HudRail}.luau, src/client/Hub/{HubHud,ShopMenu,UpgradeMenu}.luau, src/client/Creatures/SanctuaryMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Toybox ; Net)
+- Tests réalisés : types ; relecture du checker (3 défauts corrigés) ; injection Studio contrôlée par empreintes ; Play : captures du hub, des Améliorations, des Réglages et du Sanctuaire ; clics réels (onglets, OUI/NON confirmé par le serveur, carte, RETIRER puis PLACER, croix). Vignettes 3D, achat réel et téléphone non testés
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: restyle the hub buttons, upgrades, settings and sanctuary with the Toybox kit »
+- Push GitHub : voir historique Git
+- Statut : Terminé (deuxième lot de la refonte)

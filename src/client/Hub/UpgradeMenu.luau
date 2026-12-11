@@ -1,8 +1,10 @@
---!strict
--- Fenêtre « Améliorations » du hub (IMP-069), à la place des panneaux devant les terrains : sac, enclos, durée des
--- bonus, chance (IMP-071), Gold (IMP-073), bouclier (IMP-074), gemmes (IMP-075). Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans
--- les attributs du joueur. Dès qu'un achat est possible, son bouton passe au vert et onReady(true) est appelé.
--- Ajouter une amélioration : une entrée dans ROWS.
+--!nonstrict
+-- Fenêtre « Améliorations » du hub (IMP-069, style Folk Toybox depuis IMP-180) : sac, enclos, durée des bonus, chance
+-- (IMP-071), Gold (IMP-073), bouclier (IMP-074), gemmes (IMP-075), rangés en trois onglets de trois cartes au plus.
+-- Une carte : titre, icône, niveau, une ligne d'effet (« 10 → 12 »), bouton d'achat ; son détail s'affiche en bas
+-- quand on la touche. Le serveur vérifie et débite (commande « Sanctuary ») ; niveaux et pièces sont lus dans les
+-- attributs du joueur. Dès qu'un achat est possible, la carte rayonne, son onglet porte un « ! » et onReady(true) est
+-- appelé (mise en évidence décidée le 2026-12-07). Ajouter une amélioration : une entrée dans ROWS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,226 +14,252 @@ local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
-local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
-
-local GemModel = require(script.Parent.Parent.Run.GemModel)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
+local K, S, M = Toy.K, Toy.S, Toy.M
 
 local UpgradeMenu = {}
 
-type Upgrade = {
-	Action: string, -- commande « Sanctuary »
-	Level: string, -- attribut du joueur
-	Cost: (level: number) -> number?,
-	Effect: (level: number) -> string,
-}
-type Row = { Id: string, Title: string, Desc: string, Icon: string?, Color: { Color3 }, Upgrade: Upgrade? } -- sans Icon : gemme ; sans Upgrade : bientôt
+local function comma(str: string): string
+	return (string.gsub(str, "%.", ","))
+end
 
-local ROWS: { Row } = {
-	{
-		Id = "Bag", Title = "Sac magique", Desc = "Places", Icon = Assets.Bag, Color = UI.COLOR.blue,
-		Upgrade = {
-			Action = "UpgradeBag", Level = "BagLevel", Cost = CreatureConfig.bagCost,
-			Effect = function(level: number): string
-				return tostring(CreatureConfig.bagCapacity(level))
-			end,
-		},
-	},
-	{
-		Id = "Pen", Title = "Enclos", Desc = "Places", Icon = Assets.Pen, Color = UI.COLOR.purple,
-		Upgrade = {
-			Action = "UpgradePen", Level = "PenLevel", Cost = CreatureConfig.penCost,
-			Effect = function(level: number): string
-				return tostring(CreatureConfig.penCapacity(level))
-			end,
-		},
-	},
-	{
-		Id = "Duration", Title = "Durée des bonus", Desc = "Durée", Icon = Assets.Clock, Color = UI.COLOR.orange,
-		Upgrade = {
-			Action = "UpgradeBonus", Level = "BonusDurationLevel", Cost = BonusConfig.durationCost,
-			Effect = function(level: number): string
-				return `+{math.round(level * BonusConfig.DurationPerLevel * 100)} %`
-			end,
-		},
-	},
-	{
-		Id = "Luck", Title = "Chance", Desc = "Légendaire", Icon = Assets.Trophy, Color = UI.COLOR.sky,
-		Upgrade = {
-			Action = "UpgradeLuck", Level = "LuckLevel", Cost = CreatureConfig.luckCost,
-			Effect = function(level: number): string
-				return (string.gsub(string.format("%.1f %%", CreatureConfig.rarityChance("Legendary", level)), "%.", ","))
-			end,
-		},
-	},
-	{
-		Id = "Gold", Title = "Multiplicateur de Gold", Desc = "Pièces de course", Icon = Assets.Coin, Color = UI.COLOR.gold,
-		Upgrade = {
-			Action = "UpgradeGold", Level = "GoldLevel", Cost = CoinConfig.goldCost,
-			Effect = function(level: number): string
-				return (string.gsub(`+{math.round(level * CoinConfig.GoldPerLevel * 1000) / 10} %`, "%.", ","))
-			end,
-		},
-	},
-	{
-		Id = "Shield", Title = "Résistance du bouclier", Desc = "Chocs encaissés", Icon = Assets.Shield, Color = UI.COLOR.red,
-		Upgrade = {
-			Action = "UpgradeShield", Level = "ShieldLevel", Cost = BonusConfig.shieldCost,
-			Effect = function(level: number): string
-				return tostring(BonusConfig.shieldCharges(level))
-			end,
-		},
-	},
-	{
-		Id = "Gem", Title = "Chance de gemmes", Desc = "Par 100 m", Icon = nil, Color = UI.COLOR.pink,
-		Upgrade = {
-			Action = "UpgradeGem", Level = "GemLevel", Cost = GemConfig.cost,
-			Effect = function(level: number): string
-				return (string.gsub(string.format("%.2f %%", GemConfig.chance(level)), "%.", ","))
-			end,
-		},
-	},
+-- Tab : onglet de la carte. Effect(level) : valeur affichée au niveau donné.
+local ROWS = {
+	{ Id = "Bag", Tab = "Course", Title = "Sac magique", Icon = Assets.Bag, Desc = "Places pour les créatures dans ton sac pendant la course.", Action = "UpgradeBag", Level = "BagLevel", Cost = CreatureConfig.bagCost,
+		Effect = function(level)
+			return tostring(CreatureConfig.bagCapacity(level))
+		end },
+	{ Id = "Shield", Tab = "Course", Title = "Bouclier", Icon = Assets.Shield, Desc = "Chocs encaissés par le bouclier avant qu'il se brise.", Action = "UpgradeShield", Level = "ShieldLevel", Cost = BonusConfig.shieldCost,
+		Effect = function(level)
+			return `{BonusConfig.shieldCharges(level)} chocs`
+		end },
+	{ Id = "Duration", Tab = "Course", Title = "Durée des bonus", Icon = Assets.Clock, Desc = "Les bonus ramassés en course durent plus longtemps.", Action = "UpgradeBonus", Level = "BonusDurationLevel", Cost = BonusConfig.durationCost,
+		Effect = function(level)
+			return `+{math.round(level * BonusConfig.DurationPerLevel * 100)} %`
+		end },
+	{ Id = "Luck", Tab = "Butin", Title = "Chance", Icon = Assets.Trophy, Desc = "Plus de créatures rares. Valeur : chance de tomber sur une légendaire.", Action = "UpgradeLuck", Level = "LuckLevel", Cost = CreatureConfig.luckCost,
+		Effect = function(level)
+			return comma(string.format("%.1f %%", CreatureConfig.rarityChance("Legendary", level)))
+		end },
+	{ Id = "Gold", Tab = "Butin", Title = "Gold", Icon = Assets.Coin, Desc = "Plus de pièces ramassées en course (pas les revenus de l'enclos).", Action = "UpgradeGold", Level = "GoldLevel", Cost = CoinConfig.goldCost,
+		Effect = function(level)
+			return comma(`+{math.round(level * CoinConfig.GoldPerLevel * 1000) / 10} %`)
+		end },
+	{ Id = "Gem", Tab = "Butin", Title = "Gemmes", Icon = Assets.Gem, Desc = "Chance de trouver une gemme tous les 100 m.", Action = "UpgradeGem", Level = "GemLevel", Cost = GemConfig.cost,
+		Effect = function(level)
+			return comma(string.format("%.2f %%", GemConfig.chance(level)))
+		end },
+	{ Id = "Pen", Tab = "Enclos", Title = "Enclos", Icon = Assets.Pen, Desc = "Places pour les créatures dans ton enclos du sanctuaire.", Action = "UpgradePen", Level = "PenLevel", Cost = CreatureConfig.penCost,
+		Effect = function(level)
+			return `{CreatureConfig.penCapacity(level)} places`
+		end },
 }
 
+local I = Toy.ICON
+local TABS = {
+	{ Id = "Course", Icon = I.speed, Card = K.cs("86DCFF", "3FA8F2", "2276D4") },
+	{ Id = "Butin", Icon = I.coins, Card = K.cs("FFE27A", "FFB52E", "E8801A") },
+	{ Id = "Enclos", Icon = I.paw, Card = K.cs("D7A6FF", "9C55F0", "6A28C8") },
+}
 local MESSAGES = {
 	NotEnough = "Pas assez de pièces !",
 	MaxLevel = "Niveau maximal atteint.",
 	NotReady = "Chargement de ta sauvegarde…",
 }
-local GREY = { Color3.fromHex("8A8A94"), Color3.fromHex("62626C"), Color3.fromHex("3E3E46") }
--- Une carte par amélioration, 4 en haut et le reste centré dessous : tout se voit sans défiler. Fenêtre dessinée
--- petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4 sur grand écran.
-local W, H = 1040, 460
-local TOP = 40
-local COLS, GAP = 4, 14
-local CARD_W = math.floor((W - 40 - (COLS - 1) * GAP) / COLS)
-local CARD_H = 196
-local BUY_H = 44
-
-local function paint(button: any, pal: { Color3 })
-	button.BackgroundColor3 = pal[3]
-	button.Face.UIGradient.Color = ColorSequence.new(pal[1], pal[2])
-end
-
--- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
-local function fitSize(str: string, width: number, max: number): number
-	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 14, max)
-end
+local HEAD = K.cs("C9FF92", "66E63C", "2FB21F")
+local W, H, HH = 900, 572, K.HH
+local GAP = 18
 
 -- Crée la fenêtre (fermée). `onReady(true)` : au moins un achat possible.
 function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 	local player = Players.LocalPlayer
-	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "Upgrades", W, H)
-	local win = UI.window(s, W, H, "Améliorations", Assets.Upgrade)
-	gui:SetAttribute("MaxFit", 1.4)
-	-- Message d'achat sur le bord du haut, entre le titre et le X.
-	local message = UI.text(win, "Message", "", W - 96, 4, 24, 9, UI.WARN, "right")
+	local playerGui = player:WaitForChild("PlayerGui")
+	local gui, pop = K.shell({ name = "Upgrades", parent = playerGui, W = W, H = H, title = "Améliorations", titleW = 460, icon = I.strength, head = HEAD })
 
-	local rows: { [string]: any } = {}
-	for i, r in ROWS do
-		local row, col = (i - 1) // COLS, (i - 1) % COLS
-		local inRow = math.min(COLS, #ROWS - row * COLS)
-		local rowW = inRow * CARD_W + (inRow - 1) * GAP
-		local x = (W - rowW) / 2 + col * (CARD_W + GAP)
-		local y = TOP + row * (CARD_H + GAP)
-		-- Carte plate : seul son bouton d'achat se presse.
-		UI.shadow(win, r.Id, x, y, CARD_W, CARD_H, 18, 2)
-		local f = UI.plate(win, r.Id, x, y, CARD_W, CARD_H, 18, r.Color, 3)
-		UI.studs(f, Vector2.new(48, 48), 0.78, 17, 3)
-		local cx, z = CARD_W / 2, f.ZIndex
-		UI.text(f, "Title", r.Title, cx, 22, fitSize(r.Title, CARD_W - 20, 22), z + 2)
-		-- Icône à gauche, jauge de niveau à droite.
-		local glow = UI.rays(f, 44, 64, 110, z + 1)
-		glow.Visible = false
-		if r.Icon then
-			UI.sticker(f, "Icon", r.Icon, 44, 64, 58, z + 2, true)
-		else
-			GemModel.icon(f, "Icon", 44, 64, 62, z + 2)
-		end
-		local barW = CARD_W - 98
-		local level = UI.bar(f, "Level", 84, 50, barW, 30, UI.COLOR.lime, z + 1)
-		UI.text(level, "Count", "", barW / 2, 15, 20, z + 4)
-		UI.text(f, "Desc", r.Desc, cx, 100, 18, z + 2)
-		UI.text(f, "Effect", "", cx, 122, 22, z + 2, UI.WHITE)
-		local buy = UI.button(f, "Buy", 14, CARD_H - BUY_H - 12, CARD_W - 28, BUY_H, 14, GREY, z + 2, if r.Upgrade then { action = "buy", arg = r.Id } else nil)
-		UI.art(buy, "Coin", Assets.Coin, 30, BUY_H / 2 - 2, 30, buy.ZIndex + 2).Visible = false
-		UI.text(buy, "Price", if r.Upgrade then "…" else "BIENTÔT", (CARD_W - 28) / 2, BUY_H / 2 - 2, 24, buy.ZIndex + 2)
-		rows[r.Id] = f
+	local TAB_Y = HH + 22
+	local PAGE_Y = TAB_Y + 58 + 22
+	local PAGE_H = H - PAGE_Y - 66
+	local current = "Course"
+	local show
+	local tabs, selectTab = Toy.tabs(gui, pop, W, TAB_Y, TABS, function(id)
+		show(id)
+	end)
+	local pages = {}
+	for _, t in TABS do
+		pages[t.Id] = M.new("Frame", pop, { Name = "Page_" .. t.Id, Position = UDim2.fromOffset(24, PAGE_Y), Size = UDim2.fromOffset(W - 48, PAGE_H), BackgroundTransparency = 1, ZIndex = 3, Visible = false })
+		-- « ! » sur l'onglet qui cache un achat possible
+		local dot = M.new("Frame", tabs[t.Id], { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.fromHex("FF2A2A"), ZIndex = 12, Visible = false })
+		M.new("UICorner", dot, { CornerRadius = UDim.new(1, 0) })
+		M.stroke(dot, Color3.new(0, 0, 0), 2.5)
+		M.text(dot, "!", 18, { name = "Mark", z = 13 })
 	end
+	local detail = Toy.detail(pop, W, H)
 
-	-- Niveau maximal de chaque amélioration : le premier niveau sans prix. On part de 1, car certaines commencent
-	-- au niveau 1 (bouclier) et n'ont pas de prix au niveau 0.
-	local maxLevel: { [string]: number } = {}
-	for _, r in ROWS do
-		if r.Upgrade then
-			local level = 1
-			while r.Upgrade.Cost(level) ~= nil and level < 1000 do
-				level += 1
+	local cards = {}
+	local pw, ch = W - 48, PAGE_H - 12
+	for _, t in TABS do
+		local list = {}
+		for _, r in ROWS do
+			if r.Tab == t.Id then
+				table.insert(list, r)
 			end
-			maxLevel[r.Id] = level
+		end
+		local page = pages[t.Id]
+		if #list == 1 then
+			-- Amélioration seule : grande carte à l'horizontale.
+			local r = list[1]
+			local f = K.panel(page, r.Id, UDim2.fromOffset(0, 6), Vector2.new(pw, ch), t.Card, 3, 0.84)
+			K.rays(f, UDim2.fromOffset(170, ch / 2), 560, "FFFFFF", 0.6, 3)
+			K.icon(f, r.Icon, 140, UDim2.fromOffset(170, ch / 2), 6, -6).Name = "Icon"
+			M.text(f, r.Title, 44, { name = "Title", pos = UDim2.fromOffset(330, 24), size = UDim2.fromOffset(pw - 360, 54), alignX = Enum.TextXAlignment.Left, z = 6 })
+			Toy.bar(f, "Level", UDim2.fromOffset(330, 92), Vector2.new(300, 28), nil, 6)
+			M.text(f.Level, "", 18, { name = "Count", z = 9, w = 2.5 })
+			M.text(f, "", 32, { name = "Effect", pos = UDim2.fromOffset(330, 130), size = UDim2.fromOffset(pw - 360, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = Toy.CREAM })
+			K.button(f, "Buy", UDim2.fromOffset(330, ch - 96), Vector2.new(260, 72), Toy.SLATE, "…", 32, 6)
+			cards[r.Id] = f
+		else
+			local n = math.max(#list, 3)
+			local cw = math.floor((pw - (n - 1) * GAP) / n)
+			local x0 = (pw - (#list * cw + (#list - 1) * GAP)) / 2
+			for i, r in list do
+				local f = K.panel(page, r.Id, UDim2.fromOffset(x0 + (i - 1) * (cw + GAP), 6), Vector2.new(cw, ch), t.Card, 3, 0.82)
+				local iconY = 92
+				K.rays(f, UDim2.fromOffset(cw / 2, iconY), cw * 2, "FFFFFF", 0.6, 3)
+				M.text(f, r.Title, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 })
+				K.icon(f, r.Icon, 84, UDim2.fromOffset(cw / 2, iconY), 6, -6).Name = "Icon"
+				Toy.bar(f, "Level", UDim2.fromOffset(24, ch - 160), Vector2.new(cw - 48, 26), nil, 6)
+				M.text(f.Level, "", 17, { name = "Count", z = 9, w = 2.5 })
+				M.text(f, "", 30, { name = "Effect", pos = UDim2.fromOffset(8, ch - 124), size = UDim2.new(1, -16, 0, 40), z = 6, color = Toy.CREAM })
+				K.button(f, "Buy", UDim2.fromOffset(16, ch - 74), Vector2.new(cw - 32, 58), Toy.SLATE, "…", 28, 6)
+				M.new("TextButton", f, { Name = "Hit", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+				cards[r.Id] = f
+			end
+		end
+		for _, c in page:GetChildren() do
+			if c:IsA("GuiObject") then
+				K.soft(c, 8, 0.25)
+			end
 		end
 	end
+	-- Pièce devant le prix (cachée au niveau maximal).
+	for _, f in cards do
+		local bh = f.Buy.Size.Y.Offset
+		K.icon(f.Buy, Assets.Coin, bh - 20, UDim2.fromOffset(bh / 2 + 4, bh / 2), 9, -8).Name = "Coin"
+		for _, l in { f.Buy.Label, f.Effect } do
+			l.TextScaled = true -- « 24 places → 29 places » doit tenir dans la carte
+			M.new("UITextSizeConstraint", l, { MaxTextSize = l.TextSize })
+		end
+	end
+	K.finish(gui, nil, playerGui)
 
+	-- Niveau maximal : le premier niveau sans prix. On part de 1 : certaines commencent au niveau 1 (bouclier).
+	local maxLevel = {}
+	for _, r in ROWS do
+		local level = 1
+		while r.Cost(level) ~= nil and level < 1000 do
+			level += 1
+		end
+		maxLevel[r.Id] = level
+	end
+
+	local turn = 0
+	local defaultDetail = "Touche une carte pour lire son détail."
+	local function setDetail(str: string, col: Color3?)
+		detail.Text = str
+		detail.TextColor3 = col or Toy.MUTED
+	end
+	local function say(str: string, good: boolean)
+		setDetail(str, if good then Toy.GOOD else Toy.BAD)
+		turn += 1
+		local mine = turn
+		task.delay(2.5, function()
+			if turn == mine then
+				setDetail(defaultDetail)
+			end
+		end)
+	end
+
+	local painted = {}
 	local function refresh()
 		local coins = player:GetAttribute("Coins")
 		local ready = false
+		local tabReady = {}
 		for _, r in ROWS do
-			local upgrade = r.Upgrade
-			local level = upgrade and player:GetAttribute(upgrade.Level)
-			if not upgrade or type(level) ~= "number" then
+			local level = player:GetAttribute(r.Level)
+			local f = cards[r.Id]
+			if type(level) ~= "number" then
 				continue
 			end
-			local f = rows[r.Id]
-			local cost = upgrade.Cost(level)
+			local cost = r.Cost(level)
 			local payable = cost ~= nil and type(coins) == "number" and coins >= cost
 			ready = ready or payable
+			tabReady[r.Tab] = tabReady[r.Tab] or payable
 			f.Level.Count.Text = `NIV. {level}/{maxLevel[r.Id]}`
-			UI.setBar(f.Level, level / maxLevel[r.Id])
-			local effect = upgrade.Effect(level) .. (if cost then ` → {upgrade.Effect(level + 1)}` else "")
-			f.Effect.Text = effect
-			f.Effect.TextSize = fitSize(effect, CARD_W - 24, 22)
+			Toy.setBar(f.Level, level / maxLevel[r.Id])
+			f.Effect.Text = r.Effect(level) .. (if cost then ` → {r.Effect(level + 1)}` else "")
+			local seq = if not cost then K.C.gold elseif payable then K.C.buy else Toy.SLATE
+			if painted[r.Id] ~= seq then
+				painted[r.Id] = seq
+				Toy.paint(gui, f.Buy, seq)
+			end
 			f.Buy.Coin.Visible = cost ~= nil
-			f.Buy.Price.Text = if cost then UI.number(cost) else "MAXIMUM"
-			f.Buy.Price.Position = UDim2.fromOffset((CARD_W - 28) / 2 + (if cost then 14 else 0), BUY_H / 2 - 2)
-			f.Buy.Price.TextColor3 = if payable or not cost then UI.WHITE else UI.WARN
-			paint(f.Buy, if payable then UI.COLOR.lime else GREY)
-			-- Achat possible : la carte rayonne (mise en évidence décidée le 2026-12-07).
+			f.Buy.Label.Text = if cost then M.short(cost) else "MAXIMUM"
 			f.Rays.Visible = payable
+		end
+		for id, b in tabs do
+			b.Dot.Visible = tabReady[id] == true and id ~= current
 		end
 		onReady(ready)
 	end
 	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
 	for _, r in ROWS do
-		if r.Upgrade then
-			player:GetAttributeChangedSignal(r.Upgrade.Level):Connect(refresh)
+		player:GetAttributeChangedSignal(r.Level):Connect(refresh)
+	end
+
+	function show(name: string)
+		current = name
+		selectTab(name)
+		for id, p in pages do
+			p.Visible = id == name
 		end
+		setDetail(defaultDetail)
+		refresh()
+		S.cascade(Toy.cards(pages[name]), 0.05)
 	end
 
 	local busy = false
-	local turn = 0
-	UI.live(gui, {
-		buy = function(id: string)
+	for _, r in ROWS do
+		local f = cards[r.Id]
+		S.press(f.Buy, function()
+			setDetail(r.Desc)
 			if busy then
 				return
 			end
-			for _, r in ROWS do
-				if r.Id == id and r.Upgrade then
-					busy = true
-					local result = Net.Request("Sanctuary", r.Upgrade.Action)
-					busy = false
-					UI.setText(message, if result.ok then `{r.Title} : amélioré !` else MESSAGES[result.code] or "Action impossible, réessaie.")
-					message.TextColor3 = if result.ok then UI.LIME else UI.WARN
-					turn += 1
-					local mine = turn
-					task.delay(2, function()
-						if turn == mine then
-							UI.setText(message, "")
-						end
-					end)
-				end
+			busy = true
+			local result = Net.Request("Sanctuary", r.Action)
+			busy = false
+			if result.ok then
+				say(`{r.Title} : amélioré !`, true)
+				S.burst(f, UDim2.fromScale(0.5, 0.35), 14)
+			else
+				say(MESSAGES[result.code] or "Action impossible, réessaie.", false)
 			end
-		end,
-	})
+		end, 1.05)
+		local hit = f:FindFirstChild("Hit")
+		if hit then
+			hit.MouseEnter:Connect(function()
+				setDetail(r.Desc)
+			end)
+			hit.Activated:Connect(function()
+				setDetail(r.Desc)
+			end)
+		end
+	end
+
+	S.window(gui, Vector2.new(W, H), function()
+		show(current)
+	end)
 	refresh()
 	return gui
 end

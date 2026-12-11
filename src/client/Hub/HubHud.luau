@@ -8,24 +8,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 
-local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
-local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
 local BestiaryMenu = require(script.Parent.Parent.Creatures.BestiaryMenu)
 local ShopMenu = require(script.Parent.ShopMenu)
+local SettingsMenu = require(script.Parent.SettingsMenu)
 local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local HudRail = require(ReplicatedStorage.Shared.UI.Toybox.HudRail)
 
 local HubHud = {}
 
 local SHOP_RADIUS = 16 -- studs autour du stand BOUTIQUE
-
-local SETTINGS = {
-	{ id = "Calm", title = "Animations calmes", desc = "Moins de mouvements dans les menus", icon = Assets.Calm, color = UI.COLOR.blue, value = false },
-	{ id = "Hints", title = "Aide aux contrôles", desc = "Rappel des touches au départ d'une course", icon = Assets.Shoe, color = UI.COLOR.orange, value = true },
-}
 
 function HubHud.start()
 	local player = Players.LocalPlayer
@@ -37,6 +31,11 @@ function HubHud.start()
 	Toy.M.new("UIScale", wallet, { Name = "Fit" })
 	local function pill(name: string, x: number, icon: string): TextLabel
 		local p = Toy.K.panel(wallet, name, UDim2.fromOffset(x + 30, 10), Vector2.new(180, 54), Toy.K.C.dark, 2, 0.88)
+		for _, c in p:GetDescendants() do
+			if c:IsA("UICorner") then
+				c.CornerRadius = UDim.new(1, 0) -- pastille
+			end
+		end
 		Toy.K.tight(p, 3)
 		Toy.K.icon(wallet, icon, 70, UDim2.fromOffset(x + 34, 37), 6, -8).Name = name .. "Icon"
 		return Toy.M.text(p, "0", 32, { name = "Value", pos = UDim2.fromOffset(46, 0), size = UDim2.new(1, -56, 1, 0), alignX = Enum.TextXAlignment.Left, z = 5 })
@@ -63,27 +62,6 @@ function HubHud.start()
 	showCoins()
 	Toy.K.finish(top, nil, playerGui)
 
-	-- Réglages : valeurs publiées par le serveur en attributs « Set<Nom> ».
-	local settings = UI.settings(playerGui, "Paramètres", Assets.Settings, SETTINGS)
-	local function loadSettings()
-		for _, r in SETTINGS do
-			local v = player:GetAttribute("Set" .. r.id)
-			UI.setSetting(settings, r.id, if type(v) == "boolean" then v else r.value) -- valeur par défaut tant que rien n'est chargé
-		end
-	end
-	for _, r in SETTINGS do
-		player:GetAttributeChangedSignal("Set" .. r.id):Connect(loadSettings)
-	end
-	loadSettings()
-	UI.live(settings, {
-		toggle = function(id: string)
-			local on = not UI.getSetting(settings, id)
-			UI.setSetting(settings, id, on) -- tout de suite à l'écran ; le serveur confirme par l'attribut
-			Net.Send("Setting", id, on)
-			task.delay(1.5, loadSettings) -- si le serveur a refusé (trop vite, sauvegarde pas chargée), on revient à sa valeur
-		end,
-	})
-
 	-- Améliorations (IMP-069) : le bouton bat et porte un « ! » dès qu'un achat est possible.
 	local tile: any = nil
 	local ready = false
@@ -100,7 +78,7 @@ function HubHud.start()
 	end)
 
 	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
-	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = settings, Shop = ShopMenu.new() }
+	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = SettingsMenu.new(), Shop = ShopMenu.new() }
 	-- Téléphone : joystick et saut masqués tant qu'une fenêtre est ouverte, ils recouvraient ses coins.
 	-- En course, RunnerController les gère : on n'y touche qu'au hub.
 	local watched: { [ScreenGui]: boolean } = {}
@@ -180,15 +158,12 @@ function HubHud.start()
 	local railFrame = hud:FindFirstChild("Rail") :: Frame
 	for _, it in RAIL do
 		local b = railFrame:FindFirstChild("Open" .. it[1]) :: TextButton
-		local label = b:FindFirstChild("Label") :: TextLabel
-		label.TextScaled = true -- « SANCTUAIRE » doit tenir dans le carré
-		Toy.M.new("UITextSizeConstraint", label, { MaxTextSize = 20 })
 		Toy.S.press(b, function()
 			open(it[1])
 		end, 1.08)
 	end
 	tile = railFrame:FindFirstChild("OpenUpgrades")
-	local badge = Toy.M.new("Frame", tile, { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -20, 0, 20), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.fromHex("FF2A2A"), ZIndex = 12, Visible = false })
+	local badge = Toy.M.new("Frame", tile, { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -18, 0, 18), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromHex("FF2A2A"), ZIndex = 12, Visible = false })
 	Toy.M.new("UICorner", badge, { CornerRadius = UDim.new(1, 0) })
 	Toy.M.stroke(badge, Color3.new(0, 0, 0), 3)
 	Toy.M.text(badge, "!", 24, { name = "Mark", z = 13 })

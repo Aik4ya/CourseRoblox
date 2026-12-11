@@ -24,21 +24,32 @@ K.RARITY = {
 	Secret = {K.cs("6B5BFF", "3A2A9A", "15103A"), "B9A8FF"},
 }
 K.ORDER = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"}
+-- GREEDRUSH : rayon des coins, d'après la hauteur (les carrés à bords francs faisaient « pas beau », IMP-180)
+function K.round(h) return math.clamp(math.floor(h * 0.22), 8, 18) end
+-- GREEDRUSH : ClipsDescendants ne suit pas les coins arrondis : les calques pleins (Studs, Hi, Base) reçoivent le même coin.
+function K.roundInside(o)
+	local c = o:FindFirstChildOfClass("UICorner")
+	for _, n in {"Studs", "Hi", "Base"} do local x = o:FindFirstChild(n); if c and x then c:Clone().Parent = x end end
+end
 function K.panel(p, name, pos, size, seq, z, studT)
 	local f = new("Frame", p, {Name = name, Position = pos, Size = UDim2.fromOffset(size.X, size.Y), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z, ClipsDescendants = true})
 	stroke(f, BLACK, 4); K.grad(f, seq)
+	new("UICorner", f, {CornerRadius = UDim.new(0, K.round(size.Y))}) -- GREEDRUSH : coins arrondis (IMP-180)
 	M.studs(f, size.X, size.Y, 22, nil, z).ImageTransparency = studT or 0.82
+	K.roundInside(f)
 	return f
 end
 function K.button(p, name, pos, size, seq, label, ts, z)
 	local b = new("TextButton", p, {Name = name, Text = "", AutoButtonColor = false, Position = pos, Size = UDim2.fromOffset(size.X, size.Y), BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0, ZIndex = z, ClipsDescendants = true})
 	stroke(b, BLACK, 4); K.grad(b, seq)
+	new("UICorner", b, {CornerRadius = UDim.new(0, K.round(size.Y))}) -- GREEDRUSH : coins arrondis (IMP-180)
 	M.studs(b, size.X, size.Y, 22, nil, z).ImageTransparency = 0.8
 	local hi = new("Frame", b, {Name = "Hi", Size = UDim2.new(1, 0, 0.45, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z})
 	new("UIGradient", hi, {Rotation = 90, Transparency = NumberSequence.new(0.7, 1)})
 	new("Frame", b, {Name = "Base", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, math.floor(size.Y * 0.12)),
 		BackgroundColor3 = BLACK, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = z})
+	K.roundInside(b)
 	if label then M.text(b, label, ts, {name = "Label", z = z + 2, w = math.clamp(ts * 0.08, 2.5, 4.5)}) end
 	new("UIScale", b, {Name = "Press"})
 	return b

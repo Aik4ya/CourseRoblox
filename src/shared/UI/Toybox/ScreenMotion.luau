@@ -4,7 +4,8 @@
 local TS, GS = game:GetService("TweenService"), game:GetService("GuiService")
 local S = {}
 function S.tw(o, t, props, st, dir) local x = TS:Create(o, TweenInfo.new(t, st or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props); x:Play(); return x end
-function S.reduced() return GS.ReducedMotionEnabled end
+-- GREEDRUSH : le réglage « Animations calmes » (attribut SetCalm) compte aussi
+function S.reduced() local p = game:GetService("Players").LocalPlayer; return GS.ReducedMotionEnabled or (p ~= nil and p:GetAttribute("SetCalm") == true) end
 function S.shadowOf(o) return o.Parent and o.Parent:FindFirstChild(o.Name .. "_Shadow") end
 local function scaler(o) local s = o:FindFirstChild("Press") or Instance.new("UIScale"); s.Name = "Press"; s.Parent = o; return s end
 S.scaler = scaler
