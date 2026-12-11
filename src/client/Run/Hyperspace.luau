@@ -3,7 +3,7 @@
 --
 -- La scène est construite loin au-dessus de la piste, à la même distance : la course est en pause (RunnerController.warp),
 -- le serveur voit le joueur immobile. Le joueur plane sur 5 voies × 3 hauteurs (saut = monter, glissade = descendre) ;
--- les débris (astéroïdes et comètes voxel de PortalProps) sortent du vortex et foncent vers lui. À chaque vague, une case
+-- les débris (astéroïdes et comètes voxel de PortalProps) sortent du trou noir et foncent vers lui. À chaque vague, une case
 -- libre reste à un pas de la précédente : il y a toujours un chemin. Une comète vise la case du joueur quand elle n'est pas
 -- la case libre. Au bout de DodgeTime, la caisse cosmique arrive : il l'attrape, est projeté en arrière, se débat, puis la
 -- lève (CatchTime). Toutes ses vies perdues : la caisse est perdue. `onDone(caught)` rend la main à RunController.
@@ -17,6 +17,7 @@ local PackFx = require(ReplicatedStorage.Shared.Fx.PackFx)
 local PortalProps = require(ReplicatedStorage.Shared.Run.PortalProps)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
+local VfxPresets = require(ReplicatedStorage.Shared.Run.VfxPresets)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local RunnerController = require(script.Parent.RunnerController)
 
@@ -34,15 +35,13 @@ local SAFE_TIME = 0.9 -- s sans touche après une touche
 local MOVE_TIME = 0.16 -- s pour changer de case
 local DEBRIS_SIZE = 6.5 -- studs
 local CHEST_SIZE = 6 -- studs
-local STAR_COUNT, STAR_SPEED = 70, 430
-local RING_COUNT, RING_PARTS, RING_RADIUS, RING_SPEED = 7, 14, 46, 170
-local TUNNEL = 560 -- studs : longueur parcourue par les étoiles et les anneaux avant de revenir
+local RING_COUNT, RING_RADIUS, RING_SPEED = 6, 46, 170
+local TUNNEL = 560 -- studs : longueur parcourue par les anneaux avant de revenir
 local STEEL = Color3.fromRGB(138, 144, 168) -- chaînes de la caisse (portal_props.py)
 local NEBULA, PINK, CYAN = Color3.fromRGB(177, 76, 255), Color3.fromRGB(255, 79, 216), Color3.fromRGB(95, 242, 255)
 local KINDS = { "Rock1", "Rock2", "Rock3" }
 
 type Debris = { Root: BasePart, Kind: string, Lane: number, Level: number, Z: number, Spin: Vector3, Angle: Vector3, Done: boolean }
-type Star = { Part: BasePart, X: number, Y: number, Z: number }
 
 export type Hyperspace = typeof(setmetatable(
 	{} :: {
@@ -67,8 +66,7 @@ export type Hyperspace = typeof(setmetatable(
 		_rng: Random,
 		_debris: { Debris },
 		_free: { [string]: { Debris } },
-		_stars: { Star },
-		_rings: { { Parts: { BasePart }, Z: number } },
+		_rings: { { Part: BasePart, Z: number } },
 		_moved: { BasePart },
 		_moves: { CFrame },
 		_chest: BasePart,
@@ -119,6 +117,60 @@ local function neon(parent: Instance, size: Vector3, color: Color3): BasePart
 	return p
 end
 
+local function ball(parent: Instance, size: number, color: Color3, material: Enum.Material, at: Vector3): Part
+	local p = neon(parent, Vector3.one * size, color) :: Part
+	p.Shape = Enum.PartType.Ball
+	p.Material = material
+	p.Position = at
+	return p
+end
+
+local function invisible(parent: Instance, size: Vector3): BasePart
+	local p = neon(parent, size, Color3.new())
+	p.Transparency = 1
+	return p
+end
+
+-- Cercle lumineux lisse : 4 Beams courbés en quarts de cercle (points de contrôle à 0,5523 × rayon), un large et doux,
+-- un fin et vif. Tout tient sur une pièce invisible : la déplacer suffit.
+local function halo(parent: Instance, radius: number, width: number, color: Color3): BasePart
+	local part = invisible(parent, Vector3.one)
+	local points = {}
+	for k = 0, 3 do
+		local a = k * math.pi / 2
+		local attachment = Instance.new("Attachment")
+		attachment.CFrame = CFrame.new(math.cos(a) * radius, math.sin(a) * radius, 0) * CFrame.Angles(0, 0, a + math.pi / 2) -- axe X = tangente
+		attachment.Parent = part
+		table.insert(points, attachment)
+	end
+	for _, layer in { { Width = width * 3, Alpha = 0.78, Color = color }, { Width = width, Alpha = 0.1, Color = color:Lerp(Color3.new(1, 1, 1), 0.45) } } do
+		for k = 1, 4 do
+			local beam = Instance.new("Beam")
+			beam.Attachment0, beam.Attachment1 = points[k], points[k % 4 + 1]
+			beam.CurveSize0, beam.CurveSize1 = radius * 0.5523, radius * 0.5523
+			beam.Width0, beam.Width1 = layer.Width, layer.Width
+			beam.FaceCamera, beam.Segments = true, 16
+			beam.LightEmission, beam.LightInfluence = 1, 0
+			beam.Color = ColorSequence.new(layer.Color)
+			beam.Transparency = NumberSequence.new(layer.Alpha)
+			beam.Parent = part
+		end
+	end
+	return part
+end
+
+-- Flux de particules venu du fond du tunnel vers le joueur (bord de la scène : nébuleuse, traits de vitesse, étoiles).
+local function stream(parent: BasePart, props: { [string]: any })
+	local e = Instance.new("ParticleEmitter")
+	e.EmissionDirection = Enum.NormalId.Back -- +Z : vers le joueur
+	e.LockedToPart, e.LightInfluence, e.Shape = false, 0, Enum.ParticleEmitterShape.Box
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Rate *= VfxPresets.Quality
+	e.Parent = parent
+end
+
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
@@ -144,14 +196,43 @@ function Hyperspace.new(runner: RunnerController.RunnerController, onDone: (bool
 	folder.Name = "Hyperspace"
 	local base = Vector3.new(0, RunConfig.FloorTop + ALTITUDE, runner.Z)
 
-	-- Coque sombre autour de la scène : six murs, le ciel du jeu ne se voit plus.
-	local shell = Color3.fromRGB(16, 6, 34)
+	-- Coque noire autour de la scène (néon noir : aucun éclairage, donc aucune arête visible), le ciel du jeu ne se voit plus.
+	local shell = Color3.new()
 	for _, w in { { Vector3.new(400, 4, 900), Vector3.new(0, -90, -300) }, { Vector3.new(400, 4, 900), Vector3.new(0, 170, -300) }, { Vector3.new(4, 264, 900), Vector3.new(-200, 40, -300) }, { Vector3.new(4, 264, 900), Vector3.new(200, 40, -300) }, { Vector3.new(400, 264, 4), Vector3.new(0, 40, -750) }, { Vector3.new(400, 264, 4), Vector3.new(0, 40, 150) } } do
 		local p = neon(folder, w[1], shell)
-		p.Material = Enum.Material.SmoothPlastic
 		p.CFrame = CFrame.new(base + w[2])
 	end
-	-- Vortex au fond : le grand portail du pack, d'où sortent les débris.
+	-- Trou noir au fond : sphère noire, anneau de photons et disque d'accrétion incliné, derrière le portail du pack.
+	local hole = base + Vector3.new(0, 7, -SPAWN_DEPTH - 75)
+	ball(folder, 50, Color3.new(), Enum.Material.Neon, hole)
+	halo(folder, 28, 2.5, CYAN).CFrame = CFrame.new(hole + Vector3.new(0, 0, 8))
+	halo(folder, 40, 5, PINK).CFrame = CFrame.new(hole) * CFrame.Angles(math.rad(72), 0, math.rad(-12))
+	halo(folder, 54, 3, NEBULA).CFrame = CFrame.new(hole) * CFrame.Angles(math.rad(72), 0, math.rad(-12))
+	-- Bords du tunnel : nébuleuse qui défile, traits de vitesse et étoiles, émis loin devant, autour du couloir de jeu.
+	for _, band in { { Vector3.new(0, 66, 0), Vector3.new(220, 30, 1) }, { Vector3.new(0, -54, 0), Vector3.new(220, 30, 1) }, { Vector3.new(-96, 7, 0), Vector3.new(30, 110, 1) }, { Vector3.new(96, 7, 0), Vector3.new(30, 110, 1) } } do
+		local source = invisible(folder, band[2])
+		source.CFrame = CFrame.new(base + band[1] + Vector3.new(0, 0, -SPAWN_DEPTH - 20))
+		stream(source, {
+			Texture = VfxPresets.Textures.Glow, Rate = 6, Lifetime = NumberRange.new(4.5, 5.5), Speed = NumberRange.new(110, 130),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 24), NumberSequenceKeypoint.new(1, 55) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.78), NumberSequenceKeypoint.new(0.8, 0.84), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, NEBULA), ColorSequenceKeypoint.new(0.5, PINK), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 70, 255)) }),
+			LightEmission = 0.5, Brightness = 1, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20),
+		})
+		stream(source, {
+			Texture = VfxPresets.Textures.Streak, Rate = 45, Lifetime = NumberRange.new(1.3), Speed = NumberRange.new(420, 480),
+			Size = NumberSequence.new(3.5), Squash = NumberSequence.new(-1.5), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), CYAN), LightEmission = 1, Brightness = 2,
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(1, 0.3) }),
+		})
+		stream(source, {
+			Texture = VfxPresets.Textures.Glint, Rate = 10, Lifetime = NumberRange.new(5), Speed = NumberRange.new(80, 110),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 2.2), NumberSequenceKeypoint.new(1, 0.6) }),
+			Color = ColorSequence.new(Color3.new(1, 1, 1), PINK), LightEmission = 1, Brightness = 3, Rotation = NumberRange.new(0, 45),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(1, 0.4) }),
+		})
+	end
+	-- Vortex devant le trou noir : le grand portail du pack, d'où sortent les débris.
 	local vortex = Hyperspace.portal(folder)
 	vortex.Size = Vector3.new(60, 60, 1)
 	for _, e in vortex:GetChildren() do
@@ -182,7 +263,6 @@ function Hyperspace.new(runner: RunnerController.RunnerController, onDone: (bool
 		_rng = rng,
 		_debris = {},
 		_free = {},
-		_stars = {},
 		_rings = {},
 		_moved = {},
 		_moves = {},
@@ -192,19 +272,10 @@ function Hyperspace.new(runner: RunnerController.RunnerController, onDone: (bool
 		_finished = false,
 	}, Hyperspace) :: any
 
-	-- Étoiles filantes et anneaux du tunnel, déplacés ensemble chaque image (BulkMoveTo).
-	for _ = 1, STAR_COUNT do
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(22, 130)
-		local part = neon(folder, Vector3.new(0.3, 0.3, rng:NextNumber(12, 32)), if rng:NextNumber() < 0.7 then Color3.new(1, 1, 1) else CYAN)
-		table.insert(self._stars, { Part = part, X = math.cos(a) * r, Y = 7 + math.sin(a) * r * 0.75, Z = -rng:NextNumber(0, TUNNEL) })
-	end
+	-- Anneaux lumineux du tunnel, déplacés chaque image (BulkMoveTo).
 	for i = 1, RING_COUNT do
-		local parts = {}
-		local color = ({ NEBULA, PINK, CYAN })[(i - 1) % 3 + 1]
-		for _ = 1, RING_PARTS do
-			table.insert(parts, neon(folder, Vector3.new(5, 5, 2), color))
-		end
-		table.insert(self._rings, { Parts = parts, Z = -i * TUNNEL / RING_COUNT })
+		local part = halo(folder, RING_RADIUS, 1.4, ({ NEBULA, PINK, CYAN })[(i - 1) % 3 + 1])
+		table.insert(self._rings, { Part = part, Z = -i * TUNNEL / RING_COUNT })
 	end
 
 	-- Caisse cosmique, rangée hors de vue jusqu'à la fin de l'esquive.
@@ -426,25 +497,13 @@ function Hyperspace.step(self: Hyperspace, dt: number)
 			table.insert(moves, CFrame.new(cell.X, cell.Y, base.Z + d.Z) * CFrame.fromOrientation(d.Angle.X, d.Angle.Y, d.Angle.Z))
 		end
 	end
-	for _, s in self._stars do
-		s.Z += STAR_SPEED * dt
-		if s.Z > 80 then
-			s.Z -= TUNNEL
-		end
-		table.insert(moved, s.Part)
-		table.insert(moves, CFrame.new(base + Vector3.new(s.X, s.Y, s.Z)))
-	end
 	for i, ring in self._rings do
 		ring.Z += RING_SPEED * dt
 		if ring.Z > 80 then
 			ring.Z -= TUNNEL
 		end
-		local turn = t * 0.6 * (if i % 2 == 0 then 1 else -1)
-		for k, part in ring.Parts do
-			local a = turn + k / RING_PARTS * math.pi * 2
-			table.insert(moved, part)
-			table.insert(moves, CFrame.new(base + Vector3.new(math.cos(a) * RING_RADIUS, 7 + math.sin(a) * RING_RADIUS * 0.8, ring.Z)) * CFrame.Angles(0, 0, a))
-		end
+		table.insert(moved, ring.Part)
+		table.insert(moves, CFrame.new(base + Vector3.new(0, 7, ring.Z)) * CFrame.Angles(math.sin(t * 0.9 + i) * 0.18, math.cos(t * 0.7 + i) * 0.18, 0))
 	end
 
 	-- Caisse : arrive en tournoyant, percute le joueur, il se débat, puis la lève.
