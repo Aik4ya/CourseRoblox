@@ -36,6 +36,8 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 
 - [ ] **I-010** — Happening : aux zones très avancées comme la zone 20, un autre gardien apparaît, mais dans les airs, et fait apparaître des obstacles très tard et très proches du joueur. (Yaokiz, 2026-12-08)
 - [ ] **I-011** — Happening : un portail d'ouvre vers une autre dimension, où la difficulté est très élevé mais permet au joueur si il réussi le parcours, d'avoir une créature très rare.
+- [ ] **I-012** — Une musique qui donne l'impression d'être dans une autre dimension, à garder pour une prochaine mise à jour. (Yaokiz, 2026-12-11)
+  - Précision : version « ampleur » de `art/audio/signatures.py`. Irait bien avec I-011.
 
 ## Retenues, à faire un jour
 
