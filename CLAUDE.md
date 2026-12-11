@@ -244,7 +244,7 @@ Créatures (décision du propriétaire du 2026-12-07, référence visuelle : `Il
 - Ancien sylvestre : épique, 7 %, 100 pièces/min.
 - Colosse oublié : légendaire, 3 %, 200 pièces/min.
 
-Tailles : Petite (30 %, revenu ×1,10), Normale (55 %, ×1), Big (15 %, ×1,20). Chaque bloc prend 2 places dans le sac, quelle que soit la taille (décision du propriétaire du 2026-12-11).
+Tailles : Petite (30 %, revenu ×1,10), Normale (55 %, ×1), Big (15 %, ×1,20). Chaque bloc prend 1 place dans le sac, quelle que soit la taille (décision du propriétaire du 2026-12-11).
 
 Variantes (décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille, mêmes chances pour toutes les créatures et dans toutes les zones, dès la zone 1, sans effet de la chance. Silver (4 %, revenu ×1,5), Gold (1 %, ×2), Ruby (0,25 %, ×3), Diamond (0,1 %, ×5), Neon (0,02 %, ×10), Shadow (0,005 %, ×20), Rainbow (0,001 %, ×50) ; Normal prend le reste. Les 5 raretés actuelles restent liées à l'espèce, avec leurs chances et l'amélioration Chance actuelles ; d'autres raretés viendront plus tard.
 

@@ -26,7 +26,7 @@ local BagView = {}
 
 local CARRIED_HEIGHT = 1.6 -- bloc sur le sac : tous pareils, rien n'indique la créature
 local MAX_COLUMNS = 6
-local HEAVY = 20 -- places occupées à partir desquelles le coureur est penché au maximum
+local HEAVY = 10 -- blocs portés à partir desquels le coureur est penché au maximum
 local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
 
 local RANGE = 150 -- studs depuis la caméra : au-delà, la pile reste droite

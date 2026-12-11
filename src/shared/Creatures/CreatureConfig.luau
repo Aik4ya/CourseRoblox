@@ -78,9 +78,9 @@ CreatureConfig.Species = {
 
 -- Slots : le même pour toutes (décision du propriétaire du 2026-12-11), sinon le compteur du sac trahirait la taille d'un bloc.
 CreatureConfig.Sizes = {
-	{ Name = "Petite", Chance = 30, Income = 1.1, Slots = 2, Scale = 0.75 },
-	{ Name = "Normale", Chance = 55, Income = 1, Slots = 2, Scale = 1 },
-	{ Name = "Big", Chance = 15, Income = 1.2, Slots = 2, Scale = 1.35 },
+	{ Name = "Petite", Chance = 30, Income = 1.1, Slots = 1, Scale = 0.75 },
+	{ Name = "Normale", Chance = 55, Income = 1, Slots = 1, Scale = 1 },
+	{ Name = "Big", Chance = 15, Income = 1.2, Slots = 1, Scale = 1.35 },
 } :: { Size }
 
 -- Variantes (IMP-169, décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille,
