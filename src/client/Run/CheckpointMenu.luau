@@ -1,6 +1,6 @@
 --!strict
--- Menu de décision au checkpoint (IMP-042, style Folk Stud en IMP-063) : deux gros boutons et un
--- compte à rebours. Un seul choix possible ; sans choix à la fin du temps, "Secure".
+-- Menu de décision au checkpoint (IMP-042, style Folk Toybox depuis IMP-185) : deux gros boutons et un
+-- compte à rebours. Un seul choix possible ; sans choix à la fin du temps, "Secure". Pas de croix : il faut choisir.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
+local K, S, M = Toy.K, Toy.S, Toy.M
 
 local CheckpointMenu = {}
 CheckpointMenu.__index = CheckpointMenu
@@ -18,65 +20,75 @@ export type CheckpointMenu = typeof(setmetatable(
 		_gui: ScreenGui,
 		_timer: TextLabel,
 		_note: TextLabel,
-		_buttons: { TextButton },
+		_buttons: { GuiObject },
 		_left: number,
 		_onChoice: (string) -> (),
 	},
 	CheckpointMenu
 ))
 
-local W, H = 780, 440
+local W, H, HH = 820, 520, K.HH
+local BTN_Y, BTN_W, BTN_H = HH + 26, 360, 230
+local STAKES_Y = BTN_Y + BTN_H + 22
 
 -- Ce que le joueur risque s'il continue (IMP-082) : créatures du sac, pièces et gemmes de la course.
 export type Stakes = { Creatures: number, Coins: number, Gems: number }
 
 function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stakes?, oneLife: boolean?): CheckpointMenu
-	local gui, s = UI.screen(Players.LocalPlayer:WaitForChild("PlayerGui"), "CheckpointMenu", W, H, 30)
-	local win = UI.window(s, W, H, "Checkpoint !", Assets.Check, false)
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui, pop = K.shell({ name = "CheckpointMenu", parent = playerGui, W = W, H = H, order = 30, title = "Checkpoint !", titleW = 380, icon = Assets.Check, head = K.C.buy })
+	local close = (pop :: any).Close :: GuiObject
 
-	-- Compte à rebours, en haut à droite sur le bord.
-	local clock = UI.new("Frame", { Name = "Clock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(W - 70, 0), Size = UDim2.fromOffset(120, 80), ZIndex = 8 }, s)
-	UI.sticker(clock, "Icon", Assets.Clock, 30, 40, 64, 8)
-	local timer = UI.text(clock, "Timer", "", 78, 38, 50, 9, UI.GOLD)
-	UI.beat(clock, true)
+	-- Compte à rebours, à la place de la croix.
+	local clock = K.panel(pop, "Clock", UDim2.fromOffset(W - 170, 18), Vector2.new(150, 66), K.C.gold, 5, 0.8)
+	for _, d in clock:GetDescendants() do
+		if d:IsA("UICorner") then
+			d.CornerRadius = UDim.new(1, 0) -- pastille, picots compris
+		end
+	end
+	K.icon(clock, Assets.Clock, 50, UDim2.fromOffset(38, 33), 7)
+	local timer = M.text(clock, "", 44, { name = "Timer", pos = UDim2.fromOffset(70, 0), size = UDim2.fromOffset(70, 66), z = 8 })
 
 	local self = setmetatable({ Chosen = nil, _gui = gui, _timer = timer, _note = (nil :: any), _buttons = {}, _left = CheckpointConfig.DecisionTime, _onChoice = onChoice }, CheckpointMenu)
 
-	local function choice(name: string, x: number, pal: { Color3 }, icon: string, label: string, sub: string)
-		UI.shadow(win, name, x, 70, 330, 220, 20, 2)
-		local b = UI.button(win, name, x, 70, 330, 220, 20, pal, 3, { lip = 8, studs = 0.7, action = "choose", arg = name })
-		UI.rays(b, 165, 82, 190, 4)
-		UI.sticker(b, "Icon", icon, 165, 82, 110, 5, true)
-		UI.text(b, "Label", label, 165, 162, 40, 6)
-		UI.text(b, "Sub", sub, 165, 196, 20, 6)
+	local function choice(name: string, x: number, seq: ColorSequence, icon: string, label: string, sub: string)
+		local b = K.button(pop, name, UDim2.fromOffset(x, BTN_Y), Vector2.new(BTN_W, BTN_H), seq, nil, nil, 4)
+		K.tight(b, 6)
+		K.rays(b, UDim2.fromOffset(BTN_W / 2, 80), 220, "FFFFFF", 0.55, 5)
+		K.icon(b, icon, 110, UDim2.fromOffset(BTN_W / 2, 80), 7, -6)
+		M.text(b, label, 42, { name = "Label", anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(BTN_W / 2, 160), size = UDim2.fromOffset(BTN_W - 20, 50), z = 8 })
+		local s = M.text(b, sub, 20, { name = "Sub", anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(BTN_W / 2, 198), size = UDim2.fromOffset(BTN_W - 24, 28), z = 8, color = Toy.CREAM })
+		s.TextScaled = true
+		M.new("UITextSizeConstraint", s, { MaxTextSize = 20 })
+		S.press(b, function()
+			self:choose(name)
+		end, 1.04)
 		table.insert(self._buttons, b)
 	end
-	choice("Secure", 40, UI.COLOR.lime, Assets.House, "SÉCURISER", "Je garde tout et je rentre")
-	choice("Continue", W - 370, UI.COLOR.purple, Assets.Shoe, "CONTINUER", `En route vers la zone {zone + 1} !`)
+	choice("Secure", 30, K.C.buy, Assets.House, "SÉCURISER", "Je garde tout et je rentre")
+	choice("Continue", W - 30 - BTN_W, Toy.PURPLE, Assets.Shoe, "CONTINUER", `En route vers la zone {zone + 1} !`)
+
 	if stakes then
-		-- Rangée « En jeu » centrée : chaque élément fait 150 px de large.
-		local items: { { Icon: string, Value: number } } = {
-			{ Icon = Assets.Paw, Value = stakes.Creatures },
-			{ Icon = Assets.Coin, Value = stakes.Coins },
-			{ Icon = Assets.Gem, Value = stakes.Gems },
-		}
-		local row = UI.new("Frame", { Name = "Stakes", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 312), Size = UDim2.fromOffset(W, 50) }, win)
-		UI.text(row, "Title", "EN JEU :", W / 2 - 250, 25, 24, 6, UI.WHITE, "right")
+		-- Rangée « En jeu » : une seule ligne, centrée.
+		local row = K.panel(pop, "Stakes", UDim2.fromOffset(30, STAKES_Y), Vector2.new(W - 60, 66), K.C.dark, 3, 0.9)
+		M.text(row, "EN JEU :", 24, { name = "Title", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(24, 33), size = UDim2.fromOffset(140, 40), alignX = Enum.TextXAlignment.Left, z = 6 })
+		local items: { { any } } = { { Assets.Paw, stakes.Creatures }, { Assets.Coin, stakes.Coins }, { Assets.Gem, stakes.Gems } }
 		for i, item in items do
-			local x = W / 2 - 220 + (i - 1) * 160
-			UI.sticker(row, "Icon" .. i, item.Icon, x + 22, 25, 44, 6)
-			UI.text(row, "Value" .. i, UI.number(item.Value), x + 50, 25, 30, 6, UI.GOLD, "left")
+			local x = 190 + (i - 1) * 180
+			K.icon(row, item[1], 44, UDim2.fromOffset(x, 33), 6)
+			M.text(row, UI.number(item[2]), 28, { name = "Value" .. i, anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(x + 30, 33), size = UDim2.fromOffset(140, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = Toy.GOLD })
 		end
 	end
-	self._note = UI.text(win, "Note", if oneLife then "Attention : au moindre choc, tu perds tout !" else "Attention : si le gardien t'attrape, tu perds tout !", W / 2, H - 46, 22, 6, UI.WARN)
-
-	UI.live(gui, {
-		choose = function(name: string)
-			self:choose(name)
-		end,
+	local note = M.text(pop, if oneLife then "Attention : au moindre choc, tu perds tout !" else "Attention : si le gardien t'attrape, tu perds tout !", 22, {
+		name = "Note", anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(W / 2, H - 30), size = UDim2.fromOffset(W - 60, 32), z = 6, color = Toy.BAD,
 	})
+	self._note = note
+
+	K.finish(gui, nil, playerGui)
+	S.window(gui, Vector2.new(W, H))
+	close.Visible = false
 	self:update(0)
-	UI.show(gui, true)
+	gui:SetAttribute("Open", true)
 	return self
 end
 
@@ -87,13 +99,13 @@ function CheckpointMenu.choose(self: CheckpointMenu, choice: string)
 	self.Chosen = choice
 	for _, button in self._buttons do
 		button.Visible = false
-		local shadow = (button.Parent :: Instance):FindFirstChild(button.Name .. "Shadow")
+		local shadow = S.shadowOf(button)
 		if shadow then
-			(shadow :: Frame).Visible = false
+			shadow.Visible = false
 		end
 	end
-	(self._timer.Parent :: Frame).Visible = false -- l'horloge et l'ombre du chiffre
-	self._note.TextColor3 = UI.WHITE
+	(self._timer.Parent :: GuiObject).Visible = false
+	self._note.TextColor3 = Color3.new(1, 1, 1)
 	self._note.Text = if choice == "Secure" then "Butin sécurisé ! Retour au hub…" else "C'est reparti !"
 	self._onChoice(choice)
 end
@@ -106,15 +118,15 @@ function CheckpointMenu.update(self: CheckpointMenu, dt: number)
 	if self._left <= 0 then
 		self:choose("Secure")
 	else
-		UI.setText(self._timer, tostring(math.ceil(self._left)))
+		self._timer.Text = tostring(math.ceil(self._left))
 	end
 end
 
 function CheckpointMenu.Destroy(self: CheckpointMenu)
 	local gui = self._gui
-	UI.show(gui, false) -- retire aussi le flou
-	task.delay(0.3, function()
-		gui:Destroy()
+	gui:SetAttribute("Open", false) -- retire aussi le flou
+	task.delay(0.4, function()
+		gui:Destroy() -- le kit retire aussi son plan 3D
 	end)
 end
 

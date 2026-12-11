@@ -120,7 +120,7 @@ function S.card3d(gui)
 	ref = Instance.new("ObjectValue"); ref.Name = "Card3D"; ref.Value = sg; ref.Parent = gui
 	local d = S.DIST - (gui.DisplayOrder or 0) * 0.01 -- later screens sit a hair closer
 	local rx, ry = 0, 0
-	RunS.RenderStepped:Connect(function(dt)
+	local step = RunS.RenderStepped:Connect(function(dt)
 		sg.Enabled = win.Visible
 		S.open[gui] = win.Visible or nil
 		local pg = gui.Parent
@@ -143,6 +143,13 @@ function S.card3d(gui)
 		local k = 1 - math.exp(-dt * 7)
 		rx, ry = rx + (tx - rx) * k, ry + (ty - ry) * k
 		part.CFrame = c.CFrame * CFrame.new(0, 0, -d) * CFrame.Angles(math.rad(ry * S.PITCH), math.rad(rx * S.YAW), 0)
+	end)
+	-- GREEDRUSH : un écran détruit (checkpoint, bilan) emporte son plan 3D, sa pièce et sa boucle (IMP-185)
+	gui.Destroying:Once(function()
+		step:Disconnect(); S.open[gui] = nil; S.pops[gui] = nil
+		part:Destroy(); sg:Destroy()
+		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		if pg then pg:SetAttribute("MenuOpen", next(S.open) ~= nil) end
 	end)
 	return sg
 end

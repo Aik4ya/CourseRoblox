@@ -179,7 +179,8 @@
   - [x] Voie céleste : tremplin, îlots en hauteur, créature garantie ; pistes risquées durcies ; chute animée (IMP-182).
   - [x] Blocs scellés : les créatures se ramassent en blocs et sortent au hub (IMP-183) ; visuel à embellir.
   - [x] Blocs enchaînés, sans indice, ouverture illuminée avec carte de la créature (IMP-184).
-    - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
+    - [x] Checkpoint, résultat de course, bannière d'événement (IMP-185).
+    - [ ] HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
     - [ ] Glissements du doigt : gauche, droite, saut, glissade.
@@ -3107,3 +3108,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: chain the sealed blocks and reveal creatures on opening »
 - Push GitHub : voir historique Git
 - Statut : Terminé (visuel à embellir)
+
+#### IMP-185 — Checkpoint, bilan et bannière d'événement au style Folk Toybox
+
+- Date : 2026-12-11
+- Description : menu du checkpoint refait (deux gros boutons SÉCURISER et CONTINUER, compte à rebours dans une pastille dorée à la place de la croix, rangée « En jeu », avertissement en bas), bilan de fin de course refait (six cartes : distance, record, pièces, créatures, gemmes, bonus ; zone et nombre de blocs scellés en petit ; bouton SUPER ! / OK et croix), bannière d'événement en pastilles arrondies. Le kit libère le plan 3D, sa pièce et sa boucle quand un écran est détruit. Comportements inchangés.
+- Fichiers créés : AUDITS/IMP-185.md
+- Fichiers modifiés : src/client/Run/CheckpointMenu.luau, src/client/Run/RunResult.luau, src/client/Events/EventBanner.luau, src/shared/UI/Toybox/ScreenMotion.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk, aucun nouvel usage (kit Folk Toybox)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: restyle the checkpoint, run result and event banner with the Toybox kit »
+- Push GitHub : voir historique Git
+- Statut : Terminé
