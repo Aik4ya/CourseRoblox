@@ -1,11 +1,12 @@
 --!strict
 -- Bloc scellé (IMP-183) : cube de la matière de sa zone, enchaîné. Fermé, il ne dit rien de la créature enfermée : même
--- taille et même aspect pour toutes (décision du propriétaire). À l'ouverture (charge), ses fissures s'allument à la
--- couleur de la rareté et ses chaînes à celle de la variante.
+-- taille et même aspect pour toutes (décision du propriétaire). Chaque coup ouvre un peu plus ses fissures, à la
+-- couleur de la rareté (crack) ; à l'ouverture (charge), ses chaînes s'allument à celle de la variante.
 -- Purement visuel, pièces ancrées, pivot au sol, au centre. Volontairement simple : c'est ici que se refait son apparence
 -- (garder un cube de `height` studs de côté, et des pièces nommées « Chain » et « Crack »).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
@@ -74,40 +75,50 @@ function BlockModel.outline(model: Model)
 	highlight.Parent = model
 end
 
--- Ouverture, `u` de 0 à 1 : les fissures s'allument l'une après l'autre, puis les chaînes.
-function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
+-- Fissures ouvertes à `open` (0 à 1) : d'abord fines et sombres, elles s'élargissent et prennent la couleur de la rareté.
+function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number, smooth: boolean?)
 	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
-	local cracks = {}
-	local chains = {}
-	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") then
-			if p.Name == "Crack" then
-				table.insert(cracks, p)
-			elseif p.Name == "Chain" then
-				table.insert(chains, p)
-			end
-		end
-	end
-	if #cracks == 0 then
+	if not model:FindFirstChild("Crack") then
 		local height = BlockModel.Height
 		local center = model:GetPivot() * CFrame.new(0, height / 2, 0)
 		for _, crack in CRACKS do
 			for f, face in FACES do
 				local p = put(model, "Crack", Vector3.new(crack[3], crack[4], 0.04) * height, center * face * CFrame.new(crack[1] * height, crack[2] * height, -(if f == TOP then 0.5 else 0.48) * height), color, true)
-				p.Transparency = 1
-				table.insert(cracks, p)
+				p:SetAttribute("Full", p.Size)
+				p.Size = Vector3.one * 0.04
 			end
 		end
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness = color, 18, 0
-		light.Parent = cracks[1]
+		light.Parent = model:FindFirstChild("Crack")
 	end
-	for i, p in cracks do
-		p.Transparency = if u * #cracks / 0.5 >= i then 0 else 1 -- allumées à la moitié
+	for _, p in model:GetChildren() do
+		local full = p:GetAttribute("Full")
+		if p:IsA("BasePart") and full then
+			local long, wide = 0.5 + 0.5 * open, 0.2 + 1.1 * open
+			local x, y = if full.X > full.Y then long else wide, if full.X > full.Y then wide else long
+			local size, tint = Vector3.new(full.X * x, full.Y * y, full.Z), Color3.new():Lerp(color, 0.3 + 0.7 * open)
+			if smooth then
+				TweenService:Create(p, TweenInfo.new(0.12), { Size = size, Color = tint }):Play()
+			else
+				p.Size, p.Color = size, tint
+			end
+			local light = p:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Brightness = 2.5 * open
+			end
+		end
 	end
-	local light = cracks[1]:FindFirstChildOfClass("PointLight")
-	if light then
-		light.Brightness = 2.5 * u
+end
+
+-- Ouverture, `u` de 0 à 1 : les fissures finissent de s'ouvrir, puis les chaînes s'illuminent l'une après l'autre.
+function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
+	BlockModel.crack(model, c, math.min(1, 0.65 + 0.7 * u))
+	local chains = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Chain" then
+			table.insert(chains, p)
+		end
 	end
 	local variant = CreatureConfig.variant(c.Variant)
 	local tint = if variant.Id == "Rainbow" then Color3.fromHSV(os.clock() % 1, 0.8, 1) else variant.Color

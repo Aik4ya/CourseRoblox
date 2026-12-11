@@ -1,6 +1,6 @@
 --!strict
 -- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
--- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, puis les fissures et les chaînes
+-- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, qui ouvrent peu à peu les fissures, puis les chaînes
 -- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 
 local Players = game:GetService("Players")
@@ -134,6 +134,8 @@ local function hit(area: Area, block: Block)
 	BlockModel.burst(block.C.Species, block.Model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2, 4, container)
 	if block.Hits >= HITS then
 		open(area, block)
+	else
+		BlockModel.crack(block.Model, block.C, 0.65 * block.Hits / (HITS - 1), true)
 	end
 end
 
