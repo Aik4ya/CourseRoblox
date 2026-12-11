@@ -271,12 +271,17 @@ Pistes risquées (décision du propriétaire du 2026-12-11) : environ 10 zones p
 
 Voie céleste (décisions du propriétaire du 2026-12-11) :
 - Un parcours de petits îlots en hauteur, aux couleurs et avec les obstacles de la zone. On y accède en sautant dans un tremplin : un petit îlot décoré selon la zone, surmonté d'une flèche vers le haut.
-- À partir de la zone 2, une chance sur quatre par zone, une seule par zone au plus, jamais près d'une bifurcation ni d'un checkpoint.
+- À partir de la zone 5 (décision du propriétaire du 2026-12-12, au lieu de la zone 2), une chance sur quatre par zone, une seule par zone au plus, jamais près d'une bifurcation ni d'un checkpoint.
 - Les îlots n'apparaissent que si le joueur prend le tremplin. Difficulté : celle de la piste risquée de la zone.
-- Au bout, une créature garantie de la zone (75 % épique, 25 % légendaire), qui affiche son nombre de rareté habituel. Sac plein : elle remplace les moins rentables, juste assez. Puis descente planée jusqu'à la piste.
+- Au bout, une créature garantie de la zone (72 % épique, 24 % légendaire, 4 % Céleste ; l'amélioration Chance double la part Céleste au niveau 10, en la prenant à l'épique), qui affiche son nombre de rareté habituel. Sac plein : elle remplace les moins rentables, juste assez. Puis descente planée jusqu'à la piste.
 - Tomber fait perdre une créature comme un choc (le bouclier protège), et la récompense.
 
 Portail trou noir et créatures Secrètes (décisions du propriétaire du 2026-12-11) :
+Créatures Célestes et Cosmiques (décisions du propriétaire du 2026-12-12) :
+- Deux raretés de plus, sans déséquilibrer : chaque zone garde ses 5 créatures, puis en gagne une Céleste à partir de la zone 5 et une Cosmique à partir de la zone 10. Elles comptent pour « zone complète ».
+- Céleste : 350 pièces/min de base. Elle ne s'obtient qu'au bout d'une voie céleste : 1 % de chance par zone traversée (4 % des récompenses, une zone sur quatre ayant une voie céleste). Son nombre de rareté vient de cette chance (1 IN 100 × taille × variante, puis × multiplicateur de la zone).
+- Cosmique : 700 pièces/min de base. Elle ne s'obtient que par les portails d'Aik4ya, qui s'en occupe entièrement (rareté, chances, portails).
+
 - Nouvelle rareté « Secrète », au-dessus de légendaire : 500 pièces/min de base. Une créature Secrète ne s'obtient que par le portail trou noir.
 - Les Secrètes commencent à la zone 10, puis chaque nouvelle zone pourra avoir la sienne. Première : le Quetzastral (zone 10), serpent à plumes géant, ailes et plumes en nébuleuse violette, étoiles dans le corps, couronne de temple en or ; grand, avec beaucoup d'effets VFX.
 - Le portail (le portail violet et rose du pack SoulShroud) apparaît dans les zones qui ont une Secrète, avec une chance sur 25 par zone.

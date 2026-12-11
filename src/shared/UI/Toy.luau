@@ -33,6 +33,7 @@ Toy.RARITY = {
 	Rare = K.cs("86DCFF", "3FA8F2", "2276D4"),
 	Epic = K.cs("D7A6FF", "9C55F0", "6A28C8"),
 	Legendary = K.cs("FFE27A", "FFB52E", "E8801A"),
+	Celestial = K.cs("A6FFEC", "46E6C8", "1A9C9A"), -- ciel turquoise
 	Secret = K.cs("FF7AE6", "B24CFF", "5A1FC8"), -- nébuleuse : rose, violet, nuit
 }
 Toy.PURPLE = Toy.RARITY.Epic

@@ -8,6 +8,7 @@
 
 local RunService = game:GetService("RunService")
 
+local CreatureConfig = require(script.Parent.Parent.Creatures.CreatureConfig)
 local BiomeManager = require(script.Parent.BiomeManager)
 local CollisionConfig = require(script.Parent.CollisionConfig)
 local Difficulty = require(script.Parent.Difficulty)
@@ -33,8 +34,8 @@ export type Path = {
 
 local SkyPath = {}
 
-SkyPath.Chance = 0.25 -- par zone (une au plus)
-SkyPath.FirstZone = 2
+SkyPath.Chance = CreatureConfig.SkyPathChance -- par zone (une au plus)
+SkyPath.FirstZone = 5 -- avec les Célestes (décision du propriétaire du 2026-12-12 ; zone 2 avant)
 SkyPath.Height = 24 -- îlots de 11 studs d'épaisseur : au-dessus du joueur qui saute en bas
 SkyPath.GlideTime = 2.2 -- s de course : descente planée à la fin
 SkyPath.CourseLength = RunConfig.StudsPerMeter * 250

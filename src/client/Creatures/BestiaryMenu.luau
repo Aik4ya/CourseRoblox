@@ -219,7 +219,7 @@ function BestiaryMenu.new(): ScreenGui
 		else
 			local known = state.Seen[selected] == true
 			local card = K.panel(side, "Detail", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, DETAIL_H), Toy.RARITY[def.Rarity] or Toy.TAB, 3, 0.84)
-			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary" or def.Rarity == "Secret") then
+			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary" or def.Rarity == "Celestial" or def.Rarity == "Secret") then
 				K.rays(card, UDim2.fromOffset(cx, 84), 300, "FFFFFF", 0.55, 4)
 			end
 			if known then

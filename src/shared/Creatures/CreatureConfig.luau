@@ -13,13 +13,16 @@ export type Species = { Name: string, Rarity: string, Zone: number, Height: numb
 export type Size = { Name: string, Chance: number, Income: number, Slots: number, Scale: number }
 export type Variant = { Id: string, Name: string, Chance: number, Income: number, Color: Color3 }
 
-CreatureConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Secret" }
+CreatureConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Celestial", "Secret" }
 CreatureConfig.Rarities = {
 	Common = { Name = "Commune", Chance = 55, Income = 10, Color = Color3.fromRGB(90, 200, 90) },
 	Uncommon = { Name = "Peu commune", Chance = 25, Income = 25, Color = Color3.fromRGB(150, 165, 190) },
 	Rare = { Name = "Rare", Chance = 10, Income = 50, Color = Color3.fromRGB(70, 150, 255) },
 	Epic = { Name = "Épique", Chance = 7, Income = 100, Color = Color3.fromRGB(180, 90, 240) },
 	Legendary = { Name = "Légendaire", Chance = 3, Income = 200, Color = Color3.fromRGB(255, 170, 40) },
+	-- Céleste (décision du propriétaire du 2026-12-12) : une par zone à partir de la zone 5, jamais tirée en course (chance 0) ;
+	-- seulement au bout d'une voie céleste (SkyRarities).
+	Celestial = { Name = "Céleste", Chance = 0, Income = 350, Color = Color3.fromRGB(70, 230, 200) },
 	-- Secrète (décision du propriétaire du 2026-12-11) : jamais tirée en course (chance 0) ; seulement par le portail trou noir.
 	Secret = { Name = "Secrète", Chance = 0, Income = 500, Color = Color3.fromRGB(185, 168, 255) },
 } :: { [string]: { Name: string, Chance: number, Income: number, Color: Color3 } }
@@ -141,7 +144,7 @@ CreatureConfig.CostGrowth = 2.2
 -- Prix croissants (× 3,1 par niveau, IMP-177) : le dernier niveau vaut environ 2 h de revenus d'un enclos de la zone 10.
 -- Règle de tous les prix fixes (décision du propriétaire du 2026-12-11) : chaque niveau coûte plus que le précédent, et le
 -- dernier vaut environ 2 h de revenus de la zone où l'on devrait le finir (Gold 6, Bouclier et Durée 8, Chance et Gemmes 10).
-CreatureConfig.LuckPerLevel = { Common = -2, Uncommon = 0.3, Rare = 0.7, Epic = 0.6, Legendary = 0.4, Secret = 0 } :: { [string]: number }
+CreatureConfig.LuckPerLevel = { Common = -2, Uncommon = 0.3, Rare = 0.7, Epic = 0.6, Legendary = 0.4, Celestial = 0, Secret = 0 } :: { [string]: number }
 CreatureConfig.LuckCosts = { 600, 1900, 5800, 18000, 56000, 170000, 530000, 1700000, 5100000, 16000000 }
 
 -- Rencontres (secondes de course à vitesse normale)
@@ -160,8 +163,21 @@ CreatureConfig.LossByCategory = { Physical = 1 }
 -- Créature sur un piège au sol (IMP-159) : quand la piste en a un près de la place visée, la créature y est posée
 -- avec cette probabilité, et sa rareté suit les chances du dernier niveau de l'amélioration Chance.
 CreatureConfig.TrapSpotChance = 0.75
--- Créature garantie au bout d'une voie céleste (IMP-180) : chances (%) par rareté, sans effet de la Chance.
-CreatureConfig.SkyRarities = { Epic = 75, Legendary = 25 } :: { [string]: number }
+-- Créature garantie au bout d'une voie céleste (IMP-180) : chances (%) par rareté. Céleste (décision du propriétaire du
+-- 2026-12-12) : 1 % par zone traversée, donc 4 % des voies (une zone sur 4 en a une) ; la Chance la double au niveau 10,
+-- en la prenant à l'épique.
+CreatureConfig.SkyPathChance = 0.25 -- voie céleste par zone (SkyPath.Chance)
+CreatureConfig.SkyRarities = { Epic = 72, Legendary = 24, Celestial = 4 } :: { [string]: number }
+CreatureConfig.SkyCelestialPerLuck = 0.4
+
+-- Chances (%) de la récompense d'une voie céleste au niveau de Chance `luck` (total : 100).
+function CreatureConfig.skyRarities(luck: number): { [string]: number }
+	local extra = CreatureConfig.SkyCelestialPerLuck * math.clamp(luck, 0, #CreatureConfig.LuckCosts)
+	local sky = table.clone(CreatureConfig.SkyRarities)
+	sky.Epic -= extra
+	sky.Celestial += extra
+	return sky
+end
 -- Portail trou noir (décision du propriétaire du 2026-12-11) : une chance sur 25 par zone qui a une Secrète. Elle sert
 -- aussi au nombre de rareté d'une Secrète, à la place de la chance de sa rareté.
 CreatureConfig.PortalChance = 1 / 25
@@ -301,6 +317,9 @@ end
 -- comme le tirage. Les trois tirages étant indépendants, la chance de la combinaison est le produit.
 function CreatureConfig.chanceOf(species: string, size: number, variant: string?, zone: number, luck: number, boost: number, sizeChances: { number }): number
 	local rarity = CreatureConfig.Species[species].Rarity
+	if rarity == "Celestial" then -- voie céleste dans la zone, puis sa part de la récompense
+		return CreatureConfig.SkyPathChance * CreatureConfig.skyRarities(luck).Celestial / 100 * sizeChance(size, sizeChances) * CreatureConfig.variant(variant).Chance / 100
+	end
 	if rarity == "Secret" then
 		return CreatureConfig.PortalChance * sizeChance(size, sizeChances) * CreatureConfig.variant(variant).Chance / 100
 	end
