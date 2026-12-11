@@ -326,13 +326,15 @@ Améliorations prévues :
 
 1. Capacité : augmente le nombre de créatures transportables.
 2. Chance : augmente les probabilités de rencontrer des créatures rares. 10 niveaux ; au niveau 10 : commune 35 %, peu commune 28 %, rare 17 %, épique 13 %, légendaire 7 % (décision du propriétaire du 2026-12-07).
-3. Multiplicateur de Gold : +7,5 % par niveau sur les pièces ramassées en course, 20 niveaux à partir de 0, ×2,5 au maximum. Le Gold dépend aussi de la zone de la pièce : ×1 en zone 1, +0,25 par zone, ×5,75 en zone 20. Les revenus des créatures ne sont pas concernés (décision du propriétaire du 2026-12-07).
+3. Multiplicateur de Gold : +7,5 % par niveau sur les pièces ramassées en course, 20 niveaux à partir de 0, ×2,5 au maximum. Le Gold dépend aussi de la zone de la pièce : son multiplicateur est celui du revenu des créatures de la zone, ×1 en zone 1 à ×1 000 en zone 20 (décision du propriétaire du 2026-12-11, qui remplace +0,25 par zone). Les revenus des créatures ne sont pas concernés (décision du propriétaire du 2026-12-07).
 4. Résistance du bouclier : 5 niveaux, 1 à 5 chocs encaissés, contre tous les obstacles. Pas de régénération, durée inchangée, 0,5 s de protection après chaque choc (décision du propriétaire du 2026-12-07).
 5. Chance de gemmes : 10 niveaux, de 1,60 % à 3,60 % de chance par 100 m, un peu plus que les créatures légendaires (décision du propriétaire du 2026-12-07).
 
 Les gemmes sont la monnaie Premium, réservée aux futurs skins Premium. Elles apparaissent une par une sur le parcours. L'aimant ne les attire pas, elles ne se ramassent pas en Jetpack et le multiplicateur de Gold ne s'y applique pas. Elles sont perdues si le joueur est attrapé (décision du propriétaire du 2026-12-07).
 
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
+
+Prix des améliorations à niveaux fixes (Gold, Chance, Chance de gemmes, Bouclier, Durée des bonus) : chaque niveau coûte plus que le précédent, et le dernier vaut environ 2 h de revenus d'un enclos plein de la zone où l'on devrait le finir : zone 6 pour le Gold, zone 8 pour le Bouclier et la Durée, zone 10 pour la Chance et les Gemmes (décision du propriétaire du 2026-12-11).
 
 Aucune amélioration de vitesse de course n'est prévue.
 
@@ -353,7 +355,7 @@ Fonctionnement (décision du propriétaire du 2026-12-07) :
 - Un seul bonus stocké à la fois. Un nouveau bonus remplace l'ancien.
 - Le joueur l'active quand il veut (touche E ou bouton). Non utilisé, il disparaît après 15 secondes (en pause au checkpoint) ou à la fin de la course.
 - Un type déjà stocké n'apparaît plus pour ce joueur tant qu'il le garde.
-- Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes. Tout acheter représente 20 h de revenus d'un enclos de départ plein de créatures de la forêt.
+- Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes. Prix : voir la règle des améliorations à niveaux fixes (2026-12-11).
 - Le bouclier devient plus rare de zone en zone : 30 % de sa fréquence de départ en zone 20. Les autres bonus ne changent pas.
 
 ## Gardiens

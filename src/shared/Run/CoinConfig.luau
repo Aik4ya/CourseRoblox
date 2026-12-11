@@ -2,17 +2,20 @@
 -- Réglages des pièces de course (IMP-033, validé par le propriétaire le 2026-12-06).
 -- Tout ce qui touche à la quantité, aux formes et à l'apparence des pièces se règle ici.
 
+local CreatureConfig = require(script.Parent.Parent.Creatures.CreatureConfig)
+
 local CoinConfig = {}
 
 -- Valeur et ramassage
 CoinConfig.Value = 1 -- valeur de base d'une pièce ramassée
 -- Gold (IMP-073) = Value × zone de la pièce × amélioration « Gold » du joueur. Compté en unités entières de
 -- 1 / GoldUnit, arrondi une seule fois sur le total de la course (goldTotal) : aucune fraction perdue en route.
--- Une nouvelle zone = une valeur de plus (2 décimales au plus) ; au-delà de la liste, la dernière s'applique.
-CoinConfig.ZoneGold = { 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5, 5.25, 5.5, 5.75 }
+-- Valeur selon la zone = multiplicateur de revenu des créatures de la zone, × 1 à × 1 000 (décision du propriétaire du
+-- 2026-12-11, IMP-177 ; avant : + 0,25 par zone). 2 décimales au plus ; au-delà de la liste, la dernière s'applique.
+CoinConfig.ZoneGold = CreatureConfig.ZoneIncome
 CoinConfig.GoldPerLevel = 0.075 -- par niveau, de 0 à 20 : × 2,5 au maximum
--- Prix des niveaux 1 à 20 : 189 250 pièces, soit 10 h de revenus d'un enclos de départ plein de créatures de la forêt.
-CoinConfig.GoldCosts = { 100, 150, 200, 300, 400, 550, 750, 1000, 1400, 2000, 2700, 3800, 5200, 7200, 10000, 14000, 19500, 27000, 38000, 55000 }
+-- Prix croissants (× 1,68 par niveau, IMP-177) : le dernier niveau vaut environ 2 h de revenus d'un enclos de la zone 6.
+CoinConfig.GoldCosts = { 100, 170, 280, 470, 790, 1300, 2200, 3700, 6300, 11000, 18000, 30000, 50000, 84000, 140000, 240000, 390000, 660000, 1100000, 1900000 }
 CoinConfig.GoldUnit = 100 * 1000
 CoinConfig.PickupRadius = 1.6 -- studs, ajoutés à la boîte du personnage
 

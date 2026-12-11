@@ -34,18 +34,19 @@ BonusConfig.StoreTime = 15 -- s de conservation avant activation, en pause penda
 BonusConfig.RevealDistance = 90 -- studs : un bonus masqué ne réapparaît pas plus près que ça
 
 -- Compétence « Durée » (validée) : gain par niveau, niveau maximal, prix des niveaux 1 à 10.
--- Total : 378 350 pièces, soit 20 h de revenus d'un enclos de départ plein de créatures de la forêt (choix du propriétaire).
+-- Prix croissants (× 3 par niveau, IMP-177) : le dernier niveau vaut environ 2 h de revenus d'un enclos de la zone 8.
 BonusConfig.DurationPerLevel = 0.05
 BonusConfig.DurationMaxLevel = 10
-BonusConfig.DurationCosts = { 250, 600, 1500, 3000, 6000, 12000, 25000, 50000, 95000, 185000 }
+BonusConfig.DurationCosts = { 250, 760, 2300, 7100, 22000, 66000, 200000, 620000, 1900000, 5700000 }
 
 -- Prix pour passer de `level` (à partir de 0) au niveau suivant, nil au niveau maximal.
 function BonusConfig.durationCost(level: number): number?
 	return BonusConfig.DurationCosts[level + 1]
 end
 
--- Résistance du bouclier (IMP-074) : prix des niveaux 2 à 5, 380 000 pièces, soit 20 h avec le même calcul.
-BonusConfig.ShieldCosts = { 5000, 25000, 90000, 260000 }
+-- Résistance du bouclier (IMP-074) : prix des niveaux 2 à 5, croissants (IMP-177) ; le dernier vaut environ 2 h de
+-- revenus d'un enclos de la zone 8.
+BonusConfig.ShieldCosts = { 5000, 52000, 550000, 5700000 }
 -- s après un choc absorbé : deux obstacles côte à côte ne coûtent qu'une charge. Trop court pour traverser la
 -- rangée suivante (RunConfig.MinRowGap = 24 studs, 20 parcourus à la vitesse maximale).
 BonusConfig.ShieldProtection = 0.5

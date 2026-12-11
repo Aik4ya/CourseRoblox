@@ -127,9 +127,11 @@ CreatureConfig.PenCosts = { 1000, 3000, 7500, 15000, 30000 }
 CreatureConfig.CostGrowth = 2.2
 
 -- Amélioration « Chance » (IMP-071), niveaux 0 à 10 : points ajoutés à chaque rareté par niveau (somme nulle).
--- Prix des niveaux 1 à 10 : 756 100 pièces, soit 40 h de revenus d'un enclos de départ plein de créatures de la forêt.
+-- Prix croissants (× 3,1 par niveau, IMP-177) : le dernier niveau vaut environ 2 h de revenus d'un enclos de la zone 10.
+-- Règle de tous les prix fixes (décision du propriétaire du 2026-12-11) : chaque niveau coûte plus que le précédent, et le
+-- dernier vaut environ 2 h de revenus de la zone où l'on devrait le finir (Gold 6, Bouclier et Durée 8, Chance et Gemmes 10).
 CreatureConfig.LuckPerLevel = { Common = -2, Uncommon = 0.3, Rare = 0.7, Epic = 0.6, Legendary = 0.4 } :: { [string]: number }
-CreatureConfig.LuckCosts = { 600, 1500, 3500, 7500, 15000, 28000, 55000, 105000, 190000, 350000 }
+CreatureConfig.LuckCosts = { 600, 1900, 5800, 18000, 56000, 170000, 530000, 1700000, 5100000, 16000000 }
 
 -- Rencontres (secondes de course à vitesse normale)
 CreatureConfig.FirstEncounter = { 11, 14 } -- rien pendant les 10 premières secondes

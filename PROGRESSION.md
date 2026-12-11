@@ -100,7 +100,7 @@
   - [x] Enclos qui évolue tous les 5 niveaux (IMP-061).
   - [x] Panneau « Enclos », surbrillance quand l'achat est possible (IMP-062).
   - [x] Audit général (`AUDITS/ETAPE-06.md`).
-  - [ ] Ajustement des prix après de vraies parties (reporté par le propriétaire).
+  - [x] Ajustement des prix : prix croissants des améliorations à niveaux fixes, pièces au multiplicateur de la zone (IMP-177, décision du propriétaire du 2026-12-11). À revoir après de vraies parties.
 - [x] Étape 7 — Progression et bonus (validée par le propriétaire le 2026-12-07).
   - [x] Bonus stocké, activation manuelle, bouclier plus rare (IMP-067).
   - [x] Fenêtre « Améliorations » à la place des panneaux, durée des bonus (IMP-069, IMP-070).
@@ -160,6 +160,14 @@
   - [ ] Musiques et annonces des événements.
   - [ ] Équilibrage des volumes, test sur téléphone.
 - [ ] Étape 12 — Microtransactions (demande du propriétaire du 2026-12-08, contenu à définir avec le propriétaire).
+  - Choix du propriétaire du 2026-12-11 (après l'audit PR-008) : packs de gemmes, boosts temporaires, avantages permanents et cosmétiques ; fidélité sans prise en compte des remboursements (Roblox ne les signale qu'à un serveur externe).
+  - [ ] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus.
+  - [ ] Fenêtre de la boutique et bouton Robux au stand du hub.
+  - [ ] Premiers produits : gemmes, boosts, avantages permanents.
+  - [ ] Cosmétiques du personnage, inventaire et aperçu 3D.
+  - [ ] Cadeaux.
+  - [ ] Offres spéciales.
+  - [ ] Fidélité.
 - [ ] Étape 13 — Renforcer l'anti-triche, avant l'ouverture au public (demande du propriétaire du 2026-12-07, ancienne étape 12 dans les audits).
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
@@ -2982,5 +2990,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : vérification des types ; en Play, classements Studio remplis par la relecture automatique (90 s) ; rendu des panneaux vérifié en 2D (vue 3D de Studio blanche) ; projection de la pile à l'écran pour 4 cadrages de caméra
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES (rendu 3D, téléphone et vrais serveurs non vus ; le classement mondial n'existe que pour les joueurs qui jouent après la mise à jour)
 - Commit : « feat: show real leaderboards and Folk Stud world signs »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
+#### IMP-177 — Prix des améliorations croissants et pièces au multiplicateur de la zone
+
+- Date : 2026-12-11
+- Description : les améliorations à niveaux fixes avaient des prix calés sur un enclos de départ : dès la zone 5 tout s'achetait en une heure. Nouvelle règle du propriétaire : chaque niveau coûte plus que le précédent et le dernier vaut environ 2 h de revenus de la zone où l'on devrait le finir (Gold zone 6, Bouclier et Durée zone 8, Chance et Gemmes zone 10). Les premiers niveaux gardent leur prix. La valeur d'une pièce de course suit maintenant le multiplicateur de revenu de la zone (× 1 à × 1 000 au lieu de + 0,25 par zone). Sac et enclos inchangés.
+- Fichiers créés : AUDITS/IMP-177.md
+- Fichiers modifiés : CoinConfig, BonusConfig, GemConfig, CreatureConfig, CLAUDE.md (deux décisions), PROGRESSION.md
+- Bibliothèque utilisée : aucun nouvel usage de LihFolk
+- Tests réalisés : calcul des heures de revenus par stade (zones 1, 5, 10) ; pièces par 100 m mesurées avec le générateur du jeu ; vérification des types ; en Play, valeurs des pièces et fenêtre Améliorations, aucune erreur
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (modèle de joueur estimé, pas de vraies parties ; les pièces de course restent un petit revenu à côté des créatures)
+- Commit : « feat: make upgrade prices grow and coins follow the zone income »
 - Push GitHub : voir historique Git
 - Statut : Terminé
