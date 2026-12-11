@@ -161,9 +161,9 @@
   - [ ] Équilibrage des volumes, test sur téléphone.
 - [ ] Étape 12 — Microtransactions (demande du propriétaire du 2026-12-08, contenu à définir avec le propriétaire).
   - Choix du propriétaire du 2026-12-11 (après l'audit PR-008) : packs de gemmes, boosts temporaires, avantages permanents et cosmétiques ; fidélité sans prise en compte des remboursements (Roblox ne les signale qu'à un serveur externe).
-  - [ ] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus.
-  - [ ] Fenêtre de la boutique et bouton Robux au stand du hub.
-  - [ ] Premiers produits : gemmes, boosts, avantages permanents.
+  - [x] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus (IMP-178).
+  - [x] Fenêtre de la boutique et bouton Robux au stand du hub (IMP-178).
+  - [ ] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178) ; à créer chez Roblox par le propriétaire (identifiants dans ShopCatalog).
   - [ ] Cosmétiques du personnage, inventaire et aperçu 3D.
   - [ ] Cadeaux.
   - [ ] Offres spéciales.
@@ -3005,3 +3005,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: make upgrade prices grow and coins follow the zone income »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-178 — Boutique Robux : socle d'achat, avantages et fenêtre
+
+- Date : 2026-12-11
+- Description : catalogue validé par le propriétaire (VIP, Grand sac, Gold × 2, Réserve 48 h, boosts de revenus 30 min et 2 h, Chance max 15 min, pack de départ ; gemmes masquées jusqu'aux skins). Achats attribués par les modules LihFolk (un seul gestionnaire de reçus, une écriture par achat), effets dans Shop/Perks, réserve de l'enclos réglée au taux d'avant chaque changement. Fenêtre « Boutique » style Folk Stud, ouverte par le rail et au stand BOUTIQUE ; prix réels lus chez Roblox ; chances de la Chance max affichées avant l'achat.
+- Fichiers créés : src/shared/Shop/ShopCatalog.luau, src/server/Shop/Perks.luau, src/server/Shop/ShopService.luau, src/client/Hub/ShopMenu.luau, src/server/LihFolk/{Receipts,Shop,Policy,Rewards,Inventory}.luau, AUDITS/IMP-178.md
+- Fichiers modifiés : PenIncome, CreatureStore, Sanctuary, RunSession, PlayerStore (gemmes payantes), Main.server, HubHud, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Systems 2.5.0 : Receipts, Shop, Policy, Rewards, Inventory, Currency, PlayerData)
+- Tests réalisés : types ; injection Studio contrôlée par empreintes ; Play sans erreur, fenêtre capturée ; calcul de la réserve avec boost, VIP et 48 h. Achats réels non testés (identifiants Roblox à créer)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Robux shop with perks, boosts and the starter pack »
+- Push GitHub : voir historique Git
+- Statut : Terminé (produits à créer chez Roblox)

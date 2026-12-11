@@ -19,6 +19,7 @@ local CreatureStore = require(script.Parent.CreatureStore)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local PenAppearance = require(script.Parent.Parent.Map.PenAppearance)
 local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
+local Perks = require(script.Parent.Parent.Shop.Perks)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local PlotService = require(script.Parent.Parent.Map.PlotService)
 
@@ -66,7 +67,7 @@ local function publish(player: Player, data: Data)
 	end
 	table.sort(out)
 	player:SetAttribute("Pen", table.concat(out, ","))
-	player:SetAttribute("BagCapacity", CreatureConfig.bagCapacity(data.BagLevel))
+	player:SetAttribute("BagCapacity", CreatureStore.bagCapacity(player))
 	player:SetAttribute("BagLevel", data.BagLevel)
 	player:SetAttribute("PenLevel", data.PenLevel)
 	player:SetAttribute("BonusDurationLevel", data.BonusLevel)
@@ -83,6 +84,8 @@ end
 -- État envoyé au menu du joueur.
 local function snapshot(player: Player, data: Data): { [string]: any }
 	local rate, placed = PenIncome.rate(data.Owned)
+	local boost = Perks.boost(player)
+	rate *= boost.Mult * (if boost.BoostUntil > os.time() then 2 else 1) -- taux affiché avec les avantages (IMP-178)
 	local list = {}
 	local counts: { [string]: number } = {}
 	for id, c in data.Owned do
@@ -105,7 +108,7 @@ local function snapshot(player: Player, data: Data): { [string]: any }
 	return {
 		Coins = PlayerStore.coins(player),
 		Reserve = data.Reserve,
-		SecondsLeft = PenIncome.MaxSeconds - data.Accrued,
+		SecondsLeft = boost.MaxSeconds - data.Accrued,
 		Rate = rate,
 		Placed = placed,
 		PenLevel = data.PenLevel,
@@ -207,7 +210,7 @@ local function deposit(player: Player, data: Data): (number, number)
 		local incomeX, incomeY = CreatureConfig.income(x.S, x.Z, x.V), CreatureConfig.income(y.S, y.Z, y.V)
 		return if incomeX ~= incomeY then incomeX > incomeY else (tonumber(a) or 0) < (tonumber(b) or 0)
 	end)
-	PenIncome.settle(data, os.time())
+	PenIncome.settle(data, os.time(), Perks.boost(player))
 	local placed = 0
 	for _, id in ids do
 		if ACTIONS.Place(player, data, id) == "Ok" then
@@ -222,6 +225,9 @@ local function deposit(player: Player, data: Data): (number, number)
 end
 
 function Sanctuary.start()
+	Perks.Changed:Connect(function(player: Player)
+		player:SetAttribute("BagCapacity", CreatureStore.bagCapacity(player)) -- Grand sac acheté
+	end)
 	local penDeposit = Net.Push("PenDeposit")
 	task.spawn(function()
 		while true do
@@ -245,7 +251,7 @@ function Sanctuary.start()
 			if not data then
 				return Net.fail("NotReady")
 			end
-			PenIncome.settle(data, os.time()) -- revenus réglés au taux actuel avant tout changement
+			PenIncome.settle(data, os.time(), Perks.boost(player)) -- revenus réglés au taux actuel avant tout changement
 			local code = ACTIONS[action](player, data, a, b)
 			PlayerStore.markDirty(player)
 			if code == "Ok" and action ~= "Get" then

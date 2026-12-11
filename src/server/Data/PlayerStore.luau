@@ -16,7 +16,7 @@ local PlayerStore = {}
 export type Source = "Run" | "Sanctuary" | "Bestiary"
 
 PlayerData.Configure({ storeName = "GreedrushData_v1", schemaVersion = 1 })
-Currency.Init({ currencies = { Coins = { start = 0, paid = false, leaderstat = true }, Gems = { start = 0, paid = false } } })
+Currency.Init({ currencies = { Coins = { start = 0, paid = false, leaderstat = true }, Gems = { start = 0, paid = true } } }) -- gemmes vendues en Robux (IMP-178)
 PlayerData.RegisterSlice("Stats", function()
 	return { RunCoins = 0, SanctuaryCoins = 0, BestiaryCoins = 0, BestDistance = 0 }
 end)

@@ -15,8 +15,11 @@ local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
 local GemModel = require(script.Parent.Parent.Run.GemModel)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
 local BestiaryMenu = require(script.Parent.Parent.Creatures.BestiaryMenu)
+local ShopMenu = require(script.Parent.ShopMenu)
 
 local HubHud = {}
+
+local SHOP_RADIUS = 16 -- studs autour du stand BOUTIQUE
 
 local SETTINGS = {
 	{ id = "Calm", title = "Animations calmes", desc = "Moins de mouvements dans les menus", icon = Assets.Calm, color = UI.COLOR.blue, value = false },
@@ -107,7 +110,7 @@ function HubHud.start()
 	end)
 
 	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
-	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = settings }
+	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = settings, Shop = ShopMenu.new() }
 	-- Téléphone : joystick et saut masqués tant qu'une fenêtre est ouverte, ils recouvraient ses coins.
 	-- En course, RunnerController les gère : on n'y touche qu'au hub.
 	local watched: { [ScreenGui]: boolean } = {}
@@ -158,6 +161,7 @@ function HubHud.start()
 		{ label = "Sanctuaire", icon = Assets.Paw, color = UI.COLOR.gold, action = "open", arg = "Sanctuary" },
 		{ label = "Améliorer", icon = Assets.Upgrade, color = UI.COLOR.lime, action = "open", arg = "Upgrades" },
 		{ label = "Bestiaire", icon = Assets.Trophy, color = UI.COLOR.purple, action = "open", arg = "Bestiary" },
+		{ label = "Boutique", icon = Assets.Gem, color = UI.COLOR.pink, action = "open", arg = "Shop" },
 		{ label = "Paramètres", icon = Assets.Settings, color = UI.COLOR.sky, action = "open", arg = "Settings" },
 	})
 	tile = (rail :: any).Root.Stage["TileAméliorer"]
@@ -178,6 +182,23 @@ function HubHud.start()
 	end
 	player:GetAttributeChangedSignal("RunState"):Connect(showState)
 	showState()
+
+	-- Stand BOUTIQUE du hub (IMP-178) : la fenêtre s'ouvre quand on y entre.
+	task.spawn(function()
+		local near = false
+		while true do
+			task.wait(0.3)
+			local shops = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Shops")
+			local stall = shops and shops:FindFirstChild("Shop1")
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local inside = stall ~= nil and root ~= nil and player:GetAttribute("RunState") == "Idle"
+				and (root.Position - (stall :: Model):GetPivot().Position).Magnitude < SHOP_RADIUS
+			if inside and not near and windows.Shop:GetAttribute("Open") ~= true then
+				open("Shop")
+			end
+			near = inside
+		end
+	end)
 end
 
 return HubHud

@@ -84,6 +84,7 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local CreatureSpawns = require(ReplicatedStorage.Shared.Creatures.CreatureSpawns)
 local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
+local Perks = require(script.Parent.Parent.Shop.Perks)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local RunBag = require(script.Parent.Parent.Creatures.RunBag)
 
@@ -357,8 +358,8 @@ local function announceCreatures(player: Player, session: Session, studs: number
 		local encounter = list[session.CreatureNext]
 		session.CreatureNext += 1
 		local luck = CreatureStore.luck(player)
-		if CoinGenerator.creatureOnTrap(session.Seed, encounter.Segment, session.Rules, session.CoinCache) then
-			luck = math.max(luck, #CreatureConfig.LuckCosts) -- sur un piège au sol : chances du dernier niveau (IMP-159)
+		if Perks.luckActive(player) or CoinGenerator.creatureOnTrap(session.Seed, encounter.Segment, session.Rules, session.CoinCache) then
+			luck = math.max(luck, #CreatureConfig.LuckCosts) -- piège au sol (IMP-159) ou boost Chance max acheté (IMP-178) : chances du dernier niveau
 		end
 		local rules = session.Rules
 		local species, size, variant = CreatureConfig.roll(rng, encounter.Zone, luck, rules.RarityBoost, rules.SizeChances)
@@ -636,7 +637,7 @@ local function processCoins(player: Player, session: Session)
 			if near and (not q.Air or jet) and coinRate:Allow(player) then
 				session.CoinTaken[q.Id] = true
 				session.AirCoins[q.Id] = nil
-				added += CoinConfig.goldUnits((Difficulty.zoneAt(RunConfig.metersAt(q.Z))), session.GoldLevel)
+				added += CoinConfig.goldUnits((Difficulty.zoneAt(RunConfig.metersAt(q.Z))), session.GoldLevel) * Perks.goldMult(player)
 			end
 		elseif now > q.Until then
 			table.remove(queue, i) -- jamais vu passer : refusée

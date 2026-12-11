@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
+local Perks = require(script.Parent.Parent.Shop.Perks)
 
 local CreatureStore = {}
 
@@ -28,7 +29,7 @@ end
 
 function CreatureStore.bagCapacity(player: Player): number
 	local data = CreatureStore.data(player)
-	return CreatureConfig.bagCapacity(if data then data.BagLevel else 1)
+	return CreatureConfig.bagCapacity(if data then data.BagLevel else 1) + Perks.bagBonus(player) -- Grand sac (IMP-178)
 end
 
 function CreatureStore.luck(player: Player): number
