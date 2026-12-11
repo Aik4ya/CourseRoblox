@@ -3101,6 +3101,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Bibliothèque utilisée : Lihfolk, aucun nouvel usage
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Complément du même jour : chaque bloc prend 2 places dans le sac, quelle que soit la taille (« balance: give every block the same bag size »)
 - Commit : « feat: chain the sealed blocks and reveal creatures on opening »
 - Push GitHub : voir historique Git
 - Statut : Terminé (visuel à embellir)
