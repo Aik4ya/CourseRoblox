@@ -175,7 +175,7 @@
   - [ ] Refonte de toutes les interfaces avec le kit Folk Toybox, plus aérées (demande du propriétaire du 2026-12-11 : menus et HUD du hub ; HUD de course restylé mais plat et léger ; boutons à droite sur 2 colonnes ; onglets, moins de texte, fenêtres à 76 % de l'écran au plus).
     - [x] Kit installé, rail du hub à droite, compteurs pièces et gemmes, Boutique en onglets (IMP-179).
     - [x] Boutons du hub corrigés (arrondis, espacés, mot dessous), Améliorations en onglets, Réglages, Sanctuaire (IMP-180).
-    - [ ] Bestiaire.
+    - [x] Bestiaire : bannière de zone à flèches, cartes aérées, fiche 3D, tailles et variantes (IMP-181).
     - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
@@ -3049,3 +3049,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: restyle the hub buttons, upgrades, settings and sanctuary with the Toybox kit »
 - Push GitHub : voir historique Git
 - Statut : Terminé (deuxième lot de la refonte)
+
+#### IMP-181 — Bestiaire au style Folk Toybox
+
+- Date : 2026-12-11
+- Description : Bestiaire refait avec le kit : la colonne de 20 onglets devient une bannière de zone avec ◀ ▶ ; cartes de créatures plus grandes (3 par ligne, nom et rareté) ; fiche 3D animée et récompense à droite ; tailles et variantes en défilant ; cartes de nouvelles au style du kit. Toutes les règles du 2026-12-10 conservées. HubHud : ancien chemin d'ouverture retiré, rail caché aussi quand le Sanctuaire est ouvert par le stand.
+- Fichiers créés : AUDITS/IMP-181.md
+- Fichiers modifiés : src/client/Creatures/BestiaryMenu.luau, src/client/Hub/HubHud.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Toybox ; Net)
+- Tests réalisés : types ; relecture du checker ; injection Studio contrôlée par empreintes ; Play : vrai clic rail → Bestiaire, 9 clics ◀ jusqu'à la zone 1, captures (zone 10, zone 1 en 3D, tailles et variantes) ; ouverture/fermeture des 5 fenêtres et retour du rail. Nouvelle en direct et téléphone non testés
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: restyle the bestiary with the Toybox kit »
+- Push GitHub : voir historique Git
+- Statut : Terminé (troisième lot de la refonte)

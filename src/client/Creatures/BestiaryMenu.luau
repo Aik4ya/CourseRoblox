@@ -1,8 +1,9 @@
---!strict
--- Fenêtre « Bestiaire » du hub (IMP-153), au style Folk Stud. Une zone à la fois, en grand :
---   * à gauche, les 20 zones en onglets (verrouillée : cadenas ; complète : coche) ;
---   * au centre, la bannière de la zone (son paysage, sa progression) et ses créatures en grandes cartes de la couleur
---     de leur rareté, en silhouette noire avec « ??? » tant qu'elles ne sont pas découvertes ; « Bientôt » sans créatures ;
+--!nonstrict
+-- Fenêtre « Bestiaire » du hub (IMP-153, style Folk Toybox depuis IMP-181). Une zone à la fois :
+--   * en haut, la bannière de la zone (son paysage, son numéro, son nom), avec ◀ ▶ pour changer de zone
+--     (verrouillée : cadenas ; complète : coche) ;
+--   * à gauche, sa progression et ses créatures en cartes de la couleur de leur rareté, en silhouette noire avec « ??? »
+--     tant qu'elles ne sont pas découvertes ; « Bientôt » sans créatures. En faisant défiler : tailles et variantes ;
 --   * à droite, la fiche 3D de la créature choisie et la récompense de la zone.
 -- Tout est lu dans l'attribut « Bestiary » publié par le serveur (BestiaryConfig.decode) : le client ne décide de rien.
 -- Les nouvelles du serveur (« BestiaryNews ») s'affichent en petites cartes en haut à droite de l'écran.
@@ -12,7 +13,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local BestiaryConfig = require(ReplicatedStorage.Shared.Creatures.BestiaryConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
@@ -20,6 +20,7 @@ local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
@@ -27,54 +28,55 @@ local BestiaryScenes = require(script.Parent.BestiaryScenes)
 local CreatureViews = require(script.Parent.CreatureViews)
 local CreatureMotion = require(script.Parent.Parent.Animation.CreatureMotion)
 local GrandMotion = require(script.Parent.Parent.Animation.GrandMotion)
-local GemModel = require(script.Parent.Parent.Run.GemModel)
+local K, S, M = Toy.K, Toy.S, Toy.M
 
 local BestiaryMenu = {}
 
--- Fenêtre dessinée petite, texte de 18 px au moins, pour rester lisible sur téléphone ; agrandie jusqu'à ×1,4
--- sur grand écran (MaxFit).
-local W, H = 1040, 460
-local TOP = 40 -- sous le titre posé sur le bord
--- Colonne des onglets de zone (défile) : marge de survol à gauche, barre de défilement à droite.
-local TABS_X, TABS_VIEW_W, TAB_W, TAB_H, TAB_GAP = 16, 200, 168, 60, 10
--- Centre : bannière de la zone, puis ses cartes (3 puis 2).
-local MID_X, MID_W = 224, 456
-local BANNER_H = 96
-local BAR_Y = TOP + BANNER_H + 10
-local CARDS_Y = BAR_Y + 30 + 12
-local CARD_W, CARD_H, CARD_GAP = 144, 123, 12
+local W, H, HH = 960, 620, K.HH
+local TOP = HH + 16
+local BANNER_H = 92
+local BODY_Y = TOP + BANNER_H + 16
+local BODY_H = H - BODY_Y - 20
+-- Gauche : progression, puis les cartes (3 par ligne) qui défilent vers les tailles et les variantes.
+local LEFT_X, LEFT_W = 24, 580
+local CARDS_Y = BODY_Y + 40
+local INNER_W = LEFT_W - 20 -- largeur utile dans la zone qui défile (barre de défilement à droite)
+local GAP = 14
+local CARD_W = math.floor((INNER_W - 2 * GAP) / 3)
+local CARD_H = 150
+local SIZE_H, VARIANT_H, VARIANT_PREVIEW = 112, 150, 74
 -- Droite : fiche de la créature et récompense de la zone.
-local SIDE_X = MID_X + MID_W + 16
-local SIDE_W = W - SIDE_X - 16
-local DETAIL_H = 266
-local REWARD_Y = TOP + DETAIL_H + 12
-local REWARD_H = H - 14 - REWARD_Y
--- Sous les cartes, en faisant défiler (IMP-171) : les tailles, puis les variantes (4 par ligne).
-local SCROLL_PAD = 6 -- marge autour du contenu défilant : contours et ombres des cartes visibles
-local SECTION_H = 34
-local SIZE_H = 108
-local VARIANT_H, VARIANT_PREVIEW = 150, 74
+local SIDE_X = LEFT_X + LEFT_W + 16
+local SIDE_W = W - SIDE_X - 24
+local DETAIL_H = 240
+local REWARD_H = BODY_H - DETAIL_H - 14
 
-local DARK = { Color3.fromHex("6E7387"), Color3.fromHex("454A5E"), Color3.fromHex("2A2E3D") } -- zone verrouillée
-local RARITY = CreatureViews.RARITY
 local SHEET_H = 4 -- studs : hauteur de la créature dans la fiche
 local CRY = 1.4 -- s : cri des communes, peu communes et rares
-local POP_IN = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
--- Taille de texte qui tient dans `width` (Montserrat Heavy : environ 0,6 × taille par caractère).
-local function fitSize(str: string, width: number, max: number): number
-	return math.clamp(math.floor(width / ((utf8.len(str) or #str) * 0.6)), 16, max)
+-- Texte centré sur (cx, cy), réduit s'il dépasse `w`. left : aligné à gauche à partir de cx.
+local function tx(p: Instance, name: string, str: string, cx: number, cy: number, size: number, w: number, col: Color3?, left: boolean?): TextLabel
+	local t = M.text(p, str, size, {
+		name = name, anchor = Vector2.new(if left then 0 else 0.5, 0.5), pos = UDim2.fromOffset(cx, cy), size = UDim2.fromOffset(w, math.ceil(size * 1.35)),
+		alignX = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center, z = 8, color = col, w = if size < 22 then 2.5 else nil,
+	})
+	t.TextScaled = true
+	M.new("UITextSizeConstraint", t, { MaxTextSize = size })
+	return t
 end
 
--- Cadenas dessiné en blocs (aucune icône de cadenas dans le pack). `k` : échelle.
-local function padlock(parent: Instance, cx: number, cy: number, z: number, k: number?)
-	local s = k or 1
-	local shackle = UI.rect(parent, "Shackle", cx - 13 * s, cy - 26 * s, 26 * s, 30 * s, 13 * s, z, UI.WHITE)
-	shackle.BackgroundTransparency = 1
-	UI.ink(shackle, 6 * s, UI.WHITE)
-	local body = UI.rect(parent, "Lock", cx - 19 * s, cy - 8 * s, 38 * s, 30 * s, 7 * s, z + 1, UI.GOLD)
-	UI.ink(body, 3)
-	UI.rect(body, "Hole", 16 * s, 8 * s, 6 * s, 12 * s, 3 * s, z + 2, UI.BLACK)
+-- Dégradé d'une palette { face haut, face bas, lèvre } du jeu.
+local function seqOf(pal: { Color3 }): ColorSequence
+	return ColorSequence.new(pal[1], pal[2])
+end
+
+-- Carte choisie : épais contour doré.
+local function pick(card: Instance, on: boolean)
+	local stroke = card:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if on then Toy.GOLD else Color3.new(0, 0, 0)
+		stroke.Thickness = if on then 7 else 4
+	end
 end
 
 -- Décalage du cri (communes, peu communes, rares) à l'instant `t` : se tasse, bondit en se cabrant, tremble, retombe.
@@ -87,12 +89,6 @@ local function cry(t: number): CFrame
 	local hop = if t >= 0.85 and t < 1.2 then math.sin((t - 0.85) / 0.35 * math.pi) else 0
 	local shake = math.sin(t * 42) * 0.06 * leap
 	return CFrame.new(0, SHEET_H * (0.2 * leap + 0.06 * hop - 0.05 * crouch), 0) * CFrame.Angles(0.32 * leap - 0.06 * crouch, 0, shake)
-end
-
--- Bouton choisi (onglet ou carte) : épais contour doré (le blanc disparaît sur la feuille). UI.button crée « Outline ».
-local function pick(b: Instance, on: boolean)
-	local stroke = (b :: any).Outline :: UIStroke
-	stroke.Color, stroke.Thickness = if on then UI.GOLD else UI.BLACK, if on then 7 else 4
 end
 
 -- « 30 % », « 94,62 % » (virgule française).
@@ -109,44 +105,24 @@ local function rarityName(id: string): string
 	return string.upper(CreatureConfig.Rarities[CreatureConfig.Species[id].Rarity].Name)
 end
 
--- Étiquette sur plusieurs lignes, centrée dans `w` (les noms longs ne débordent pas).
-local function wrapped(label: TextLabel, w: number, lines: number)
-	label.AutomaticSize = Enum.AutomaticSize.None
-	label.Size = UDim2.fromOffset(w, label.TextSize * 1.15 * lines)
-	label.TextWrapped = true
-end
-
--- Les cartes apparaissent l'une après l'autre.
-local function popIn(b: GuiObject, i: number)
-	if not UI.motion() then
-		return
-	end
-	local pop = (b :: any).Pop :: UIScale
-	pop.Scale = 0.4
-	task.delay(0.04 * i, function()
-		TweenService:Create(pop, POP_IN, { Scale = 1 }):Play()
-	end)
-end
-
 function BestiaryMenu.new(): ScreenGui
 	local player = Players.LocalPlayer
-	local gui, s = UI.screen(player:WaitForChild("PlayerGui"), "BestiaryMenu", W, H, 40)
-	gui:SetAttribute("MaxFit", 1.4)
-	local win = UI.window(s, W, H, "Bestiaire", Assets.Trophy)
+	local playerGui = player:WaitForChild("PlayerGui")
+	local gui, pop = K.shell({ name = "BestiaryMenu", parent = playerGui, W = W, H = H, title = "Bestiaire", titleW = 330, icon = Toy.ICON.book, head = K.cs("E8B8FF", "B26CF0", "7A2FC8") })
 
-	local tabsScroll = UI.new("ScrollingFrame", {
-		Name = "Zones", BackgroundTransparency = 1, Position = UDim2.fromOffset(TABS_X - 8, TOP - 8), Size = UDim2.fromOffset(TABS_VIEW_W, H - TOP - 12), ZIndex = 2,
-		ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
-		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
-	}, win)
-	local tabs = UI.new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(TAB_W, 10), ZIndex = 2 }, tabsScroll)
-	local mid = UI.new("Frame", { Name = "Zone", BackgroundTransparency = 1, Size = UDim2.fromOffset(W, H), ZIndex = 2 }, win)
-	local side = UI.new("Frame", { Name = "Panel", BackgroundTransparency = 1, Size = UDim2.fromOffset(W, H), ZIndex = 2 }, win)
+	-- Bannière : cadre fixe (flèches), contenu redessiné à chaque zone.
+	local bannerHolder = M.new("Frame", pop, { Name = "BannerHolder", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, TOP), Size = UDim2.fromOffset(W - 48, BANNER_H), ZIndex = 3 })
+	local prev = K.button(pop, "Prev", UDim2.fromOffset(36, TOP + 16), Vector2.new(60, 60), K.C.gold, "<", 34, 9)
+	local nextB = K.button(pop, "Next", UDim2.fromOffset(W - 96, TOP + 16), Vector2.new(60, 60), K.C.gold, ">", 34, 9)
+	local mid = M.new("Frame", pop, { Name = "Zone", BackgroundTransparency = 1, Position = UDim2.fromOffset(LEFT_X, BODY_Y), Size = UDim2.fromOffset(LEFT_W, BODY_H), ZIndex = 3 })
+	local side = M.new("Frame", pop, { Name = "Panel", BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE_X, BODY_Y), Size = UDim2.fromOffset(SIDE_W, BODY_H), ZIndex = 3 })
+	K.finish(gui, nil, playerGui)
 
 	local state = BestiaryConfig.decode(player:GetAttribute("Bestiary"))
 	local zone = 1
 	local selected = ""
 	local stage: RBXScriptConnection? = nil
+	local api = nil
 	local renderSide: () -> ()
 	local renderVariants: () -> () = function() end
 
@@ -208,10 +184,10 @@ function BestiaryMenu.new(): ScreenGui
 		local t = 0
 		stage = RunService.RenderStepped:Connect(function(dt: number)
 			t += dt
-			if not gui.Enabled then
+			if not (api and api.open) then
 				return
 			end
-			local roar = UI.motion()
+			local roar = not S.reduced()
 			if grand then
 				grand(pose, t, 0, 0, if roar and t < GrandMotion.GESTURE then t else -1)
 			elseif simple then
@@ -235,47 +211,30 @@ function BestiaryMenu.new(): ScreenGui
 		local def = CreatureConfig.Species[selected]
 		local open = zone <= state.MaxZone
 
-		UI.shadow(side, "Detail", SIDE_X, TOP, SIDE_W, DETAIL_H, 18, 2)
 		if not def or not open then
 			-- Rien à montrer : zone verrouillée ou sans créatures.
-			local card = UI.plate(side, "Detail", SIDE_X, TOP, SIDE_W, DETAIL_H, 18, DARK, 3)
-			if open then
-				UI.sticker(card, "Icon", Assets.Paw, cx, 96, 110, card.ZIndex + 1, true)
-				UI.text(card, "Hint", "Pas encore de", cx, 184, 24, card.ZIndex + 1)
-				UI.text(card, "Hint2", "créatures ici", cx, 216, 24, card.ZIndex + 1)
-			else
-				padlock(card, cx, 100, card.ZIndex + 1, 2)
-				UI.text(card, "Hint", "Créatures", cx, 184, 24, card.ZIndex + 3)
-				UI.text(card, "Hint2", "encore cachées", cx, 216, 24, card.ZIndex + 3)
-			end
+			local card = K.panel(side, "Detail", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, DETAIL_H), Toy.SLATE, 3, 0.86)
+			K.icon(card, if open then Toy.ICON.paw else Toy.ICON.lock, 96, UDim2.fromOffset(cx, 90), 6, -6)
+			tx(card, "Hint", if open then "Pas encore de créatures ici" else "Créatures encore cachées", cx, 176, 22, SIDE_W - 32)
 		else
 			local known = state.Seen[selected] == true
-			local pal = RARITY[def.Rarity] or UI.COLOR.blue
-			local card = UI.plate(side, "Detail", SIDE_X, TOP, SIDE_W, DETAIL_H, 18, pal, 3)
-			local zi = card.ZIndex
+			local card = K.panel(side, "Detail", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, DETAIL_H), Toy.RARITY[def.Rarity] or Toy.TAB, 3, 0.84)
 			if known and (def.Rarity == "Epic" or def.Rarity == "Legendary") then
-				UI.rays(card, cx, 92, 260, zi + 1)
+				K.rays(card, UDim2.fromOffset(cx, 84), 300, "FFFFFF", 0.55, 4)
 			end
 			if known then
-				local vp = UI.new("ViewportFrame", {
-					Name = "Model", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(SIDE_W - 24, 164), ZIndex = zi + 2,
+				local vp = M.new("ViewportFrame", card, {
+					Name = "Model", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(SIDE_W - 24, 150), ZIndex = 6,
 					Ambient = Color3.fromRGB(200, 200, 200), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, 1),
-				}, card)
+				})
 				animate(vp, selected)
 			else
-				CreatureViews.preview(card, selected, cx - 66, 22, 132, zi + 2, true) -- silhouette plus petite : en grand, une masse noire
+				CreatureViews.preview(card, selected, cx - 60, 18, 120, 6, true) -- silhouette plus petite : en grand, une masse noire
 			end
-			local name = if known then def.Name else "???"
-			UI.text(card, "CreatureName", name, cx, 184, fitSize(name, SIDE_W - 24, 32), zi + 3)
-			local tag = UI.rect(card, "Rarity", cx - 90, 204, 180, 36, 18, zi + 3, UI.WHITE)
-			UI.ink(tag, 4)
-			UI.text(tag, "Label", rarityName(selected), 90, 18, 20, zi + 4, pal[1])
-			if not known then
-				UI.text(card, "Hint", "Sauve-la en course !", cx, 250, 18, zi + 3, UI.WHITE)
-			end
+			tx(card, "CreatureName", if known then def.Name else "???", cx, 178, 30, SIDE_W - 24)
+			tx(card, "Rarity", rarityName(selected) .. (if known then "" else " · Sauve-la en course !"), cx, 214, 18, SIDE_W - 24, Toy.CREAM)
 		end
-
-		UI.animate(gui) -- rayons et icônes qui flottent
+		K.soft(side.Detail, 8, 0.25)
 
 		-- Récompense de la zone : une seule fois, quand toutes ses créatures sont découvertes.
 		local total = #BestiaryConfig.species(zone)
@@ -284,235 +243,186 @@ function BestiaryMenu.new(): ScreenGui
 		end
 		local done = state.Done[zone] == true
 		local coins, gems = BestiaryConfig.reward(zone)
-		UI.shadow(side, "Reward", SIDE_X, REWARD_Y, SIDE_W, REWARD_H, 18, 2)
-		local reward = UI.plate(side, "Reward", SIDE_X, REWARD_Y, SIDE_W, REWARD_H, 18, if done then UI.COLOR.lime else UI.COLOR.purple, 3)
-		local rz = reward.ZIndex
-		UI.text(reward, "Title", "RÉCOMPENSE", cx, 22, 22, rz + 1, UI.GOLD)
-		UI.sticker(reward, "Coin", Assets.Coin, 36, 62, 40, rz + 1)
-		UI.text(reward, "Coins", "+" .. UI.number(coins), 64, 62, 26, rz + 1, UI.WHITE, "left")
-		GemModel.icon(reward, "Gem", 36, 100, 38, rz + 1)
-		UI.text(reward, "Gems", "+" .. tostring(gems), 64, 100, 26, rz + 1, UI.WHITE, "left")
+		local reward = K.panel(side, "Reward", UDim2.fromOffset(0, DETAIL_H + 14), Vector2.new(SIDE_W, REWARD_H), if done then K.C.buy else Toy.PURPLE, 3, 0.84)
+		K.soft(reward, 8, 0.25)
+		tx(reward, "Title", "RÉCOMPENSE", 18, 20, 18, 200, Toy.CREAM, true)
+		K.icon(reward, Assets.Coin, 34, UDim2.fromOffset(36, 54), 6)
+		tx(reward, "Coins", "+" .. UI.number(coins), 60, 54, 24, 150, nil, true)
+		K.icon(reward, Assets.Gem, 34, UDim2.fromOffset(36, 90), 6)
+		tx(reward, "Gems", "+" .. tostring(gems), 60, 90, 24, 150, nil, true)
 		if done then
-			UI.sticker(reward, "Done", Assets.Check, SIDE_W - 50, 64, 54, rz + 2)
-			UI.text(reward, "State", "REÇUE !", SIDE_W - 50, 104, 18, rz + 2)
+			K.icon(reward, Assets.Check, 54, UDim2.fromOffset(SIDE_W - 56, REWARD_H / 2 - 10), 7)
+			tx(reward, "State", "REÇUE !", SIDE_W - 56, REWARD_H / 2 + 30, 18, 100)
 		else
-			UI.text(reward, "State", `{BestiaryConfig.seenCount(state, zone)}/{total}`, SIDE_W - 50, 64, 32, rz + 2, UI.GOLD)
-			UI.text(reward, "StateHint", "TROUVÉES", SIDE_W - 50, 100, 18, rz + 2)
+			tx(reward, "State", `{BestiaryConfig.seenCount(state, zone)}/{total}`, SIDE_W - 56, REWARD_H / 2 - 8, 32, 100, Toy.GOLD)
+			tx(reward, "StateHint", "TROUVÉES", SIDE_W - 56, REWARD_H / 2 + 26, 16, 100)
 		end
 	end
 
-	------------------------------------------------------------------ centre : la zone
+	------------------------------------------------------------------ haut : la bannière
+	local function renderBanner()
+		bannerHolder:ClearAllChildren()
+		local open, done = zone <= state.MaxZone, state.Done[zone] == true
+		local bw = W - 48
+		local banner = K.panel(bannerHolder, "Banner", UDim2.fromOffset(0, 0), Vector2.new(bw, BANNER_H), seqOf(BestiaryScenes.sky(zone, not open)), 3, 1)
+		local scene = BestiaryScenes.view(banner, zone, 0, 0, bw, BANNER_H, 4, not open)
+		if scene then
+			M.new("UICorner", scene, { CornerRadius = UDim.new(0, K.round(BANNER_H)) })
+		end
+		K.soft(banner, 8, 0.25)
+		local badge = M.new("Frame", banner, { Name = "Number", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(112, BANNER_H / 2), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 7 })
+		M.new("UICorner", badge, { CornerRadius = UDim.new(1, 0) })
+		M.stroke(badge, Color3.new(1, 1, 1), 3)
+		M.text(badge, tostring(zone), 26, { name = "Num", z = 8 })
+		tx(banner, "ZoneName", BestiaryConfig.zoneName(zone), 152, BANNER_H / 2, 34, bw - 330, nil, true)
+		if done then
+			K.icon(banner, Assets.Check, 52, UDim2.fromOffset(bw - 110, BANNER_H / 2), 8)
+		elseif not open then
+			K.icon(banner, Toy.ICON.lock, 52, UDim2.fromOffset(bw - 110, BANNER_H / 2), 8)
+		end
+		prev.Visible = zone > 1
+		nextB.Visible = zone < BestiaryConfig.ZoneCount
+	end
+
+	------------------------------------------------------------------ gauche : la zone
 	local function renderZone()
 		mid:ClearAllChildren()
 		local list = BestiaryConfig.species(zone)
 		local total, seen = #list, BestiaryConfig.seenCount(state, zone)
 		local open, done = zone <= state.MaxZone, state.Done[zone] == true
 
-		-- Bannière : le paysage de la zone, plat et sans studs (c'est une image) ; verrouillée : sa silhouette.
-		UI.shadow(mid, "Banner", MID_X, TOP, MID_W, BANNER_H, 18, 2)
-		local banner = UI.plate(mid, "Banner", MID_X, TOP, MID_W, BANNER_H, 18, BestiaryScenes.sky(zone, not open), 3)
-		local scene = BestiaryScenes.view(banner, zone, 4, 4, MID_W - 8, BANNER_H - 8, banner.ZIndex, not open)
-		if scene then
-			UI.round(scene, 15) -- épouse les coins de la bannière
-		end
-		local zi = banner.ZIndex + 2
-		local badge = UI.rect(banner, "Number", 12, 12, 48, 48, 24, zi, UI.BLACK)
-		UI.ink(badge, 4)
-		UI.text(badge, "Num", tostring(zone), 24, 24, 26, zi + 1)
-		local zoneName = BestiaryConfig.zoneName(zone)
-		UI.text(banner, "ZoneName", zoneName, 72, 36, fitSize(zoneName, MID_W - 130, 32), zi, UI.WHITE, "left")
-		if done then
-			UI.sticker(banner, "Done", Assets.Check, MID_W - 38, 36, 50, zi)
-		end
-
-		if not open then
-			UI.shadow(mid, "Locked", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, 2)
-			local plate = UI.plate(mid, "Locked", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, DARK, 3)
-			local ph = H - 14 - BAR_Y
-			padlock(plate, MID_W / 2, ph / 2 - 44, plate.ZIndex + 1, 2)
-			UI.text(plate, "Label", "ZONE VERROUILLÉE", MID_W / 2, ph / 2 + 40, 34, plate.ZIndex + 3)
-			UI.text(plate, "Hint", "Atteins-la en course !", MID_W / 2, ph / 2 + 82, 22, plate.ZIndex + 3, UI.GOLD)
-			return
-		end
-		if total == 0 then
-			UI.shadow(mid, "Soon", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, 2)
-			local plate = UI.plate(mid, "Soon", MID_X, BAR_Y, MID_W, H - 14 - BAR_Y, 18, BestiaryScenes.sky(zone, false), 3)
-			local ph = H - 14 - BAR_Y
-			UI.sticker(plate, "Icon", Assets.Clock, MID_W / 2, ph / 2 - 44, 90, plate.ZIndex + 1, true)
-			UI.text(plate, "Label", "BIENTÔT", MID_W / 2, ph / 2 + 36, 44, plate.ZIndex + 1)
-			UI.text(plate, "Hint", "De nouvelles créatures arrivent !", MID_W / 2, ph / 2 + 82, 20, plate.ZIndex + 1)
+		if not open or total == 0 then
+			local plate = K.panel(mid, if open then "Soon" else "Locked", UDim2.fromOffset(0, 0), Vector2.new(LEFT_W, BODY_H), if open then seqOf(BestiaryScenes.sky(zone, false)) else Toy.SLATE, 3, 0.86)
+			K.soft(plate, 8, 0.25)
+			K.icon(plate, if open then Toy.ICON.clock else Toy.ICON.lock, 110, UDim2.fromOffset(LEFT_W / 2, BODY_H / 2 - 50), 6, -6)
+			tx(plate, "Label", if open then "BIENTÔT" else "ZONE VERROUILLÉE", LEFT_W / 2, BODY_H / 2 + 36, 38, LEFT_W - 40)
+			tx(plate, "Hint", if open then "De nouvelles créatures arrivent !" else "Atteins-la en course !", LEFT_W / 2, BODY_H / 2 + 80, 22, LEFT_W - 40, Toy.CREAM)
 			return
 		end
 
 		-- Progression de la zone.
-		local track = UI.bar(mid, "Progress", MID_X, BAR_Y, MID_W, 30, if done then UI.COLOR.lime else UI.COLOR.gold, 3)
-		UI.setBar(track, seen / total)
-		UI.text(track, "Count", `{seen}/{total} DÉCOUVERTES`, MID_W / 2, 15, 20, 6)
+		local track = Toy.bar(mid, "Progress", UDim2.fromOffset(0, 0), Vector2.new(LEFT_W - 20, 28), if done then K.C.buy else K.C.gold, 5)
+		Toy.setBar(track, seen / total)
+		M.text(track, `{seen}/{total} DÉCOUVERTES`, 18, { name = "Count", z = 9, w = 2.5 })
 
-		-- Cartes : 3 en haut, le reste centré en dessous, dans une zone qui défile vers les tailles et les variantes.
-		local scroll = UI.new("ScrollingFrame", {
-			Name = "Cards", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2,
-			Position = UDim2.fromOffset(MID_X - SCROLL_PAD, CARDS_Y - SCROLL_PAD), Size = UDim2.fromOffset(MID_W + 2 * SCROLL_PAD + 10, H - 14 - CARDS_Y + SCROLL_PAD),
-			ScrollBarThickness = 8, ScrollBarImageColor3 = Color3.fromHex("9A9A9A"), BottomImage = "", TopImage = "",
+		-- Cartes : 3 par ligne, dans une zone qui défile vers les tailles et les variantes.
+		local scroll = M.new("ScrollingFrame", mid, {
+			Name = "Cards", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3,
+			Position = UDim2.fromOffset(-6, CARDS_Y - BODY_Y - 6), Size = UDim2.fromOffset(LEFT_W + 6, BODY_H - (CARDS_Y - BODY_Y) + 6),
+			ScrollBarThickness = 8, ScrollBarImageColor3 = Toy.MUTED, BottomImage = "", TopImage = "",
 			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(),
-		}, mid)
-		local ox, oy = SCROLL_PAD - MID_X, SCROLL_PAD - CARDS_Y -- de la fenêtre au contenu défilant
-		local perRow = 3
+		})
+		local cardList = {}
 		for i, id in list do
 			local def = CreatureConfig.Species[id]
 			local known = state.Seen[id] == true
-			local row, col = (i - 1) // perRow, (i - 1) % perRow
-			local inRow = math.min(perRow, total - row * perRow)
-			local rowW = inRow * CARD_W + (inRow - 1) * CARD_GAP
-			local x = MID_X + (MID_W - rowW) / 2 + col * (CARD_W + CARD_GAP) + ox
-			local y = CARDS_Y + row * (CARD_H + CARD_GAP) + oy
-			UI.shadow(scroll, "Card" .. id, x, y, CARD_W, CARD_H, 16, 2)
-			local card = UI.button(scroll, "Card" .. id, x, y, CARD_W, CARD_H, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3, { lip = 6, studs = 0.72 })
-			local cz = card.ZIndex
+			local row, col = (i - 1) // 3, (i - 1) % 3
+			local inRow = math.min(3, total - row * 3)
+			local rowW = inRow * CARD_W + (inRow - 1) * GAP
+			local x = 6 + (INNER_W - rowW) / 2 + col * (CARD_W + GAP)
+			local y = 6 + row * (CARD_H + GAP)
+			local card = K.button(scroll, "Card" .. id, UDim2.fromOffset(x, y), Vector2.new(CARD_W, CARD_H), Toy.RARITY[def.Rarity] or Toy.TAB, nil, nil, 4)
+			card.Base:Destroy()
 			pick(card, id == selected)
-			UI.text(card, "Rarity", rarityName(id), CARD_W / 2, 15, 18, cz + 2)
-			CreatureViews.preview(card, id, (CARD_W - 74) / 2, 26, 74, cz + 1, not known)
-			local name = if known then def.Name else "???"
-			UI.text(card, "CreatureName", name, CARD_W / 2, CARD_H - 17, fitSize(name, CARD_W - 12, 20), cz + 2)
-			popIn(card, i)
-			UI.press(card, function()
+			CreatureViews.preview(card, id, (CARD_W - 90) / 2, 6, 90, 6, not known)
+			tx(card, "CreatureName", if known then def.Name else "???", CARD_W / 2, 112, 20, CARD_W - 14)
+			tx(card, "Rarity", rarityName(id), CARD_W / 2, 136, 15, CARD_W - 14, Toy.CREAM)
+			table.insert(cardList, card)
+			S.press(card, function()
 				if selected == id then
 					return
 				end
 				local old = scroll:FindFirstChild("Card" .. selected)
-				if old and old:IsA("TextButton") then
+				if old then
 					pick(old, false)
 				end
 				selected = id
 				pick(card, true)
 				renderSide()
 				renderVariants()
-			end)
+			end, 1.04)
 		end
+		S.cascade(cardList, 0.04)
 
 		-- Tailles (IMP-171) : chance, revenu et places dans le sac.
-		local rows = (total + perRow - 1) // perRow
-		local y = SCROLL_PAD + rows * (CARD_H + CARD_GAP) + 8
-		UI.text(scroll, "SizesTitle", "TAILLES", SCROLL_PAD + MID_W / 2, y + SECTION_H / 2, 26, 4)
-		y += SECTION_H + 4
-		local sizeW = (MID_W - 2 * CARD_GAP) / 3
+		local rows = (total + 2) // 3
+		local y = 6 + rows * (CARD_H + GAP) + 10
+		tx(scroll, "SizesTitle", "TAILLES", 6 + INNER_W / 2, y + 16, 26, INNER_W)
+		y += 40
+		local sizeW = (INNER_W - 2 * GAP) / 3
 		for k, size in CreatureConfig.Sizes do
-			local x = SCROLL_PAD + (k - 1) * (sizeW + CARD_GAP)
-			UI.shadow(scroll, "Size" .. k, x, y, sizeW, SIZE_H, 16, 2)
-			local plate = UI.plate(scroll, "Size" .. k, x, y, sizeW, SIZE_H, 16, UI.COLOR.sky, 3)
-			local pz = plate.ZIndex + 1
-			UI.text(plate, "Name", string.upper(size.Name), sizeW / 2, 20, 22, pz)
-			UI.text(plate, "Chance", `{percent(size.Chance)}`, sizeW / 2, 46, 24, pz, UI.GOLD)
-			UI.text(plate, "Income", `Revenu ×{decimal(size.Income)}`, sizeW / 2, 70, 18, pz)
-			UI.text(plate, "Slots", `{size.Slots} place{if size.Slots > 1 then "s" else ""} dans le sac`, sizeW / 2, 92, fitSize("3 places dans le sac", sizeW - 12, 18), pz)
+			local plate = K.panel(scroll, "Size" .. k, UDim2.fromOffset(6 + (k - 1) * (sizeW + GAP), y), Vector2.new(sizeW, SIZE_H), Toy.TAB, 3, 0.84)
+			tx(plate, "Name", string.upper(size.Name), sizeW / 2, 20, 22, sizeW - 12)
+			tx(plate, "Chance", percent(size.Chance), sizeW / 2, 48, 24, sizeW - 12, Toy.GOLD)
+			tx(plate, "Income", `Revenu ×{decimal(size.Income)}`, sizeW / 2, 74, 17, sizeW - 12)
+			tx(plate, "Slots", `{size.Slots} place{if size.Slots > 1 then "s" else ""} dans le sac`, sizeW / 2, 96, 17, sizeW - 12)
 		end
-		y += SIZE_H + 12
+		y += SIZE_H + 16
 
 		-- Variantes (IMP-171) : la créature choisie dans chaque variante (en silhouette tant qu'elle est inconnue).
-		UI.text(scroll, "VariantsTitle", "VARIANTES", SCROLL_PAD + MID_W / 2, y + SECTION_H / 2, 26, 4)
-		y += SECTION_H + 4
-		local variantsY = y
+		tx(scroll, "VariantsTitle", "VARIANTES", 6 + INNER_W / 2, y + 16, 26, INNER_W)
+		y += 40
 		local perLine = 4
-		local tileW = (MID_W - (perLine - 1) * CARD_GAP) / perLine
+		local tileW = (INNER_W - (perLine - 1) * GAP) / perLine
 		local lines = (#CreatureConfig.Variants + perLine - 1) // perLine
-		local area = UI.new("Frame", { Name = "Variants", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, variantsY), Size = UDim2.fromOffset(MID_W + 2 * SCROLL_PAD, lines * (VARIANT_H + CARD_GAP)), ZIndex = 2 }, scroll)
+		local area = M.new("Frame", scroll, { Name = "Variants", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(INNER_W + 12, lines * (VARIANT_H + GAP)), ZIndex = 3 })
 		renderVariants = function()
 			area:ClearAllChildren()
 			local known = state.Seen[selected] == true
 			for i, v in CreatureConfig.Variants do
 				local row, col = (i - 1) // perLine, (i - 1) % perLine
-				local x, ty = SCROLL_PAD + col * (tileW + CARD_GAP), row * (VARIANT_H + CARD_GAP)
-				UI.shadow(area, "Variant" .. v.Id, x, ty, tileW, VARIANT_H, 16, 2)
-				local plate = UI.plate(area, "Variant" .. v.Id, x, ty, tileW, VARIANT_H, 16, DARK, 3)
-				local pz = plate.ZIndex + 1
+				local plate = K.panel(area, "Variant" .. v.Id, UDim2.fromOffset(6 + col * (tileW + GAP), row * (VARIANT_H + GAP)), Vector2.new(tileW, VARIANT_H), K.C.dark, 3, 0.9)
 				if selected ~= "" then
-					CreatureViews.preview(plate, selected, (tileW - VARIANT_PREVIEW) / 2, 6, VARIANT_PREVIEW, pz, not known, v.Id)
+					CreatureViews.preview(plate, selected, (tileW - VARIANT_PREVIEW) / 2, 6, VARIANT_PREVIEW, 6, not known, v.Id)
 				end
-				UI.text(plate, "Name", string.upper(v.Name), tileW / 2, VARIANT_PREVIEW + 20, fitSize(string.upper(v.Name), tileW - 10, 22), pz + 1, v.Color)
-				UI.text(plate, "Chance", if i == 1 then percent(v.Chance) else `1 IN {CreatureConfig.formatOdds(100 / v.Chance)}`, tileW / 2, VARIANT_PREVIEW + 46, 20, pz + 1, UI.GOLD)
-				UI.text(plate, "Income", `Revenu ×{decimal(v.Income)}`, tileW / 2, VARIANT_PREVIEW + 66, fitSize("Revenu ×1,5", tileW - 10, 18), pz + 1)
+				tx(plate, "Name", string.upper(v.Name), tileW / 2, VARIANT_PREVIEW + 20, 20, tileW - 10, v.Color)
+				tx(plate, "Chance", if i == 1 then percent(v.Chance) else `1 IN {CreatureConfig.formatOdds(100 / v.Chance)}`, tileW / 2, VARIANT_PREVIEW + 46, 18, tileW - 10, Toy.GOLD)
+				tx(plate, "Income", `Revenu ×{decimal(v.Income)}`, tileW / 2, VARIANT_PREVIEW + 66, 16, tileW - 10)
 			end
 		end
 		renderVariants()
-		y = variantsY + lines * (VARIANT_H + CARD_GAP) + SCROLL_PAD
-		scroll.CanvasSize = UDim2.fromOffset(0, y)
-	end
-
-	------------------------------------------------------------------ gauche : les onglets de zone
-	local function renderTabs()
-		tabs:ClearAllChildren()
-		local y = 0
-		for z = 1, BestiaryConfig.ZoneCount do
-			local open, done = z <= state.MaxZone, state.Done[z] == true
-			local pal = if open then BestiaryScenes.sky(z, false) else DARK
-			UI.shadow(tabs, "Tab" .. z, 0, y, TAB_W, TAB_H, 16, 2)
-			local tab = UI.button(tabs, "Tab" .. z, 0, y, TAB_W, TAB_H, 16, pal, 3, { lip = 5, studs = 0.72 })
-			local tz = tab.ZIndex
-			pick(tab, z == zone)
-			local badge = UI.rect(tab, "Number", 8, 13, 34, 34, 17, tz + 1, UI.BLACK)
-			UI.ink(badge, 3)
-			UI.text(badge, "Num", tostring(z), 17, 17, 18, tz + 2)
-			local label = UI.text(tab, "ZoneName", BestiaryConfig.zoneName(z), 50, 28, 18, tz + 2, UI.WHITE, "left")
-			wrapped(label, TAB_W - 56, 2)
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			label.TextScaled = true -- un mot trop long (« montagneuse ») rapetisse au lieu d'être coupé
-			UI.new("UITextSizeConstraint", { MaxTextSize = 18 }, label)
-			-- Cadenas et coche en pastille sur le coin : le nom garde toute la largeur.
-			if not open then
-				padlock(tab, TAB_W - 6, 10, tz + 3, 0.55)
-			elseif done then
-				UI.sticker(tab, "Done", Assets.Check, TAB_W - 6, 6, 30, tz + 3)
-			end
-			UI.press(tab, function()
-				if zone == z then
-					return
-				end
-				local old = tabs:FindFirstChild("Tab" .. zone)
-				if old then
-					pick(old, false)
-				end
-				zone = z
-				selected = firstSpecies(z)
-				pick(tab, true)
-				renderZone()
-				renderSide()
-			end)
-			y += TAB_H + TAB_GAP
-		end
-		tabs.Size = UDim2.fromOffset(TAB_W, y)
-		tabsScroll.CanvasSize = UDim2.fromOffset(0, y + 8)
+		scroll.CanvasSize = UDim2.fromOffset(0, y + lines * (VARIANT_H + GAP) + 6)
 	end
 
 	local function render()
-		renderTabs()
+		renderBanner()
 		renderZone()
 		renderSide()
 	end
 
+	local function go(step: number)
+		local z = math.clamp(zone + step, 1, BestiaryConfig.ZoneCount)
+		if z ~= zone then
+			zone = z
+			selected = firstSpecies(z)
+			render()
+		end
+	end
+	S.press(prev, function()
+		go(-1)
+	end, 1.08)
+	S.press(nextB, function()
+		go(1)
+	end, 1.08)
+
 	player:GetAttributeChangedSignal("Bestiary"):Connect(function()
 		state = BestiaryConfig.decode(player:GetAttribute("Bestiary"))
-		if gui:GetAttribute("Open") == true then
+		if api and api.open then
 			render()
 		end
 	end)
-	-- Fermée : la fiche s'arrête et son modèle est détruit. À l'ouverture : la zone en cours, onglet visible.
+	-- Fermée : la fiche s'arrête et son modèle est détruit. À l'ouverture : la zone en cours.
+	api = S.window(gui, Vector2.new(W, H), function()
+		zone = startZone()
+		selected = firstSpecies(zone)
+		render()
+	end)
 	gui:GetAttributeChangedSignal("Open"):Connect(function()
-		if gui:GetAttribute("Open") == true then
-			zone = startZone()
-			selected = firstSpecies(zone)
-			render()
-			-- CanvasPosition est en pixels d'écran : il suit l'échelle de la fenêtre.
-			local k = ((gui :: any).Root.Fit :: UIScale).Scale
-			tabsScroll.CanvasPosition = Vector2.new(0, math.max(0, (zone - 3) * (TAB_H + TAB_GAP)) * k)
-		else
+		if gui:GetAttribute("Open") ~= true then
 			stopStage()
 			side:ClearAllChildren()
 		end
 	end)
-	UI.live(gui)
-	zone = startZone()
-	selected = firstSpecies(zone)
-	render()
 	return gui
 end
 
@@ -520,10 +430,16 @@ end
 -- Petites cartes en haut à droite, l'une après l'autre : nouvelle créature, zone complétée.
 function BestiaryMenu.startNews()
 	local player = Players.LocalPlayer
-	local gui = UI.new("ScreenGui", { Name = "BestiaryNews", ResetOnSpawn = false, DisplayOrder = 30, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }, player:WaitForChild("PlayerGui"))
+	local gui = M.new("ScreenGui", player:WaitForChild("PlayerGui"), { Name = "BestiaryNews", ResetOnSpawn = false, DisplayOrder = 30, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	local CW, CH = 420, 120
-	local corner = UI.corner(gui, "Toast", Vector2.new(1, 0), UDim2.new(1, -16, 0, 64), CW, CH)
-	UI.live(gui, nil, UI.HUD_HEIGHT)
+	local corner = M.new("Frame", gui, { Name = "Toast", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 64), Size = UDim2.fromOffset(CW, CH) })
+	local fit = M.new("UIScale", corner, { Name = "Fit" })
+	local cam = workspace.CurrentCamera
+	local function refit()
+		fit.Scale = math.clamp(cam.ViewportSize.Y / 900, 0.55, 1)
+	end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(refit)
+	refit()
 	local queue: { () -> (Frame, number) } = {}
 	local running = false
 
@@ -533,26 +449,26 @@ function BestiaryMenu.startNews()
 		end
 		running = true
 		while #queue > 0 do
-			local card, secs = table.remove(queue, 1)()
-			local motion = UI.motion()
+			local card, secs = (table.remove(queue, 1) :: () -> (Frame, number))()
+			local motion = not S.reduced()
 			card.Position = UDim2.fromOffset(if motion then CW + 40 else 0, 0)
 			if motion then
-				TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
+				S.tw(card, 0.35, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
 			end
-			UI.animate(gui)
 			task.wait(secs)
 			if motion then
-				local out = TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromOffset(CW + 40, 0) })
-				out:Play()
-				out.Completed:Wait()
+				S.tw(card, 0.25, { Position = UDim2.fromOffset(CW + 40, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.In).Completed:Wait()
 			end
 			card:Destroy()
 		end
 		running = false
 	end
 
-	local function holder(): Frame
-		return UI.new("Frame", { Name = "Card", BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, CH) }, corner)
+	local function plate(seq: ColorSequence): Frame
+		local h = M.new("Frame", corner, { Name = "Card", BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, CH) })
+		local p = K.panel(h, "Plate", UDim2.fromOffset(0, 0), Vector2.new(CW, CH), seq, 3, 0.84)
+		K.tight(p, 4)
+		return p
 	end
 
 	Net.On("BestiaryNews", function(kind: string, a: any, coins: number?, gems: number?)
@@ -563,31 +479,26 @@ function BestiaryMenu.startNews()
 					continue
 				end
 				table.insert(queue, function()
-					local h = holder()
-					UI.shadow(h, "Plate", 0, 0, CW, CH, 16, 2)
-					local plate = UI.plate(h, "Plate", 0, 0, CW, CH, 16, RARITY[def.Rarity] or UI.COLOR.blue, 3)
-					CreatureViews.preview(plate, id, 6, 6, CH - 12, 4)
-					UI.text(plate, "Title", "NOUVELLE CRÉATURE !", 128, 26, 20, 6, UI.GOLD, "left")
-					UI.text(plate, "CreatureName", def.Name, 128, 60, fitSize(def.Name, CW - 140, 30), 6, UI.WHITE, "left")
-					UI.text(plate, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 128, 94, 18, 6, UI.WHITE, "left")
-					return h, 3.5
+					local p = plate(Toy.RARITY[def.Rarity] or Toy.TAB)
+					CreatureViews.preview(p, id, 6, 6, CH - 12, 6)
+					tx(p, "Title", "NOUVELLE CRÉATURE !", 128, 26, 20, CW - 140, Toy.CREAM, true)
+					tx(p, "CreatureName", def.Name, 128, 60, 30, CW - 140, nil, true)
+					tx(p, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 128, 94, 17, CW - 140, nil, true)
+					return p.Parent :: Frame, 3.5
 				end)
 			end
 		elseif kind == "Complete" and type(a) == "number" then
 			table.insert(queue, function()
-				local h = holder()
-				UI.shadow(h, "Plate", 0, 0, CW, CH, 16, 2)
-				local plate = UI.plate(h, "Plate", 0, 0, CW, CH, 16, UI.COLOR.gold, 3)
-				UI.rays(plate, 58, 60, 130, 4)
-				UI.sticker(plate, "Icon", Assets.Trophy, 58, 60, 76, 5)
-				UI.text(plate, "Title", "ZONE COMPLÉTÉE !", 118, 24, 22, 6, UI.WHITE, "left")
-				local zoneName = BestiaryConfig.zoneName(a)
-				UI.text(plate, "ZoneName", zoneName, 118, 54, fitSize(zoneName, CW - 130, 24), 6, UI.WHITE, "left")
-				UI.art(plate, "Coin", Assets.Coin, 132, 92, 30, 6)
-				UI.text(plate, "Coins", "+" .. UI.number(coins or 0), 152, 92, 24, 6, UI.GOLD, "left")
-				GemModel.icon(plate, "Gem", 316, 92, 30, 6)
-				UI.text(plate, "Gems", "+" .. tostring(gems or 0), 336, 92, 24, 6, UI.WHITE, "left")
-				return h, 5
+				local p = plate(K.C.gold)
+				K.rays(p, UDim2.fromOffset(58, 60), 180, "FFFFFF", 0.5, 4)
+				K.icon(p, Toy.ICON.trophy, 76, UDim2.fromOffset(58, 60), 6, -6)
+				tx(p, "Title", "ZONE COMPLÉTÉE !", 118, 24, 22, CW - 130, nil, true)
+				tx(p, "ZoneName", BestiaryConfig.zoneName(a), 118, 54, 24, CW - 130, nil, true)
+				K.icon(p, Assets.Coin, 30, UDim2.fromOffset(132, 92), 6)
+				tx(p, "Coins", "+" .. UI.number(coins or 0), 152, 92, 22, 150, Toy.CREAM, true)
+				K.icon(p, Assets.Gem, 30, UDim2.fromOffset(316, 92), 6)
+				tx(p, "Gems", "+" .. tostring(gems or 0), 336, 92, 22, 70, nil, true)
+				return p.Parent :: Frame, 5
 			end)
 		end
 		task.spawn(play)

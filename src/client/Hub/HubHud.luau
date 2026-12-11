@@ -1,6 +1,6 @@
 --!strict
--- Interface du hub (IMP-063, style Folk Stud) : compteurs de pièces et de gemmes (IMP-075) en haut à gauche, rangée de boutons à
--- gauche (Sanctuaire, Améliorations, Bestiaire (IMP-153), Paramètres) et fenêtre des réglages. Une seule fenêtre ouverte à la fois.
+-- Interface du hub (IMP-063, style Folk Toybox depuis IMP-179) : pièces et gemmes (IMP-075) en haut à gauche, rail de boutons à
+-- droite (Sanctuaire, Améliorations, Bestiaire (IMP-153), Boutique, Réglages). Une seule fenêtre ouverte à la fois.
 -- Rien n'est affiché pendant une course.
 
 local Players = game:GetService("Players")
@@ -113,14 +113,11 @@ function HubHud.start()
 	for _, gui in windows do
 		watch(gui)
 	end
+	watch(SanctuaryMenu.gui) -- aussi ouverte par le stand du hub : le rail doit se cacher
 
-	-- Fenêtres Folk Toybox (ScreenMotion) : attribut « Open » ; anciennes fenêtres Folk Stud : UI.show.
+	-- Fenêtres Folk Toybox (ScreenMotion) : ouvertes et fermées par l'attribut « Open ».
 	local function setOpen(gui: ScreenGui, on: boolean)
-		if gui:FindFirstChild("Window") or gui:FindFirstChild("Card3D") then
-			gui:SetAttribute("Open", on)
-		else
-			UI.show(gui, on)
-		end
+		gui:SetAttribute("Open", on)
 	end
 	local function open(name: string?)
 		watch(SanctuaryMenu.gui) -- créée par SanctuaryMenu.start, pas forcément avant HubHud
