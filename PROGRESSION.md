@@ -3209,3 +3209,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Endurance upgrade against the guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-192 — Gardien plus dur pour les débutants, sac de 5 places au départ
+
+- Date : 2026-12-11
+- Description : après le test du propriétaire sur un profil vide, le gardien rattrape plus vite les joueurs en retard d'Endurance : la zone 2 se passe de justesse avec 0 d'Endurance, et le joueur est attrapé vers 30 s en zone 3. Dernière chance de 4 s à partir de 2 zones de retard. Le sac commence à 5 places (+2 par niveau, 43 au niveau 20).
+- Fichiers créés : AUDITS/IMP-192.md
+- Fichiers modifiés : src/shared/Run/Endurance.luau, src/shared/Run/GuardianPursuit.luau, src/shared/Creatures/CreatureConfig.luau, tools/balance/sim.py, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: make the guardian catch up faster on low Endurance and start the bag at 5 slots »
+- Push GitHub : voir historique Git
+- Statut : Terminé

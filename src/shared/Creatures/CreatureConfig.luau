@@ -120,7 +120,7 @@ CreatureConfig.ZoneIncome = { 1, 1.5, 2.25, 3.4, 5, 7.5, 11, 16, 23, 33, 47, 67,
 
 -- Niveaux du sac et de l'enclos.
 CreatureConfig.MaxLevel = 20
-CreatureConfig.BagBase, CreatureConfig.BagPerLevel = 10, 2
+CreatureConfig.BagBase, CreatureConfig.BagPerLevel = 5, 2 -- 5 places au niveau 1 (propriétaire, 2026-12-11), 43 au niveau 20
 CreatureConfig.PenBase, CreatureConfig.PenPerLevel = 10, 5
 -- Prix pour atteindre les niveaux 2 à 20 (P-004, validés par le propriétaire le 2026-12-11, tirés de `tools/balance`) ;
 -- au-delà de la liste : × CostGrowth par niveau.

@@ -18,14 +18,17 @@ GOLD100 = 8                                              # pièces ramassées pa
 DAY, NIGHT = 3*3600, 21*3600
 STEPS = 5                                                # niveaux de Vitesse par zone
 BONUS, MAXBONUS, LEVELS = 1.0, 5, 120
+DRIFT_ONE, DRIFT_SLOPE = 3.0, 2.5                        # Endurance.luau (réglage du 2026-12-11 après test)
+LATE_HOLD = 4                                            # s de dernière chance à partir de 2 zones de retard (sinon jusqu'au choc suivant)
+BAG0 = 5                                                 # places du sac au niveau 1
 START_BACK = 5                                           # départ au choix : au plus 5 zones avant la meilleure ; None = toujours en zone 1
 TARGET_H = [0,.25,.7,1.3,2,4,6.5,9,12,15,17.2,19.5,22,24.5,27,29.6,32.2,34.8,37.4,40]  # arrivée en zone 1…20
 
 def drift(d, zone):
     """studs/s gagnés par le gardien ; d : zones de retard de la Vitesse. Le joueur en regagne 2 sans choc."""
     if d <= 0: return BONUS*max(d, -MAXBONUS)          # Vitesse d'avance : le joueur regagne plus vite
-    if d <= 1: return 1.4*d
-    return 1.4 + (d-1)*(0.6 + 70/T[zone])
+    if d <= 1: return DRIFT_ONE*d
+    return DRIFT_ONE + (d-1)*(DRIFT_SLOPE + 70/T[zone])
 
 @functools.lru_cache(None)
 def survive(rate, zone, dq, n=400):
@@ -52,12 +55,12 @@ def survive(rate, zone, dq, n=400):
                 cap = 120-50*min(1, t/100)
                 gap += max(-2*dt, min((2-min(g, 0))*dt, cap-gap))
             if gap <= 3:
-                if charge: charge, hold = False, 6.
+                if charge: charge, hold = False, (LATE_HOLD if dq >= 2*STEPS else 1e9)
                 gap = 3
             if hold:
                 hold = max(0, hold-dt)
                 if hold == 0 and gap <= 3: caught = True; break
-                if gap > 8: hold = 0
+                if gap > 8 and hold > LATE_HOLD: hold = 0
             elif not charge and gap <= 3: caught = True; break
         ok += not caught
     return ok/n, hits/n
@@ -92,13 +95,13 @@ class Player:
                 ok, hits = survive(s.rate, z, d)
                 p *= ok; tm += T[z]+CHECK
                 per = T[z]/22+1
-                k = max(1, math.ceil((10+2*(s.bag-1))/per))
+                k = max(1, math.ceil((BAG0+2*(s.bag-1))/per))
                 val = p*sum(MULT[x]*per for x in range(max(st, z-k+1), z+1))/(tm+25)
                 if z == s.reach+1: val *= 1.6                    # attrait d'une nouvelle zone
                 if val > score: best, score = (st, z), val
         return best
     def run(s):
-        start, goal = s.target(); cap = 10+2*(s.bag-1)
+        start, goal = s.target(); cap = BAG0+2*(s.bag-1)
         first, left = goal, cap
         while first > start and left > T[first]/22+1: left -= T[first]/22+1; first -= 1
         bag, gold, t = [], 0., HUB

@@ -280,7 +280,7 @@ Les créatures récupérées sont transportées dans un sac magique visible sur 
 
 Leur accumulation doit être visuellement représentée.
 
-La capacité du sac est limitée et améliorable : 10 places au niveau 1, +2 par niveau, 48 au niveau 20.
+La capacité du sac est limitée et améliorable : 5 places au niveau 1, +2 par niveau, 43 au niveau 20 (décision du propriétaire du 2026-12-11, à la place de 10 à 48).
 
 ## Collisions
 

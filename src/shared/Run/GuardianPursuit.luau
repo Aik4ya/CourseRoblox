@@ -24,7 +24,8 @@
 -- reste à LastGap toute la course, checkpoints compris. Il ne capture jamais : c'est le premier choc qui la termine.
 --
 -- Endurance (P-004) : selon l'écart avec l'Endurance conseillée de la zone, le gardien gagne en plus du terrain en
--- continu (retard), ou le joueur regagne plus vite vers le plafond (avance). Voir Endurance.drift.
+-- continu (retard), ou le joueur regagne plus vite vers le plafond (avance). Voir Endurance.drift. À partir de
+-- Endurance.LateZones de retard, la dernière chance ne dure que LateHoldTime s, puis il attrape le joueur.
 
 local Difficulty = require(script.Parent.Difficulty)
 local Endurance = require(script.Parent.Endurance)
@@ -52,6 +53,7 @@ GuardianPursuit.ShowSpeed = 90 -- studs/s gagnés sur le joueur pour y venir : 1
 GuardianPursuit.ShowTime = 3.5 -- s à cette distance
 GuardianPursuit.SafeFactor = 0.2 -- allure du gardien par rapport au joueur, quand il se laisse distancer
 GuardianPursuit.LastGap = 3 -- studs (1 m) : distance tenue en dernière chance, et minimum tant qu'il est protégé
+GuardianPursuit.LateHoldTime = 4 -- s de dernière chance quand l'Endurance est très en retard (propriétaire, 2026-12-11)
 
 GuardianPursuit.EscapeGap = 45 -- studs (15 m) : hors de danger après une dernière chance (affichage seulement, IMP-095)
 GuardianPursuit.CloseSpeed = 45 -- studs/s gagnés sur le joueur au départ : collé en 2 s environ
@@ -65,6 +67,7 @@ export type GuardianPursuit = typeof(setmetatable(
 		Close: boolean, -- collé au joueur toute la course
 		Holding: boolean, -- retenu à LastGap par la dernière chance
 		Endurance: number, -- niveau d'Endurance du joueur, fixé au départ
+		_holdLeft: number?, -- s de dernière chance restantes ; nil : jusqu'au prochain choc
 		_show: number, -- s restantes à se montrer
 		_clean: number,
 		_surge: number, -- s d'accélération restantes
@@ -78,6 +81,7 @@ export type GuardianPursuit = typeof(setmetatable(
 function GuardianPursuit.new(runnerZ: number, close: boolean?, endurance: number?): GuardianPursuit
 	return setmetatable({
 		Endurance = endurance or 0,
+		_holdLeft = nil,
 		Z = runnerZ + GuardianPursuit.StartGap,
 		Gap = GuardianPursuit.StartGap,
 		Safe = close ~= true,
@@ -181,8 +185,18 @@ function GuardianPursuit.step(self: GuardianPursuit, dt: number, runnerZ: number
 	self.Z -= advance
 	if self.Charge and self.Z - runnerZ <= G.LastGap then
 		self.Charge, self.Holding = false, true
+		self._holdLeft = if Endurance.late(self.Endurance, zone) >= Endurance.LateZones then G.LateHoldTime else nil
 	end
 	if self.Holding then
+		local left = self._holdLeft
+		if left then
+			left -= dt
+			self._holdLeft = left
+			if left <= 0 then
+				self.Z, self.Gap, self.Holding = runnerZ, 0, false
+				return true
+			end
+		end
 		self.Z = math.max(self.Z, runnerZ + G.LastGap)
 	end
 	self.Gap = self.Z - runnerZ

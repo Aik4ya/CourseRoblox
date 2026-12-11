@@ -5,9 +5,11 @@
 -- 120 niveaux, à partir de 0 ; 5 par zone. Endurance conseillée dans la zone z : 5 × (z − 1) (0 en zone 1, 95 en zone 20).
 -- Retard r = zones d'écart entre l'Endurance conseillée et celle du joueur :
 --   * r ≤ 0 (en avance) : le joueur regagne du terrain plus vite après un choc (AheadBonus studs/s par zone d'avance, AheadMax zones au plus) ;
---   * 0 < r ≤ 1 : le gardien se rapproche doucement (DriftOne studs/s pour une zone de retard) ;
---   * r > 1 : il se rapproche bien plus vite, d'autant plus que la zone est courte ; trois zones de retard, et il rattrape
---     même un joueur sans faute avant le checkpoint.
+--   * 0 < r ≤ 1 : le gardien se rapproche (DriftOne studs/s pour une zone de retard) : passer la zone est juste faisable ;
+--   * r > 1 : il se rapproche bien plus vite, d'autant plus que la zone est courte ;
+--   * r ≥ LateZones : sa dernière chance ne dure que GuardianPursuit.LateHoldTime s (décision du propriétaire du 2026-12-11) :
+--     il arrive au contact en 20 à 30 s et attrape même un joueur sans faute.
+-- Réglage du propriétaire du 2026-12-11 après son test : un débutant doit passer la zone 2 de justesse, et être vite rattrapé en zone 3.
 -- Valeurs et prix tirés du simulateur `tools/balance` (`python prix.py`), à revoir avec de vrais joueurs.
 
 local BiomeManager = require(script.Parent.BiomeManager)
@@ -20,9 +22,10 @@ Endurance.PerZone = 5
 Endurance.MaxLevel = 120
 Endurance.AheadBonus = 4
 Endurance.AheadMax = 8
-Endurance.DriftOne = 1.4
-Endurance.DriftSlope = 0.6 -- studs/s par zone de retard au-delà de la première…
+Endurance.DriftOne = 3.0
+Endurance.DriftSlope = 2.5 -- studs/s par zone de retard au-delà de la première…
 Endurance.DriftZoneTime = 70 -- …plus DriftZoneTime / durée de la zone (s)
+Endurance.LateZones = 2 -- retard (zones) à partir duquel la dernière chance est écourtée
 
 -- Prix pour passer du niveau i − 1 au niveau i (croissants).
 Endurance.Costs = {
@@ -57,9 +60,14 @@ local function zoneSeconds(zone: number): number
 	return meters * RunConfig.StudsPerMeter / Difficulty.zoneSpeed(zone)
 end
 
+-- Zones de retard du joueur dans la zone `zone` (négatif : d'avance).
+function Endurance.late(level: number, zone: number): number
+	return (Endurance.advised(zone) - level) / Endurance.PerZone
+end
+
 -- Studs/s gagnés par le gardien sur le joueur dans la zone `zone` ; négatif : studs/s de plus regagnés par le joueur.
 function Endurance.drift(level: number, zone: number): number
-	local late = (Endurance.advised(zone) - level) / Endurance.PerZone
+	local late = Endurance.late(level, zone)
 	if late <= 0 then
 		return -Endurance.AheadBonus * math.min(-late, Endurance.AheadMax)
 	elseif late <= 1 then
