@@ -79,7 +79,7 @@ end
 
 -- Tombe du côté du centre de la piste, jamais dans le décor.
 function CreatureManager.drop(self: CreatureManager, c: CreatureConfig.Carried, runner: RunnerController.RunnerController)
-	local model = BlockModel.new(c.Species, DROP_HEIGHT)
+	local model = BlockModel.new(c.Species, DROP_HEIGHT, nil, c.Sky)
 	BlockModel.outline(model)
 	model.Parent = self._container
 	local side = if runner.X - runner:centerXAt(runner.Z) > 1 then -1 else 1
@@ -211,7 +211,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				continue
 			end
 			if not spot.Model then
-				local model = BlockModel.new(roll.Species, BlockModel.Height)
+				local model = BlockModel.new(roll.Species, BlockModel.Height, nil, spot.Sky)
 				BlockModel.outline(model)
 				model.Parent = self._container
 				spot.Model = model
@@ -229,7 +229,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				else
 					self._gone[index] = now
 					if spot.Sky then
-						self.Reward = roll
+						self.Reward = { Species = roll.Species, Size = roll.Size, Variant = roll.Variant, Odds = roll.Odds, Sky = true }
 					end
 					self:_leap(spot, runner, now)
 					Net.Send("RunCreaturePickup", spot.Id)

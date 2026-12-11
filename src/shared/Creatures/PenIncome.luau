@@ -12,7 +12,7 @@ local PenIncome = {}
 PenIncome.MaxSeconds = 24 * 3600
 
 -- V : variante (nil = Normal), O : « 1 sur N » à la capture (nil : chances de base), IMP-169.
-export type Owned = { S: string, Z: number, P: boolean?, V: string?, O: number? }
+export type Owned = { S: string, Z: number, P: boolean?, V: string?, O: number?, K: boolean? } -- K : bloc d'une voie céleste
 export type Pen = { Owned: { [string]: Owned }, Reserve: number, Accrued: number, Since: number }
 -- Avantages achetés (IMP-178, Shop/Perks) : Mult s'applique tout le temps (VIP), BoostUntil double encore les secondes
 -- avant cette heure (boost de revenus), MaxSeconds remplace les 24 h (Réserve 48 h).

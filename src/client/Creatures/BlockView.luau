@@ -208,7 +208,7 @@ local function sync(player: Player, area: Area, origin: CFrame)
 			continue
 		end
 		area.Leaves[id] = nil
-		local model = BlockModel.new(c.Species, BlockModel.Height)
+		local model = BlockModel.new(c.Species, BlockModel.Height, nil, c.Sky)
 		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Model = model, Rest = CFrame.identity, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
 		block.Rest = slotOf(block, origin)
 		model:PivotTo(block.Rest)

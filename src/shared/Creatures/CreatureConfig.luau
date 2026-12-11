@@ -375,13 +375,14 @@ function CreatureConfig.formatOdds(n: number): string
 end
 
 -- Variant : nil = Normal. Odds : « 1 sur N » au moment de la capture (nil : CreatureConfig.defaultOdds).
-export type Carried = { Species: string, Size: number, Variant: string?, Odds: number? }
+-- Sky : bloc d'une voie céleste, reconnaissable à son signe (décision du propriétaire du 2026-12-12).
+export type Carried = { Species: string, Size: number, Variant: string?, Odds: number?, Sky: boolean? }
 
--- Clé d'une créature : « Espèce:Taille:Variante:N ». Sert aux attributs RunBag, HubBag et Pen, et à reconnaître une
+-- Clé d'une créature : « Espèce:Taille:Variante:N », suivie de « :S » pour un bloc d'une voie céleste. Sert aux attributs RunBag, HubBag et Pen, et à reconnaître une
 -- créature de la pile dans l'enclos. Les anciennes clés « Espèce:Taille » restent lisibles.
 function CreatureConfig.key(c: Carried): string
 	local odds = c.Odds or CreatureConfig.defaultOdds(c.Species, c.Size, c.Variant)
-	return `{c.Species}:{c.Size}:{CreatureConfig.variant(c.Variant).Id}:{odds}`
+	return `{c.Species}:{c.Size}:{CreatureConfig.variant(c.Variant).Id}:{odds}` .. (if c.Sky then ":S" else "")
 end
 
 -- Contenu du sac publié dans l'attribut RunBag du joueur, dans l'ordre des captures.
@@ -406,6 +407,7 @@ function CreatureConfig.decodeBag(text: any): { Carried }
 					Size = size,
 					Variant = v,
 					Odds = odds or CreatureConfig.defaultOdds(species, size, v),
+					Sky = if fields[5] == "S" then true else nil,
 				})
 			end
 		end

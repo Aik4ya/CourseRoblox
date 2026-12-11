@@ -261,7 +261,7 @@ Le joueur les sauve automatiquement lorsqu'il passe sur la même voie (pas en Je
 Il ne faut pas ajouter de bouton de capture.
 
 Blocs scellés (décision du propriétaire du 2026-12-11) : en course, les créatures sont enfermées dans de gros cubes, les blocs scellés, que les gardiens protègent. Les places, chances et pertes ne changent pas.
-- Chaque zone a son propre modèle de bloc (écorce, grès, lave, glace…), enchaîné (décision du propriétaire du 2026-12-11). Fermé, il ne donne aucune indication sur la créature : dans une zone, même aspect et même taille pour tous, en course, sur le dos et sur le terrain.
+- Chaque zone a son propre modèle de bloc (écorce, grès, lave, glace…), enchaîné (décision du propriétaire du 2026-12-11). Fermé, il ne donne aucune indication sur la créature : dans une zone, même aspect et même taille pour tous, en course, sur le dos et sur le terrain. Seule exception (décision du propriétaire du 2026-12-12) : le bloc gagné au bout d'une voie céleste est celui de sa zone, avec un signe commun à toutes les zones : petites ailes blanches sur les côtés et auréole dorée au-dessus (les ailes seules sur la pile du dos).
 - Une fois sécurisés, les blocs se portent jusqu'au terrain du joueur, où ils se posent. Ils sont sauvegardés : rien ne se perd en quittant le jeu.
 - Cinq coups ouvrent un bloc (décision du propriétaire du 2026-12-11, à la place des fissures) : aux quatre premiers, une chaîne saute à chaque coup ; à partir du troisième, les jointures des panneaux laissent filtrer la couleur de la rareté ; au cinquième, le cadenas s'illumine à la couleur de la variante puis explose, les panneaux s'ouvrent comme des pétales, la créature se montre avec une carte (rareté en gros, courte description), puis rejoint l'enclos s'il reste une place, sinon la collection.
 
@@ -279,6 +279,7 @@ Voie céleste (décisions du propriétaire du 2026-12-11) :
 Portail trou noir et créatures Secrètes (décisions du propriétaire du 2026-12-11) :
 Créatures Célestes et Cosmiques (décisions du propriétaire du 2026-12-12) :
 - Deux raretés de plus, sans déséquilibrer : chaque zone garde ses 5 créatures, puis en gagne une Céleste à partir de la zone 5 et une Cosmique à partir de la zone 10. Elles comptent pour « zone complète ».
+- Signe commun de toutes les créatures Célestes (décision du propriétaire du 2026-12-12) : petites ailes blanches de chaque côté de la tête et auréole dorée au-dessus, plus des cristaux turquoise. Taille : 12 (légendaire 10, Secrète 15). Zone 5 : l'Aiglastre, aigle des sommets.
 - Céleste : 350 pièces/min de base. Elle ne s'obtient qu'au bout d'une voie céleste : 1 % de chance par zone traversée (4 % des récompenses, une zone sur quatre ayant une voie céleste). Son nombre de rareté vient de cette chance (1 IN 100 × taille × variante, puis × multiplicateur de la zone).
 - Cosmique : 700 pièces/min de base. Elle ne s'obtient que par les portails d'Aik4ya, qui s'en occupe entièrement (rareté, chances, portails).
 

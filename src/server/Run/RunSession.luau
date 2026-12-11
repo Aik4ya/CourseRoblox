@@ -377,7 +377,7 @@ local function announceRewards(player: Player, session: Session, studs: number)
 		-- « 1 sur N » d'une rencontre ordinaire (choix du propriétaire) : garantie ici, elle paraîtrait banale.
 		local odds = CreatureConfig.oddsOf(CreatureConfig.chanceOf(species, size, variant, path.Zone, CreatureStore.luck(player), rules.RarityBoost, rules.SizeChances))
 		local segment = SkyPath.rewardSegment(path)
-		session.CreatureRolls[segment] = { Species = species, Size = size, Variant = variant, Odds = odds }
+		session.CreatureRolls[segment] = { Species = species, Size = size, Variant = variant, Odds = odds, Sky = true }
 		runCreature:Fire(player, session.RunId, segment, species, size, variant, odds)
 	end
 end

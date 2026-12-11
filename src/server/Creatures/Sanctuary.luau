@@ -46,7 +46,7 @@ local function publishCarried(player: Player, data: Data)
 	for _, id in carried[player] or {} do
 		local c = data.Blocks[id]
 		if c then
-			table.insert(bag, { Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })
+			table.insert(bag, { Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O, Sky = c.K })
 		end
 	end
 	if #bag == 0 then
@@ -64,7 +64,7 @@ local function publishCarried(player: Player, data: Data)
 	end)
 	for i, id in ids do
 		local c = data.Blocks[id]
-		ids[i] = `{id}={CreatureConfig.key({ Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })}`
+		ids[i] = `{id}={CreatureConfig.key({ Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O, Sky = c.K })}`
 	end
 	player:SetAttribute("Blocks", table.concat(ids, ",", 1, math.min(#ids, MAX_BLOCKS)))
 end

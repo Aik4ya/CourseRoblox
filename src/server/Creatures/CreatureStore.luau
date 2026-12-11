@@ -64,7 +64,7 @@ function CreatureStore.addBlocks(player: Player, bag: { CreatureConfig.Carried }
 	for _, c in bag do
 		local id = tostring(data.NextId)
 		local variant = CreatureConfig.variant(c.Variant).Id
-		data.Blocks[id] = { S = c.Species, Z = c.Size, V = if variant ~= "Normal" then variant else nil, O = c.Odds }
+		data.Blocks[id] = { S = c.Species, Z = c.Size, V = if variant ~= "Normal" then variant else nil, O = c.Odds, K = c.Sky }
 		table.insert(ids, id)
 		data.NextId += 1
 	end

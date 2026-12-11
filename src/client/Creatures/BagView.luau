@@ -180,7 +180,7 @@ local function refresh(player: Player)
 	local tops = table.create(columns, shape.Top)
 	for i, c in bag do
 		local height = full * shrink
-		local model = BlockModel.new(c.Species, height, true)
+		local model = BlockModel.new(c.Species, height, true, c.Sky)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local column = (i - 1) % columns + 1
 		local x = (column - (columns + 1) / 2) * width / columns

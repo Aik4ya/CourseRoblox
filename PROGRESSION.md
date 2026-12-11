@@ -3285,3 +3285,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Celestial rarity, earned only from sky paths »
 - Push GitHub : voir historique Git
 - Statut : En attente des créatures
+
+#### IMP-198 — Signe des blocs des îlots
+
+- Date : 2026-12-12
+- Description : un bloc gagné au bout d'une voie céleste garde le modèle de sa zone, avec un signe commun à toutes les zones : petites ailes blanches et auréole dorée. Il se reconnaît en course, sur le dos et sur le terrain, et le signe est sauvegardé. Le même signe est retenu pour les créatures Célestes. La zone 5 aura l'Aiglastre.
+- Fichiers créés : AUDITS/IMP-198.md
+- Fichiers modifiés : src/client/Creatures/BlockModel.luau, src/client/Creatures/BlockView.luau, src/client/Creatures/BagView.luau, src/client/Creatures/CreatureManager.luau, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/PenIncome.luau, src/server/Creatures/CreatureStore.luau, src/server/Creatures/Sanctuary.luau, src/server/Run/RunSession.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: mark sky-path blocks with wings and a halo »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'aspect

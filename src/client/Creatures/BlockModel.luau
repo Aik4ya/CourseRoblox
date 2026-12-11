@@ -50,8 +50,36 @@ local function runOf(x: number, z: number): string
 	return if x < 0 then "L" else "R"
 end
 
--- `light` : chaînes en bandes, pour la pile du sac (beaucoup de blocs).
-function BlockModel.new(species: string, height: number, light: boolean?): Model
+-- Signe des blocs des voies célestes (décision du propriétaire du 2026-12-12), le même pour toutes les zones et repris
+-- par les créatures Célestes : petites ailes blanches sur les côtés et auréole dorée au-dessus. Pile du sac (`light`) :
+-- les ailes seules, l'auréole gênerait le bloc posé dessus.
+local WING, HALO = rgb(250, 252, 255), rgb(255, 208, 70)
+local FEATHERS = { { 0.74, 0.42, 0.62 }, { 0.6, 0.34, 0.36 }, { 0.46, 0.24, 0.14 } } -- hauteur, longueur, angle (fractions)
+local function skySign(model: Model, h: number, light: boolean?)
+	for _, side in { -1, 1 } do
+		for _, f in FEATHERS do
+			local root = CFrame.new(side * 0.49 * h, f[1] * h, 0.08 * h)
+			put(model, "SkySign", Vector3.new(f[2] * h, 0.09 * h, 0.18 * h), root * CFrame.Angles(0, 0, side * f[3]) * CFrame.new(side * f[2] * h / 2, 0, 0), WING)
+		end
+	end
+	if not light then
+		local y, r, t = 1.3 * h, 0.27 * h, 0.08 * h
+		for _, bar in { { 0, r, 2 * r + t, t }, { 0, -r, 2 * r + t, t }, { r, 0, t, 2 * r - t }, { -r, 0, t, 2 * r - t } } do
+			put(model, "SkySign", Vector3.new(bar[3], 0.06 * h, bar[4]), CFrame.new(bar[1], y, bar[2]), HALO, true)
+		end
+	end
+end
+
+-- `light` : chaînes en bandes, pour la pile du sac (beaucoup de blocs). `sky` : bloc d'une voie céleste.
+function BlockModel.new(species: string, height: number, light: boolean?, sky: boolean?): Model
+	local model = BlockModel._new(species, height, light)
+	if sky then
+		skySign(model, height, light)
+	end
+	return model
+end
+
+function BlockModel._new(species: string, height: number, light: boolean?): Model
 	local base = BlockModel.color(species)
 	local model = Instance.new("Model")
 	model.Name = "SealedBlock"
@@ -226,7 +254,7 @@ function BlockModel.bloom(model: Model, c: CreatureConfig.Carried, parent: Insta
 	local pivot = model:GetPivot()
 	local variant = CreatureConfig.variant(c.Variant)
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and (p.Name == "Lock" or p:GetAttribute("Run") ~= nil) then
+		if p:IsA("BasePart") and (p.Name == "Lock" or p.Name == "SkySign" or p:GetAttribute("Run") ~= nil) then
 			p.Parent = parent
 			throw(p)
 		elseif p.Name == "Seam" then
