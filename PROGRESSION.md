@@ -2957,3 +2957,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the idol toad guardian »
 - Push GitHub : voir historique Git
 - Statut : Terminé (visage refait et détails ajoutés à la demande du propriétaire, validés le 2026-12-11)
+
+#### IMP-175 — Audio : outils de composition et musique de course (groupe 1), en cours
+
+- Date : 2026-12-11
+- Description : audit et plan audio validés (PR-009). Claude compose lui-même les musiques : un lecteur de banques de sons SoundFont 2 écrit en Python (numpy) rend les partitions avec la banque GeneralUser GS (licence libre d'usage commercial, hors du dépôt). Musique de course du groupe 1 (zones 1 à 5) en écriture : troisième version, musique de poursuite oppressante à 145 BPM (batterie, basse et cordes graves en doubles croches qui frottent ré / mi bémol, coups de cuivres graves, thème aux cors graves et aux cordes). Les versions 1 (trop orchestrale) et 2 (trop épique) ont été refusées par le propriétaire.
+- Fichiers créés : art/audio/sf2synth.py, art/audio/render.py, art/audio/run_music.py, AUDITS/IMP-175.md
+- Fichiers modifiés : .gitignore (rendus art/audio/out/ non versionnés), PROMPT.md (PR-009), PROGRESSION.md
+- Bibliothèque utilisée : aucun usage de LihFolk (outils hors du jeu)
+- Tests réalisés : rendus mesurés par calcul (saturation, niveau de chaque instrument, intensité par section, couture de la boucle) ; écoute par le propriétaire
+- Résultat de l'audit : en cours (rien n'est encore intégré au jeu)
+- Commit : « feat: add the audio composition tools and the first run music draft »
+- Push GitHub : voir historique Git
+- Statut : En cours (en attente de l'avis du propriétaire sur la version 3)

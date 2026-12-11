@@ -9,3 +9,5 @@ Illustrations/*
 # Sorties Blender régénérables (art/blender/*.py)
 art/blender/out_*/
 __pycache__/
+# Rendus audio régénérables (art/audio/*.py), importés ensuite sur Roblox
+art/audio/out/
