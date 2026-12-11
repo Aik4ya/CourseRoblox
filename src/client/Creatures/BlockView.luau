@@ -2,6 +2,8 @@
 -- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
 -- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups, qui ouvrent peu à peu les fissures, puis les chaînes
 -- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
+-- Sons et effets (IMP-186) : poussière et coup à chaque frappe, charge, éclat à la couleur de la rareté, carte. Épiques et
+-- légendaires : même déroulé, plus long et plus fort.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +17,7 @@ local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local BlockView = {}
 
@@ -27,7 +30,8 @@ local FIRST_Z = -MapConfig.Plot.Size / 2 + 9
 local FLOOR_Y = 0.5
 local FLY_TIME, FLY_ARC = 0.5, 6
 local POP_TIME = 0.35
-local CHARGE_TIME, CHARGE_LIFT = 1.6, 1.2 -- s, studs : le bloc s'illumine avant d'éclater
+local CHARGE_TIME, CHARGE_GRAND, CHARGE_LIFT = 1.6, 2.4, 1.2 -- s, s, studs : le bloc s'illumine avant d'éclater
+local HOP = 0.6 -- studs : petit bond à chaque coup
 local HOLD, HOLD_GRAND = 3.2, 4.5 -- s : présentation de la créature (les épiques et légendaires rugissent)
 local LEAP_MARGIN = 1.5 -- s : place gardée pour PenView après le départ
 local SHAKE_TIME = 0.25
@@ -80,13 +84,19 @@ local function open(area: Area, block: Block)
 	if click then
 		click:Destroy()
 	end
+	local rarity = CreatureConfig.Species[c.Species].Rarity
+	local grand = rarity == "Epic" or rarity == "Legendary"
+	local charge = if grand then CHARGE_GRAND else CHARGE_TIME
+	Sfx.play(if grand then "ChargeGrand" else "Charge")
 	local began = os.clock()
-	while os.clock() - began < CHARGE_TIME do
-		local u = (os.clock() - began) / CHARGE_TIME
+	while os.clock() - began < charge do
+		local u = (os.clock() - began) / charge
 		BlockModel.charge(block.Model, c, u)
 		block.Model:PivotTo(at * CFrame.new(0, CHARGE_LIFT * u, 0) * CFrame.Angles(0, 0, math.sin(os.clock() * 45) * 0.1 * u))
 		RunService.Heartbeat:Wait()
 	end
+	BlockModel.flash(c, at.Position + Vector3.yAxis * BlockModel.Height / 2, container, grand) -- au sol : l'onde part du pied du bloc
+	Sfx.play(if grand then "ShatterGrand" else "Shatter")
 	BlockModel.shatter(block.Model, c.Species, container)
 
 	local height = leave.Height
@@ -98,10 +108,12 @@ local function open(area: Area, block: Block)
 	local actor = CreatureAnimator.add(model, c.Species, height, true)
 	actor.Held, actor.Busy = true, true
 	seat.CFrame = place
-	local rarity = CreatureConfig.Species[c.Species].Rarity
-	local hold = if rarity == "Epic" or rarity == "Legendary" then HOLD_GRAND else HOLD
+	local hold = if grand then HOLD_GRAND else HOLD
 	leave.At, leave.Model = os.clock() + hold, model
 	BlockCard.show(c, hold)
+	Sfx.play("Poof")
+	Sfx.play("Sparkle", 1, 0.4)
+	task.delay(0.25, Sfx.play, if grand then "RevealGrand" else "Reveal", 1, 0.5)
 
 	local full = model:GetScale()
 	task.spawn(function()
@@ -132,7 +144,13 @@ local function hit(area: Area, block: Block)
 	end
 	block.Hits += 1
 	block.Shake = os.clock()
-	BlockModel.burst(block.C.Species, block.Model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2, 4, container)
+	local center = block.Model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2
+	BlockModel.burst(block.C.Species, center, 4, container)
+	BlockModel.dust(block.C.Species, center - Vector3.yAxis * BlockModel.Height / 3, container)
+	Sfx.play("Hit", 0.9 + 0.06 * block.Hits) -- un peu plus aigu à chaque coup
+	if block.Hits > DARK_HITS then
+		Sfx.play("Crack", 1, 0.45)
+	end
 	if block.Hits >= HITS then
 		open(area, block)
 	else
@@ -211,7 +229,8 @@ local function move(block: Block, origin: CFrame, now: number)
 		end
 	elseif block.Shake > 0 then
 		local u = (now - block.Shake) / SHAKE_TIME
-		block.Model:PivotTo(if u >= 1 then goal else goal * CFrame.Angles(0, 0, math.sin(u * 25) * 0.18 * (1 - u)))
+		local hop = HOP * math.sin(math.pi * math.min(u * 2, 1))
+		block.Model:PivotTo(if u >= 1 then goal else goal * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(u * 25) * 0.18 * (1 - u)))
 		if u >= 1 then
 			block.Shake = 0
 		end

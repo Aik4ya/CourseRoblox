@@ -1,14 +1,15 @@
 --!strict
--- Bloc scellé (IMP-183) : cube de la matière de sa zone, enchaîné. Fermé, il ne dit rien de la créature enfermée : même
+-- Bloc scellé (IMP-183, modèle voxel et effets depuis IMP-186) : cube de la matière de sa zone, encadré et enchaîné. Fermé, il ne dit rien de la créature enfermée : même
 -- taille et même aspect pour toutes (décision du propriétaire). Chaque coup ouvre un peu plus ses fissures, à la
 -- couleur de la rareté (crack) ; à l'ouverture (charge), ses chaînes s'allument à celle de la variante.
--- Purement visuel, pièces ancrées, pivot au sol, au centre. Volontairement simple : c'est ici que se refait son apparence
--- (garder un cube de `height` studs de côté, et des pièces nommées « Chain » et « Crack »).
+-- Purement visuel, pièces ancrées, pivot au sol, au centre. Le modèle complet vient de art/blender/block_props.py
+-- (BlockProps) ; la version légère du sac reste en bandes simples. Garder des pièces nommées « Chain » et « Crack ».
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local BlockProps = require(ReplicatedStorage.Shared.Creatures.BlockProps)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 
 local BlockModel = {}
@@ -24,6 +25,10 @@ local CRACKS = { { 0.14, 0.15, 0.08, 0.42 }, { -0.2, -0.16, 0.26, 0.08 }, { 0.26
 -- Avant, arrière, droite, gauche, dessus : la face est du côté -Z.
 local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0) }
 local TOP = #FACES
+local PANEL, PLATE = 0.455, 0.51 -- les fissures se posent sur les panneaux, en retrait du cadre, et sur la plaque du dessus
+local BRICKS = 18 -- côté du bloc voxel, en briques
+-- Couleurs réservées de BlockProps (en hexadécimal) : matière de la zone et ses teintes ; acier et or deviennent des chaînes.
+local CHAINS = { ["6c7280"] = true, e6af32 = true }
 local LINKS = 3 -- maillons par côté
 
 local function put(model: Model, name: string, size: Vector3, cframe: CFrame, color: Color3, neon: boolean?): Part
@@ -40,6 +45,19 @@ function BlockModel.new(species: string, height: number, light: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = "SealedBlock"
 	model.WorldPivot = CFrame.identity
+	if not light then
+		local data = BlockProps.SealedBlock
+		local tints = { ff00ff = base, ["800080"] = base:Lerp(Color3.new(), 0.3), ff80ff = base:Lerp(Color3.new(1, 1, 1), 0.25) }
+		local k, boxes = height / BRICKS, data.Boxes
+		for b = 1, #boxes, 7 do
+			local color = data.Palette[boxes[b + 6]]
+			local size = Vector3.new(boxes[b + 3], boxes[b + 4], boxes[b + 5])
+			local at = (Vector3.new(boxes[b], boxes[b + 1], boxes[b + 2]) + size / 2) * k
+			local key = color:ToHex():lower()
+			put(model, if CHAINS[key] then "Chain" else "Block", size * k, CFrame.new(at), tints[key] or color)
+		end
+		return model
+	end
 	local center = CFrame.new(0, height / 2, 0)
 	put(model, "Block", Vector3.one * 0.94 * height, center, base)
 	for _, y in { -0.43, 0.43 } do
@@ -83,7 +101,7 @@ function BlockModel.crack(model: Model, c: CreatureConfig.Carried, open: number,
 		local center = model:GetPivot() * CFrame.new(0, height / 2, 0)
 		for _, crack in CRACKS do
 			for f, face in FACES do
-				local p = put(model, "Crack", Vector3.new(crack[3], crack[4], 0.04) * height, center * face * CFrame.new(crack[1] * height, crack[2] * height, -(if f == TOP then 0.5 else 0.48) * height), color, true)
+				local p = put(model, "Crack", Vector3.new(crack[3], crack[4], 0.04) * height, center * face * CFrame.new(crack[1] * height, crack[2] * height, -(if f == TOP then PLATE else PANEL) * height), color, true)
 				p:SetAttribute("Full", p.Size)
 				p.Size = Vector3.one * 0.04
 			end
@@ -130,6 +148,52 @@ function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
 end
 
 local rng = Random.new()
+local SMOKE, SPARKS = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
+
+-- Émetteur ponctuel à `at` : lâche `count` particules puis disparaît.
+local function emit(at: Vector3, parent: Instance, texture: string, color: Color3, count: number, speed: number, size: number, life: number)
+	local holder = put(parent :: any, "Fx", Vector3.one * 0.1, CFrame.new(at), color)
+	holder.Transparency = 1
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Color, e.Enabled = texture, ColorSequence.new(color), false
+	e.Speed, e.SpreadAngle = NumberRange.new(speed * 0.5, speed), Vector2.new(180, 180)
+	e.Lifetime, e.Drag, e.Acceleration = NumberRange.new(life * 0.6, life), 4, Vector3.new(0, -6, 0)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	e.LightEmission = if texture == SPARKS then 1 else 0
+	e.Parent = holder
+	e:Emit(count)
+	task.delay(life + 0.2, holder.Destroy, holder)
+end
+
+-- Poussière de la matière du bloc, à chaque coup.
+function BlockModel.dust(species: string, at: Vector3, parent: Instance)
+	emit(at, parent, SMOKE, BlockModel.color(species):Lerp(Color3.new(1, 1, 1), 0.35), 10, 9, 1.6, 0.7)
+end
+
+-- Éclat de l'ouverture, à la couleur de la rareté : flash, onde de choc au sol, étincelles. `grand` : épiques et légendaires.
+function BlockModel.flash(c: CreatureConfig.Carried, at: Vector3, parent: Instance, grand: boolean)
+	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
+	local scale = if grand then 1.8 else 1
+	local ball = put(parent :: any, "Fx", Vector3.one * 2, CFrame.new(at), color, true)
+	ball.Shape = Enum.PartType.Ball
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color, 16 * scale, 4
+	light.Parent = ball
+	TweenService:Create(ball, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * 9 * scale, Transparency = 1 }):Play()
+	TweenService:Create(light, TweenInfo.new(0.6 * scale), { Brightness = 0 }):Play()
+	task.delay(0.6 * scale + 0.1, ball.Destroy, ball)
+	for i = 1, if grand then 2 else 1 do
+		task.delay((i - 1) * 0.15, function()
+			local ring = put(parent :: any, "Fx", Vector3.new(0.3, 2, 2), CFrame.new(at.X, at.Y - BlockModel.Height / 2 + 0.2, at.Z) * CFrame.Angles(0, 0, math.pi / 2), color, true)
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Transparency = 0.2
+			TweenService:Create(ring, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, 22, 22) * scale, Transparency = 1 }):Play()
+			task.delay(0.6, ring.Destroy, ring)
+		end)
+	end
+	emit(at, parent, SPARKS, color, if grand then 60 else 28, 26 * scale, 1.4, 1.1)
+end
 local function throw(p: BasePart)
 	p.Anchored = false
 	p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-22, 22), rng:NextNumber(18, 42), rng:NextNumber(-22, 22))

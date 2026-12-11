@@ -1,0 +1,63 @@
+--!strict
+-- Sons du jeu (IMP-186), en 2D, côté client : un AudioPlayer par son, relié à la sortie du joueur et réutilisé.
+-- Ids tirés du dossier SFX du vault du propriétaire (choix du 2026-12-11), chargés avec succès dans Studio le 2026-12-11.
+
+local SoundService = game:GetService("SoundService")
+
+local Sfx = {}
+
+-- Un nom → un ou plusieurs ids (plusieurs : pris à tour de rôle, pour ne pas répéter le même coup).
+local IDS: { [string]: { number } } = {
+	Hit = { 9117969687, 9117969717, 9116908179 }, -- Punch Kit Beefy Hit 2 et 3, Metal Whomps
+	Crack = { 8044058354 }, -- crumble
+	Charge = { 9125980459 }, -- Spaceship Pre Blast Electric Charge Up
+	ChargeGrand = { 9065783664 }, -- power up sfx
+	Shatter = { 9114857307 }, -- Ice Chunk Drop Onto Concrete Some Break
+	ShatterGrand = { 9120705982 }, -- Whoosh Explosion
+	Poof = { 9116406151 }, -- Magic Poofs Short Breathy Bursts
+	Sparkle = { 9119834423 }, -- Synth Sparkle Tone Burst
+	Reveal = { 9116395085 }, -- Magic Glows Soft Clusters Of Chiming Hits
+	RevealGrand = { 74216560469867 }, -- Victory!
+}
+
+local players: { [string]: { AudioPlayer } } = {}
+local turn: { [string]: number } = {}
+
+function Sfx.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "Sfx"
+	local output = Instance.new("AudioDeviceOutput")
+	output.Parent = folder
+	for name, ids in IDS do
+		players[name] = {}
+		for i, id in ids do
+			local player = Instance.new("AudioPlayer")
+			player.Name = `{name}{i}`
+			player.Asset = `rbxassetid://{id}`
+			player.Parent = folder
+			local wire = Instance.new("Wire")
+			wire.SourceInstance, wire.TargetInstance = player, output
+			wire.Parent = player
+			table.insert(players[name], player)
+		end
+	end
+	folder.Parent = SoundService
+end
+
+-- `speed` change aussi la hauteur (1 = normal).
+function Sfx.play(name: string, speed: number?, volume: number?)
+	local list = players[name]
+	if not list then
+		return
+	end
+	local i = (turn[name] or 0) % #list + 1
+	turn[name] = i
+	local player = list[i]
+	player:Stop()
+	player.TimePosition = 0
+	player.PlaybackSpeed = speed or 1
+	player.Volume = volume or 0.6
+	player:Play()
+end
+
+return Sfx

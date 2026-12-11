@@ -3121,3 +3121,21 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: restyle the checkpoint, run result and event banner with the Toybox kit »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-186 — Blocs scellés : nouveau modèle, effets et sons d'ouverture
+
+- Date : 2026-12-11
+- Description : nouveau bloc voxel fait avec un script Blender. Il garde le même aspect pour toutes les créatures, seule la couleur de la zone change : cadre de planches, panneaux en retrait, deux tours de chaîne et un cadenas doré. Ouverture animée :
+  - à chaque coup : petit bond, poussière et son de plus en plus aigu, avec un son de fissure à partir du 3ᵉ coup ;
+  - charge, puis éclat à la couleur de la rareté (flash, onde au sol, étincelles) avec un son d'éclatement ;
+  - à la carte : sons d'apparition et de récompense.
+  Épiques et légendaires : même déroulé, plus long et plus fort. Sons pris dans le dossier SFX du vault du propriétaire.
+- Fichiers créés : art/blender/block_props.py, art/blender/renders/SealedBlock.png, src/shared/Creatures/BlockProps.luau, src/client/Sfx.luau, AUDITS/IMP-186.md
+- Fichiers modifiés : src/client/Creatures/BlockModel.luau, src/client/Creatures/BlockView.luau, src/client/Main.client.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk, aucun nouvel usage (skills lihfolk-stud-voxel et lihfolk-sfx)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: rebuild the sealed blocks and animate their opening with effects and sounds »
+- Push GitHub : voir historique Git
+- Statut : Terminé
+
