@@ -3102,6 +3102,7 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Complément du même jour : chaque bloc prend 1 place dans le sac, quelle que soit la taille (« balance: make every block take one bag slot »)
+- Complément du même jour : en course, blocs du sac réduits (0,9 stud au lieu de 1,6, pile de 1,8 stud au plus au lieu de 5) pour dégager la vue
 - Commit : « feat: chain the sealed blocks and reveal creatures on opening »
 - Push GitHub : voir historique Git
 - Statut : Terminé (visuel à embellir)

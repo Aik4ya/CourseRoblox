@@ -24,10 +24,12 @@ local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local BagView = {}
 
-local CARRIED_HEIGHT = 1.6 -- bloc sur le sac : tous pareils, rien n'indique la créature
+-- Blocs sur le sac : tous pareils, rien n'indique la créature.
+local HUB_HEIGHT = 1.6
+local RUN_HEIGHT = 0.9 -- plus petits en course : la voie reste visible
 local MAX_COLUMNS = 6
 local HEAVY = 10 -- blocs portés à partir desquels le coureur est penché au maximum
-local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
+local MAX_HEIGHT = 1.8 -- studs : la pile ne dépasse guère la tête, la voie reste visible
 
 local RANGE = 150 -- studs depuis la caméra : au-delà, la pile reste droite
 local STIFF, DAMP = 90, 9 -- ressort de la pile
@@ -165,10 +167,11 @@ local function refresh(player: Player)
 	local width, back = shape.Size.X, shape.Back
 	pile.Shape = shape
 	local sizes: { Vector2 } = {}
+	local full = if running then RUN_HEIGHT else HUB_HEIGHT
 	local crown = 0 -- ce qui dépasse au-dessus du dos de la dernière
 	for i in bag do
-		sizes[i] = Vector2.new(1.05, 1 - SINK) * CARRIED_HEIGHT
-		crown = SINK * CARRIED_HEIGHT
+		sizes[i] = Vector2.new(1.05, 1 - SINK) * full
+		crown = SINK * full
 	end
 	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
 	if running then
@@ -176,7 +179,7 @@ local function refresh(player: Player)
 	end
 	local tops = table.create(columns, shape.Top)
 	for i, c in bag do
-		local height = CARRIED_HEIGHT * shrink
+		local height = full * shrink
 		local model = BlockModel.new(c.Species, height, true)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local column = (i - 1) % columns + 1
@@ -283,7 +286,7 @@ end
 -- Le joueur local vient de toucher une créature, qui se posera sur le sac à l'heure `at` (os.clock). Renvoie sa hauteur une fois portée.
 function BagView.expect(at: number): number
 	arrival = at
-	return CARRIED_HEIGHT
+	return RUN_HEIGHT
 end
 
 -- Où elle doit se poser.
