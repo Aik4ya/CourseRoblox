@@ -143,6 +143,8 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
   - 2026-12-10, Yaokiz : ajout des créatures sur les pièges au sol qui ralentissent. Aujourd'hui, `creatureSpot` (`src/shared/Run/CoinGenerator.luau`) ne garde que les voies libres de tout obstacle : il faudra y accepter les obstacles de catégorie « Ground » (`CollisionConfig`), sans les autres. Le choc avec un piège au sol fait déjà perdre une créature (`CreatureConfig.LossByCategory`) : à décider en même temps.
   - 2026-12-10, Yaokiz (Claude) : fait (IMP-159). Les pièges au sol ne font plus que ralentir (ni choc ni perte), et une créature proche d'un piège y est posée 3 fois sur 4, avec les chances de Chance niveau 10.
   - 2026-12-10, Yaokiz (Claude) : la vitesse monte de +1 stud/s à chaque checkpoint (IMP-160) et les zones s'allongent de 500 m toutes les 5 zones (IMP-161). La zone 10 commence désormais à 11 000 m.
+  - 2026-12-11, Yaokiz : nouvel objectif, remplace les 15 h : le tour du jeu (20 zones) en 2 semaines à 3 h par jour, soit 42 h. Moyen retenu : une statistique « Vitesse », achetée en pièces, qui ralentit le rattrapage du gardien (plus on va loin, plus il rattrape vite) ; elle ne change pas la vitesse de course.
+  - 2026-12-11, Claude : simulateur dans `tools/balance` (`python prix.py`). Réglage proposé, à valider : joueur moyen en zone 10 à 12 h 30 et en zone 20 à 40 h 30. Chocs par minute supposés, à mesurer.
 - IMP / commit :
 
 ### P-005 — Nouvelle apparence des bonus et des gemmes en course
