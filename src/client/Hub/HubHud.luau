@@ -12,10 +12,11 @@ local Net = require(ReplicatedStorage.LihFolk.Net)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
-local GemModel = require(script.Parent.Parent.Run.GemModel)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
 local BestiaryMenu = require(script.Parent.Parent.Creatures.BestiaryMenu)
 local ShopMenu = require(script.Parent.ShopMenu)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
+local HudRail = require(ReplicatedStorage.Shared.UI.Toybox.HudRail)
 
 local HubHud = {}
 
@@ -30,38 +31,28 @@ function HubHud.start()
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 
-	-- Pièces : gros chiffre en haut à gauche (au centre, il touchait le titre des fenêtres).
-	local top = UI.new("ScreenGui", { Name = "HubCoins", ResetOnSpawn = false, DisplayOrder = 9, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }, playerGui)
-	local root = UI.new("Frame", { Name = "Root", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 14, 0, 6), Size = UDim2.fromOffset(520, 80) }, top)
-	UI.new("UIScale", { Name = "Fit" }, root)
-	local stage = UI.new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, root)
-	UI.new("UIScale", { Name = "Pop" }, stage)
-	UI.sticker(stage, "Icon", Assets.Coin, 40, 40, 64, 5)
-	local coins = UI.text(stage, "Coins", "0", 84, 38, 54, 6, UI.WHITE, "left")
-	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.lime[1], UI.COLOR.lime[2]) }, coins)
-	local bump = UI.new("UIScale", { Name = "Bump" }, coins)
-	-- Gemmes : juste après le nombre de pièces, qui pousse le compteur en grandissant.
-	-- Même taille que les pièces (deux compteurs voisins), dégradé violet comme la gemme.
-	local gemBox = UI.new("Frame", { Name = "GemBox", BackgroundTransparency = 1, Size = UDim2.fromOffset(160, 80) }, stage)
-	GemModel.icon(gemBox, "Icon", 36, 40, 64, 5)
-	local gems = UI.text(gemBox, "Gems", "0", 76, 38, 54, 6, UI.WHITE, "left")
-	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.COLOR.pink[1], UI.COLOR.purple[1]) }, gems)
-	local function placeGems()
-		-- TextBounds est en pixels d'écran (après les UIScale) : on revient aux unités du HUD.
-		local scale = coins.AbsoluteSize.Y / coins.Size.Y.Offset
-		gemBox.Position = UDim2.fromOffset(84 + coins.TextBounds.X / math.max(scale, 0.01) + 22, 0)
+	-- Pièces et gemmes (style Folk Toybox, IMP-179) : deux pastilles en haut à gauche, sous les boutons de Roblox.
+	local top = Toy.M.new("ScreenGui", playerGui, { Name = "HubCoins", ResetOnSpawn = false, DisplayOrder = 9, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local wallet = Toy.M.new("Frame", top, { Name = "Wallet", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 70), Size = UDim2.fromOffset(450, 72) })
+	Toy.M.new("UIScale", wallet, { Name = "Fit" })
+	local function pill(name: string, x: number, icon: string): TextLabel
+		local p = Toy.K.panel(wallet, name, UDim2.fromOffset(x + 30, 10), Vector2.new(180, 54), Toy.K.C.dark, 2, 0.88)
+		Toy.K.tight(p, 3)
+		Toy.K.icon(wallet, icon, 70, UDim2.fromOffset(x + 34, 37), 6, -8).Name = name .. "Icon"
+		return Toy.M.text(p, "0", 32, { name = "Value", pos = UDim2.fromOffset(46, 0), size = UDim2.new(1, -56, 1, 0), alignX = Enum.TextXAlignment.Left, z = 5 })
 	end
-	coins:GetPropertyChangedSignal("TextBounds"):Connect(placeGems)
-	coins:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGems)
+	local coins = pill("Coins", 0, Toy.ICON.coins)
+	local gems = pill("Gems", 236, Toy.ICON.gem)
+	local bump = Toy.M.new("UIScale", coins, { Name = "Bump" })
 	local function showGems()
-		UI.setText(gems, UI.number((player:GetAttribute("Gems") :: number?) or 0))
+		gems.Text = UI.number((player:GetAttribute("Gems") :: number?) or 0)
 	end
 	player:GetAttributeChangedSignal("Gems"):Connect(showGems)
 	showGems()
 	local shown = -1
 	local function showCoins()
 		local n = (player:GetAttribute("Coins") :: number?) or 0
-		UI.setText(coins, UI.number(n))
+		coins.Text = UI.number(n)
 		if shown >= 0 and n > shown and UI.motion() then
 			bump.Scale = 1.2
 			TweenService:Create(bump, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -70,7 +61,7 @@ function HubHud.start()
 	end
 	player:GetAttributeChangedSignal("Coins"):Connect(showCoins)
 	showCoins()
-	placeGems()
+	Toy.K.finish(top, nil, playerGui)
 
 	-- Réglages : valeurs publiées par le serveur en attributs « Set<Nom> ».
 	local settings = UI.settings(playerGui, "Paramètres", Assets.Settings, SETTINGS)
@@ -99,7 +90,6 @@ function HubHud.start()
 	local function showReady()
 		if tile then
 			tile.Badge.Visible = ready
-			UI.beat(tile, ready)
 		end
 	end
 	local upgrades = UpgradeMenu.new(function(on: boolean)
@@ -114,6 +104,15 @@ function HubHud.start()
 	-- Téléphone : joystick et saut masqués tant qu'une fenêtre est ouverte, ils recouvraient ses coins.
 	-- En course, RunnerController les gère : on n'y touche qu'au hub.
 	local watched: { [ScreenGui]: boolean } = {}
+	local showState: () -> () = function() end -- définie plus bas : le rail se cache quand une fenêtre est ouverte
+	local function anyOpen(): boolean
+		for gui in watched do
+			if gui:GetAttribute("Open") == true then
+				return true
+			end
+		end
+		return false
+	end
 	local function touchControls()
 		if player:GetAttribute("RunState") ~= "Idle" then
 			return
@@ -127,13 +126,24 @@ function HubHud.start()
 	local function watch(gui: ScreenGui?)
 		if gui and not watched[gui] then
 			watched[gui] = true
-			gui:GetAttributeChangedSignal("Open"):Connect(touchControls)
+			gui:GetAttributeChangedSignal("Open"):Connect(function()
+				touchControls()
+				showState()
+			end)
 		end
 	end
 	for _, gui in windows do
 		watch(gui)
 	end
 
+	-- Fenêtres Folk Toybox (ScreenMotion) : attribut « Open » ; anciennes fenêtres Folk Stud : UI.show.
+	local function setOpen(gui: ScreenGui, on: boolean)
+		if gui:FindFirstChild("Window") or gui:FindFirstChild("Card3D") then
+			gui:SetAttribute("Open", on)
+		else
+			UI.show(gui, on)
+		end
+	end
 	local function open(name: string?)
 		watch(SanctuaryMenu.gui) -- créée par SanctuaryMenu.start, pas forcément avant HubHud
 		local sanctuary = SanctuaryMenu.gui
@@ -145,7 +155,7 @@ function HubHud.start()
 		for id, gui in windows do
 			local isOpen = gui:GetAttribute("Open") == true
 			if isOpen then
-				UI.show(gui, false)
+				setOpen(gui, false)
 			elseif id == name then
 				target = gui
 			end
@@ -154,34 +164,60 @@ function HubHud.start()
 		if name == "Sanctuary" then
 			SanctuaryMenu.setOpen(not wasOpen)
 		elseif target then
-			UI.show(target, true)
+			setOpen(target, true)
 		end
 	end
-	local rail = UI.rail(playerGui, "HubRail", {
-		{ label = "Sanctuaire", icon = Assets.Paw, color = UI.COLOR.gold, action = "open", arg = "Sanctuary" },
-		{ label = "Améliorer", icon = Assets.Upgrade, color = UI.COLOR.lime, action = "open", arg = "Upgrades" },
-		{ label = "Bestiaire", icon = Assets.Trophy, color = UI.COLOR.purple, action = "open", arg = "Bestiary" },
-		{ label = "Boutique", icon = Assets.Gem, color = UI.COLOR.pink, action = "open", arg = "Shop" },
-		{ label = "Paramètres", icon = Assets.Settings, color = UI.COLOR.sky, action = "open", arg = "Settings" },
-	})
-	tile = (rail :: any).Root.Stage["TileAméliorer"]
-	local badge = UI.rect(tile, "Badge", 84, -10, 38, 38, 19, 8, UI.COLOR.red[1])
-	UI.ink(badge, 3)
-	UI.text(badge, "Mark", "!", 19, 18, 26, 9)
+	-- Boutons du hub : grille Folk Toybox à droite, 2 colonnes (choix du propriétaire, IMP-179).
+	local RAIL = {
+		{ "Sanctuary", "SANCTUAIRE", Toy.ICON.paw, Toy.K.cs("FFE27A", "FFB52E", "E8801A") },
+		{ "Upgrades", "AMÉLIORER", Toy.ICON.strength, Toy.K.cs("C9FF92", "66E63C", "2FB21F") },
+		{ "Bestiary", "BESTIAIRE", Toy.ICON.book, Toy.K.cs("E8B8FF", "B26CF0", "7A2FC8") },
+		{ "Shop", "BOUTIQUE", Toy.ICON.bag, Toy.K.cs("FFB0E0", "F05AB4", "C02A86") },
+		{ "Settings", "RÉGLAGES", Toy.ICON.gear, Toy.K.cs("E6ECF5", "A9B6C8", "6E7C92") },
+	}
+	local hud = HudRail.build(RAIL, playerGui)
+	hud.Name = "HubRail"
+	local railFrame = hud:FindFirstChild("Rail") :: Frame
+	for _, it in RAIL do
+		local b = railFrame:FindFirstChild("Open" .. it[1]) :: TextButton
+		local label = b:FindFirstChild("Label") :: TextLabel
+		label.TextScaled = true -- « SANCTUAIRE » doit tenir dans le carré
+		Toy.M.new("UITextSizeConstraint", label, { MaxTextSize = 20 })
+		Toy.S.press(b, function()
+			open(it[1])
+		end, 1.08)
+	end
+	tile = railFrame:FindFirstChild("OpenUpgrades")
+	local badge = Toy.M.new("Frame", tile, { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -20, 0, 20), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.fromHex("FF2A2A"), ZIndex = 12, Visible = false })
+	Toy.M.new("UICorner", badge, { CornerRadius = UDim.new(1, 0) })
+	Toy.M.stroke(badge, Color3.new(0, 0, 0), 3)
+	Toy.M.text(badge, "!", 24, { name = "Mark", z = 13 })
 	showReady()
-	UI.live(rail, { open = open }, UI.HUD_HEIGHT)
-	UI.live(top, nil, UI.HUD_HEIGHT)
+	local cam = workspace.CurrentCamera
+	local function fit()
+		local k = math.clamp(cam.ViewportSize.Y / 1080, 0.55, 1) -- téléphone : carrés de 57 px au moins
+		local rf = railFrame:FindFirstChild("Fit") :: UIScale
+		rf.Scale = k
+		local wf = wallet:FindFirstChild("Fit") :: UIScale
+		wf.Scale = k
+		-- ancré au centre par le kit : on garde le coin haut gauche à (20, 70) quelle que soit l'échelle
+		wallet.Position = UDim2.fromOffset(20 + wallet.Size.X.Offset * k / 2, 70 + wallet.Size.Y.Offset * k / 2)
+	end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
 
-	local function showState()
+	function showState()
 		local idle = player:GetAttribute("RunState") == "Idle"
-		rail.Enabled = idle
-		top.Enabled = idle
+		railFrame.Visible = idle and not anyOpen() -- caché tant qu'une fenêtre est ouverte
+		wallet.Visible = idle
 		if not idle then
 			open(nil)
 		end
 	end
 	player:GetAttributeChangedSignal("RunState"):Connect(showState)
 	showState()
+	Toy.S.flat3d(hud) -- même correction de couleur que les fenêtres 3D
+	Toy.S.flat3d(top)
 
 	-- Stand BOUTIQUE du hub (IMP-178) : la fenêtre s'ouvre quand on y entre.
 	task.spawn(function()

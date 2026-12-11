@@ -172,6 +172,10 @@
   - [ ] Collisions : un client modifié peut les taire et ne perdre aucune créature.
   - [ ] Gardien : un client modifié peut ignorer la capture (le serveur la signale, sans sanction).
 - [ ] Étape 14 — Polissages.
+  - [ ] Refonte de toutes les interfaces avec le kit Folk Toybox, plus aérées (demande du propriétaire du 2026-12-11 : menus et HUD du hub ; HUD de course restylé mais plat et léger ; boutons à droite sur 2 colonnes ; onglets, moins de texte, fenêtres à 76 % de l'écran au plus).
+    - [x] Kit installé, rail du hub à droite, compteurs pièces et gemmes, Boutique en onglets (IMP-179).
+    - [ ] Améliorations, Bestiaire, Sanctuaire, Paramètres.
+    - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
     - [ ] Glissements du doigt : gauche, droite, saut, glissade.
@@ -3018,3 +3022,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Robux shop with perks, boosts and the starter pack »
 - Push GitHub : voir historique Git
 - Statut : Terminé (produits à créer chez Roblox)
+
+#### IMP-179 — Interfaces Folk Toybox : kit, rail du hub et Boutique en onglets
+
+- Date : 2026-12-11
+- Description : premier lot de la refonte des interfaces avec le kit Folk Toybox (fenêtres bleu nuit en 3D qui s'inclinent vers la souris, à plat sur écran tactile). Kit copié dans Shared/UI/Toybox et construit à l'exécution ; fenêtres limitées à 76 % de l'écran. Rail du hub à droite sur 2 colonnes, caché tant qu'une fenêtre est ouverte ; pièces et gemmes en pastilles. Boutique en trois onglets (Avantages, Boosts, Offres), une ligne par carte, détail en bas au toucher. Les autres fenêtres gardent l'ancien style en attendant leur tour.
+- Fichiers créés : src/shared/UI/Toybox/{ToyboxBase,ScreenKit,ScreenMotion,HudRail}.luau, src/shared/UI/Toy.luau, AUDITS/IMP-179.md
+- Fichiers modifiés : src/client/Hub/HubHud.luau, src/client/Hub/ShopMenu.luau, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (kit Folk Toybox du v2_vault ; Net pour les demandes d'achat)
+- Tests réalisés : types ; injection Studio contrôlée par empreintes ; Play sans erreur ; captures du HUD et des trois onglets (mode plat de test) ; clics réels : rail → Boutique, onglets, X, rail → Améliorations ; fenêtre 3D et rail 3D vérifiés par état. Téléphone non testé
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: restyle the hub rail, wallet and shop with the Folk Toybox kit »
+- Push GitHub : voir historique Git
+- Statut : Terminé (premier lot de la refonte)
