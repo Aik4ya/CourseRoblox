@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1213,6 +1213,59 @@ function Species.PyramidGorilla(pose, t, p, w, x) -- se dresse et se frappe la p
 		local d = burst * (0.8 + i * 0.08)
 		pose[`Petal{i}`] = at(spread[i] * d * 2.5, d * (3 + i * 0.6), -d * (4 + i * 0.5), d * t * 3, d * t * 2, 0)
 	end
+end
+
+-- Célestes -------------------------------------------------------------------------------------------------------
+
+function Species.PeakEagle(pose, t, p, w, x) -- plane en battant des ailes de drapeaux ; déploie tout, s'élève et crie, l'auréole tourne
+	local rest = calm(w, x)
+	local rise = key(x, 0, 0, 0.7, 0, 1.4, 1, 2.8, 1, 3.5, 0)
+	local spread = key(x, 0, 0, 0.5, 1, 3, 1, 3.5, 0)
+	local cry = key(x, 0, 0, 1.4, 0, 1.7, 1, 2.5, 1, 2.9, 0)
+	local beat = sin(t * 2.6) * 0.5 + sin(p * 2) * 0.4 * w + sin(t * 9) * spread * 0.55
+	pose.Body = at(0, sin(t * 1.6) * 0.8 + rise * 5 - beat * 0.5, 0, 0.08 * w - rise * 0.12, sin(p) * 0.05 * w, sin(t * 0.8) * 0.03 * rest)
+	pose.Neck = angles(sin(t * 1.6 - 0.6) * 0.04 + rise * 0.1, look(t) * 0.15 * rest, 0)
+	pose.Head = angles(sin(t * 1.6 - 1) * 0.05 * rest - cry * 0.4 - 0.05 * w, look(t) * 0.35 * rest, look(t) * 0.08 * rest)
+	pose.Beak = angles(-cry * 0.05, 0, 0)
+	pose.Jaw = angles(cry * 0.45 + max(0, sin(t * 1.1)) * 0.03 * rest, 0, 0)
+	pose.Crest = angles(-cry * 0.35 - spread * 0.15 + sin(t * 3) * 0.05, 0, 0)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, 0, -cry * 0.2)
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + spread * 0.15), s * (sin(t * 6 + 0.5) * 0.18 + spread * 0.35))
+	end)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + spread * 1.6, 0, 0, t * (0.6 + spread * 4), 0)
+	pose.Peak = at(0, sin(t * 1.3 + 1) * 0.6 + spread * 2.5, 0, sin(t * 1.1) * 0.03, t * spread * 1.5, sin(t * 0.9) * 0.04)
+	-- Ailes : battement lent en vol stationnaire, plus ample en avançant, grand déploiement et battement rapide pendant le geste.
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, -s * spread * 0.25, s * (beat * 0.3 + spread * 0.3))
+	end)
+	pair(pose, "Wing2", function(s: number): CFrame
+		return angles(0, 0, s * (beat * 0.2 + spread * 0.15))
+	end)
+	pair(pose, "Wing3", function(s: number): CFrame
+		return angles(0, 0, s * (beat * 0.16 - spread * 0.1))
+	end)
+	for i = 1, 9 do
+		pair(pose, `Feather{i}`, function(s: number): CFrame
+			return angles(sin(t * 3.2 + i * 0.7) * 0.1 - beat * 0.12, 0, s * sin(t * 2.6 - i * 0.4) * 0.06)
+		end)
+	end
+	pose.Tail = angles(sin(t * 1.6 - 1.2) * 0.06 + spread * 0.15 + 0.05 * w, sin(t * 0.9) * 0.05, 0)
+	for i = 1, 5 do
+		pose[`TailFan{i}`] = angles(sin(t * 2.4 + i) * 0.06, (i - 3) * (spread * 0.18 + 0.02), 0)
+	end
+	-- Pattes : repliées sous le corps en vol, elles pendent et se balancent.
+	pair(pose, "Thigh", function(s: number): CFrame
+		return angles(0.35 + sin(t * 1.6 + s) * 0.06 + sin(p + (s > 0 and 0 or pi)) * 0.12 * w + rise * 0.3, 0, 0)
+	end)
+	pair(pose, "Shin", function(_s: number): CFrame
+		return angles(-0.5 - rise * 0.3, 0, 0)
+	end)
+	pair(pose, "Foot", function(_s: number): CFrame
+		return angles(0.4 + rise * 0.3, 0, 0)
+	end)
 end
 
 -- Secrètes --------------------------------------------------------------------------------------------------------

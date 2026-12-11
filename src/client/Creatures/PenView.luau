@@ -30,11 +30,13 @@ local MOVE_INTERVAL = 1 / 20
 local TURN_SPEED = 7 -- rad/s
 local LEAP_TIME, LEAP_ARC, LEAP_RANGE = 0.7, 6, { 4, 16 } -- s, studs, studs autour du joueur
 local HOP_HEIGHT, HOP_RATE = 0.35, 9 -- studs, rad/s : créature non animée en marche
+-- Les Célestes volent au-dessus de l'enclos, pour qu'on les repère de loin (décision du propriétaire du 2026-12-12).
+local SKY_LIFT, SKY_BOB = 0.45, 0.6 -- part de la hauteur de la créature, studs
 
 local LEAVE_EARLY = 1 / 20 -- s : un passage de sync au plus tôt, pour partir de la pile encore en place
 
 type Leap = { Start: number, From: Vector3, Scale: number, Shrink: number }
-type Walker = { Leap: Leap?, Key: string, Model: Model, Actor: CreatureAnimator.Actor, Hop: number, Label: BillboardGui?, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
+type Walker = { Leap: Leap?, Key: string, Model: Model, Actor: CreatureAnimator.Actor, Hop: number, Lift: number, Label: BillboardGui?, Margin: number, X: number, Z: number, TX: number, TZ: number, Wait: number, Yaw: number }
 type Pen = { Walkers: { [string]: Walker }, Leaves: { [string]: BagView.Leave }, Dirty: boolean, Origin: CFrame? } -- Origin : seulement quand ses créatures bougent
 
 local pens: { [Player]: Pen } = {}
@@ -60,7 +62,8 @@ end
 
 local function place(w: Walker, origin: CFrame)
 	local hop = if w.Actor.Active then 0 else math.abs(math.sin(w.Hop)) * HOP_HEIGHT
-	w.Model:PivotTo(origin * CFrame.new(w.X, FLOOR_Y + hop, w.Z) * CFrame.Angles(0, w.Yaw, 0))
+	local lift = if w.Lift > 0 then w.Lift + math.sin(os.clock() * 1.3 + w.X) * SKY_BOB else 0
+	w.Model:PivotTo(origin * CFrame.new(w.X, FLOOR_Y + hop + lift, w.Z) * CFrame.Angles(0, w.Yaw, 0))
 end
 
 -- Du sac à l'enclos, en reprenant sa vraie taille, avec une pirouette.
@@ -73,7 +76,7 @@ local function fly(w: Walker, leap: Leap, origin: CFrame)
 		place(w, origin)
 		return
 	end
-	local goal = origin * Vector3.new(w.X, FLOOR_Y, w.Z)
+	local goal = origin * Vector3.new(w.X, FLOOR_Y + w.Lift, w.Z)
 	local at = leap.From:Lerp(goal, u) + Vector3.yAxis * LEAP_ARC * 4 * u * (1 - u)
 	w.Model:PivotTo(CFrame.new(at) * origin.Rotation * CFrame.Angles(0, w.Yaw, 0) * CFrame.Angles(-2 * math.pi * u * u * (3 - 2 * u), 0, 0))
 end
@@ -118,7 +121,8 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 			end
 			local actor = CreatureAnimator.add(model, c.Species, height)
 			actor.Held = leap ~= nil
-			local w: Walker = { Leap = leap, Key = key, Model = model, Actor = actor, Hop = 0, Label = label, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
+			local lift = if CreatureConfig.Species[c.Species].Rarity == "Celestial" then height * SKY_LIFT else 0
+			local w: Walker = { Leap = leap, Key = key, Model = model, Actor = actor, Hop = 0, Lift = lift, Label = label, Margin = margin, X = x, Z = z, TX = x, TZ = z, Wait = rng:NextNumber(0, 4), Yaw = rng:NextNumber(0, math.pi * 2) }
 			if leap then
 				fly(w, leap, origin)
 			else
@@ -142,6 +146,9 @@ local function walk(w: Walker, dt: number, origin: CFrame)
 	elseif w.Wait > 0 or w.Actor.Busy then
 		w.Wait -= dt
 		w.Actor.Walking = false
+		if w.Lift > 0 and not w.Actor.Busy then
+			place(w, origin) -- en vol, elle flotte même à l'arrêt
+		end
 		return
 	end
 	local dx, dz = w.TX - w.X, w.TZ - w.Z
