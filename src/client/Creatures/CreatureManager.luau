@@ -1,5 +1,6 @@
 --!strict
--- Créatures sur le parcours (IMP-050), côté client : affichage et capture automatique.
+-- Créatures sur le parcours (IMP-050), côté client : affichage et capture automatique. Depuis IMP-183, chacune est
+-- enfermée dans un bloc scellé (BlockModel), qui ne montre que sa zone, sa rareté et sa taille.
 -- Le serveur annonce l'espèce et la taille de chaque rencontre (announce) ; la place vient de CoinGenerator.
 -- Toucher une créature l'enlève du parcours et prévient le serveur, qui seul remplit le sac.
 -- Sac trop plein : la créature reste en place, puis disparaît après un court délai.
@@ -12,7 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local BagView = require(script.Parent.BagView)
-local CreatureAnimator = require(script.Parent.CreatureAnimator)
+local BlockModel = require(script.Parent.BlockModel)
 local CreatureModel = require(script.Parent.CreatureModel)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local Net = require(ReplicatedStorage.LihFolk.Net)
@@ -80,7 +81,7 @@ end
 -- Tombe du côté du centre de la piste, jamais dans le décor.
 function CreatureManager.drop(self: CreatureManager, c: CreatureConfig.Carried, runner: RunnerController.RunnerController)
 	local height = DROP_HEIGHT * CreatureConfig.Sizes[c.Size].Scale
-	local model = CreatureModel.new(c.Species, height, c.Variant)
+	local model = BlockModel.new(c.Species, height)
 	CreatureModel.outline(model, c.Species)
 	model.Parent = self._container
 	local side = if runner.X - runner:centerXAt(runner.Z) > 1 then -1 else 1
@@ -116,11 +117,7 @@ end
 function CreatureManager._leap(self: CreatureManager, spot: Spot, roll: CreatureConfig.Carried, runner: RunnerController.RunnerController, now: number)
 	local model = spot.Model :: Model
 	spot.Model = nil
-	local label = model:FindFirstChild("Label")
-	if label then
-		label:Destroy()
-	end
-	local shrink = BagView.expect(roll, now + LEAP_TIME) / CreatureModel.heightOf(roll.Species, roll.Size)
+	local shrink = BagView.expect(roll, now + LEAP_TIME) / BlockModel.heightOf(roll.Species, roll.Size)
 	table.insert(self._leaps, { Model = model, From = Vector3.new(spot.X - runner.X, -runner.Y, spot.Z - runner.Z), Scale = model:GetScale(), Shrink = shrink, Start = now })
 end
 
@@ -216,12 +213,9 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				continue
 			end
 			if not spot.Model then
-				local height = CreatureModel.heightOf(roll.Species, roll.Size)
-				local model = CreatureModel.new(roll.Species, height, roll.Variant)
-				CreatureModel.label(model, roll, height, 260)
+				local model = BlockModel.new(roll.Species, BlockModel.heightOf(roll.Species, roll.Size))
 				CreatureModel.outline(model, roll.Species)
 				model.Parent = self._container
-				CreatureAnimator.add(model, roll.Species, height, true)
 				spot.Model = model
 			end
 			local model = spot.Model :: Model

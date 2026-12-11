@@ -177,6 +177,7 @@
     - [x] Boutons du hub corrigés (arrondis, espacés, mot dessous), Améliorations en onglets, Réglages, Sanctuaire (IMP-180).
     - [x] Bestiaire : bannière de zone à flèches, cartes aérées, fiche 3D, tailles et variantes (IMP-181).
   - [x] Voie céleste : tremplin, îlots en hauteur, créature garantie ; pistes risquées durcies ; chute animée (IMP-182).
+  - [x] Blocs scellés : les créatures se ramassent en blocs et sortent au hub (IMP-183) ; visuel à embellir.
     - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
@@ -3076,3 +3077,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the sky path and harden risky tracks »
 - Push GitHub : voir historique Git
 - Statut : Terminé
+
+#### IMP-183 — Blocs scellés
+
+- Date : 2026-12-11
+- Description : en course, chaque créature est enfermée dans un bloc de sa zone, fissuré à la couleur de sa rareté. Sécurisés, les blocs sont sauvegardés, portés sur le terrain et s'y posent ; trois coups les ouvrent, la créature sort, se montre et rejoint l'enclos. Visuel volontairement simple, à embellir dans BlockModel.
+- Fichiers créés : src/client/Creatures/BlockModel.luau, src/client/Creatures/BlockView.luau, AUDITS/IMP-183.md
+- Fichiers modifiés : CreatureStore, RunBag, Sanctuary, CreatureManager, BagView, PenView, SanctuaryMenu, RunController, RunResult, Main.client, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, PlayerData), aucun nouvel usage
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: seal run creatures in blocks opened at the hub »
+- Push GitHub : voir historique Git
+- Statut : Terminé (visuel à embellir)

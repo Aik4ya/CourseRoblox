@@ -105,7 +105,7 @@ function RunResult.show(summary: Summary)
 				table.insert(names, "…")
 				break
 			end
-			table.insert(names, CreatureConfig.Species[c.Species].Name)
+			table.insert(names, CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Name)
 		end
 		UI.text(win, "Names", table.concat(names, ", "), W / 2, 452, 18, 5, if summary.Kept then UI.LIME else UI.WARN)
 	end

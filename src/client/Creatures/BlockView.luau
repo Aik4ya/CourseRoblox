@@ -1,0 +1,243 @@
+--!strict
+-- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
+-- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, puis la créature sort, montre ce qu'elle
+-- est et bondit dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local BagView = require(script.Parent.BagView)
+local BlockModel = require(script.Parent.BlockModel)
+local CreatureAnimator = require(script.Parent.CreatureAnimator)
+local CreatureModel = require(script.Parent.CreatureModel)
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
+local Net = require(ReplicatedStorage.LihFolk.Net)
+
+local BlockView = {}
+
+local HITS = 3 -- coups pour ouvrir
+local REACH = 40 -- studs : distance de toucher
+local SHOW_DISTANCE = 420
+local COLUMNS, SPACING = 6, 7.5 -- rangement devant l'entrée du terrain
+local FIRST_Z = -MapConfig.Plot.Size / 2 + 9
+local FLOOR_Y = 0.5
+local FLY_TIME, FLY_ARC = 0.5, 6
+local POP_TIME = 0.35
+local HOLD, HOLD_GRAND = 2.4, 4.5 -- s : présentation de la créature (les épiques et légendaires rugissent)
+local LEAP_MARGIN = 1.5 -- s : place gardée pour PenView après le départ
+local SHAKE_TIME = 0.25
+
+type Block = { Id: string, C: CreatureConfig.Carried, Slot: number, Height: number, Model: Model, Hits: number, Shake: number, From: Vector3?, Start: number }
+type Area = { Blocks: { [string]: Block }, Leaves: { [string]: BagView.Leave } }
+
+local areas: { [Player]: Area } = {}
+local opened: { [string]: BagView.Leave } = {} -- créatures du joueur local en train de sortir, par numéro
+local container: Folder
+
+-- Créature qui sort d'un bloc : son départ vers l'enclos, ou nil.
+function BlockView.takeOff(id: string): BagView.Leave?
+	local leave = opened[id]
+	if leave and not leave.Taken then
+		leave.Taken = true
+		return leave
+	end
+	return nil
+end
+
+local function originOf(player: Player): CFrame?
+	local index = player:GetAttribute("PlotIndex")
+	local map = workspace:FindFirstChild("Map")
+	local plots = map and map:FindFirstChild("Plots")
+	local plot = plots and index and plots:FindFirstChild(`Plot{index}`)
+	local floor = plot and plot:FindFirstChild("Floor")
+	return if floor and floor:IsA("BasePart") then floor.CFrame * CFrame.new(0, FLOOR_Y - floor.Size.Y / 2, 0) else nil
+end
+
+-- L'entrée du terrain est du côté -Z.
+local function slotOf(block: Block, origin: CFrame): CFrame
+	local i = block.Slot - 1
+	return origin * CFrame.new((i % COLUMNS - (COLUMNS - 1) / 2) * SPACING, 0, FIRST_Z + i // COLUMNS * SPACING)
+end
+
+local function open(area: Area, block: Block)
+	local id, c = block.Id, block.C
+	local at = block.Model:GetPivot()
+	area.Blocks[id] = nil
+	block.Model:Destroy()
+	BlockModel.burst(c.Species, at.Position + Vector3.yAxis * block.Height / 2, 14, container)
+
+	local height = CreatureModel.heightOf(c.Species, c.Size)
+	local model = CreatureModel.new(c.Species, height, c.Variant)
+	CreatureModel.label(model, c, height, 120)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local place = CFrame.lookAt(at.Position, Vector3.new(eye.X, at.Position.Y, eye.Z))
+	model:PivotTo(place)
+	model.Parent = container
+	local actor = CreatureAnimator.add(model, c.Species, height, true)
+	actor.Held, actor.Busy = true, true
+	local seat = Instance.new("Part")
+	seat.Size, seat.Transparency, seat.Anchored = Vector3.one * 0.1, 1, true
+	seat.CanCollide, seat.CanQuery, seat.CanTouch = false, false, false
+	seat.CFrame = place
+	seat.Parent = container
+	local rarity = CreatureConfig.Species[c.Species].Rarity
+	local leave: BagView.Leave = { Key = CreatureConfig.key(c), At = os.clock() + (if rarity == "Epic" or rarity == "Legendary" then HOLD_GRAND else HOLD), Seat = seat, Model = model, Height = height, Taken = false }
+	opened[id] = leave
+
+	local full = model:GetScale()
+	task.spawn(function()
+		local start = os.clock()
+		while os.clock() - start < POP_TIME do
+			local u = (os.clock() - start) / POP_TIME
+			model:ScaleTo(full * math.max(0.05, math.sin(u * 2.1) / math.sin(2.1)))
+			model:PivotTo(place + Vector3.yAxis * 3 * 4 * u * (1 - u))
+			RunService.Heartbeat:Wait()
+		end
+		model:ScaleTo(full)
+		model:PivotTo(place)
+		actor.Held, actor.Busy = false, false
+	end)
+	local result = Net.Request("Sanctuary", "Open", id)
+	if result.ok then
+		task.wait(math.max(0, leave.At - os.clock()))
+	end
+	model:Destroy()
+	task.wait(LEAP_MARGIN)
+	opened[id] = nil
+	seat:Destroy()
+end
+
+local function hit(area: Area, block: Block)
+	if block.From or area.Blocks[block.Id] ~= block then
+		return
+	end
+	block.Hits += 1
+	block.Shake = os.clock()
+	BlockModel.burst(block.C.Species, block.Model:GetPivot().Position + Vector3.yAxis * block.Height / 2, 4, container)
+	if block.Hits >= HITS then
+		open(area, block)
+	end
+end
+
+local function freeSlot(area: Area): number
+	local used = {}
+	for _, b in area.Blocks do
+		used[b.Slot] = true
+	end
+	local slot = 1
+	while used[slot] do
+		slot += 1
+	end
+	return slot
+end
+
+local function sync(player: Player, area: Area, origin: CFrame)
+	local seen: { [string]: boolean } = {}
+	local text = player:GetAttribute("Blocks")
+	for id, key in string.gmatch(if type(text) == "string" then text else "", "(%d+)=([%w:%.]+)") do
+		local c = CreatureConfig.decodeBag(key)[1]
+		if not c then
+			continue
+		end
+		seen[id] = true
+		if area.Blocks[id] or (player == Players.LocalPlayer and opened[id]) then
+			continue
+		end
+		local leave = area.Leaves[id] or BagView.takeOff(player, key)
+		if leave and os.clock() < leave.At - 0.1 then
+			area.Leaves[id] = leave -- encore sur le sac
+			continue
+		end
+		area.Leaves[id] = nil
+		local height = BlockModel.heightOf(c.Species, c.Size)
+		local model = BlockModel.new(c.Species, height)
+		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Height = height, Model = model, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
+		model:PivotTo(slotOf(block, origin))
+		if player == Players.LocalPlayer then
+			for _, p in model:GetChildren() do
+				if p:IsA("BasePart") then
+					p.CanQuery = true -- à portée de clic
+				end
+			end
+			local click = Instance.new("ClickDetector")
+			click.MaxActivationDistance = REACH
+			click.MouseClick:Connect(function()
+				hit(area, block)
+			end)
+			click.Parent = model
+		end
+		model.Parent = container
+		area.Blocks[id] = block
+	end
+	for id, block in area.Blocks do
+		if not seen[id] then
+			block.Model:Destroy()
+			area.Blocks[id] = nil
+		end
+	end
+end
+
+-- Bloc qui vole depuis le sac, ou secoué par un coup.
+local function move(block: Block, origin: CFrame, now: number)
+	local goal = slotOf(block, origin)
+	if block.From then
+		local u = (now - block.Start) / FLY_TIME
+		if u >= 1 then
+			block.From = nil
+			block.Model:PivotTo(goal)
+		else
+			block.Model:PivotTo(goal.Rotation + block.From:Lerp(goal.Position, u) + Vector3.yAxis * FLY_ARC * 4 * u * (1 - u))
+		end
+	elseif block.Shake > 0 then
+		local u = (now - block.Shake) / SHAKE_TIME
+		block.Model:PivotTo(if u >= 1 then goal else goal * CFrame.Angles(0, 0, math.sin(u * 25) * 0.18 * (1 - u)))
+		if u >= 1 then
+			block.Shake = 0
+		end
+	end
+end
+
+function BlockView.start()
+	container = Instance.new("Folder")
+	container.Name = "SealedBlocks"
+	container.Parent = workspace
+	Players.PlayerRemoving:Connect(function(player: Player)
+		local area = areas[player]
+		for _, block in if area then area.Blocks else {} do
+			block.Model:Destroy()
+		end
+		areas[player] = nil
+	end)
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+		local due = elapsed >= 0.1
+		if due then
+			elapsed = 0
+		end
+		local now = os.clock()
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for _, player in Players:GetPlayers() do
+			local area = areas[player] or { Blocks = {}, Leaves = {} }
+			areas[player] = area
+			local origin = originOf(player)
+			if not origin or (origin.Position - eye).Magnitude > SHOW_DISTANCE then
+				for id, block in area.Blocks do
+					block.Model:Destroy()
+					area.Blocks[id] = nil
+				end
+				continue
+			end
+			if due then
+				sync(player, area, origin)
+			end
+			for _, block in area.Blocks do
+				move(block, origin, now)
+			end
+		end
+	end)
+end
+
+return BlockView

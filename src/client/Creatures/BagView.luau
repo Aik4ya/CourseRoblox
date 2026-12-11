@@ -1,5 +1,5 @@
 --!strict
--- Sac magique et pile de créatures portés par les coureurs (IMP-050), construits chez chaque client d'après
+-- Sac magique et pile de blocs scellés (IMP-183 : les créatures y sont enfermées) portés par les coureurs (IMP-050), construits chez chaque client d'après
 -- l'attribut RunBag publié par le serveur : rien d'autre n'est répliqué.
 --
 -- La pile est entièrement reconstruite à chaque changement, dans l'ordre des captures (la plus ancienne en
@@ -7,8 +7,8 @@
 -- sans masse ni collision : elles suivent tous ses mouvements. En course, au-delà de MAX_HEIGHT, les créatures rétrécissent ;
 -- elles se rangent en plusieurs piles côte à côte, sur la largeur du sac, dès qu'elles y sont plus grandes (arrange).
 -- Chaque créature est portée par son siège, une pièce invisible soudée au pivot du sac : la pile rebondit, penche et
--- s'étire avec les mouvements du coureur (sway, IMP-135). Celles du joueur local ont aussi leurs os (CreatureAnimator.ride).
--- Dépôt à l'enclos (IMP-136) : les créatures quittent la pile une par une, du haut vers le bas ; PenView les fait bondir (takeOff).
+-- s'étire avec les mouvements du coureur (sway, IMP-135).
+-- Dépôt à l'enclos (IMP-136) : les créatures quittent la pile une par une, du haut vers le bas ; BlockView les fait bondir (takeOff).
 -- L'apparence du sac (paliers de Capacité) est construite par BagLook (IMP-140).
 -- Pendant la course, les accessoires de dos (ailes, capes) sont masqués : ils traverseraient la pile.
 
@@ -18,13 +18,13 @@ local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local BagLook = require(script.Parent.BagLook)
+local BlockModel = require(script.Parent.BlockModel)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
-local CreatureModel = require(script.Parent.CreatureModel)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local BagView = {}
 
-local CARRIED_HEIGHT = 2 -- taille Normale sur le sac (modèle réduit)
+local CARRIED_HEIGHT = 1.6 -- taille Normale sur le sac (modèle réduit)
 local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
 local MAX_COLUMNS = 6
 local HEAVY = 20 -- places occupées à partir desquelles le coureur est penché au maximum
@@ -172,9 +172,8 @@ local function refresh(player: Player)
 	local sizes: { Vector2 } = {}
 	local crown = 0 -- ce qui dépasse au-dessus du dos de la dernière
 	for i, c in bag do
-		local e = CreatureModel.extents(c.Species)
-		sizes[i] = Vector2.new(e.Width, e.Back - e.Bottom - SINK) * carriedHeight(c)
-		crown = math.max(crown, (1 - e.Back + SINK) * carriedHeight(c))
+		sizes[i] = Vector2.new(1.05, 1 - SINK) * carriedHeight(c)
+		crown = math.max(crown, SINK * carriedHeight(c))
 	end
 	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
 	if running then
@@ -183,11 +182,11 @@ local function refresh(player: Player)
 	local tops = table.create(columns, shape.Top)
 	for i, c in bag do
 		local height = carriedHeight(c) * shrink
-		local model = CreatureModel.new(c.Species, height, c.Variant)
+		local model = BlockModel.new(c.Species, height)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local column = (i - 1) % columns + 1
 		local x = (column - (columns + 1) / 2) * width / columns
-		local base = CFrame.new(x, tops[column] - CreatureModel.extents(c.Species).Bottom * height, back) * CFrame.Angles(0, math.pi, 0)
+		local base = CFrame.new(x, tops[column], back) * CFrame.Angles(0, math.pi, 0)
 		tops[column] += sizes[i].Y * shrink
 		local seat = Instance.new("Part")
 		seat.Name = "Seat"
@@ -215,9 +214,6 @@ local function refresh(player: Player)
 	holder.Parent = character
 	pile.Holder, pile.Root, pile.Count = holder, root, #bag
 	pile.Top = CFrame.new(0, math.min(table.unpack(tops)), back)
-	if player == Players.LocalPlayer then
-		CreatureAnimator.ride(pile.Riders)
-	end
 end
 
 -- Ressort commun à la pile, poussé par les changements de vitesse du coureur. Affichage seulement.

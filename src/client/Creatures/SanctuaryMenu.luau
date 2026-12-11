@@ -305,10 +305,10 @@ function SanctuaryMenu.start()
 	Net.On("PenDeposit", function(placedCount: number, left: number)
 		local lines = {}
 		if placedCount > 0 then
-			table.insert(lines, `{placedCount} {if placedCount > 1 then "créatures installées" else "créature installée"} dans ton enclos !`)
+			table.insert(lines, if placedCount > 1 then `{placedCount} blocs posés : tape dessus pour les ouvrir !` else "Bloc posé : tape dessus pour l'ouvrir !")
 		end
 		if left > 0 then
-			table.insert(lines, `Enclos plein : {left} dans ta collection.`)
+			table.insert(lines, "Enclos plein : elle t'attend dans ta collection.")
 		end
 		hintUntil = os.clock() + 4
 		Toy.flash(hint, table.concat(lines, " "), 4, Toy.GOOD)
@@ -320,7 +320,7 @@ function SanctuaryMenu.start()
 	local function showState()
 		local idle = player:GetAttribute("RunState") == "Idle"
 		if idle and (player:GetAttribute("HubBag") or "") ~= "" then
-			Toy.flash(hint, "Ramène tes créatures dans ton enclos !", nil, Toy.CREAM)
+			Toy.flash(hint, "Ramène tes blocs sur ton terrain pour les ouvrir !", nil, Toy.CREAM)
 		elseif not idle or os.clock() >= hintUntil then
 			hint.Visible = false
 		end

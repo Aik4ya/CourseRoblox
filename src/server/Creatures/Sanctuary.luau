@@ -3,18 +3,21 @@
 -- Chaque action vérifie puis modifie la sauvegarde sans jamais rendre la main : ni double versement, ni
 -- créature perdue entre deux états. Placer ou retirer ne change que le champ P de l'exemplaire.
 --
--- Retour de course (IMP-056) : le joueur porte au hub les créatures qu'il vient de sécuriser (carry). Elles sont
--- déjà dans sa collection : rien à perdre. En entrant dans son terrain, les plus rentables prennent les places
--- libres de l'enclos ; les autres restent dans la collection.
--- Attributs publiés : HubBag (créatures portées au hub), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
+-- Retour de course (IMP-056, IMP-183) : le joueur porte au hub les blocs scellés qu'il vient de sécuriser (carry), déjà
+-- sauvegardés : rien à perdre. En entrant dans son terrain, il les pose ; il les ouvre un par un (Open). La créature
+-- prend une place libre de l'enclos, sinon elle reste dans la collection.
+-- Attributs publiés : HubBag (blocs portés au hub), Blocks (blocs posés), Pen (créatures placées, pour l'affichage chez tous les clients), BagCapacity, BagLevel, PenLevel,
 -- BonusDurationLevel (durée des bonus de course, IMP-069), LuckLevel (IMP-071), GoldLevel (IMP-073), ShieldLevel (IMP-074), GemLevel (IMP-075).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local Bestiary = require(script.Parent.Bestiary)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local PenAppearance = require(script.Parent.Parent.Map.PenAppearance)
@@ -31,14 +34,17 @@ local LIST_LIMIT = 500 -- exemplaires envoyés au menu (placés d'abord, puis le
 
 local CARRY_CHECK = 0.25 -- s entre deux contrôles de position des porteurs
 local ENTER_HEIGHT = 30 -- studs au-dessus du sol du terrain
+local MAX_BLOCKS = 24 -- blocs posés à la fois, les plus anciens ; les suivants prennent leur place
 
-local carried: { [Player]: { string } } = {} -- numéros d'exemplaires portés au hub
+local penDeposit: any -- message au joueur : blocs posés, puis créature restée dans la collection
+
+local carried: { [Player]: { string } } = {} -- numéros des blocs portés au hub
 
 local function publishCarried(player: Player, data: Data)
 	local bag: { CreatureConfig.Carried } = {}
 	for _, id in carried[player] or {} do
-		local c = data.Owned[id]
-		if c and not c.P then -- placée depuis le menu : plus sur le dos
+		local c = data.Blocks[id]
+		if c then
 			table.insert(bag, { Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })
 		end
 	end
@@ -46,9 +52,23 @@ local function publishCarried(player: Player, data: Data)
 		carried[player] = nil
 	end
 	player:SetAttribute("HubBag", CreatureConfig.encodeBag(bag))
+	local ids: { string } = {}
+	for id, c in data.Blocks do
+		if CreatureConfig.Species[c.S] and not table.find(carried[player] or {}, id) then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		return (tonumber(a) or 0) < (tonumber(b) or 0)
+	end)
+	for i, id in ids do
+		local c = data.Blocks[id]
+		ids[i] = `{id}={CreatureConfig.key({ Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O })}`
+	end
+	player:SetAttribute("Blocks", table.concat(ids, ",", 1, math.min(#ids, MAX_BLOCKS)))
 end
 
--- Créatures portées au hub (liste vide : plus rien).
+-- Blocs portés au hub (liste vide : plus rien).
 function Sanctuary.carry(player: Player, ids: { string })
 	local data = CreatureStore.data(player)
 	if data and player.Parent then
@@ -196,39 +216,48 @@ local function inOwnPlot(player: Player): boolean
 	return math.abs(at.X) < floor.Size.X / 2 and math.abs(at.Z) < floor.Size.Z / 2 and at.Y > -5 and at.Y < ENTER_HEIGHT
 end
 
--- Installe les créatures portées. Renvoie le nombre de placées et le nombre restées dans la collection.
-local function deposit(player: Player, data: Data): (number, number)
-	local ids: { string } = {}
-	for _, id in carried[player] or {} do
-		local c = data.Owned[id]
-		if c and not c.P then
-			table.insert(ids, id)
-		end
-	end
-	table.sort(ids, function(a, b)
-		local x, y = data.Owned[a], data.Owned[b]
-		local incomeX, incomeY = CreatureConfig.income(x.S, x.Z, x.V), CreatureConfig.income(y.S, y.Z, y.V)
-		return if incomeX ~= incomeY then incomeX > incomeY else (tonumber(a) or 0) < (tonumber(b) or 0)
-	end)
-	PenIncome.settle(data, os.time(), Perks.boost(player))
-	local placed = 0
-	for _, id in ids do
-		if ACTIONS.Place(player, data, id) == "Ok" then
-			placed += 1
-		end
-	end
+-- Pose les blocs portés. Renvoie leur nombre.
+local function deposit(player: Player, data: Data): number
+	local count = #(carried[player] or {})
 	carried[player] = nil
-	publish(player, data)
-	PlayerStore.markDirty(player)
-	PlayerStore.saveSoon(player)
-	return placed, #ids - placed
+	publishCarried(player, data)
+	return count
+end
+
+-- Ouvre un bloc posé sur le terrain : sa créature entre dans la collection, et dans l'enclos s'il reste une place.
+ACTIONS.Open = function(player, data, a): string
+	local c = a and data.Blocks[a]
+	if not a or not c or table.find(carried[player] or {}, a) or not inOwnPlot(player) then
+		return "Invalid"
+	end
+	data.Blocks[a] = nil
+	data.Owned[a] = c
+	if ACTIONS.Place(player, data, a) ~= "Ok" then
+		penDeposit:Fire(player, 0, 1)
+	end
+	Bestiary.discover(player, { { Species = c.S, Size = c.Z } }) -- première de son espèce : découverte (IMP-153)
+	return "Ok"
 end
 
 function Sanctuary.start()
 	Perks.Changed:Connect(function(player: Player)
 		player:SetAttribute("BagCapacity", CreatureStore.bagCapacity(player)) -- Grand sac acheté
 	end)
-	local penDeposit = Net.Push("PenDeposit")
+	penDeposit = Net.Push("PenDeposit")
+	if RunService:IsStudio() then
+		-- Banc de test : l'attribut TestBlocks du workspace (« espèce,espèce ») met ces blocs sur le dos des joueurs.
+		workspace:GetAttributeChangedSignal("TestBlocks"):Connect(function()
+			local bag: { CreatureConfig.Carried } = {}
+			for _, species in string.split(workspace:GetAttribute("TestBlocks") or "", ",") do
+				if CreatureConfig.Species[species] then
+					table.insert(bag, { Species = species, Size = 2 })
+				end
+			end
+			for _, player in if #bag > 0 then Players:GetPlayers() else {} do
+				Sanctuary.carry(player, CreatureStore.addBlocks(player, bag))
+			end
+		end)
+	end
 	task.spawn(function()
 		while true do
 			task.wait(CARRY_CHECK)
@@ -237,7 +266,7 @@ function Sanctuary.start()
 				if not player.Parent or not data then
 					carried[player] = nil
 				elseif player:GetAttribute("RunState") == "Idle" and inOwnPlot(player) then
-					penDeposit:Fire(player, deposit(player, data))
+					penDeposit:Fire(player, deposit(player, data), 0)
 				end
 			end
 		end
@@ -256,7 +285,7 @@ function Sanctuary.start()
 			PlayerStore.markDirty(player)
 			if code == "Ok" and action ~= "Get" then
 				publish(player, data)
-				if action == "Collect" or string.sub(action, 1, 7) == "Upgrade" then
+				if action == "Collect" or action == "Open" or string.sub(action, 1, 7) == "Upgrade" then
 					PlayerStore.saveSoon(player)
 				end
 			end

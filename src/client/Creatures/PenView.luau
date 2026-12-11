@@ -3,7 +3,7 @@
 -- joueurs : aucun modèle ni mouvement répliqué. Chaque créature marche vers un point au hasard, fait une
 -- pause, et recommence. Les points sont tirés à l'intérieur de la clôture : elle ne peut pas en sortir.
 -- Les plus proches sont animées (CreatureAnimator, IMP-121) et avancent à chaque image ; les autres sautillent d'un bloc.
--- Créature déposée au retour de course : elle bondit du sac de son propriétaire jusque dans l'enclos (IMP-136).
+-- Créature sortie d'un bloc scellé (BlockView, IMP-183) : elle bondit du bloc jusque dans l'enclos.
 -- Enclos lointain ou joueur en course : créatures immobiles ; très loin : retirées.
 
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local BagView = require(script.Parent.BagView)
+local BlockView = require(script.Parent.BlockView)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
@@ -90,10 +91,10 @@ local function sync(player: Player, pen: Pen, origin: CFrame, container: Instanc
 		if not CreatureTemplates.isSettled(c.Species) then
 			pen.Dirty = true -- fusion en cours à l'arrivée : un enclos plein en blocs serait trop lourd
 		elseif not pen.Walkers[id] then
-			local leave = pen.Leaves[id] or BagView.takeOff(player, key)
+			local leave = pen.Leaves[id] or (if player == Players.LocalPlayer then BlockView.takeOff(id) else nil)
 			if leave and os.clock() < leave.At - LEAVE_EARLY then
 				pen.Leaves[id] = leave
-				pen.Dirty = true -- encore sur le sac
+				pen.Dirty = true -- elle se montre encore
 				continue
 			end
 			pen.Leaves[id] = nil

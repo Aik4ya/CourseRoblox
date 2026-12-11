@@ -1,12 +1,11 @@
 --!strict
 -- Sac magique d'une course (IMP-050), côté serveur. Seul endroit qui modifie le contenu du sac : l'attribut
 -- RunBag publié ici sert à la pile affichée par tous les clients, qui correspond donc toujours au vrai contenu.
--- Les créatures du sac sont en jeu : ajoutées à la collection si le butin est sécurisé, perdues sinon.
+-- Les créatures du sac sont en jeu, scellées dans des blocs (IMP-183) : à ouvrir au hub si le butin est sécurisé, perdues sinon.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
-local Bestiary = require(script.Parent.Bestiary)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Sanctuary = require(script.Parent.Sanctuary)
 
@@ -21,7 +20,7 @@ end
 
 function RunBag.reset(player: Player)
 	bags[player] = {}
-	Sanctuary.carry(player, {}) -- créatures encore portées au hub : elles restent dans la collection
+	Sanctuary.carry(player, {}) -- créatures encore portées au hub : les blocs vont sur le terrain
 	publish(player)
 end
 
@@ -76,8 +75,7 @@ function RunBag.finish(player: Player, kept: boolean): { CreatureConfig.Carried 
 	local bag = bags[player] or {}
 	bags[player] = nil
 	if kept and #bag > 0 then
-		Sanctuary.carry(player, CreatureStore.add(player, bag)) -- déjà à l'abri, portées jusqu'à l'enclos
-		Bestiary.discover(player, bag) -- premières sécurisées : découvertes (IMP-153)
+		Sanctuary.carry(player, CreatureStore.addBlocks(player, bag)) -- déjà à l'abri, portées jusqu'au terrain
 	end
 	publish(player)
 	return bag

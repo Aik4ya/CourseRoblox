@@ -248,7 +248,7 @@ Tailles : Petite (30 %, revenu ×1,10, 1 place dans le sac), Normale (55 %, ×1,
 
 Variantes (décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille, mêmes chances pour toutes les créatures et dans toutes les zones, dès la zone 1, sans effet de la chance. Silver (4 %, revenu ×1,5), Gold (1 %, ×2), Ruby (0,25 %, ×3), Diamond (0,1 %, ×5), Neon (0,02 %, ×10), Shadow (0,005 %, ×20), Rainbow (0,001 %, ×50) ; Normal prend le reste. Les 5 raretés actuelles restent liées à l'espèce, avec leurs chances et l'amélioration Chance actuelles ; d'autres raretés viendront plus tard.
 
-Nombre de rareté (décision du propriétaire du 2026-12-10) : en course et au hub, chaque créature affiche « 1 IN N », où N est l'inverse de la chance réelle de sa combinaison rareté × taille × variante au moment de sa capture, multiplié par le multiplicateur de revenu de sa zone (sans effet sur les chances d'apparition), et réduit par palier (K, M, B, T). Il remplace l'affichage du revenu pendant les courses. Le texte est en anglais : tout le jeu sera traduit avant la publication.
+Nombre de rareté (décision du propriétaire du 2026-12-10) : au hub, chaque créature affiche « 1 IN N », où N est l'inverse de la chance réelle de sa combinaison rareté × taille × variante au moment de sa capture, multiplié par le multiplicateur de revenu de sa zone (sans effet sur les chances d'apparition), et réduit par palier (K, M, B, T). En course, il reste caché par les blocs scellés (2026-12-11). Le texte est en anglais : tout le jeu sera traduit avant la publication.
 
 Les zones sans créatures utilisent celles de la forêt en attendant les leurs.
 
@@ -259,6 +259,11 @@ Les créatures apparaissent sur le parcours.
 Le joueur les sauve automatiquement lorsqu'il passe sur la même voie (pas en Jetpack, et l'aimant ne les attire pas).
 
 Il ne faut pas ajouter de bouton de capture.
+
+Blocs scellés (décision du propriétaire du 2026-12-11) : en course, les créatures sont enfermées dans de gros cubes, les blocs scellés, que les gardiens protègent. Les places, chances et pertes ne changent pas.
+- Chaque zone a son bloc (écorce, grès, lave, glace…). Ses fissures brillent à la couleur de la rareté, et sa taille suit celle de la créature. L'espèce, la variante et le « 1 IN N » restent cachés jusqu'à l'ouverture.
+- Une fois sécurisés, les blocs se portent jusqu'au terrain du joueur, où ils se posent. Ils sont sauvegardés : rien ne se perd en quittant le jeu.
+- Trois coups ouvrent un bloc : la créature sort, se montre, puis rejoint l'enclos s'il reste une place, sinon la collection.
 
 Dans chaque bifurcation, une créature est garantie sur la piste risquée, en plus des rencontres normales (décision du propriétaire du 2026-12-07).
 
@@ -303,7 +308,7 @@ S'il est rattrapé par le gardien, il perd toutes les créatures non sécurisée
 
 Une fois le butin sécurisé, la course se termine.
 
-De retour au hub, le joueur porte la pile des créatures sécurisées jusqu'à son enclos (décision du propriétaire du 2026-12-07).
+De retour au hub, le joueur porte la pile des blocs sécurisés jusqu'à son terrain (décisions du propriétaire du 2026-12-07 et du 2026-12-11).
 
 ## Créatures et économie
 
@@ -322,7 +327,7 @@ Les revenus s'accumulent dans une réserve unique, même hors ligne, pendant 24 
 Le Bestiaire montre, zone par zone, toutes les créatures que le joueur a déjà obtenues au moins une fois (décisions du propriétaire du 2026-12-10) :
 
 - Il s'ouvre depuis un bouton du hub, jamais pendant une course.
-- Une créature est découverte quand le joueur la sécurise pour la première fois. Elle ne redevient jamais inconnue.
+- Une créature est découverte quand le joueur ouvre son bloc scellé pour la première fois. Elle ne redevient jamais inconnue.
 - Une zone est débloquée quand le joueur l'a atteinte en course. Une zone sans créatures affiche « Bientôt ».
 - Les créatures inconnues restent visibles en silhouette, avec « ??? », leur rareté et leur zone.
 - La fiche d'une créature découverte la montre en 3D. Elle rugit une fois à l'ouverture : le geste des épiques et légendaires, un cri commun pour les autres.

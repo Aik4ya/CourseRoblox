@@ -3,6 +3,7 @@
 --
 -- Owned : numéro d'exemplaire → { S = espèce, Z = taille (1 à 3), P = true si placé dans l'enclos, V = variante
 -- (absente : Normal), O = « 1 sur N » à la capture (absent : chances de base) }. V et O depuis IMP-169.
+-- Blocks : blocs scellés pas encore ouverts (IMP-183), même format que Owned et mêmes numéros ; ouvrir déplace vers Owned.
 -- La rareté, le revenu et les capacités se déduisent de CreatureConfig : jamais enregistrés en double.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,10 +18,10 @@ local CreatureStore = {}
 -- Reserve, Accrued, Since : voir PenIncome. BonusLevel : durée des bonus de course, à partir de 0 (IMP-069).
 -- LuckLevel : chance, à partir de 0 (IMP-071). GoldLevel : Gold des pièces de course, à partir de 0 (IMP-073).
 -- ShieldLevel : charges du bouclier, à partir de 1 (IMP-074). GemLevel : chance de gemmes, à partir de 0 (IMP-075).
-export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number, GoldLevel: number, ShieldLevel: number, GemLevel: number }
+export type Data = PenIncome.Pen & { NextId: number, BagLevel: number, PenLevel: number, BonusLevel: number, LuckLevel: number, GoldLevel: number, ShieldLevel: number, GemLevel: number, Blocks: { [string]: PenIncome.Owned } }
 
 PlayerStore.registerSlice("Creatures", function(): Data
-	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, GoldLevel = 0, ShieldLevel = 1, GemLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0 }
+	return { NextId = 1, BagLevel = 1, PenLevel = 1, BonusLevel = 0, LuckLevel = 0, GoldLevel = 0, ShieldLevel = 1, GemLevel = 0, Owned = {}, Reserve = 0, Accrued = 0, Since = 0, Blocks = {} }
 end)
 
 function CreatureStore.data(player: Player): Data?
@@ -47,8 +48,8 @@ function CreatureStore.gem(player: Player): number
 	return if data then data.GemLevel else 0
 end
 
--- Ajoute les créatures sécurisées à la collection et renvoie leurs numéros (vide si la sauvegarde n'est pas prête).
-function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): { string }
+-- Ajoute les blocs sécurisés et renvoie leurs numéros (vide si la sauvegarde n'est pas prête).
+function CreatureStore.addBlocks(player: Player, bag: { CreatureConfig.Carried }): { string }
 	local data = CreatureStore.data(player)
 	local ids: { string } = {}
 	if not data then
@@ -57,7 +58,7 @@ function CreatureStore.add(player: Player, bag: { CreatureConfig.Carried }): { s
 	for _, c in bag do
 		local id = tostring(data.NextId)
 		local variant = CreatureConfig.variant(c.Variant).Id
-		data.Owned[id] = { S = c.Species, Z = c.Size, V = if variant ~= "Normal" then variant else nil, O = c.Odds }
+		data.Blocks[id] = { S = c.Species, Z = c.Size, V = if variant ~= "Normal" then variant else nil, O = c.Odds }
 		table.insert(ids, id)
 		data.NextId += 1
 	end
