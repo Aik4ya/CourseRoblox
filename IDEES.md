@@ -40,6 +40,8 @@ Ou dire à Claude : « Ajoute cette idée : … ».
 - [ ] **I-013** — Le pont des créatures : à la fin de chaque zone, un ravin ; les créatures sauvées dans la zone construisent peu à peu un pont, ouvert pour toujours, vers la zone suivante. (Claude, gardée pour plus tard par Yaokiz, 2026-12-11)
   - Précision : chaque bloc de la zone ouvert ajoute un morceau, plus grand si la créature est rare ; pont inachevé : la course s'arrête et les blocs sont sécurisés. Proposée pour régler le rythme de progression (P-004).
 - [ ] **I-014** — La brume : une zone inconnue est noyée dans un brouillard qui cache les obstacles ; chaque bloc ramené l'éclaircit peu à peu. (Claude, gardée pour plus tard par Yaokiz, 2026-12-11)
+- [ ] **I-015** — Le marteau : plus une zone est lointaine, plus les chaînes de ses blocs sont solides ; il faut forger un meilleur marteau, avec les maillons des blocs ouverts, pour les briser. (Claude, mise de côté par Yaokiz, 2026-12-11)
+- [ ] **I-016** — Endurance : plus le joueur va loin dans la course, moins il va vite, et plus il risque de se faire attraper. (Yaokiz, mise de côté, 2026-12-11)
 
 ## Retenues, à faire un jour
 
