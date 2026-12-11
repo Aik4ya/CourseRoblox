@@ -53,13 +53,23 @@ end
 -- Signe des blocs des voies célestes (décision du propriétaire du 2026-12-12), le même pour toutes les zones et repris
 -- par les créatures Célestes : petites ailes blanches sur les côtés et auréole dorée au-dessus. Pile du sac (`light`) :
 -- les ailes seules, l'auréole gênerait le bloc posé dessus.
-local WING, HALO = rgb(250, 252, 255), rgb(255, 208, 70)
-local FEATHERS = { { 0.74, 0.42, 0.62 }, { 0.6, 0.34, 0.36 }, { 0.46, 0.24, 0.14 } } -- hauteur, longueur, angle (fractions)
+local WING, TIP, DOWN, HALO = rgb(250, 252, 255), rgb(206, 222, 240), rgb(236, 242, 250), rgb(255, 208, 70)
+-- Rémiges : hauteur de la base, longueur, angle (radians), en fractions du bloc ; plus courtes vers le bas.
+local FEATHERS = { { 0.8, 0.46, 0.95 }, { 0.74, 0.43, 0.68 }, { 0.68, 0.38, 0.43 }, { 0.62, 0.31, 0.2 }, { 0.56, 0.23, 0.0 } }
+local COVERTS = { { 0.8, 0.22, 0.8 }, { 0.72, 0.2, 0.42 }, { 0.64, 0.16, 0.1 } } -- couvertures, devant les rémiges
 local function skySign(model: Model, h: number, light: boolean?)
 	for _, side in { -1, 1 } do
-		for _, f in FEATHERS do
-			local root = CFrame.new(side * 0.49 * h, f[1] * h, 0.08 * h)
-			put(model, "SkySign", Vector3.new(f[2] * h, 0.09 * h, 0.18 * h), root * CFrame.Angles(0, 0, side * f[3]) * CFrame.new(side * f[2] * h / 2, 0, 0), WING)
+		local x = side * 0.5 * h
+		put(model, "SkySign", Vector3.new(0.12, 0.3, 0.22) * h, CFrame.new(x + side * 0.03 * h, 0.7 * h, 0.06 * h), HALO) -- attache dorée
+		for i, f in FEATHERS do
+			local frame = CFrame.new(x, f[1] * h, 0.1 * h + i * 0.012 * h) * CFrame.Angles(0, 0, side * f[3])
+			local body = f[2] * 0.72
+			put(model, "SkySign", Vector3.new(body * h, 0.08 * h, 0.15 * h), frame * CFrame.new(side * body * h / 2, 0, 0), WING)
+			put(model, "SkySign", Vector3.new((f[2] - body) * h, 0.06 * h, 0.12 * h), frame * CFrame.new(side * (body + (f[2] - body) / 2) * h, -0.005 * h, 0), TIP)
+		end
+		for _, f in COVERTS do
+			local frame = CFrame.new(x, f[1] * h, 0.02 * h) * CFrame.Angles(0, 0, side * f[3])
+			put(model, "SkySign", Vector3.new(f[2] * h, 0.11 * h, 0.13 * h), frame * CFrame.new(side * f[2] * h / 2, 0, 0), DOWN)
 		end
 	end
 	if not light then
