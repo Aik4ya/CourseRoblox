@@ -3,7 +3,7 @@
 -- charge : rayons qui sortent du bloc et grandissent, étincelles aspirées, lumière qui pulse, caméra qui tremble ;
 -- éclat : colonne de lumière, trois ondes, confettis arc-en-ciel, flash blanc à l'écran ;
 -- présentation : rayons tournants derrière la créature, étincelles qui tombent.
--- Réglage « calme » ou mouvements réduits : ni tremblement ni flash d'écran.
+-- Réglage « calme » ou mouvements réduits : ni tremblement, ni flash d'écran, ni rayons qui tournent.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,18 +40,20 @@ local function emitter(holder: BasePart, color: ColorSequence, props: { [string]
 	return e
 end
 
--- Petit tremblement de caméra, de force `power` (studs), pendant `seconds`.
+-- Petit tremblement de caméra, de force `power` (studs), pendant `seconds` : juste après la caméra du jeu, qui le remet à zéro à chaque image.
+local shakes = 0
 local function shake(power: number, seconds: number)
 	if Toy.S.reduced() then
 		return
 	end
-	local cam = workspace.CurrentCamera
+	shakes += 1
+	local name = `LegendShake{shakes}`
 	local start = os.clock()
-	local conn
-	conn = RunService.RenderStepped:Connect(function()
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
 		local u = (os.clock() - start) / seconds
-		if u >= 1 then
-			conn:Disconnect()
+		local cam = workspace.CurrentCamera
+		if u >= 1 or not cam then
+			RunService:UnbindFromRenderStep(name)
 			return
 		end
 		local a = power * (1 - u)
@@ -78,6 +80,7 @@ function LegendFx.charge(model: Model, color: Color3, height: number, parent: In
 		r.Transparency = 0.3
 		rays[i] = r
 	end
+	local turn = if Toy.S.reduced() then 0 else 1
 	local start = os.clock()
 	local conn
 	conn = RunService.Heartbeat:Connect(function()
@@ -88,7 +91,7 @@ function LegendFx.charge(model: Model, color: Color3, height: number, parent: In
 		pull.Rate = 40 + 120 * u
 		local len = 1 + 9 * u * u
 		for i, r in rays do
-			local spin = CFrame.Angles(0, os.clock() * (1 + 3 * u) + i * 2 * math.pi / RAY_COUNT, (i % 2 - 0.5) * 0.9)
+			local spin = CFrame.Angles(0, turn * os.clock() * (1 + 3 * u) + i * 2 * math.pi / RAY_COUNT, (i % 2 - 0.5) * 0.9)
 			r.Size = Vector3.new(0.35, 0.35, len)
 			r.CFrame = CFrame.new(at.Position) * spin * CFrame.new(0, 0, -len / 2 - height * 0.3)
 		end
@@ -166,12 +169,13 @@ function LegendFx.aura(color: Color3, place: CFrame, height: number, seconds: nu
 		Acceleration = Vector3.new(0, -3, 0), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) }),
 	})
 	anchor.Size = Vector3.new(height * 1.6, 0.2, height * 1.6)
+	local turn = if Toy.S.reduced() then 0 else 1
 	local start = os.clock()
 	local conn
 	conn = RunService.Heartbeat:Connect(function()
 		local t = os.clock() - start
-		images[1].Rotation = t * 25
-		images[2].Rotation = -t * 40
+		images[1].Rotation = turn * t * 25
+		images[2].Rotation = -turn * t * 40
 		local fade = math.clamp((seconds - t) / 0.5, 0, 1)
 		images[1].ImageTransparency = 1 - 0.75 * fade * math.min(1, t * 3)
 		images[2].ImageTransparency = 1 - 0.45 * fade * math.min(1, t * 3)
