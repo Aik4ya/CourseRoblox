@@ -26,9 +26,9 @@ def put(m, bus, data, beat, gain=1.0, wet=.0):
     i = int(m.sec(beat) * SR); n = min(len(data), len(buf) - i)
     buf[i:i + n] += data[:n] * gain
 
-def kick():
+def kick(base=48):
     t = np.arange(int(.22 * SR)) / SR
-    y = np.sin(2 * np.pi * (48 * t + 3.2 * (1 - np.exp(-t * 32)))) * np.exp(-t * 16)
+    y = np.sin(2 * np.pi * (base * t + 3.2 * (1 - np.exp(-t * 32)))) * np.exp(-t * 16)
     return np.repeat(y[:, None], 2, axis=1).astype(np.float32)
 
 OTHER = ([64, 69, 72, 71, 67], [.75, .75, .5, .5, 1.5])      # l'autre mélodie : monte puis retombe en suspens
