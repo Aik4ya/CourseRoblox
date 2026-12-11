@@ -1,7 +1,7 @@
 --!strict
 -- Blocs scellés posés sur les terrains (IMP-183), d'après l'attribut « Blocks » publié par le serveur (Sanctuary).
--- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, puis la créature sort, montre ce qu'elle
--- est et bondit dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
+-- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : trois coups, puis les fissures et les chaînes
+-- s'illuminent, le bloc éclate et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local BagView = require(script.Parent.BagView)
+local BlockCard = require(script.Parent.BlockCard)
 local BlockModel = require(script.Parent.BlockModel)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
@@ -25,11 +26,12 @@ local FIRST_Z = -MapConfig.Plot.Size / 2 + 9
 local FLOOR_Y = 0.5
 local FLY_TIME, FLY_ARC = 0.5, 6
 local POP_TIME = 0.35
-local HOLD, HOLD_GRAND = 2.4, 4.5 -- s : présentation de la créature (les épiques et légendaires rugissent)
+local CHARGE_TIME, CHARGE_LIFT = 1.6, 1.2 -- s, studs : le bloc s'illumine avant d'éclater
+local HOLD, HOLD_GRAND = 3.2, 4.5 -- s : présentation de la créature (les épiques et légendaires rugissent)
 local LEAP_MARGIN = 1.5 -- s : place gardée pour PenView après le départ
 local SHAKE_TIME = 0.25
 
-type Block = { Id: string, C: CreatureConfig.Carried, Slot: number, Height: number, Model: Model, Hits: number, Shake: number, From: Vector3?, Start: number }
+type Block = { Id: string, C: CreatureConfig.Carried, Slot: number, Model: Model, Hits: number, Shake: number, From: Vector3?, Start: number }
 type Area = { Blocks: { [string]: Block }, Leaves: { [string]: BagView.Leave } }
 
 local areas: { [Player]: Area } = {}
@@ -65,26 +67,40 @@ local function open(area: Area, block: Block)
 	local id, c = block.Id, block.C
 	local at = block.Model:GetPivot()
 	area.Blocks[id] = nil
-	block.Model:Destroy()
-	BlockModel.burst(c.Species, at.Position + Vector3.yAxis * block.Height / 2, 14, container)
+	local seat = Instance.new("Part")
+	seat.Size, seat.Transparency, seat.Anchored = Vector3.one * 0.1, 1, true
+	seat.CanCollide, seat.CanQuery, seat.CanTouch = false, false, false
+	seat.Parent = container
+	-- At : fixé quand la créature sort.
+	local leave: BagView.Leave = { Key = CreatureConfig.key(c), At = math.huge, Seat = seat, Model = block.Model, Height = CreatureModel.heightOf(c.Species, c.Size), Taken = false }
+	opened[id] = leave
 
-	local height = CreatureModel.heightOf(c.Species, c.Size)
+	local click = block.Model:FindFirstChildOfClass("ClickDetector")
+	if click then
+		click:Destroy()
+	end
+	local began = os.clock()
+	while os.clock() - began < CHARGE_TIME do
+		local u = (os.clock() - began) / CHARGE_TIME
+		BlockModel.charge(block.Model, c, u)
+		block.Model:PivotTo(at * CFrame.new(0, CHARGE_LIFT * u, 0) * CFrame.Angles(0, 0, math.sin(os.clock() * 45) * 0.1 * u))
+		RunService.Heartbeat:Wait()
+	end
+	BlockModel.shatter(block.Model, c.Species, container)
+
+	local height = leave.Height
 	local model = CreatureModel.new(c.Species, height, c.Variant)
-	CreatureModel.label(model, c, height, 120)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local place = CFrame.lookAt(at.Position, Vector3.new(eye.X, at.Position.Y, eye.Z))
 	model:PivotTo(place)
 	model.Parent = container
 	local actor = CreatureAnimator.add(model, c.Species, height, true)
 	actor.Held, actor.Busy = true, true
-	local seat = Instance.new("Part")
-	seat.Size, seat.Transparency, seat.Anchored = Vector3.one * 0.1, 1, true
-	seat.CanCollide, seat.CanQuery, seat.CanTouch = false, false, false
 	seat.CFrame = place
-	seat.Parent = container
 	local rarity = CreatureConfig.Species[c.Species].Rarity
-	local leave: BagView.Leave = { Key = CreatureConfig.key(c), At = os.clock() + (if rarity == "Epic" or rarity == "Legendary" then HOLD_GRAND else HOLD), Seat = seat, Model = model, Height = height, Taken = false }
-	opened[id] = leave
+	local hold = if rarity == "Epic" or rarity == "Legendary" then HOLD_GRAND else HOLD
+	leave.At, leave.Model = os.clock() + hold, model
+	BlockCard.show(c, hold)
 
 	local full = model:GetScale()
 	task.spawn(function()
@@ -115,7 +131,7 @@ local function hit(area: Area, block: Block)
 	end
 	block.Hits += 1
 	block.Shake = os.clock()
-	BlockModel.burst(block.C.Species, block.Model:GetPivot().Position + Vector3.yAxis * block.Height / 2, 4, container)
+	BlockModel.burst(block.C.Species, block.Model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2, 4, container)
 	if block.Hits >= HITS then
 		open(area, block)
 	end
@@ -151,9 +167,8 @@ local function sync(player: Player, area: Area, origin: CFrame)
 			continue
 		end
 		area.Leaves[id] = nil
-		local height = BlockModel.heightOf(c.Species, c.Size)
-		local model = BlockModel.new(c.Species, height)
-		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Height = height, Model = model, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
+		local model = BlockModel.new(c.Species, BlockModel.Height)
+		local block: Block = { Id = id, C = c, Slot = freeSlot(area), Model = model, Hits = 0, Shake = 0, From = if leave and leave.Seat:IsDescendantOf(workspace) then leave.Seat.Position else nil, Start = os.clock() }
 		model:PivotTo(slotOf(block, origin))
 		if player == Players.LocalPlayer then
 			for _, p in model:GetChildren() do

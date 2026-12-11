@@ -178,6 +178,7 @@
     - [x] Bestiaire : bannière de zone à flèches, cartes aérées, fiche 3D, tailles et variantes (IMP-181).
   - [x] Voie céleste : tremplin, îlots en hauteur, créature garantie ; pistes risquées durcies ; chute animée (IMP-182).
   - [x] Blocs scellés : les créatures se ramassent en blocs et sortent au hub (IMP-183) ; visuel à embellir.
+  - [x] Blocs enchaînés, sans indice, ouverture illuminée avec carte de la créature (IMP-184).
     - [ ] Checkpoint, résultat de course, bannière d'événement, HUD de course.
 - [ ] Étape 15 — Phase de test avec joueurs.
   - [ ] Test sur un vrai téléphone (demande du propriétaire du 2026-12-07 ; seul le simulateur de Studio a été utilisé, IMP-096).
@@ -3088,5 +3089,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: seal run creatures in blocks opened at the hub »
+- Push GitHub : voir historique Git
+- Statut : Terminé (visuel à embellir)
+
+#### IMP-184 — Blocs enchaînés, sans indice, ouverture animée
+
+- Date : 2026-12-11
+- Description : les blocs scellés sont pris dans des chaînes et ne disent plus rien de leur contenu (même taille, même aspect, messages neutres). À l'ouverture, les fissures s'illuminent à la couleur de la rareté, les chaînes à celle de la variante, le bloc éclate et une carte montre la rareté en gros, le nom, la taille, la variante, le « 1 IN N », la zone et le revenu.
+- Fichiers créés : src/client/Creatures/BlockCard.luau, AUDITS/IMP-184.md
+- Fichiers modifiés : BlockModel, BlockView, BagView, CreatureManager, RunController, RunResult, Sanctuary, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk, aucun nouvel usage
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: chain the sealed blocks and reveal creatures on opening »
 - Push GitHub : voir historique Git
 - Statut : Terminé (visuel à embellir)

@@ -261,9 +261,9 @@ Le joueur les sauve automatiquement lorsqu'il passe sur la même voie (pas en Je
 Il ne faut pas ajouter de bouton de capture.
 
 Blocs scellés (décision du propriétaire du 2026-12-11) : en course, les créatures sont enfermées dans de gros cubes, les blocs scellés, que les gardiens protègent. Les places, chances et pertes ne changent pas.
-- Chaque zone a son bloc (écorce, grès, lave, glace…). Ses fissures brillent à la couleur de la rareté, et sa taille suit celle de la créature. L'espèce, la variante et le « 1 IN N » restent cachés jusqu'à l'ouverture.
+- Chaque zone a son bloc (écorce, grès, lave, glace…), enchaîné. Fermé, il ne donne aucune indication sur la créature : même aspect et même taille pour tous, en course, sur le dos et sur le terrain.
 - Une fois sécurisés, les blocs se portent jusqu'au terrain du joueur, où ils se posent. Ils sont sauvegardés : rien ne se perd en quittant le jeu.
-- Trois coups ouvrent un bloc : la créature sort, se montre, puis rejoint l'enclos s'il reste une place, sinon la collection.
+- Trois coups ouvrent un bloc : les fissures s'illuminent à la couleur de la rareté, puis les chaînes à celle de la variante ; il éclate, la créature se montre avec une carte (rareté en gros, courte description), puis rejoint l'enclos s'il reste une place, sinon la collection.
 
 Dans chaque bifurcation, une créature est garantie sur la piste risquée, en plus des rencontres normales (décision du propriétaire du 2026-12-07).
 

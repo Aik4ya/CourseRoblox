@@ -512,16 +512,14 @@ function RunController._beginRun(run: Current)
 		local reward, last = creatures.Reward, bag[#bag]
 		if reward and last and CreatureConfig.key(last) == CreatureConfig.key(reward) then
 			creatures.Reward = nil -- créature de la voie céleste (IMP-180) : elle a pu en remplacer d'autres
-			hud:toast(`Bloc scellé ({CreatureConfig.Rarities[CreatureConfig.Species[last.Species].Rarity].Name}) dans le sac !`, 2, CreatureConfig.Rarities[CreatureConfig.Species[last.Species].Rarity].Color)
+			hud:toast("Bloc scellé dans le sac !", 2)
 		elseif #bag > #carried then
-			local rarity = CreatureConfig.Rarities[CreatureConfig.Species[bag[#bag].Species].Rarity]
-			hud:toast(`Bloc scellé ({rarity.Name}) dans le sac !`, 1.5, rarity.Color)
+			hud:toast("Bloc scellé dans le sac !", 1.5)
 		elseif #bag == #carried - 1 and not caught and not runner.Locked then
-			-- Choc : une seule créature (IMP-106), nommée, et elle tombe (IMP-107). Fin de course : sac vidé sans chute.
+			-- Choc : une seule créature (IMP-106), dans son bloc, et elle tombe (IMP-107). Fin de course : sac vidé sans chute.
 			local lost = CreatureConfig.missing(carried, bag)[1]
-			local def = CreatureConfig.Species[lost.Species]
 			lostUntil = os.clock() + 2
-			hud:toast(`Tu as perdu un bloc scellé ({CreatureConfig.Rarities[def.Rarity].Name}) !`, 2, CreatureConfig.Rarities[def.Rarity].Color)
+			hud:toast("Tu as perdu un bloc scellé !", 2)
 			creatures:drop(lost, runner)
 		end
 		carried = bag

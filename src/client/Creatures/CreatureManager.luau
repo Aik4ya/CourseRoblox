@@ -1,6 +1,6 @@
 --!strict
 -- Créatures sur le parcours (IMP-050), côté client : affichage et capture automatique. Depuis IMP-183, chacune est
--- enfermée dans un bloc scellé (BlockModel), qui ne montre que sa zone, sa rareté et sa taille.
+-- enfermée dans un bloc scellé (BlockModel), qui ne montre que sa zone.
 -- Le serveur annonce l'espèce et la taille de chaque rencontre (announce) ; la place vient de CoinGenerator.
 -- Toucher une créature l'enlève du parcours et prévient le serveur, qui seul remplit le sac.
 -- Sac trop plein : la créature reste en place, puis disparaît après un court délai.
@@ -14,7 +14,6 @@ local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local BagView = require(script.Parent.BagView)
 local BlockModel = require(script.Parent.BlockModel)
-local CreatureModel = require(script.Parent.CreatureModel)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
@@ -31,7 +30,7 @@ local LEAP_TIME = 0.45 -- s
 local LEAP_ARC = 5 -- studs au-dessus de la ligne droite
 
 local DROP_TIME = 1.5 -- s
-local DROP_HEIGHT = 2.6 -- studs en taille Normale, un peu plus grande que sur le sac
+local DROP_HEIGHT = 2.6 -- studs, un peu plus grand que sur le sac
 local DROP_FROM = Vector3.new(0, 5, 1.35) -- par rapport au joueur, depuis le sol
 local DROP_SIDE, DROP_BACK = 6.5, 24 -- studs sur le côté, puis vers l'arrière (elle passe à côté de la caméra)
 local DROP_BOUNCES = { { 0, 0.6, 3 }, { 0.6, 1, 1.8 }, { 1, 1.25, 0.6 } } -- début, fin (s), hauteur (studs)
@@ -80,12 +79,11 @@ end
 
 -- Tombe du côté du centre de la piste, jamais dans le décor.
 function CreatureManager.drop(self: CreatureManager, c: CreatureConfig.Carried, runner: RunnerController.RunnerController)
-	local height = DROP_HEIGHT * CreatureConfig.Sizes[c.Size].Scale
-	local model = BlockModel.new(c.Species, height)
-	CreatureModel.outline(model, c.Species)
+	local model = BlockModel.new(c.Species, DROP_HEIGHT)
+	BlockModel.outline(model)
 	model.Parent = self._container
 	local side = if runner.X - runner:centerXAt(runner.Z) > 1 then -1 else 1
-	table.insert(self._drops, { Model = model, Height = height, Side = side, Start = os.clock() })
+	table.insert(self._drops, { Model = model, Height = DROP_HEIGHT, Side = side, Start = os.clock() })
 end
 
 -- Trajectoire suivie par rapport au joueur : visible même pendant un recul.
@@ -114,10 +112,10 @@ function CreatureManager._updateDrops(self: CreatureManager, runner: RunnerContr
 end
 
 -- Le modèle quitte le parcours. Le sac, lui, n'est rempli que par le serveur.
-function CreatureManager._leap(self: CreatureManager, spot: Spot, roll: CreatureConfig.Carried, runner: RunnerController.RunnerController, now: number)
+function CreatureManager._leap(self: CreatureManager, spot: Spot, runner: RunnerController.RunnerController, now: number)
 	local model = spot.Model :: Model
 	spot.Model = nil
-	local shrink = BagView.expect(roll, now + LEAP_TIME) / BlockModel.heightOf(roll.Species, roll.Size)
+	local shrink = BagView.expect(now + LEAP_TIME) / BlockModel.Height
 	table.insert(self._leaps, { Model = model, From = Vector3.new(spot.X - runner.X, -runner.Y, spot.Z - runner.Z), Scale = model:GetScale(), Shrink = shrink, Start = now })
 end
 
@@ -213,8 +211,8 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 				continue
 			end
 			if not spot.Model then
-				local model = BlockModel.new(roll.Species, BlockModel.heightOf(roll.Species, roll.Size))
-				CreatureModel.outline(model, roll.Species)
+				local model = BlockModel.new(roll.Species, BlockModel.Height)
+				BlockModel.outline(model)
 				model.Parent = self._container
 				spot.Model = model
 			end
@@ -233,7 +231,7 @@ function CreatureManager.update(self: CreatureManager, runner: RunnerController.
 					if spot.Sky then
 						self.Reward = roll
 					end
-					self:_leap(spot, roll, runner, now)
+					self:_leap(spot, runner, now)
 					Net.Send("RunCreaturePickup", spot.Id)
 				end
 				break

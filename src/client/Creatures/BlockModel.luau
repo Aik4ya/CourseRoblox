@@ -1,7 +1,9 @@
 --!strict
--- Bloc scellé (IMP-183) : cube de la matière de sa zone, fissuré à la couleur de la rareté de la créature enfermée.
+-- Bloc scellé (IMP-183) : cube de la matière de sa zone, enchaîné. Fermé, il ne dit rien de la créature enfermée : même
+-- taille et même aspect pour toutes (décision du propriétaire). À l'ouverture (charge), ses fissures s'allument à la
+-- couleur de la rareté et ses chaînes à celle de la variante.
 -- Purement visuel, pièces ancrées, pivot au sol, au centre. Volontairement simple : c'est ici que se refait son apparence
--- (garder un cube de `height` studs de côté : la pile du sac et le parcours comptent dessus).
+-- (garder un cube de `height` studs de côté, et des pièces nommées « Chain » et « Crack »).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,59 +12,137 @@ local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 
 local BlockModel = {}
 
+BlockModel.Height = 3.4 -- studs de côté, en course et sur le terrain
+
 local rgb = Color3.fromRGB
 -- Par zone : écorce, grès, lave, cendre, pierre, mousse, neige, glace, ruine, jungle.
 local ZONES = { rgb(122, 82, 48), rgb(226, 190, 120), rgb(72, 46, 44), rgb(92, 86, 86), rgb(150, 132, 112), rgb(64, 116, 84), rgb(226, 238, 250), rgb(120, 190, 240), rgb(190, 160, 116), rgb(84, 124, 62) }
--- Fissures d'une face de 1 sur 1 : x, y, largeur, hauteur. Plus la rareté est haute, plus il y en a.
-local CRACKS = { { 0.05, 0.1, 0.08, 0.5 }, { -0.1, -0.12, 0.34, 0.08 }, { 0.2, 0.3, 0.3, 0.08 }, { -0.25, -0.28, 0.08, 0.32 }, { -0.22, 0.25, 0.08, 0.36 }, { 0.28, -0.2, 0.28, 0.08 } }
-local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(math.pi / 2, 0, 0) } -- avant, arrière, dessus
+local STEEL, LOCK = rgb(108, 114, 128), rgb(230, 175, 50)
+-- Fissures d'une face de 1 sur 1 : x, y, largeur, hauteur.
+local CRACKS = { { 0.14, 0.15, 0.08, 0.42 }, { -0.2, -0.16, 0.26, 0.08 }, { 0.26, 0.32, 0.24, 0.08 }, { -0.3, -0.3, 0.08, 0.28 }, { -0.22, 0.25, 0.08, 0.34 }, { 0.26, -0.24, 0.26, 0.08 } }
+-- Avant, arrière, droite, gauche, dessus : la face est du côté -Z.
+local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0) }
+local TOP = #FACES
+local LINKS = 3 -- maillons par côté
 
-local SIZE = 3.4 -- studs de côté en taille Normale
-local GRAND: { [string]: number } = { Epic = 1.3, Legendary = 1.6 }
-
-function BlockModel.heightOf(species: string, size: number): number
-	return SIZE * CreatureConfig.Sizes[size].Scale * (GRAND[CreatureConfig.Species[species].Rarity] or 1)
+local function put(model: Model, name: string, size: Vector3, cframe: CFrame, color: Color3, neon: boolean?): Part
+	return PartUtil.makeDecor({ Name = name, Size = size, CFrame = cframe, Color = color, Material = if neon then Enum.Material.Neon else nil }, model)
 end
 
 function BlockModel.color(species: string): Color3
 	return ZONES[(CreatureConfig.Species[species].Zone - 1) % #ZONES + 1]
 end
 
-function BlockModel.new(species: string, height: number): Model
-	local rarity = CreatureConfig.Species[species].Rarity
+-- `light` : chaînes en bandes, pour la pile du sac (beaucoup de blocs).
+function BlockModel.new(species: string, height: number, light: boolean?): Model
 	local base = BlockModel.color(species)
 	local model = Instance.new("Model")
 	model.Name = "SealedBlock"
 	model.WorldPivot = CFrame.identity
 	local center = CFrame.new(0, height / 2, 0)
-	local function put(size: Vector3, cframe: CFrame, color: Color3, neon: boolean?)
-		PartUtil.makeDecor({ Name = if neon then "Crack" else "Block", Size = size * height, CFrame = cframe, Color = color, Material = if neon then Enum.Material.Neon else nil }, model)
-	end
-	put(Vector3.new(0.94, 0.94, 0.94), center, base)
+	put(model, "Block", Vector3.one * 0.94 * height, center, base)
 	for _, y in { -0.43, 0.43 } do
-		put(Vector3.new(1, 0.14, 1), center * CFrame.new(0, y * height, 0), base:Lerp(Color3.new(), 0.25))
+		put(model, "Block", Vector3.new(1, 0.14, 1) * height, center * CFrame.new(0, y * height, 0), base:Lerp(Color3.new(), 0.25))
 	end
-	local color = CreatureConfig.Rarities[rarity].Color
-	for _, face in FACES do
-		for i = 1, (table.find(CreatureConfig.RarityOrder, rarity) or 1) + 1 do
-			local c = CRACKS[i]
-			local out = if face == FACES[3] then 0.5 else 0.48 -- le dessus est la plaque, plus large
-			put(Vector3.new(c[3], c[4], 0.04), center * face * CFrame.new(c[1] * height, c[2] * height, -out * height), color, true)
+	-- Chaînes : deux tours qui se croisent sur le dessus.
+	local function chain(frame: CFrame)
+		if light then
+			put(model, "Chain", Vector3.new(0.16, 1.04, 0.06) * height, frame, STEEL)
+			return
+		end
+		for i = 1, LINKS do
+			local wide = i % 2 == 1 -- maillons à plat et de chant, en alternance
+			local size = if wide then Vector3.new(0.2, 0.36, 0.06) else Vector3.new(0.08, 0.44, 0.12)
+			put(model, "Chain", size * height, frame * CFrame.new(0, (i - (LINKS + 1) / 2) * 0.36 * height, 0), STEEL)
 		end
 	end
+	for _, face in FACES do
+		chain(center * face * CFrame.new(0, 0, -0.53 * height))
+	end
+	chain(center * FACES[TOP] * CFrame.new(0, 0, -0.55 * height) * CFrame.Angles(0, 0, math.pi / 2))
+	put(model, "Chain", Vector3.new(0.3, 0.26, 0.12) * height, center * CFrame.new(0, -0.06 * height, -0.58 * height), LOCK) -- cadenas
 	return model
+end
+
+-- Contour clair : en course, un bloc ne doit pas passer pour un obstacle.
+function BlockModel.outline(model: Model)
+	local highlight = Instance.new("Highlight")
+	highlight.FillTransparency = 1
+	highlight.OutlineColor = rgb(255, 244, 190)
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+	highlight.Adornee = model
+	highlight.Parent = model
+end
+
+-- Ouverture, `u` de 0 à 1 : les fissures s'allument l'une après l'autre, puis les chaînes.
+function BlockModel.charge(model: Model, c: CreatureConfig.Carried, u: number)
+	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
+	local cracks = {}
+	local chains = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			if p.Name == "Crack" then
+				table.insert(cracks, p)
+			elseif p.Name == "Chain" then
+				table.insert(chains, p)
+			end
+		end
+	end
+	if #cracks == 0 then
+		local height = BlockModel.Height
+		local center = model:GetPivot() * CFrame.new(0, height / 2, 0)
+		for _, crack in CRACKS do
+			for f, face in FACES do
+				local p = put(model, "Crack", Vector3.new(crack[3], crack[4], 0.04) * height, center * face * CFrame.new(crack[1] * height, crack[2] * height, -(if f == TOP then 0.5 else 0.48) * height), color, true)
+				p.Transparency = 1
+				table.insert(cracks, p)
+			end
+		end
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = color, 18, 0
+		light.Parent = cracks[1]
+	end
+	for i, p in cracks do
+		p.Transparency = if u * #cracks / 0.5 >= i then 0 else 1 -- allumées à la moitié
+	end
+	local light = cracks[1]:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Brightness = 2.5 * u
+	end
+	local variant = CreatureConfig.variant(c.Variant)
+	local tint = if variant.Id == "Rainbow" then Color3.fromHSV(os.clock() % 1, 0.8, 1) else variant.Color
+	for i, p in chains do
+		if u >= 0.5 + 0.3 * i / #chains then
+			p.Color, p.Material = tint, Enum.Material.Neon
+		end
+	end
+end
+
+local rng = Random.new()
+local function throw(p: BasePart)
+	p.Anchored = false
+	p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-22, 22), rng:NextNumber(18, 42), rng:NextNumber(-22, 22))
+	p.AssemblyAngularVelocity = rng:NextUnitVector() * 12
+	task.delay(0.9, p.Destroy, p)
 end
 
 -- Éclats projetés à `at`.
 function BlockModel.burst(species: string, at: Vector3, count: number, parent: Instance)
-	local rng = Random.new()
 	for _ = 1, count do
-		local p = PartUtil.makeDecor({ Name = "Shard", Size = Vector3.one * rng:NextNumber(0.4, 1), CFrame = CFrame.new(at), Color = BlockModel.color(species) }, parent)
-		p.Anchored = false
-		p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-22, 22), rng:NextNumber(18, 42), rng:NextNumber(-22, 22))
-		p.AssemblyAngularVelocity = rng:NextUnitVector() * 12
-		task.delay(0.9, p.Destroy, p)
+		throw(put(parent :: any, "Shard", Vector3.one * rng:NextNumber(0.4, 1), CFrame.new(at), BlockModel.color(species)))
 	end
+end
+
+-- Le bloc éclate : ses chaînes se rompent.
+function BlockModel.shatter(model: Model, species: string, parent: Instance)
+	BlockModel.burst(species, model:GetPivot().Position + Vector3.yAxis * BlockModel.Height / 2, 14, parent)
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Chain" then
+			p.Parent = parent
+			throw(p)
+		end
+	end
+	model:Destroy()
 end
 
 return BlockModel

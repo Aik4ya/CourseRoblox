@@ -233,7 +233,9 @@ ACTIONS.Open = function(player, data, a): string
 	data.Blocks[a] = nil
 	data.Owned[a] = c
 	if ACTIONS.Place(player, data, a) ~= "Ok" then
-		penDeposit:Fire(player, 0, 1)
+		task.delay(5, function()
+			penDeposit:Fire(player, 0, 1) -- après la carte de la créature
+		end)
 	end
 	Bestiary.discover(player, { { Species = c.S, Size = c.Z } }) -- première de son espèce : découverte (IMP-153)
 	return "Ok"
@@ -245,14 +247,9 @@ function Sanctuary.start()
 	end)
 	penDeposit = Net.Push("PenDeposit")
 	if RunService:IsStudio() then
-		-- Banc de test : l'attribut TestBlocks du workspace (« espèce,espèce ») met ces blocs sur le dos des joueurs.
+		-- Banc de test : l'attribut TestBlocks du workspace (comme RunBag : « espèce:taille:variante,… ») met ces blocs sur le dos des joueurs.
 		workspace:GetAttributeChangedSignal("TestBlocks"):Connect(function()
-			local bag: { CreatureConfig.Carried } = {}
-			for _, species in string.split(workspace:GetAttribute("TestBlocks") or "", ",") do
-				if CreatureConfig.Species[species] then
-					table.insert(bag, { Species = species, Size = 2 })
-				end
-			end
+			local bag = CreatureConfig.decodeBag(workspace:GetAttribute("TestBlocks"))
 			for _, player in if #bag > 0 then Players:GetPlayers() else {} do
 				Sanctuary.carry(player, CreatureStore.addBlocks(player, bag))
 			end

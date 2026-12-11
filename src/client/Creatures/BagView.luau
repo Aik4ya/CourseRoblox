@@ -24,8 +24,7 @@ local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 
 local BagView = {}
 
-local CARRIED_HEIGHT = 1.6 -- taille Normale sur le sac (modèle réduit)
-local CARRIED_RARITY: { [string]: number } = { Epic = 1.35, Legendary = 1.25 } -- plus imposantes, sans masquer la voie (le Colosse est large)
+local CARRIED_HEIGHT = 1.6 -- bloc sur le sac : tous pareils, rien n'indique la créature
 local MAX_COLUMNS = 6
 local HEAVY = 20 -- places occupées à partir desquelles le coureur est penché au maximum
 local MAX_HEIGHT = 5 -- studs : la pile entière reste sous le texte du haut de l'écran
@@ -64,10 +63,6 @@ type Pile = {
 
 local piles: { [Player]: Pile } = {}
 local arrival = 0 -- heure (os.clock) où la créature en plein bond arrive sur le sac
-
-local function carriedHeight(c: CreatureConfig.Carried): number
-	return CARRIED_HEIGHT * CreatureConfig.Sizes[c.Size].Scale * (CARRIED_RARITY[CreatureConfig.Species[c.Species].Rarity] or 1)
-end
 
 -- Nombre de piles et réduction commune qui laissent les créatures les plus grandes possible.
 -- Rangement par lignes : la créature i va dans la pile (i - 1) % piles, les plus anciennes en bas.
@@ -171,9 +166,9 @@ local function refresh(player: Player)
 	pile.Shape = shape
 	local sizes: { Vector2 } = {}
 	local crown = 0 -- ce qui dépasse au-dessus du dos de la dernière
-	for i, c in bag do
-		sizes[i] = Vector2.new(1.05, 1 - SINK) * carriedHeight(c)
-		crown = math.max(crown, SINK * carriedHeight(c))
+	for i in bag do
+		sizes[i] = Vector2.new(1.05, 1 - SINK) * CARRIED_HEIGHT
+		crown = SINK * CARRIED_HEIGHT
 	end
 	local columns, shrink = 1, 1 -- au hub : une seule pile, jamais réduite, aussi haute que le butin (IMP-058)
 	if running then
@@ -181,8 +176,8 @@ local function refresh(player: Player)
 	end
 	local tops = table.create(columns, shape.Top)
 	for i, c in bag do
-		local height = carriedHeight(c) * shrink
-		local model = BlockModel.new(c.Species, height)
+		local height = CARRIED_HEIGHT * shrink
+		local model = BlockModel.new(c.Species, height, true)
 		-- Dos tourné au coureur : la face est visible depuis la caméra.
 		local column = (i - 1) % columns + 1
 		local x = (column - (columns + 1) / 2) * width / columns
@@ -286,9 +281,9 @@ function BagView.takeOff(player: Player, key: string): Leave?
 end
 
 -- Le joueur local vient de toucher une créature, qui se posera sur le sac à l'heure `at` (os.clock). Renvoie sa hauteur une fois portée.
-function BagView.expect(c: CreatureConfig.Carried, at: number): number
+function BagView.expect(at: number): number
 	arrival = at
-	return carriedHeight(c)
+	return CARRIED_HEIGHT
 end
 
 -- Où elle doit se poser.

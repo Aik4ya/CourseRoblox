@@ -95,19 +95,11 @@ function RunResult.show(summary: Summary)
 		UI.text(bonusCard, "None", "Aucun", 20, 64, 28, 6, UI.WHITE, "left")
 	end
 
-	-- Détails en petit : zone, créatures.
+	-- Détails en petit : zone, blocs (sans dire ce qu'ils contiennent).
 	local zone = `Zone {summary.Zone}` .. (if summary.ZoneName then ` : {summary.ZoneName}` else "")
 	UI.text(win, "Zone", zone, W / 2, 420, 24, 5)
 	if count > 0 then
-		local names = {}
-		for i, c in creatures do
-			if i > 4 then
-				table.insert(names, "…")
-				break
-			end
-			table.insert(names, CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Name)
-		end
-		UI.text(win, "Names", table.concat(names, ", "), W / 2, 452, 18, 5, if summary.Kept then UI.LIME else UI.WARN)
+		UI.text(win, "Names", if count > 1 then `{count} blocs scellés` else "1 bloc scellé", W / 2, 452, 18, 5, if summary.Kept then UI.LIME else UI.WARN)
 	end
 	local ok = UI.button(win, "Ok", W / 2 - 150, H - 118, 300, 88, 18, UI.COLOR.lime, 4, { lip = 6, action = "close" })
 	UI.text(ok, "Label", if summary.Kept then "SUPER !" else "OK", 150, 40, 40, 5)
