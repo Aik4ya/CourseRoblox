@@ -3742,3 +3742,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: cinematic run start with music transition »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
+
+#### IMP-231 — Miniatures de la page du jeu
+
+- Date : 2026-12-12
+- Description : 8 miniatures en paysage et au carré, faites dans Blender avec les vrais modèles du jeu et le personnage Roblox classique.
+- Fichiers créés : art/thumbnails/ (scripts), art/promo/miniatures/ (16 images), AUDITS/IMP-231.md
+- Fichiers modifiés : PROGRESSION.md
+- Bibliothèque utilisée : aucune (hors du jeu)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: add game page thumbnails »
+- Push GitHub : voir historique Git
+- Statut : Terminé. Choix et mise en ligne sur la page Roblox : propriétaire.
