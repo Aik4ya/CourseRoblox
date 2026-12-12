@@ -1,6 +1,6 @@
 # Boîte à outils des miniatures (IMP-231) : lit les vraies créatures, blocs et gardiens du jeu (fichiers Luau) et les pose
 # dans Blender, avec un explorateur articulé. Repère de tout le module : celui de Roblox (Y en haut, avant = -Z).
-import math, os, re
+import math, os, random, re
 import bpy
 from mathutils import Matrix, Vector
 
@@ -108,6 +108,7 @@ def model(path, name, place, height=None, glow=2.2, paint=None, group=None, beve
     items = []
     for x, y, z, sx, sy, sz, c in raw:
         c = int(c); rgb = pal[c - 1]
+        if rgb[0] > 240 and rgb[1] < 20 and rgb[2] > 240: rgb = (255, 110, 160)  # couleur provisoire des données
         if paint and c not in lit:
             rgb = paint((x + sx / 2) * k, (y - low + sy / 2) * k, (z + sz / 2) * k, rgb)
         items.append((Matrix.Translation((x + sx / 2, y - low + sy / 2, z + sz / 2)), (sx, sy, sz), mat(rgb, glow if c in lit else 0)))
@@ -177,27 +178,37 @@ def guardian(zone, place, body, head, left, right, group="guardian", scale=1.0, 
     return boxes(items, place @ Matrix.Scale(scale, 4), .12, 2, group)
 
 
-# ------------------------------------------------------------------ personnage : le Roblox classique (référence du propriétaire)
-SKIN, JACKET, SHIRT, PANTS, SHOE = (216, 210, 216), (30, 30, 40), (20, 108, 200), (40, 66, 72), (26, 28, 34)
+# ------------------------------------------------------------------ personnage : le Roblox de base (corps « Homme », cheveux « bacon »)
+# Corps : vraies pièces, écrites par body_export.luau dans roblox/body.txt. Cheveux : sculptés ici d'après des captures de Studio.
+SKIN, JACKET = (243, 243, 247), (11, 11, 14)
+_body = {}
 
 
 def _textured(name, path, rough=.45, alpha=False):
-    img = bpy.data.images.load(os.path.join(os.path.dirname(__file__), "faces", path), check_existing=True)
+    key = ("tex", path, rough, alpha)
+    if key in _mats: return _mats[key]
+    img = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "faces", path), check_existing=True)
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; p = nt.nodes['Principled BSDF']; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
     nt.links.new(t.outputs['Color'], p.inputs['Base Color'])
     if alpha: nt.links.new(t.outputs['Alpha'], p.inputs['Alpha'])
     p.inputs['Roughness'].default_value = rough
-    return m
+    _mats[key] = m; return m
 
 
-def _mesh(name, verts, faces, uvs, m, place, group, smooth=False):
+def _mesh(name, verts, faces, uvs, mats, place, group, smooth=False, slots=None, loops=False, sharp=False):
+    """`uvs` : une coordonnée par sommet, ou par coin de face si `loops`."""
     mesh = bpy.data.meshes.new(name); mesh.from_pydata(verts, [], faces)
     if uvs:
         uv = mesh.uv_layers.new()
-        for loop in mesh.loops: uv.data[loop.index].uv = uvs[loop.vertex_index]
-    mesh.materials.append(m); mesh.polygons.foreach_set("use_smooth", [smooth] * len(mesh.polygons))
+        for loop in mesh.loops: uv.data[loop.index].uv = uvs[loop.index if loops else loop.vertex_index]
+    for m in (mats if isinstance(mats, list) else [mats]): mesh.materials.append(m)
+    if slots: mesh.polygons.foreach_set("material_index", slots)
+    mesh.polygons.foreach_set("use_smooth", [smooth] * len(mesh.polygons))
     o = bpy.data.objects.new(name, mesh); bpy.context.scene.collection.objects.link(o); o.matrix_world = B @ place; o["group"] = group
+    if sharp:  # arêtes vives au-delà de 35°
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
     return o
 
 
@@ -211,98 +222,133 @@ def _head_mesh():
     return verts, [struct.unpack_from("<3I", d, k + nv * vs + i * fs) for i in range(nf)]
 
 
-def _hair(hm, group):
-    """Grosses mèches plates autour d'une raie. Angles : 0 = devant, positif = gauche de l'écran vu de face."""
-    m = _textured("hair", "hair.png", .3)
-    verts, faces, uvs = [], [], []
+def _parts():
+    """{pièce : (position, {articulation : position}, sommets, faces)}, dans le repère du personnage (bassin à y = -1)."""
+    if not _body:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roblox", "body.txt")
+        for l in open(path, encoding="utf-8"):
+            w = l.split()
+            if l.startswith("PART"): cur = _body[w[1]] = [V(map(float, w[2:5])), {}, None, None]
+            elif l.startswith("AT"): cur[1][w[1].replace("RigAttachment", "")] = cur[0] + V(map(float, w[2:5]))
+            elif l.startswith("V "): cur[2] = [cur[0] + V(map(float, p.split())) for p in l[2:].split(",")]
+            elif l.startswith("F "): cur[3] = [tuple(map(int, f.split())) for f in l[2:].split(",")]
+    return _body
 
-    def lock(a0, a1, end, width, out=.8, high=.9, start=.1, thick=.13):
-        n0 = len(verts); pts = []
-        N = 9
-        for i in range(N + 1):
-            t = i / N
-            if t < .5:  # de la raie jusqu'au bord du crâne
-                u = t / .5; a = a0 + (a1 - a0) * u * .6; r = start + (out - start) * math.sin(u * math.pi / 2); y = high - .24 * u ** 2.4
-            else:  # puis la mèche tombe
-                u = (t - .5) / .5; a = a0 + (a1 - a0) * (.6 + .4 * u); r = out + .07 * math.sin(u * 2.4); y = high - .24 + (end - high + .24) * u
-            a = math.radians(a); pts.append(V((.12 * (1 - t) + math.sin(a) * r, y, -math.cos(a) * r)))
-        for i, p in enumerate(pts):
-            d = (pts[min(i + 1, N)] - pts[max(i - 1, 0)]).normalized(); o = V((p.x, .25 if i < 4 else 0, p.z)).normalized()
-            side = d.cross(o).normalized(); o = side.cross(d).normalized(); w = width * (.62 + .38 * min(1, i / 4)) / 2
-            for x, z, u in ((-1, -1, 0), (-1, .35, .08), (-.45, 1, .3), (.45, 1, .7), (1, .35, .92), (1, -1, 1)):
-                verts.append(p + side * w * x + o * thick * z); uvs.append((u, i / N))
+
+def _piece(name, place, group, side=1):
+    """Pièce du corps, habillée. `side` = -1 : copie en miroir."""
+    _, _, vs, fs = _parts()[name]
+    vs = [V((v.x * side, v.y, v.z)) for v in vs]
+    if side < 0: fs = [f[::-1] for f in fs]
+    leg = "Leg" in name or "Foot" in name
+    if "Torso" in name: mats = [mat(JACKET, 0, .5), _textured("torse", "front.png", .55)]
+    elif name == "RightUpperArm": mats = [mat(JACKET, 0, .5)]
+    elif leg: mats = [mat(SKIN, 0, .4), _textured("jambe", "leg.png", .8), _textured("pied", "shoe.png", .5)]
+    else: mats = [mat(SKIN, 0, .4)]
+    slots, uvs = [], []
+    for f in fs:
+        a, b, c = (vs[i] for i in f); n = (b - a).cross(c - a); n = n.normalized() if n.length > 1e-9 else V((0, 1, 0)); z = (a.z + b.z + c.z) / 3
+        s = 0
+        if "Torso" in name: s = 1 if n.z < -.35 else 0; uv = lambda p: ((1 - p.x) / 2, (p.y + 1) / 2)
+        elif leg:
+            flat = abs(n.x) > abs(n.z); uv = lambda p, flat=flat: ((p.z if flat else p.x * side) * .5 + .5, (p.y + 3) / 2)
+            s = 1
+            if name == "RightFoot":
+                s = 2; uv = lambda p, flat=flat: ((p.z + .85) / 1.5 if flat else .97 - .05 * (p.x * side - .4), (p.y + 3) / .9)
+                if n.y < -.6 or (z < -.42 and n.y > .2): s = 0  # semelle, bout blanc
+                elif z < -.39: uv = lambda p: ((p.x * side) * .8, (p.y + 3) / .9)
+        else: uv = lambda p: (0, 0)
+        slots.append(s); uvs += [uv(vs[i]) for i in f]
+    return _mesh(name, vs, fs, uvs, mats, place, group, True, slots, True, sharp=True)
+
+
+def _hair(hm, group):
+    """Mèches plates qui partent de la raie centrale et retombent. Repère de la tête : centre en 0, avant = -Z, studs."""
+    m = _textured("cheveux", "hair.png", .85)
+    verts, faces, uvs = [], [], []; rng = random.Random(11)
+
+    def lock(pts, w0, w1=None, thick=.055, across=(0, 0, 1)):
+        """Ruban épais le long de `pts` (courbe lissée), large de w0 au départ et w1 au bout."""
+        w1 = w1 or w0; P = [V(p) for p in pts]; P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]; path = []
+        for i in range(1, len(P) - 2):
+            for k in range(3):
+                t = k / 3; a, b, c, d = P[i - 1:i + 3]
+                path.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        skew = rng.uniform(.05, .1) * rng.choice((-1, 1)); off = rng.choice((0, .17, .33, .5))
+        path.append(P[-2]); n0, N = len(verts), len(path) - 1; ax = V(across)
+        for i, p in enumerate(path):
+            t = (path[min(i + 1, N)] - path[max(i - 1, 0)]).normalized(); side = (ax - t * ax.dot(t)).normalized(); o = t.cross(side)
+            if o.dot(p + V((0, .25, 0))) < 0: o = -o
+            w = (w0 + (w1 - w0) * i / N) * .58; cut = skew * max(0, i / N - .55) / .45  # pointe coupée en biais
+            for x, z, u in ((-1, -1, 0), (-1, .45, .05), (-.6, 1, .24), (.6, 1, .76), (1, .45, .95), (1, -1, 1)): verts.append(p + side * w * x + o * thick * z + t * cut * x); uvs.append((off + u * .5, i / N))
         for i in range(N):
             for j in range(6):
                 a, b = n0 + i * 6 + j, n0 + i * 6 + (j + 1) % 6; faces.append((a, b, b + 6, a + 6))
         faces.append(tuple(n0 + j for j in range(5, -1, -1))); faces.append(tuple(n0 + N * 6 + j for j in range(6)))
-    # devant : courte à gauche de l'écran, mèche sur le front à droite
-    lock(62, 44, .1, .42); lock(82, 66, -.28, .46, .84); lock(-6, -22, .24, .34, .83, .95); lock(-28, -46, -.02, .46, .86, .97); lock(-58, -72, -.36, .46, .86, .94)
-    for a, e, w in ((100, -.42, .48), (126, -.3, .5), (152, -.44, .5), (180, -.34, .52), (208, -.46, .5), (234, -.32, .5), (262, -.44, .46)):
-        lock(a - 8, a + 4, e, w, .84, .92 + .02 * math.sin(a))
-    for a, e in ((113, -.2), (140, -.16), (166, -.2), (194, -.14), (221, -.2), (248, -.16), (280, -.2)): lock(a, a + 6, e, .5, .77, .86)
-    lock(40, 88, .2, .5, .78, 1.0); lock(-60, -110, .1, .5, .8, 1.02); lock(140, 160, .2, .55, .8, 1.0); lock(-130, -150, .16, .55, .8, .99)
-    _mesh("hair", verts, faces, uvs, m, hm, group)
-    cap, cf_, N, M = [], [], 24, 7  # crâne sous les mèches
+
+    def drape(s, z0, z1, end, w, out=.78, top=.72, w1=None):
+        lock([(s * .02, top - .05, z0), (s * .3, top, z0 * .9 + z1 * .1), (s * .62, top - .2, (z0 + z1) / 2), (s * out, top - .5, z1), (s * (out + .02), end, z1 + .02 * s)], w, w1 or w * 1.05)
+    # côté droit du personnage (à gauche de l'écran vu de face) : larges mèches inégales
+    drape(1, -.34, -.45, .14, .22, .74, .74); drape(1, -.12, -.24, -.02, .3, .8, .78, .34); drape(1, .12, .1, -.08, .42, .82, .78, .38); drape(1, .36, .42, .0, .3, .76, .7)
+    drape(1, -.08, -.14, -.23, .26, .66, .64); drape(1, .3, .5, -.23, .24, .62, .6)
+    # côté gauche
+    drape(-1, -.16, -.2, -.14, .34, .78, .74, .3); drape(-1, .12, .2, -.24, .44, .82, .76, .4); drape(-1, .38, .46, -.14, .28, .74, .7); drape(-1, -.02, -.04, -.25, .34, .66, .62); drape(-1, .4, .5, -.22, .24, .6, .6)
+    # devant : boucle dressée à gauche de l'écran, grosse mèche sur l'œil, grande mèche qui balaie la tempe
+    lock([(.06, .56, -.36), (.2, .74, -.6), (.42, .72, -.8), (.58, .5, -.84), (.56, .16, -.8)], .26, .24, .07, across=(.62, 0, .78))
+    lock([(.06, .6, -.3), (-.04, .84, -.56), (-.14, .76, -.84), (-.23, .48, -.94), (-.25, .16, -.88)], .33, .3, .07, across=(1, 0, -.2))
+    lock([(-.06, .62, -.3), (-.26, .82, -.54), (-.5, .62, -.74), (-.66, .24, -.74), (-.64, -.08, -.62)], .4, .36, .07, across=(.6, 0, -.8))
+    lock([(.04, .56, -.24), (.36, .62, -.44), (.62, .4, -.54), (.7, .1, -.5)], .28, .24, across=(.4, 0, .9))
+    lock([(-.02, .6, -.2), (-.4, .64, -.36), (-.7, .36, -.42), (-.74, -.04, -.36)], .3, .28, across=(.3, 0, -.95))
+    # arrière : deux rangées
+    for x0, x1, e, w in ((.02, .04, -.02, .42), (.2, .42, .06, .34), (-.2, -.38, .0, .36), (-.4, -.66, .03, .3), (.4, .66, -.04, .28)):
+        lock([(x0 * .3, .64, .14), (x0, .7, .42), (x1 * .95, .46, .74 - abs(x1) * .34), (x1 * 1.05, .2, .84 - abs(x1) * .42), (x1 * 1.1, e, .84 - abs(x1) * .44)], w, w * .98, .06, across=(1, 0, 0 if abs(x1) < .2 else -.8 * x1))
+    for x, e, w in ((-.44, -.2, .34), (-.1, -.3, .4), (.2, -.17, .32), (.46, -.24, .3)):
+        lock([(x * .6, .5, .5), (x, .24, .68 - abs(x) * .3), (x * 1.05, e, .64 - abs(x) * .34)], w, w * .95, across=(1, 0, -.8 * x))
+    # épis du sommet
+    lock([(-.06, .66, .1), (.1, .9, .1), (.34, .92, .16)], .24, .22); lock([(.05, .68, -.08), (-.14, .88, -.1), (-.36, .8, -.08)], .22, .2); lock([(-.04, .64, .34), (.2, .84, .4), (.42, .78, .48)], .2, .18)
+    _mesh("cheveux", verts, faces, uvs, m, hm, group)
+    cap, cf_, N, M = [], [], 24, 7  # fond sombre sous les mèches
     for j in range(M + 1):
         e = math.pi / 2 * j / M
         for i in range(N):
-            a = 2 * math.pi * i / N; cap.append((math.sin(a) * .74 * math.cos(e), .42 + .42 * math.sin(e), -math.cos(a) * .74 * math.cos(e)))
+            a = 2 * math.pi * i / N; front = math.cos(a) > .55
+            cap.append((math.sin(a) * .64 * math.cos(e), (.4 if front else .0) + (.26 if front else .66) * math.sin(e), -math.cos(a) * .64 * math.cos(e)))
     for j in range(M):
         for i in range(N): cf_.append((j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i))
-    _mesh("cap", cap, cf_, None, mat((112, 48, 10), 0, .5), hm, group, True)
+    _mesh("fond", cap, cf_, None, mat((70, 28, 8), 0, .6), hm, group)
 
 
-def hero(place, arms, legs, face="grin", lean=0, head=(0, 0, 0), group="hero", size=1.42):
+def hero(place, arms, legs, face="grin", lean=0, head=(0, 0, 0), group="hero", size=1.3):
     """`arms`, `legs` : {-1: (direction haut, direction bas), 1: ...}, vecteurs dans le repère du buste / des hanches."""
-    up = place @ cf(0, 2, 0, -lean)
-    skin, jacket = mat(SKIN), mat(JACKET, 0, .4)
-    soft = [(up @ cf(0, 1, 0), (1.9, 2, 1.02), mat(SHIRT))]
-    for s in (-1, 1):  # veste ouverte sur le t-shirt bleu
-        soft.append((up @ cf(s * .7, 1.02, 0), (.7, 2.04, 1.16), jacket))
-        soft.append((up @ cf(s * .7, .12, 0), (.74, .3, 1.22), mat((44, 44, 58), 0, .4)))
-    soft.append((up @ cf(0, 1.02, .34), (2, 2.04, .5), jacket)); soft.append((up @ cf(0, .12, .36), (2.06, .3, .52), mat((44, 44, 58), 0, .4)))
-    soft.append((up @ cf(0, 1.94, -.1), (.8, .2, 1), mat((226, 60, 66))))
-    z = -.525
-    _mesh("print", [(-.36, .66, z), (.36, .66, z), (.36, 1.38, z), (-.36, 1.38, z)], [(0, 3, 2, 1)], [(1, 0), (0, 0), (0, 1), (1, 1)], _textured("print", "print.png", .5, True), up, group)
+    P = _parts(); place = place @ Matrix.Scale(size, 4); up = place @ cf(0, 2, 0, -lean)
+    body = Matrix.Translation((0, 1, 0))  # bassin du corps en 0
+    for n in ("UpperTorso", "LowerTorso"): _piece(n, up @ body, group)
+    J = {k: v for p in P.values() for k, v in p[1].items()}
 
-    def limb(base, a, dirs, w, mats, L=1.0):
-        d1, d2 = V(dirs[0]).normalized(), V(dirs[1]).normalized()
-        p = V(a); q = p + d1 * L; r = q + d2 * L
-        pole = (0, 0, 1) if abs(d1.y) > .5 else (0, 1, 0)
-        pole2 = (0, 0, 1) if abs(d2.y) > .5 else (0, 1, 0)
-        soft.append((base @ look_at((p + q) / 2, q, pole), (w * 1.04, w * 1.04, L + .5), mats[0]))
-        soft.append((base @ look_at((q + r) / 2, r, pole2), (w * .94, w * .94, L + .3), mats[1]))
-        e = r + d2 * .18
-        soft.append((base @ look_at(e, e + d2, pole2), (w * .98, w * .98, .62), mats[2]))
+    def limb(base, side, dirs, names, a, b, c):
+        """Chaque pièce tourne d'un bloc autour de son articulation, comme dans Roblox."""
+        mir = lambda v: V((v.x * side, v.y, v.z)); a, b, c = mir(J[a]), mir(J[b]), mir(J[c])
+        q1 = (b - a).rotation_difference(V(dirs[0])); q2 = (c - b).rotation_difference(V(dirs[1]))
+        m1 = base @ body @ Matrix.Translation(a) @ q1.to_matrix().to_4x4() @ Matrix.Translation(-a)
+        m2 = base @ body @ Matrix.Translation(a + q1 @ (b - a)) @ q2.to_matrix().to_4x4() @ Matrix.Translation(-b)
+        for n, m in zip(names, (m1, m2, m2)): _piece(n, m, group, side)
     for s in (-1, 1):
-        limb(up, (s * 1.5, 1.6, 0), arms[s], .96, (jacket, skin, skin))
-        limb(place @ cf(0, 2, 0), (s * .52, -.05, 0), legs[s], .98, (mat(PANTS, 0, .7), mat(PANTS, 0, .7), mat(SHOE)))
-    hm = up @ cf(0, 2.05 + .64 * size, 0, *head, size)
-    v, f = _head_mesh(); k = 1.2
-    o = _mesh("head", [(x * k, y * k, z * k) for x, y, z in v], f, None, skin, hm, group, True)
+        limb(up, s, arms[s], ("RightUpperArm", "RightLowerArm", "RightHand"), "RightShoulder", "RightElbow", "RightWrist")
+        limb(place @ cf(0, 2, 0), s, legs[s], ("RightUpperLeg", "RightLowerLeg", "RightFoot"), "RightHip", "RightKnee", "RightAnkle")
+    hm = up @ cf(0, 2.0, 0, *head) @ cf(0, .586, 0)
+    v, f = _head_mesh(); _mesh("head", v, f, None, mat(SKIN, 0, .4), hm, group, True, sharp=True)
     _face(hm, face, group); _hair(hm, group)
-    boxes(soft, bevel=.09, segments=3, group=group)
-    return None, up
+    return None, up @ Matrix.Scale(1 / size, 4) @ Matrix.Translation((0, 3.7 * (size - 1.16), 0))  # un bloc porté se pose à 4,2
 
 
 def _face(hm, kind, group):
-    m = _textured("face_" + kind, kind + ".png", .5, True)
-    # bande courbe posée sur le cylindre de la tête
-    verts, faces, uvs = [], [], []
-    N = 20; span = math.radians(112); r = .735; hh = .6
+    """Visage posé sur l'avant arrondi de la tête."""
+    verts, faces, uvs = [], [], []; N = 24; span = math.radians(112)
     for i in range(N + 1):
         a = -span / 2 + span * i / N
-        for y in (-hh, hh):
-            verts.append((math.sin(a) * r, y - .04, -math.cos(a) * r)); uvs.append((1 - i / N, (y + hh) / (2 * hh)))
-    for i in range(N):
-        faces.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
-    mesh = bpy.data.meshes.new("face"); mesh.from_pydata(verts, [], faces)
-    uv = mesh.uv_layers.new()
-    for loop in mesh.loops:
-        uv.data[loop.index].uv = uvs[loop.vertex_index]
-    mesh.materials.append(m)
-    o = bpy.data.objects.new("face", mesh); bpy.context.scene.collection.objects.link(o)
-    o.matrix_world = B @ hm; o["group"] = group
+        for y in (-.5, .5): verts.append((math.sin(a) * .612, y, -math.cos(a) * .612)); uvs.append((1 - i / N, y + .5))
+    for i in range(N): faces.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+    _mesh("face", verts, faces, uvs, _textured("face_" + kind, kind + ".png", .5, True), hm, group)
 
 
 # ------------------------------------------------------------------ décor et pièces

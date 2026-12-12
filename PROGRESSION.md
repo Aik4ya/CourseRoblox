@@ -3768,3 +3768,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add thumbnail style recipe and prompt », puis « fix: match the reference smile in thumbnails » et « fix: match the reference camera and poses in thumbnails »
 - Push GitHub : voir historique Git
 - Statut : Terminé, ressemblance à valider par le propriétaire.
+
+#### IMP-233 — Personnage fidèle au skin de base et six nouvelles miniatures
+
+- Date : 2026-12-12
+- Description : les 14 miniatures refaites avec le personnage de base de Roblox (vrai corps, cheveux, visage et vêtements), dont six scènes nouvelles ; mains posées sur la caisse dans le tir à la corde.
+- Fichiers créés : art/thumbnails/body_export.luau, faces/ (calm, rage, shh, front, leg, shoe), art/promo/miniatures/ (n° 9 à 14), AUDITS/IMP-233.md
+- Fichiers modifiés : art/thumbnails/ (thumbkit.py, scenes.py, compose.py, faces.py), art/promo/miniatures/ (n° 1 à 8), PROGRESSION.md
+- Bibliothèque utilisée : aucune (hors du jeu)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ
+- Commit : « feat: faithful base avatar and six new thumbnails »
+- Push GitHub : voir historique Git
+- Statut : Terminé. Choix et mise en ligne sur la page Roblox : propriétaire.

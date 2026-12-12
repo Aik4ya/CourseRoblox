@@ -1,7 +1,7 @@
 # Les miniatures de la page du jeu (IMP-231), en paysage et au carré.
 #   blender -b --factory-startup --python art/thumbnails/scenes.py -- <scène> <large|carre> [échelle] [échantillons]
 # puis : python art/thumbnails/compose.py <scène> <large|carre>   (ciel, contours, textes)
-import os, sys, random
+import os, re, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thumbkit import *
 from hero15 import hero15
@@ -36,7 +36,7 @@ def poursuite():
         x, z = rng.uniform(-70, 70), rng.uniform(-6, 90)
         boxes([(cf(x, .1, z, 0, rng.choice((0, 90))), (rng.uniform(4, 16), .5, 1.4), lava)], group="")
     hands, up = hero(cf(*((-5.9, .5, -9) if wide else (-4.3, .5, -9)), 0, 14, -5), UP, RUN_LEGS, "scream", 12)
-    block("Volcano", up @ cf(0, 4.25, -.1, 4, 20, 3), 4.4 if wide else 3.8, group="hero")
+    block("Volcano", up @ cf(0, 4.25, -.1, 4, 20, 3), 3.9 if wide else 3.5, group="hero")
     g = cf(8 if wide else 5.2, 0, 9, 0, -12 if wide else -6)
     guardian(3, g, cf(0, 1, 2, 10), look_at((2, 16.5, 8), (-10, 7, -26)), cf(-15, 15, -4, 35, 15, 14), cf(16, 5, -9, -10, 10, 0), glow=6)
     if wide: camera((-2, 3.6, -25), (1.2, 8.8, 6), 44, -3)
@@ -82,7 +82,7 @@ def niveaux():
     dx = 7 if wide else 3.9
     h1 = cf(dx, 0, -7 if wide else -9, 0, 12)
     _, up = hero(h1, {-1: ((-.1, -.7, -.5), (.3, .1, -1)), 1: ((.1, -.7, -.5), (-.3, .1, -1))}, STAND, "sad", 4)
-    block("Forest", up @ cf(0, -.15, -2, -4), 2.1, group="hero")
+    block("Forest", up @ cf(0, -.55, -2, -4), 2.1, group="hero")
     h2 = cf(-dx, 0, -7 if wide else -9, 0, -8)
     _, up = hero(h2, UP, RUN_LEGS, "grin", 4, group="hero")
     zones = ["Ice", "Volcano", "Jungle", "Desert", "Snow", "Forest", "Highlands", "MountainForest", "Ruins", "Ash"]
@@ -163,9 +163,9 @@ def course():
     tint = {"Mushrooms": ((230, 60, 60), (70, 140, 240)), "Bush": ((90, 200, 60), (60, 170, 70)), "Flowers": ((255, 230, 80), (255, 120, 170), (255, 255, 255))}
     def F(n, x, z, ry=0, s=.5):  # la couleur magenta des données est remplacée par une vraie teinte
         a = rng.choice(tint.get(n, ((90, 200, 60),)))
-        prop("Forest", n, cf(x, 0, z, 0, ry), s, paint=lambda x, y, z, c: a if c[0] > 240 and c[1] < 20 and c[2] > 240 else c)
+        prop("Forest", n, cf(x, 0, z, 0, ry), s, paint=lambda x, y, z, c: a if c == (255, 110, 160) else c)
     _, up = hero(cf(0, .7, 0, 0, 6, 3), UP, RUN_LEGS, "scream", 12, (4, -146, 0))
-    block("Forest", up @ cf(0, 4.3, -.1, 4, 162, -3), 3.8, group="hero")
+    block("Forest", up @ cf(0, 4.3, -.1, 4, 162, -3), 3.5, group="hero")
     for z in range(-12, -62, -6): coin(cf(10, 2.4, z, 0, 18 + z * 3), 1.4)
     F("Log1", 20, -36); F("Boulder1", -20, -44, 180); F("Branch1", 10, -74); F("Log1", 0, -62); F("Thorn1", -10, -92); F("Log3", 0, -118); F("Boulder2", 20, -100)
     block("Forest", cf(-10, .4, -22, 0, 198), 6.4, group="pet"); block("Forest", cf(0, .4, -84, 0, 170), 6.4)
@@ -189,8 +189,8 @@ def saut():
     track("SnowMountains", -60, 260)
     S = lambda n, x, z, ry=0, s=.5, **k: prop("SnowMountains", n, cf(x, 0, z, 0, ry), s, **k)
     hx = -5.6 if wide else -3.2
-    _, up = hero(cf(hx, 2.2, -9, 0, 12, -6), UP, {-1: ((-.25, -.15, -1), (-.1, -.75, -.5)), 1: ((.25, -.75, .6), (.1, -.1, 1))}, "scream", 10, (4, 0, 0))
-    block("Snow", up @ cf(0, 4.3, -.1, 4, 18, 3), 3.5, group="hero")
+    _, up = hero(cf(hx, 1.1, -9, 0, 12, -6), UP, {-1: ((-.25, -.15, -1), (-.1, -.75, -.5)), 1: ((.25, -.75, .6), (.1, -.1, 1))}, "scream", 10, (4, 0, 0))
+    block("Snow", up @ cf(0, 4.3, -.1, 4, 18, 3), 2.9, group="hero")
     S("SnowLog1_1", hx - .6, -6.5, 0, .4)
     g = cf(8 if wide else 4, 0, 9, 0, -12 if wide else -6)
     guardian(7, g, cf(0, 1, 2, 10), look_at((2, 16.5, 8), (-10, 7, -26)), cf(-15, 16, -4, 35, 15, 14), cf(16, 5, -9, -10, 10, 0), glow=4)
@@ -216,8 +216,8 @@ def lave():
     for k in range(60): boxes([(cf(rng.uniform(-60, 60), -1.1, rng.uniform(-24, 4), 0, rng.uniform(0, 90)), (rng.uniform(.6, 3), .5, rng.uniform(.6, 3)), dark)], bevel=.1)
     for s in (-1, 0, 1): boxes([(cf(s * 20 + rng.uniform(-6, 6), -1, -10 + s * 4), (6, 1.6, 5), dark)], bevel=.3)
     P = lambda n, x, z, ry=0, s=.5, y=0, **k: prop("Volcano", n, cf(x, y, z, 0, ry), s, **k)
-    _, up = hero(cf(-.5, 3.4, 2, 0, -8, -7), UP, {-1: ((-.3, -.1, -1), (-.1, -.8, -.4)), 1: ((.3, -.8, .7), (.1, -.05, 1))}, "scream", 8, (2, 152, 0))
-    block("Volcano", up @ cf(0, 4.3, -.1, 4, 160, 3), 3.8, group="hero")
+    _, up = hero(cf(-.5, 2.6, 2, 0, -8, -7), UP, {-1: ((-.3, -.1, -1), (-.1, -.8, -.4)), 1: ((.3, -.8, .7), (.1, -.05, 1))}, "scream", 8, (2, 152, 0))
+    block("Volcano", up @ cf(0, 4.3, -.1, 4, 160, 3), 3.5, group="hero")
     for k in range(9): coin(cf(9, 8.6 - .13 * (k - 1.5) ** 2, -8 - k * 4.5, 0, 20 + k * 12), 1.3)
     block("Volcano", cf(-10, .3, -38, 0, 200), 7, group="pet")
     P("BasaltPillar", 20, -56); P("LavaFlow3", -10, -90); P("Ledge2", 15, -84); P("BasaltPillar", 10, -120); P("LavaArch", 0, -150, 0, 1)
@@ -236,11 +236,214 @@ def lave():
     return ("hero", "guardian", "pet")
 
 
+def sphere(place, r, m, group="", seg=48):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2, radius=r)
+    o = bpy.context.object; o.matrix_world = B @ place; o.data.materials.append(m); bpy.ops.object.shade_smooth(); o["group"] = group
+    return o
+
+
+def selfie():
+    """Selfie en pleine poursuite : grand sourire, le Crapaud-idole ouvre la gueule juste derrière."""
+    world((170, 225, 200), .7)
+    light('SUN', (-24, 46, -44), (0, 0, 0), 3.6, (1, .95, .85)); light('AREA', (-4, 8, -24), (-3, 5, -12), 900, (1, .96, .94), 6); light('AREA', (24, 26, 44), (0, 12, 0), 26000, (1, .8, .35), 24)
+    track("AncientJungle", -60, 260)
+    J = lambda n, x, z, ry=0, s=.5, **k: prop("AncientJungle", n, cf(x, 0, z, 0, ry), s, **k)
+    for s in (-1, 1):
+        for k in range(9): J(f"AjTree{k % 3 + 1}", s * (42 + rng.uniform(0, 12)), 16 + k * 18, rng.choice((0, 90, 180)), 1.1)
+        for k in range(10): J(rng.choice(("AjPlant1", "AjBush1", "AjBush2", "AjPlant3")), s * rng.uniform(29, 36), k * 10, rng.uniform(0, 360), 1)
+    J("AjTemple1", 0, 150, 0, 1.6)
+    # le bras tendu vers l'objectif tient le téléphone, hors champ
+    x = -3.4 if wide else -1.7
+    hero(cf(x, .9, -13.5, 0, 10 if wide else 6, -9), {-1: ((.0, .1, -1), (.12, .5, -1)), 1: ((.9, .25, -.3), (.35, 1, -.2))}, RUN_LEGS, "grin", 4, (5, 4, 7))
+    g = cf(6.5 if wide else 3.2, 0, 8, 0, -10 if wide else -5)
+    guardian(10, g, cf(0, 1, 2, 8), look_at((1, 15, 6), (-6, 8, -26)), cf(-16, 13, 8, 40, 15, 14), cf(16, 11, 7, 40, -12, -14), glow=5)
+    if wide: camera((-1.4, 7.6, -21.5), (.6, 7.4, 0), 62, -9)
+    else: camera((-.6, 7.6, -22), (.4, 7.9, 0), 64, -9)
+    return ("hero", "guardian")
+
+
+def gueule():
+    """Vu du fond de la gueule du gardien : le joueur détale vers la lumière, entre les crocs."""
+    world((150, 200, 255), .55)
+    light('SUN', (-20, 46, 14), (0, 0, -20), 4, (1, .95, .85)); light('AREA', (0, 6, 14), (0, 4, -4), 2300, (1, .94, .9), 8); light('POINT', (0, 8, 11), (0, 0, 0), 700, (1, .6, .55))
+    track("Desert", -2, -420)
+    D_ = lambda n, x, z, ry=0, s=1, **k: prop("Desert", n, cf(x, 0, z, 0, ry), s, **k)
+    flesh, deep, gum, tooth = mat((196, 46, 62), 0, .3), mat((120, 20, 38), 0, .4), mat((232, 92, 104), 0, .3), mat((255, 246, 222), 0, .25)
+    w = 11 if wide else 7.2; top = 12.4 if wide else 14
+    it = []
+    for k in range(6):  # anneaux du palais, de plus en plus près de nous
+        z = 2 + k * 3.2; q = w + .5 + k * .35; m = flesh if k % 2 else deep
+        it += [(cf(0, top + 1.8 + k * .25, z), (2 * q + 6, 3.4, 3.3), m), (cf(-q - 2, top / 2, z), (4, top + 6, 3.3), m), (cf(q + 2, top / 2, z), (4, top + 6, 3.3), m), (cf(0, -2 - k * .12, z), (2 * q + 6, 3.4, 3.3), m)]
+        for s in (-1, 1): it.append((cf(s * q, top - .4, z, 0, 0, 45), (4.4, 4.4, 3.2), m))
+    boxes(it, bevel=.5, segments=4, group="guardian")
+    tongue = []
+    for k in range(8): tongue.append((cf(.5 * math.sin(k * .8), .3 + .5 * math.sin(k * .55), -1.5 + k * 2.6, 6 * math.cos(k * .55)), ((5.4 if wide else 4.2) + .2 * k, 1.4, 2.9), mat((240, 112, 136), 0, .22)))
+    boxes(tongue, bevel=.55, segments=5, group="guardian")
+    teeth = []
+    n = 7 if wide else 5
+    for k in range(n):
+        x = -w + (k + .5) * 2 * w / n; edge = abs(x) / w; long = 4.6 if k in (1, n - 2) else 2.6 + .6 * edge
+        teeth.append((cf(x, top - long / 2 + .4, .4, 0, 0, 4 * math.sin(k * 3)), (2 * w / n * .84, long, 1.9), tooth))
+        long = 3.8 if k in (0, n - 1) else 2.1 + 1.1 * edge
+        teeth.append((cf(x, long / 2 - .5, .6, 0, 0, 5 * math.sin(k * 2 + 1)), (2 * w / n * .8, long, 1.8), tooth))
+    boxes(teeth, bevel=.4, segments=5, group="guardian")
+    boxes([(cf(0, top + .9, 1), (2 * w + 3, 1.7, 2.8), gum), (cf(0, -.7, 1.2), (2 * w + 3, 1.5, 2.8), gum)], bevel=.5, segments=4, group="guardian")
+    _, up = hero(cf(.2, 1.1, -3.6, 0, 4, 5), UP, RUN_LEGS, "scream", 12, (4, 152, 0))
+    block("Desert", up @ cf(0, 4.2, -.1, 4, 166, 4), 3, group="hero")
+    for z in range(-14, -70, -6): coin(cf(10, 2.3, z, 0, 18 + z * 3), 1.3)
+    names = ("Cactus", "PalmTree", "SandRock")
+    text = open(os.path.join(ROOT, "src/shared/Run/Biomes/DesertProps.luau"), encoding="utf8").read(); have = re.findall(r'Name = "(\w+)"', text)
+    pool = [h for h in have if re.match("Cact|Palm|Dune|SandRock|Saguaro", h)] or have[:6]
+    for s in (-1, 1):
+        for k in range(10): D_(rng.choice(pool), s * rng.uniform(31, 46), -20 - k * 16, rng.choice((0, 90, 180)), 1)
+        for k in range(8): hill(s * rng.uniform(80, 116), -60 - k * 46, 62, rng.choice((18, 28, 38)), 46, (224, 150, 84), (246, 196, 118))
+    if wide: camera((0, 5.8, 15.5), (0, 6.3, -8), 47, 3)
+    else: camera((0, 6.4, 16), (0, 7, -8), 50, 3)
+    return ("hero",)
+
+
+def dedans():
+    """Vu depuis l'intérieur d'un bloc scellé : le couvercle vient de sauter, le joueur se penche, éclairé par la créature."""
+    world((170, 215, 255), .8)
+    # repère : on est au fond du bloc, on regarde vers le ciel (+Y)
+    W = 8.4 if wide else 5; D2 = 4.7 if wide else 5; H = 9
+    wood, dark, trim, metal = mat((128, 84, 46), 0, .55), mat((84, 54, 32), 0, .6), mat((92, 190, 70), 0, .5), mat((150, 156, 176), 0, .3, .5)
+    it = []
+    for s in (-1, 1):
+        n = 6
+        for k in range(n):
+            x = -W + (k + .5) * 2 * W / n; it.append((cf(x, H / 2, s * (D2 + .5)), (2 * W / n - .12, H, 1), wood if k % 2 else dark))
+            z = -D2 + (k + .5) * 2 * D2 / n; it.append((cf(s * (W + .5), H / 2, z), (1, H, 2 * D2 / n - .12), dark if k % 2 else wood))
+        it += [(cf(0, H, s * (D2 + .7)), (2 * W + 3.4, 1.5, 1.8), trim), (cf(s * (W + .7), H, 0), (1.8, 1.5, 2 * D2 + 3), trim)]
+        it += [(cf(0, H * .55, s * (D2 - .1)), (2 * W, .8, .5), metal), (cf(s * (W - .1), H * .55, 0), (.5, .8, 2 * D2), metal)]
+    boxes(it, bevel=.14, group="ground")
+    # le joueur se penche au bord du haut de l'image, tête vers nous
+    hy = H + 3.2
+    h = Matrix.Translation((0, hy, 1.1 if wide else 1.6)) @ Matrix.Rotation(math.radians(-84), 4, 'X') @ Matrix.Rotation(math.radians(-8), 4, 'Z') @ cf(0, -4.65 * 2.65, 0, s=2.02)
+    hero(h, {-1: ((-1, .1, -.35), (-.55, 1, -.5)), 1: ((1, .1, -.35), (.55, 1, -.5))}, STAND, "wow", 0, (-4, 0, 0))
+    for k in range(4): light('AREA', (((-1, 1, -1, 1)[k]) * W * .9, H - 2, (-1, -1, 1, 1)[k] * D2 * .8), (0, hy, 0), 160, ((1, .4, .8), (1, .85, .3), (.4, 1, .6), (.4, .6, 1))[k], 4)
+    light('AREA', (0, 1, 3), (0, hy, 0), 1250, (1, .93, .86), 4); light('SUN', (-12, 50, -14), (0, 0, 0), 2.6)
+    # nos petites pattes, qui se tendent vers lui
+    fur, pad = mat((255, 176, 84), 0, .5), mat((255, 138, 160), 0, .4)
+    for s in (-1, 1):
+        a = look_at((s * 3.5, 4.4, 3.1), (s * 2.6, 12, 1.4), (0, 0, 1)) @ Matrix.Scale(.62, 4)
+        boxes([(a, (1.5, 1.5, 4.4), fur), (a @ cf(0, 0, -2.5), (2, 1.8, 1.5), mat((255, 236, 205), 0, .5))] + [(a @ cf(x, 0, -3.5), (.52, 1.1, .7), mat((255, 236, 205), 0, .5)) for x in (-.66, 0, .66)]
+              + [(a @ cf(0, -.95, -2.5), (1, .2, .9), pad)], bevel=.18, segments=4, group="pet")
+    for k in range(40):  # éclats de l'ouverture
+        a, d = rng.uniform(0, 6.28), rng.uniform(4.3, 7); c = rainbow(k / 40)
+        boxes([(cf(math.cos(a) * d * (1.3 if wide else 1), rng.uniform(5, 15), math.sin(a) * d, *[rng.uniform(0, 180) for _ in range(3)]), (rng.uniform(.15, .5),) * 3, mat(c, 2))], bevel=.04)
+    camera((0, -2.2 if wide else -1.8, 0), (0, 20, .01), 60 if wide else 62, 5)
+    return ("hero", "pet")
+
+
+def corde():
+    """Duel : le joueur s'accroche à son bloc, la langue du Crapaud-idole tire de l'autre côté."""
+    world((255, 220, 150), .7)
+    light('SUN', (-24, 46, -44), (0, 0, 0), 3.8, (1, .95, .85)); light('AREA', (24, 26, 40), (0, 10, 0), 24000, (1, .6, .3), 22); light('AREA', (-12, 8, -22), (-7, 4, -6), 1500, (1, .95, .92), 7)
+    ground((214, 160, 84), near=(0, 6), radius=100, bounce=False)
+    g = cf(12.5 if wide else 7.4, 0, 8, 0, 40)
+    tip = V((-.6, 4.4, -6)) if wide else V((1.6, 4.2, -8))
+    hx = -6.4 if wide else -3.9  # les deux mains serrent l'arête avant du bloc
+    guardian(10, cf(13 if wide else 8, 0, 14, 0, 16), cf(0, 1, 2, 8), look_at((0, 14, 4), (-13, 5, -16)), cf(-13, 3.2, -9, 0, 14, 8), cf(13, 3.2, -9, 0, -10, -8), glow=5)
+    mouth = cf(13 if wide else 8, 0, 14, 0, 16) @ V((-1.6, 10.6, 0))
+    pink = mat((255, 120, 160), 0, .2); tongue = []
+    N = 16
+    P = [mouth.lerp(tip, k / N) + V((0, -1.1 * math.sin(math.pi * k / N), 0)) for k in range(N + 1)]
+    for k in range(N): tongue.append((look_at((P[k] + P[k + 1]) / 2, P[k + 1]), (2.6 - .05 * k, 1.1, (P[k + 1] - P[k]).length + .5), pink))
+    boxes(tongue, bevel=.4, segments=5, group="guardian")
+    c = cf(tip.x - 2.2, tip.y, tip.z, 4, 24, 8)
+    block("Jungle", c @ cf(0, -2, 0), 4.2, group="pet")
+    boxes([(c @ cf(2.3, 0, 0), (.9, 3.4, 3.4), pink), (c @ cf(.6, 0, -2.4), (3.6, 1.4, .7), pink), (c @ cf(.6, 0, 2.4), (3.6, 1.4, .7), pink)], bevel=.3, segments=5, group="pet")
+    h = look_at((hx, .2, tip.z - 1.2), (tip.x, .2, tip.z + .4))
+    hero(h, {-1: ((-.05, -.12, -1), (.2, -.12, -1)), 1: ((.05, -.12, -1), (-.2, -.12, -1))}, {-1: ((-.2, -.75, -1), (0, -1, -.3)), 1: ((.2, -.75, -1), (0, -1, -.3))}, "rage", -26, (8, 62, 0))
+    for k in range(26):
+        boxes([(cf(hx + rng.uniform(-.5, 4), rng.uniform(.2, 2.4), tip.z + rng.uniform(-3, 2), *[rng.uniform(0, 180) for _ in range(3)]), (rng.uniform(.25, .8),) * 3, mat((240, 206, 140), 0, .8))], bevel=.06)
+    if wide: camera((-1, 3.4, -25), (0, 7.4, 4), 42, 4)
+    else: camera((-.4, 3.4, -28), (.6, 8.4, 4), 43, 4)
+    return ("hero", "guardian", "pet")
+
+
+def planete():
+    """Une planète miniature : toutes les zones en rond, le joueur court dessus, le Colosse surgit de derrière."""
+    world((170, 160, 255), .6)
+    light('SUN', (-30, 40, -44), (0, 0, 0), 3.8, (1, .96, .9)); light('AREA', (34, 10, 26), (0, 0, 0), 30000, (.8, .35, 1), 20)
+    R_ = 8.2; C = V((-2.5, -2.7, 4)) if wide else V((-1, -1.6, 4))
+    zones = [("Forest", (116, 208, 70)), ("Desert", (244, 200, 120)), ("Volcano", (84, 66, 70)), ("Snow", (236, 246, 255)), ("Ice", (130, 206, 245)), ("Jungle", (46, 150, 80))]
+    # sphère en cubes, colorée par secteur
+    cubes = []; s = .96; n = int(R_ / s) + 1
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            for k in range(-n, n + 1):
+                p = V((i, j, k)) * s; d = p.length
+                if R_ - 1.5 < d <= R_:
+                    a = (math.atan2(p.x, p.y) / (2 * math.pi) + .5 + 1 / 12) % 1; z = int(a * 6) % 6; col = zones[(z + 3) % 6][1]
+                    if abs(p.z) < 1.3: col = (236, 210, 158)
+                    cubes.append((Matrix.Translation(p), (s, s, s), mat(col if (i + j + k) % 2 else tuple(int(c * .93) for c in col), 0, .7)))
+    boxes(cubes, Matrix.Translation(C), bevel=.07, group="planet")
+
+    def on(angle, z, h=0):  # 0 = sommet, positif vers la gauche de l'écran ; pieds sur la planète
+        a = math.radians(angle); u = V((math.sin(a), math.cos(a), 0)); r = math.sqrt(max(1, R_ ** 2 - z ** 2)) + h
+        m = look_at((0, 0, 0), (0, 0, -1), u); m.translation = C + u * r + V((0, 0, z)); return m
+    P = lambda b, n, a, z, h, ry=0: model(f"src/shared/Run/Biomes/{b}Props.luau", n, on(a, z, -.4) @ cf(0, 0, 0, 0, ry), h, bevel=.05, group="planet")
+    for n_, a, z, h in (("TreeRoundA", 8, 2, 3.8), ("TreeMagicPink", 24, -3, 3.6), ("TreeTall", 30, 3, 4.6), ("Mushrooms", 8, -5, 1.6), ("Flowers", -8, -5.4, 1)): P("Forest", n_, a, z, h)
+    for n_, a, z, h in (("MiniVolcano1", 128, -3, 4.4), ("ObsidianSpire", 102, -4, 2.8), ("CharredTree", 146, -4.4, 2.2)): P("Volcano", n_, a, z, h)
+    for n_, a, z, h in (("SnPine1", 180, -3.6, 4), ("SnPine2", 204, -2.6, 4.6), ("SnPine3", 162, -2, 3.6)): P("SnowMountains", n_, a, z, h)
+    for n_, a, z, h in (("AjTree1", -62, -4, 4), ("AjTemple1", -78, -2.6, 4.4), ("AjTree2", -92, -4, 3.6)): P("AncientJungle", n_, a, z, h)
+    d = re.findall(r'Name = "(\w+)"', open(os.path.join(ROOT, "src/shared/Run/Biomes/DesertProps.luau"), encoding="utf8").read())
+    for k, n_ in enumerate([v for v in d if re.match("Cact|Palm|Pyram|Saguaro", v)][:4]): P("Desert", n_, 52 + k * 15, -4 + (k % 2) * 2, 3.6)
+    for k in range(5): boxes([(on(-118 - k * 8, -4 + (k % 3) * 1.6, 1) @ cf(0, 0, 0, 0, 30 * k, 8 - k * 5), (1, 3 + k % 3, 1), mat((170, 230, 255), .5, .1))], bevel=.1, group="planet")
+    h = on(-14, -1.2) @ cf(0, .1, 0, 0, -40, 0)
+    _, up = hero(h @ Matrix.Scale(1.08, 4), UP, RUN_LEGS, "scream", 14, (2, 18, 0))
+    block("Volcano", up @ cf(0, 4.2, -.1, 4, 30, 3), 2.8, group="hero")
+    light('AREA', h.translation + V((2, 5, -14)), h.translation + V((0, 4, 0)), 1500, (1, .94, .9), 6)
+    for k in range(5): coin(on(-40 - k * 10, -1.2, 1.8) @ cf(0, 0, 0, 0, 60), .75, group="")
+    # le gardien se hisse derrière la planète
+    g = cf(8.5, -1, 9, 0, -16, 0, .72) if wide else cf(5, 2, 10, 0, -12, 0, .66)
+    guardian(3, g, cf(0, -4, 2, 8), look_at((0, 17, 4), (-12, 11, -26)), cf(-13, 1.5, 8, 10, 24, 10), cf(17, 15, 10, 40, -10, -14), glow=6)
+    for k in range(60):
+        a, d_ = rng.uniform(0, 6.28), rng.uniform(13, 30); c = rng.choice(((190, 120, 255), (120, 200, 255), (110, 90, 160)))
+        boxes([(cf(math.cos(a) * d_, 2 + math.sin(a) * d_ * .7, rng.uniform(4, 22), *[rng.uniform(0, 180) for _ in range(3)]), (rng.uniform(.2, .9),) * 3, mat(c, 1.4))], bevel=.05)
+    if wide: camera((0, 5, -30), (0, 5.4, 4), 42, -3)
+    else: camera((0, 5, -32), (0, 5.8, 4), 44, -3)
+    return ("hero", "guardian", "planet")
+
+
+def cachette():
+    """Nuit : le joueur se cache derrière son bloc, deux yeux énormes fouillent le noir."""
+    world((40, 60, 140), .28)
+    light('SUN', (26, 40, 30), (0, 0, 0), 1.1, (.45, .6, 1))
+    ground((46, 58, 110), near=(0, 6), radius=100, bounce=False)
+    hx = -6.2 if wide else -3.4
+    guardian(8, cf(6 if wide else 2.6, 0, 12, 0, -14 if wide else -6), cf(0, 2, 3, 10), look_at((1, 16, 5), (-9, 5, -24)), cf(-14, 3.4, -8, 0, 18, 6), cf(13, 3.4, -6, 0, -12, -6), glow=9)
+    light('AREA', (4, 15, -2), (hx + 8, 0, -12), 3000, (.4, .85, 1), 4)
+    b = cf(hx + (3.4 if wide else 3), 0, -9.5, 0, 24)
+    block("Ice", b, 4.6, group="hero", glow=4)
+    # assis, genoux serrés, dos au bloc
+    hero(cf(hx - .5, -1.1, -10.5, 0, 22, 0), {-1: ((-.1, -.75, -.6), (.55, .3, -.9)), 1: ((.1, -.75, -.6), (-.55, .3, -.9))}, {-1: ((-.12, .28, -1), (0, -1, -.1)), 1: ((.12, .28, -1), (0, -1, -.1))}, "shh", 0, (4, -34, 0))
+    light('AREA', (hx - 4, 6, -20), (hx, 3, -10), 620, (1, .78, .5), 3)
+    for s in (-1, 1):
+        for k in range(7): prop("SnowMountains", f"SnPine{k % 3 + 1}", cf(s * (24 + rng.uniform(0, 12)), 0, 8 + k * 14, 0, rng.choice((0, 90))), .9)
+    if wide: camera((-1.6, 3, -25), (.4, 7.4, 4), 43, 3)
+    else: camera((-.6, 3, -28), (.2, 8.6, 4), 45, 3)
+    return ("hero", "guardian")
+
+
+def tete():
+    """Contrôle des cheveux : face, deux trois quarts, côté, dos."""
+    global SIZE
+    SIZE = (1500, 300); world((200, 215, 255), .9); light('SUN', (-14, 40, -45), (0, 0, 0), 3.4, (1, .98, .95))
+    for x, ry in ((5.2, 0), (2.6, 43), (0, -43), (-2.6, 90), (-5.2, 180)): hero(cf(x, 0, 0, 0, ry), {-1: (D, D), 1: (D, D)}, {-1: (D, D), 1: (D, D)}, "calm", size=1)
+    camera((0, 4.9, -60), (0, 4.7, 0), 2.5)
+    return ()
+
+
 def perso():
-    """Essai du personnage : face, trois quarts, dos."""
-    world((200, 215, 255), .8); light('SUN', (-25, 50, -45), (0, 0, 0), 4, (1, .97, .92)); ground((84, 180, 72), near=(0, 4), radius=40)
-    for x, ry, f in ((7.5, 0, "grin"), (2.6, 35, "scream"), (-2.6, -20, "wow"), (-7.5, 180, "sad")): hero(cf(x, 0, 0, 0, ry), STAND, STAND, f)
-    camera((0, 4, -17), (0, 3, 0), 28)
+    """Contrôle du personnage, mêmes angles que les captures de référence."""
+    world((200, 215, 255), .8); light('SUN', (-25, 50, -45), (0, 0, 0), 3.6, (1, .97, .92)); ground((84, 180, 72), near=(0, 4), radius=40, bounce=False)
+    rest = {-1: ((-.34, -.58, 0), (-.2, -.75, -.2)), 1: ((.34, -.58, 0), (.2, -.75, -.2))}; down = {-1: (D, D), 1: (D, D)}
+    for x, ry, f in ((8.4, 0, "calm"), (4.2, 35, "calm"), (0, -35, "scream"), (-4.2, 180, "calm")): hero(cf(x, 0, 0, 0, ry), rest, down, f)
+    hero(cf(-8.4, 0, 0, 0, 10), UP, RUN_LEGS, "scream", 10)
+    camera((0, 5, -26), (0, 3, 0), 22 if wide else 40)
     return ()
 
 

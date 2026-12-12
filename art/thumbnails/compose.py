@@ -147,6 +147,12 @@ SKY = {
     "course": [(0, (28, 130, 255)), (.5, (170, 228, 255))],
     "saut": [(0, (36, 78, 190)), (.5, (150, 205, 255))],
     "lave": [(0, (190, 34, 24)), (.4, (255, 132, 40)), (.7, (255, 214, 110))],
+    "selfie": [(0, (40, 150, 255)), (.5, (255, 240, 180))],
+    "gueule": [(0, (60, 160, 255)), (.5, (255, 232, 170))],
+    "dedans": [(0, (40, 140, 255)), (1, (120, 205, 255))],
+    "corde": [(0, (255, 120, 40)), (.6, (255, 222, 120))],
+    "planete": [(0, (22, 10, 74)), (.6, (96, 40, 190)), (1, (210, 80, 220))],
+    "cachette": [(0, (6, 8, 34)), (.6, (24, 44, 120))],
     "sanctuaire": [(0, (30, 136, 255)), (.65, (165, 226, 255))],
 }
 
@@ -168,6 +174,15 @@ def compose(n, f):
         c = (.36, .42) if wide else (.42, .4); glow(im, c, 1.0, (220, 70, 255), .85); rays(im, c, (230, 190, 255), .45, 40, 3, .42)
     elif n == "course": glow(im, (.5, .4), .8, (255, 255, 240), .8); clouds(im, 8, .06, .3, 6); rays(im, (.5, .42), (255, 255, 255), .5, 30)
     elif n == "saut": glow(im, (.36, .35), .8, (235, 250, 255), .9); clouds(im, 4, .1, .4, 5, (225, 240, 255), .7); rays(im, (.36, .4), (255, 255, 255), .6)
+    elif n in ("selfie", "corde"): glow(im, (.4, .35), .9, (255, 255, 220), .85); clouds(im, 6, .08, .4, 5, (255, 255, 255), .7); rays(im, (.4, .4), (255, 255, 255), .6, 30)
+    elif n == "gueule": glow(im, (.5, .45), .7, (255, 255, 240), .9); clouds(im, 3, .25, .45, 6)
+    elif n == "dedans": glow(im, (.5, .5), .7, (255, 255, 255), .6); clouds(im, 3, .25, .75, 5); rays(im, (.5, .5), (255, 255, 255), .6, 30, 2, .1)
+    elif n == "planete":
+        rng = random.Random(5); d = ImageDraw.Draw(im)
+        for _ in range(320):
+            x, y, r = rng.random() * W, rng.random() * H, rng.uniform(.5, 2.8) * H / 1080; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255))
+        glow(im, (.5, .6), .95, (255, 120, 230), .8); rays(im, (.5, .6), (230, 200, 255), .35, 34, 3, .4)
+    elif n == "cachette": glow(im, (.42, .25), .9, (60, 130, 255), .75)
     elif n == "lave": glow(im, (.5, .45), .8, (255, 246, 180), .85); clouds(im, 5, .06, .35, 6, (150, 36, 30), .55); rays(im, (.5, .5), (255, 240, 190), .5, 30)
     else:
         glow(im, (.5, .45), .9, (255, 255, 255), .7); clouds(im, 8, .18, .5, 6); rays(im, (.5, .5), (255, 255, 255), .5, 30)
@@ -178,7 +193,20 @@ def compose(n, f):
         im = ImageEnhance.Color(im).enhance(1.2); im.paste(dull, (0, 0), left)
     im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.14)).enhance(1.06)
     hero = open_(n, f, "_hero").getchannel("A")
+    if n == "cachette":  # les yeux percent le noir, le personnage reste net
+        base = im.copy(); ex = ((.38, .236), (.488, .25)) if wide else ((.397, .31), (.54, .325))
+        dark = Image.new("RGB", im.size, (8, 12, 44)); y, x = np.ogrid[:H, :W]; cx, cy = sum(p[0] for p in ex) / 2, sum(p[1] for p in ex) / 2
+        v = np.clip((np.hypot(x / H - cx * W / H, y / H - cy) - .18) / .75, 0, 1) * 150; im.paste(dark, (0, 0), Image.fromarray(v.astype('uint8')))
+        for p in ex: glow(im, p, .3, (110, 235, 255), .5); glow(im, p, .09, (235, 255, 255), .75)
+        im.paste(ImageEnhance.Brightness(base).enhance(1.12), (0, 0), hero)
     if n == "poursuite": outline(im, open_(n, f, "_guardian").getchannel("A"), e * .7, (255, 240, 150), (255, 120, 0), hero)
+    if n in ("selfie", "corde", "cachette", "planete"):
+        if n == "planete": outline(im, open_(n, f, "_planet").getchannel("A"), e * .5, (255, 255, 255), (255, 130, 240), ImageChops.lighter(hero, Image.new("L", im.size, 0)))
+        rim, halo = {"selfie": ((255, 246, 170), (255, 170, 30)), "corde": ((255, 246, 190), None), "cachette": ((120, 220, 255), (30, 110, 255)), "planete": ((255, 240, 150), (255, 120, 0))}[n]
+        pet = [open_(n, f, "_pet").getchannel("A")] if n == "corde" else [open_(n, f, "_planet").getchannel("A")] if n == "planete" else []
+        outline(im, open_(n, f, "_guardian").getchannel("A"), e * .7, rim, halo, ImageChops.lighter(hero, pet[0]) if pet else hero)
+        if n == "corde": outline(im, pet[0], e * .8, (255, 255, 255), None, hero)
+    if n == "dedans": outline(im, open_(n, f, "_pet").getchannel("A"), e * .6, (255, 255, 255))
     if n == "saut": outline(im, open_(n, f, "_guardian").getchannel("A"), e * .7, (235, 252, 255), (40, 130, 255), hero)
     if n in ("course", "lave"):
         rays(im, (.5, .5), (255, 255, 255), .34, 30, 9, .5)
@@ -187,7 +215,7 @@ def compose(n, f):
         outline(im, hands, e * .7, (214, 255, 190) if n == "course" else (255, 236, 150), None, hero)
     if n in ("rarete", "trounoir"): outline(im, open_(n, f, "_pet").getchannel("A"), e * .7, (255, 255, 255), (255, 90, 240), hero)
     if n == "sanctuaire": outline(im, open_(n, f, "_pet").getchannel("A"), e * .5, (255, 255, 255), None, hero)
-    outline(im, hero, e, (255, 255, 255))
+    outline(im, hero, e, (255, 255, 255), None, open_(n, f, "_pet").getchannel("A") if n == "dedans" else None)
     RED, WHITE, GREEN, GOLDS = [(255, 110, 90), (235, 10, 20)], [(255, 255, 255), (214, 228, 255)], [(190, 255, 90), (40, 200, 40)], [(255, 244, 130), (255, 160, 0)]
     LV = ([(230, 230, 230), (150, 155, 165)], "rainbow")
     if n == "niveaux":
@@ -201,6 +229,7 @@ def compose(n, f):
         elif n == "niveaux": text(im, "LVL 1", (.24, .9), .13, LV[0]); text(im, "LVL 20", (.76, .9), .13, LV[1])
         elif n == "trounoir": text(im, "???", (.82, .16), .2, "rainbow", -6)
         elif n == "sanctuaire": text(im, "+$1M/MIN", (.5, .12), .15, GREEN)
+        elif n == "cachette": text(im, "SHHH...", (.17, .14), .15, WHITE, 8)
         elif n == "saut": text(im, "!!", (.565, .2), .17, RED, -12)
     elif n in ("poursuite", "saut"): text(im, "!!", (.91, .13) if n == "poursuite" else (.09, .13), .15, RED, -12)
     elif n == "trounoir": text(im, "?", (.84, .16), .24, "rainbow", -8)
