@@ -8,7 +8,7 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
-local GemModel = require(script.Parent.GemModel)
+local BonusModel = require(script.Parent.BonusModel)
 local RunnerController = require(script.Parent.RunnerController)
 
 local DRAW_RANGE = 900
@@ -54,7 +54,7 @@ function GemManager.update(self: GemManager, runner: RunnerController.RunnerCont
 		elseif ahead < DRAW_RANGE then
 			local model = gem.Model
 			if not model then
-				model = GemModel.new()
+				model = BonusModel.gem(GemConfig.Height)
 				local sparkles = Instance.new("Sparkles")
 				sparkles.SparkleColor = Color3.fromRGB(205, 125, 255)
 				sparkles.Parent = model:FindFirstChildWhichIsA("BasePart")

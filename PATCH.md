@@ -167,11 +167,12 @@ Ne jamais mettre de mot de passe, de clé ou d'information privée dans ce fichi
 - Problème ou besoin : l'apparence actuelle des bonus et des gemmes sur le parcours doit changer.
 - Résultat attendu : à définir avec Yaokiz. Chaque bonus et la gemme se reconnaissent tout de suite pendant la course, dans le style cubique, low-poly et coloré du jeu.
 - Étapes :
-  - [ ] Choisir avec Yaokiz la nouvelle apparence de chaque bonus et de la gemme
-  - [ ] Refaire les bonus
-  - [ ] Refaire la gemme
+  - [x] Choisir avec Yaokiz la nouvelle apparence de chaque bonus et de la gemme
+  - [x] Refaire les bonus
+  - [x] Refaire la gemme
   - [ ] Vérifier la lisibilité en course, sur PC et sur téléphone
 - À respecter : apparence seulement. Le fonctionnement des bonus et des gemmes ne change pas (`CLAUDE.md`).
 - Suivi :
   - 2026-12-10, Yaokiz : tâche créée.
-- IMP / commit :
+  - 2026-12-12, Claude : aimant, bouclier, Jetpack et gemme refaits. Reste : la lisibilité sur un vrai téléphone.
+- IMP / commit : IMP-223

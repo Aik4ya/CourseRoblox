@@ -254,7 +254,7 @@ function RunHud.new(oneLife: boolean): RunHud
 end
 
 function RunHud.setGuardian(self: RunHud, gapStuds: number, danger: boolean, zone: number, redEyes: boolean)
-	self._guardian.Visible = true
+	self._guardian.Visible = self._return.Visible -- cachée pendant la décision de checkpoint (setDeciding), elle couvrait la fenêtre
 	if self._chaserZone ~= zone then
 		self._chaserZone = zone
 		GuardianHeadIcon.show(self._chaserView, self._chaserSkull, zone, redEyes)

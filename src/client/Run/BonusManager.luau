@@ -3,8 +3,8 @@
 -- Client uniquement. Réglages : BonusConfig.
 --
 -- Les bonus d'un segment sont calculés par CoinGenerator.layout (identiques sur le serveur) et
--- affichés avec le segment : objet coloré qui tourne et flotte dans une bulle, courbé comme le
--- parcours. Au contact : annonce au serveur (RunBonusPickup), qui valide et remplit l'emplacement
+-- affichés avec le segment : objet coloré qui tourne et flotte au-dessus d'un anneau lumineux (BonusModel, IMP-223),
+-- courbé comme le parcours. Au contact : annonce au serveur (RunBonusPickup), qui valide et remplit l'emplacement
 -- (IMP-067). Le joueur l'active (use → RunBonusUse) ; l'effet commence à la réponse du serveur (activate).
 -- Un objet du type déjà stocké est masqué ; il ne réapparaît pas à moins de RevealDistance du joueur.
 --
@@ -21,6 +21,7 @@ local BonusConfig = require(ReplicatedStorage.Shared.Run.BonusConfig)
 local CoinGenerator = require(ReplicatedStorage.Shared.Run.CoinGenerator)
 local Fork = require(ReplicatedStorage.Shared.Run.Fork)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local BonusModel = require(script.Parent.BonusModel)
 local SegmentManager = require(script.Parent.SegmentManager)
 
 type Segment = SegmentManager.Segment
@@ -91,80 +92,15 @@ local function part(parent: Instance, size: Vector3, color: Color3, material: En
 	return p
 end
 
--- Pièces d'un modèle placées relativement à son pivot (CFrame d'origine = pivot).
-local function place(model: Model, p: BasePart, rel: CFrame)
-	p.CFrame = rel
-	p:SetAttribute("Rel", true)
-	local _ = model
-end
-
--- Aimant en fer à cheval (rouge, pointes argentées).
-local function magnetShape(model: Model, k: number)
-	local red, silver = BonusConfig.Colors.Magnet, Color3.fromRGB(225, 230, 240)
-	place(model, part(model, Vector3.new(2.2, 0.6, 0.7) * k, red), CFrame.new(0, -0.9 * k, 0))
-	place(model, part(model, Vector3.new(0.6, 1.8, 0.7) * k, red), CFrame.new(-0.8 * k, 0, 0))
-	place(model, part(model, Vector3.new(0.6, 1.8, 0.7) * k, red), CFrame.new(0.8 * k, 0, 0))
-	place(model, part(model, Vector3.new(0.62, 0.5, 0.72) * k, silver), CFrame.new(-0.8 * k, 1.1 * k, 0))
-	place(model, part(model, Vector3.new(0.62, 0.5, 0.72) * k, silver), CFrame.new(0.8 * k, 1.1 * k, 0))
-end
-
--- Écusson de bouclier (bleu, bord clair).
-local function shieldShape(model: Model, k: number)
-	local blue, light = BonusConfig.Colors.Shield, Color3.fromRGB(220, 245, 255)
-	place(model, part(model, Vector3.new(2.0, 1.4, 0.4) * k, light), CFrame.new(0, 0.35 * k, 0))
-	place(model, part(model, Vector3.new(1.7, 1.2, 0.5) * k, blue), CFrame.new(0, 0.35 * k, 0))
-	place(model, part(model, Vector3.new(1.2, 0.7, 0.5) * k, blue), CFrame.new(0, -0.55 * k, 0))
-	place(model, part(model, Vector3.new(0.6, 0.5, 0.5) * k, blue), CFrame.new(0, -1.05 * k, 0))
-	place(model, part(model, Vector3.new(0.3, 1.0, 0.56) * k, light), CFrame.new(0, 0.1 * k, 0))
-end
-
--- Jetpack : deux réservoirs, sangle, flammes.
-local function jetShape(model: Model, k: number, flames: boolean)
-	local grey, dark = Color3.fromRGB(170, 176, 190), Color3.fromRGB(80, 86, 100)
-	place(model, part(model, Vector3.new(0.7, 2.0, 0.7) * k, grey, nil, Enum.PartType.Cylinder), CFrame.new(-0.45 * k, 0, 0) * CFrame.Angles(0, 0, math.pi / 2))
-	place(model, part(model, Vector3.new(0.7, 2.0, 0.7) * k, grey, nil, Enum.PartType.Cylinder), CFrame.new(0.45 * k, 0, 0) * CFrame.Angles(0, 0, math.pi / 2))
-	place(model, part(model, Vector3.new(1.6, 0.5, 0.6) * k, dark), CFrame.new(0, 0.3 * k, 0))
-	if flames then
-		local flame = Color3.fromRGB(255, 170, 40)
-		local a = part(model, Vector3.new(0.45, 0.9, 0.45) * k, flame, Enum.Material.Neon)
-		a.Name = "Flame"
-		place(model, a, CFrame.new(-0.45 * k, -1.45 * k, 0))
-		local b = part(model, Vector3.new(0.45, 0.9, 0.45) * k, flame, Enum.Material.Neon)
-		b.Name = "Flame"
-		place(model, b, CFrame.new(0.45 * k, -1.45 * k, 0))
-	end
-end
-
--- Objet posé sur la piste : symbole du bonus dans une bulle colorée.
-local function buildItem(kind: string): Model
-	local model = Instance.new("Model")
-	model.Name = "Bonus" .. kind
-	local bubble = part(model, Vector3.new(4.2, 4.2, 4.2), BonusConfig.Colors[kind], Enum.Material.Neon, Enum.PartType.Ball, 0.78)
-	bubble.Name = "Bubble"
-	place(model, bubble, CFrame.new())
-	if kind == "Magnet" then
-		magnetShape(model, 1)
-	elseif kind == "Shield" then
-		shieldShape(model, 1)
-	else
-		jetShape(model, 1, true)
-	end
-	model.WorldPivot = CFrame.new()
-	return model
-end
+local JET_SCALE, JET_APART = 0.75, 2.3 -- réservoirs de chaque côté du sac, sinon il les cache
 
 -- Visuels portés par le personnage.
 local function buildFx(kind: string): Model
-	local model = Instance.new("Model")
-	model.Name = "Fx" .. kind
-	if kind == "Magnet" then
-		magnetShape(model, 0.6)
-	elseif kind == "Shield" then
-		local bubble = part(model, Vector3.new(7.5, 7.5, 7.5), BonusConfig.Colors.Shield, Enum.Material.ForceField, Enum.PartType.Ball, 0.2)
-		place(model, bubble, CFrame.new())
-	else
-		jetShape(model, 0.75, true)
+	if kind ~= "Shield" then
+		return BonusModel.symbol(kind, if kind == "Magnet" then 0.55 else JET_SCALE, JET_APART)
 	end
+	local model = Instance.new("Model")
+	part(model, Vector3.new(7.5, 7.5, 7.5), BonusConfig.Colors.Shield, Enum.Material.ForceField, Enum.PartType.Ball, 0.2)
 	model.WorldPivot = CFrame.new()
 	return model
 end
@@ -220,7 +156,7 @@ function BonusManager.load(self: BonusManager, segment: Segment)
 		local pool = self._pools[b.Kind]
 		local model = pool and table.remove(pool)
 		if not model then
-			model = buildItem(b.Kind)
+			model = BonusModel.item(b.Kind)
 			model.Parent = self._container
 		end
 		local shift = if b.Side and plan.Fork then b.Side * Fork.offsetAt(plan.Fork, plan.Index * L + b.Offset) else 0
@@ -397,9 +333,9 @@ function BonusManager.update(self: BonusManager, dt: number, runner: Runner, roo
 			if p.Name == "Flame" and p:IsA("BasePart") then
 				p.Transparency = if math.floor(t * 20) % 2 == 0 then 0 else 0.35
 				-- Grandes flammes au décollage et à l'atterrissage (IMP-138).
-				local length = if runner.Y < BonusConfig.JetHeight - 0.1 then 2.4 else 0.7
+				local length = (if runner.Y < BonusConfig.JetHeight - 0.1 then 2.2 else 0.6) * (p:GetAttribute("Long") :: number)
 				p.Size = Vector3.new(p.Size.X, length, p.Size.Z)
-				p.CFrame = fx:GetPivot() * CFrame.new(if p.CFrame.X < fx:GetPivot().X then -0.34 else 0.34, -0.75 - length / 2, 0)
+				p.CFrame = fx:GetPivot() * CFrame.new((p:GetAttribute("Side") :: number) * JET_APART * JET_SCALE, BonusModel.FlameY * JET_SCALE - length / 2, 0)
 			end
 		end
 	end

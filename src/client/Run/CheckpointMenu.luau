@@ -1,12 +1,13 @@
 --!strict
 -- Menu de décision au checkpoint (IMP-042, style Folk Toybox depuis IMP-185) : deux gros boutons et un
 -- compte à rebours. Un seul choix possible ; sans choix à la fin du temps, "Secure". Pas de croix : il faut choisir.
--- Rangée Endurance (P-004) : celle du joueur et celle conseillée pour la zone suivante, en rouge si elle manque.
+-- Rangée Endurance (P-004) : verdict en clair pour la zone suivante, et jauge de l'Endurance du joueur face à celle conseillée.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CheckpointConfig = require(ReplicatedStorage.Shared.Run.CheckpointConfig)
+local Endurance = require(ReplicatedStorage.Shared.Run.Endurance)
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local Toy = require(ReplicatedStorage.Shared.UI.Toy)
@@ -28,10 +29,18 @@ export type CheckpointMenu = typeof(setmetatable(
 	CheckpointMenu
 ))
 
-local W, H, HH = 820, 590, K.HH
+local W, H, HH = 820, 646, K.HH
 local BTN_Y, BTN_W, BTN_H = HH + 26, 360, 230
 local STAKES_Y = BTN_Y + BTN_H + 22
 local ENDURANCE_Y = STAKES_Y + 76
+local BAR_W = 360
+-- Selon le retard d'Endurance (Endurance.late) : aucun, une zone au plus, moins de LateZones, au-delà.
+local VERDICTS = {
+	{ Title = "TU ES PRÊT !", Text = "Ton Endurance suffit : le gardien ne te rattrape que si tu te cognes.", Color = Toy.GOOD },
+	{ Title = "RISQUÉ", Text = "Le gardien te rattrapera doucement, même sans choc.", Color = Toy.GOLD },
+	{ Title = "TRÈS RISQUÉ", Text = "Le gardien te rattrapera vite. Presque aucune erreur permise !", Color = Color3.fromRGB(255, 140, 50) },
+	{ Title = "TU SERAS RATTRAPÉ !", Text = "Améliore ton Endurance au hub avant d'aller plus loin.", Color = Toy.BAD },
+}
 
 -- Ce que le joueur risque s'il continue (IMP-082) : créatures du sac, pièces et gemmes de la course.
 export type Stakes = { Creatures: number, Coins: number, Gems: number }
@@ -84,11 +93,21 @@ function CheckpointMenu.new(zone: number, onChoice: (string) -> (), stakes: Stak
 		end
 	end
 	if endurance then
-		local short = endurance.Level < endurance.Advised
-		local row = K.panel(pop, "Endurance", UDim2.fromOffset(30, ENDURANCE_Y), Vector2.new(W - 60, 56), K.C.dark, 3, 0.9)
-		K.icon(row, Assets.Shoe, 40, UDim2.fromOffset(44, 28), 6)
-		M.text(row, `ENDURANCE : {endurance.Level}`, 24, { name = "Mine", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(80, 28), size = UDim2.fromOffset(300, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = if short then Toy.BAD else Toy.GOOD })
-		M.text(row, `Conseillée en zone {zone + 1} : {endurance.Advised}`, 24, { name = "Advised", anchor = Vector2.new(1, 0.5), pos = UDim2.fromOffset(W - 60 - 24, 28), size = UDim2.fromOffset(400, 40), alignX = Enum.TextXAlignment.Right, z = 6, color = Toy.GOLD })
+		-- Verdict en clair d'abord, jauge ensuite : il n'y a que quelques secondes pour lire (IMP-223).
+		local late = Endurance.late(endurance.Level, zone + 1)
+		local verdict = VERDICTS[if late <= 0 then 1 elseif late <= 1 then 2 elseif late < Endurance.LateZones then 3 else 4]
+		local row = K.panel(pop, "Endurance", UDim2.fromOffset(30, ENDURANCE_Y), Vector2.new(W - 60, 112), K.C.dark, 3, 0.9)
+		K.icon(row, Assets.Shoe, 64, UDim2.fromOffset(54, 56), 6)
+		M.text(row, `ZONE {zone + 1} : {verdict.Title}`, 28, { name = "Verdict", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(100, 28), size = UDim2.fromOffset(W - 60 - 120, 40), alignX = Enum.TextXAlignment.Left, z = 6, color = verdict.Color })
+		M.text(row, verdict.Text, 20, { name = "Why", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(100, 58), size = UDim2.fromOffset(W - 60 - 120, 30), alignX = Enum.TextXAlignment.Left, z = 6, color = Toy.CREAM })
+		local bar = M.new("Frame", row, { Name = "Bar", Position = UDim2.fromOffset(100, 80), Size = UDim2.fromOffset(BAR_W, 18), BackgroundColor3 = Color3.fromRGB(20, 26, 48), BorderSizePixel = 0, ZIndex = 6 })
+		M.new("UICorner", bar, { CornerRadius = UDim.new(1, 0) })
+		local share = math.clamp(endurance.Level / math.max(1, endurance.Advised), 0, 1)
+		if share > 0 then
+			local fill = M.new("Frame", bar, { Name = "Fill", Size = UDim2.new(math.max(share, 0.06), 0, 1, 0), BackgroundColor3 = verdict.Color, BorderSizePixel = 0, ZIndex = 7 })
+			M.new("UICorner", fill, { CornerRadius = UDim.new(1, 0) })
+		end
+		M.text(row, `Ton Endurance : {endurance.Level} sur {endurance.Advised}`, 20, { name = "Level", anchor = Vector2.new(0, 0.5), pos = UDim2.fromOffset(100 + BAR_W + 18, 89), size = UDim2.fromOffset(W - 60 - 130 - BAR_W, 30), alignX = Enum.TextXAlignment.Left, z = 6, color = Toy.GOLD })
 	end
 	local note = M.text(pop, if oneLife then "Attention : au moindre choc, tu perds tout !" else "Attention : si le gardien t'attrape, tu perds tout !", 22, {
 		name = "Note", anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(W / 2, H - 30), size = UDim2.fromOffset(W - 60, 32), z = 6, color = Toy.BAD,

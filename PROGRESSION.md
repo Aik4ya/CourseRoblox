@@ -203,6 +203,7 @@
     - [x] Partie 3 : repères, consignes en course, blocage des menus (IMP-220).
     - [x] Partie 4 : cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
     - [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
+  - [x] Correctifs : bonus et gemmes, Endurance au checkpoint, liste des joueurs (IMP-223).
 
 
 
@@ -3628,3 +3629,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add hub and run music with volume settings »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'écoute du propriétaire.
+
+#### IMP-223 — Correctifs : bonus et gemmes, Endurance au checkpoint, liste des joueurs
+
+- Date : 2026-12-12
+- Description : nouveaux modèles des bonus et de la gemme ; verdict en clair et jauge d'Endurance au checkpoint ; revenu par minute et record de distance dans la liste des joueurs de Roblox.
+- Fichiers créés : src/client/Run/BonusModel.luau, src/server/Data/PlayerList.luau, AUDITS/IMP-223.md
+- Fichiers modifiés : src/client/Run/BonusManager.luau, GemManager.luau, GemModel.luau, CheckpointMenu.luau, RunHud.luau, src/server/Creatures/CreatureStore.luau, Sanctuary.luau, src/server/Main.server.luau, PATCH.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Currency (leaderstats), kit Toybox du projet
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: redesign bonuses and gems, clearer endurance, player list stats »
+- Push GitHub : voir historique Git
+- Statut : Terminé.

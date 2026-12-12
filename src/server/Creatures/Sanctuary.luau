@@ -107,9 +107,8 @@ end
 
 -- État envoyé au menu du joueur.
 local function snapshot(player: Player, data: Data): { [string]: any }
-	local rate, placed = PenIncome.rate(data.Owned)
+	local rate, placed = CreatureStore.income(player)
 	local boost = Perks.boost(player)
-	rate *= boost.Mult * (if boost.BoostUntil > os.time() then 2 else 1) -- taux affiché avec les avantages (IMP-178)
 	local list = {}
 	local counts: { [string]: number } = {}
 	for id, c in data.Owned do

@@ -34,6 +34,17 @@ function CreatureStore.bagCapacity(player: Player): number
 	return CreatureConfig.bagCapacity(if data then data.BagLevel else 1) + Perks.bagBonus(player) -- Grand sac (IMP-178)
 end
 
+-- Pièces par minute de l'enclos, avantages compris (IMP-178), et nombre de créatures placées.
+function CreatureStore.income(player: Player): (number, number)
+	local data = CreatureStore.data(player)
+	if not data then
+		return 0, 0
+	end
+	local rate, placed = PenIncome.rate(data.Owned)
+	local boost = Perks.boost(player)
+	return rate * boost.Mult * (if boost.BoostUntil > os.time() then 2 else 1), placed
+end
+
 function CreatureStore.luck(player: Player): number
 	local data = CreatureStore.data(player)
 	return if data then data.LuckLevel else 0
