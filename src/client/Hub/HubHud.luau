@@ -47,7 +47,10 @@ function HubHud.start()
 		end
 		Toy.K.tight(p, 3)
 		Toy.K.icon(wallet, icon, 70, UDim2.fromOffset(x + 34, 37), 6, -8).Name = name .. "Icon"
-		return Toy.M.text(p, "0", 32, { name = "Value", pos = UDim2.fromOffset(46, 0), size = UDim2.new(1, -56, 1, 0), alignX = Enum.TextXAlignment.Left, z = 5 })
+		local value = Toy.M.text(p, "0", 32, { name = "Value", pos = UDim2.fromOffset(46, 0), size = UDim2.new(1, -56, 1, 0), alignX = Enum.TextXAlignment.Left, z = 5 })
+		value.TextScaled = true -- « 12,3 Md » tient dans la pastille
+		Toy.M.new("UITextSizeConstraint", value, { MaxTextSize = 32 })
+		return value
 	end
 	local coins = pill("Coins", 0, Toy.ICON.coins)
 	local gems = pill("Gems", 236, Toy.ICON.gem)

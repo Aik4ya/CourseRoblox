@@ -21,6 +21,11 @@
     "ReplicatedFirst": {
       "$path": "src/first"
     },
+    "LocalizationService": {
+      "Game": {
+        "$path": "src/localization/Game.csv"
+      }
+    },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"

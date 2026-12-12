@@ -72,6 +72,8 @@ local FALL_TILT, FALL_TILT_TIME = -78, 0.3 -- degrés, s : bascule ventre vers l
 local ROLL_TIME = 0.5 -- s : roulade à l'atterrissage
 local ROLL_DIP = 1.3 -- studs : corps plus bas pendant la roulade
 
+local MAX_STEP = 1 / 12 -- s : sur un téléphone à la peine, un pas plus long sauterait par-dessus pièces, blocs et obstacles
+
 local RunnerController = {}
 RunnerController.__index = RunnerController
 
@@ -455,7 +457,7 @@ function RunnerController.startJetpack(self: RunnerController, duration: number)
 	if self.Sky then
 		self.SkyChanged:Fire("Left") -- quitte la voie céleste
 	end
-	self.Sky, self._falling, self.Base = false, false, 0
+	self.Sky, self._falling, self._dropping, self.Base = false, false, false, 0
 	self._rollTime = 0
 	self._jetPhase = "Up"
 	self._jetTime = BonusConfig.JetUpTime
@@ -676,7 +678,8 @@ function RunnerController.warp(self: RunnerController, on: boolean, fallHeight: 
 	self.Sliding, self._slideTime, self._lie, self._fastFall = false, 0, 0, false
 	if not on then
 		self.Y, self.Base, self._vy = fallHeight or 0, 0, 0
-		self._dropping = (fallHeight or 0) > 0
+		self._dropping = (fallHeight or 0) > 0 and not self._jetPhase -- Jetpack accordé pendant l'hyperespace : il prend la suite
+		self._jetFrom = self.Y
 		self._invulnerable = math.max(self._invulnerable, protection or 0)
 	end
 end
@@ -1042,7 +1045,7 @@ function RunnerController.start(self: RunnerController)
 
 	self:_bindInput()
 	self._janitor:Add(RunService.PreSimulation:Connect(function(dt: number)
-		self:_step(dt)
+		self:_step(math.min(dt, MAX_STEP))
 	end))
 	self._janitor:Add(function()
 		self:_setFlash(0)

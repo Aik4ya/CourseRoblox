@@ -209,7 +209,9 @@
   - [x] « 1 IN N » sans décimale, communes grises, peu communes vertes, carte plus petite (IMP-226).
   - [x] Pack test à 1 Robux (IMP-227).
   - [x] Écran de chargement et nouveau nom du jeu (IMP-228).
-  - [ ] Avant la sortie publique : retirer le Pack test de la vente.
+  - [x] Avant la sortie publique : retirer le Pack test de la vente (caché, sauf pour le compte créateur, IMP-229).
+  - [x] Corrections avant lancement et traduction anglaise (IMP-229).
+  - [ ] Points du propriétaire avant la v1 : `AUDITS/PRE-LANCEMENT-V1.md`.
 
 
 
@@ -3713,3 +3715,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add loading screen with new game name »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
+
+#### IMP-229 — Corrections avant lancement et traduction anglaise
+
+- Date : 2026-12-12
+- Description : audit complet avant la v1, 9 corrections (Jetpack après l'hyperespace, terrain sur serveur plein, blocs frappés hors du terrain, téléphones lents, textes coupés, pack test caché…) et traduction anglaise de tous les textes. Tout nouveau texte affiché doit avoir sa ligne dans tools/localization.py.
+- Fichiers créés : src/localization/Game.csv, src/localization/Game.meta.json, tools/localization.py, AUDITS/IMP-229.md, AUDITS/PRE-LANCEMENT-V1.md
+- Fichiers modifiés : default.project.json, BlockView, CreatureAnimator, HubHud, SettingsMenu, ShopMenu, UpgradeMenu, RunnerController, PlotService, ShopService, Highlands, ShopCatalog, FolkStud, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (Receipts), aucune modification
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: pre-launch fixes and English translation »
+- Push GitHub : voir historique Git
+- Statut : Terminé, points du propriétaire listés dans AUDITS/PRE-LANCEMENT-V1.md.

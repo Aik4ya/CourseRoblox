@@ -48,6 +48,12 @@ local function release(player: Player)
 	plot:SetAttribute("OwnerUserId", 0)
 	setSignText(plot, MapConfig.Plot.FreeText)
 	PenAppearance.set(plot, 1)
+	-- Serveur plein : l'arrivant entre parfois avant que le partant libère son terrain. Il le reçoit ici.
+	for _, waiting in Players:GetPlayers() do
+		if waiting ~= player then
+			assign(waiting)
+		end
+	end
 end
 
 function PlotService.getPlot(player: Player): Model?

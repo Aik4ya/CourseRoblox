@@ -14,6 +14,7 @@ local CoinConfig = require(ReplicatedStorage.Shared.Run.CoinConfig)
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local Endurance = require(ReplicatedStorage.Shared.Run.Endurance)
 local GemConfig = require(ReplicatedStorage.Shared.Run.GemConfig)
+local ShopCatalog = require(ReplicatedStorage.Shared.Shop.ShopCatalog)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Assets = require(ReplicatedStorage.Shared.UI.UiAssets)
 local Toy = require(ReplicatedStorage.Shared.UI.Toy)
@@ -29,7 +30,7 @@ end
 local ROWS = {
 	{ Id = "Bag", Tab = "Course", Title = "Sac magique", Icon = Assets.Bag, Desc = "Places pour les créatures dans ton sac pendant la course.", Action = "UpgradeBag", Level = "BagLevel", Cost = CreatureConfig.bagCost,
 		Effect = function(level)
-			return tostring(CreatureConfig.bagCapacity(level))
+			return tostring(CreatureConfig.bagCapacity(level) + (if Players.LocalPlayer:GetAttribute("PerkBigBag") then ShopCatalog.BagBonus else 0))
 		end },
 	{ Id = "Shield", Tab = "Course", Title = "Bouclier", Icon = Assets.Shield, Desc = "Chocs encaissés par le bouclier avant qu'il se brise.", Action = "UpgradeShield", Level = "ShieldLevel", Cost = BonusConfig.shieldCost,
 		Effect = function(level)
@@ -131,7 +132,8 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 				local f = K.panel(page, r.Id, UDim2.fromOffset(x0 + (i - 1) * (cw + GAP), 6), Vector2.new(cw, ch), t.Card, 3, 0.82)
 				local iconY = 92
 				K.rays(f, UDim2.fromOffset(cw / 2, iconY), cw * 2, "FFFFFF", 0.6, 3)
-				M.text(f, r.Title, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 })
+				M.text(f, r.Title, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 }).TextScaled = true
+				M.new("UITextSizeConstraint", f.Title, { MaxTextSize = 26 })
 				K.icon(f, r.Icon, 84, UDim2.fromOffset(cw / 2, iconY), 6, -6).Name = "Icon"
 				Toy.bar(f, "Level", UDim2.fromOffset(24, ch - 160), Vector2.new(cw - 48, 26), nil, 6)
 				M.text(f.Level, "", 17, { name = "Count", z = 9, w = 2.5 })
@@ -218,6 +220,7 @@ function UpgradeMenu.new(onReady: (ready: boolean) -> ()): ScreenGui
 		onReady(ready)
 	end
 	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
+	player:GetAttributeChangedSignal("PerkBigBag"):Connect(refresh)
 	for _, r in ROWS do
 		player:GetAttributeChangedSignal(r.Level):Connect(refresh)
 	end

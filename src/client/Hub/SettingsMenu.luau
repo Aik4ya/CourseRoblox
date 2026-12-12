@@ -33,7 +33,8 @@ function SettingsMenu.new(): ScreenGui
 		local f = K.panel(pop, "Set" .. r.Id, UDim2.fromOffset(28, y), Vector2.new(W - 56, ROW_H), K.C.dark, 3, 0.9)
 		K.icon(f, r.Icon, 64, UDim2.fromOffset(52, ROW_H / 2), 6, -6)
 		M.text(f, r.Title, 28, { name = "Title", pos = UDim2.fromOffset(98, 14), size = UDim2.fromOffset(W - 56 - 300, 36), alignX = Enum.TextXAlignment.Left, z = 6 })
-		M.text(f, r.Desc, 18, { name = "Desc", pos = UDim2.fromOffset(98, 52), size = UDim2.fromOffset(W - 56 - 300, 26), alignX = Enum.TextXAlignment.Left, z = 6, w = 2, color = Toy.MUTED })
+		M.text(f, r.Desc, 18, { name = "Desc", pos = UDim2.fromOffset(98, 52), size = UDim2.fromOffset(W - 56 - 300, 26), alignX = Enum.TextXAlignment.Left, z = 6, w = 2, color = Toy.MUTED }).TextScaled = true
+		M.new("UITextSizeConstraint", f.Desc, { MaxTextSize = 18 })
 		K.button(f, "Toggle", UDim2.fromOffset(W - 56 - 176, 16), Vector2.new(156, ROW_H - 32), K.C.buy, "OUI", 30, 6)
 		K.soft(f, 8, 0.25)
 		rows[r.Id] = f

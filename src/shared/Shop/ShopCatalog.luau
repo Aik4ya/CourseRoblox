@@ -4,7 +4,7 @@
 -- Id : identifiant Roblox du Game Pass ou du Developer Product, créé dans le Creator Hub. 0 = pas encore créé :
 -- le produit est affiché mais ne peut être ni acheté ni attribué (les modules LihFolk le refusent).
 -- Price : prix de référence en Robux. L'interface affiche le prix réel lu chez Roblox (prix régionaux).
--- Hidden : pas encore en vente.
+-- Hidden : pas en vente, sauf pour le créateur du jeu (vérifier un vrai achat en ligne).
 
 export type Item = {
 	Kind: "Pass" | "Product",
@@ -47,8 +47,8 @@ ShopCatalog.Items = {
 	LuckMax15 = { Kind = "Product", Id = 3743957721, Price = 79, Name = "Chance max", Tag = "15 MIN", Desc = "Chances du niveau 10 de l'amélioration Chance.", Icon = "Paw", Color = "sky", Category = "Boosts", Order = 3, Minutes = 15, PaidRandom = true },
 
 	Starter = { Kind = "Product", Id = 3743957734, Price = 99, Name = "Pack de départ", Tag = "1 FOIS", Desc = "1 h de revenus × 2 et 200 gemmes.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 1, Minutes = 60, Gems = 200, Limit = 1 },
-	-- Bêta seulement (demande du propriétaire du 2026-12-12) : vérifier un vrai achat pour 1 Robux. Avant la sortie : Hidden = true.
-	BetaTest = { Kind = "Product", Id = 3744056670, Price = 1, Name = "Pack test", Tag = "BÊTA", Desc = "10 gemmes, pour tester.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 2, Gems = 10 },
+	-- Demande du propriétaire du 2026-12-12 : vérifier un vrai achat pour 1 Robux. Caché aux joueurs pour la sortie.
+	BetaTest = { Kind = "Product", Id = 3744056670, Price = 1, Name = "Pack test", Tag = "BÊTA", Desc = "10 gemmes, pour tester.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 2, Gems = 10, Hidden = true },
 
 	-- Toute monnaie vendue en Robux (choix du propriétaire, IMP-215) : 1 R$ = 1 gemme payée, et plus le pack est gros,
 	-- plus la part offerte est grande (0, 11, 33, 50 %).
@@ -57,5 +57,9 @@ ShopCatalog.Items = {
 	Gems1200 = { Kind = "Product", Id = 3743957779, Price = 900, Name = "900 gemmes", Tag = "+ 300 OFFERTES", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 3, Gems = 900, Bonus = 300 },
 	Gems3000 = { Kind = "Product", Id = 3743957791, Price = 2000, Name = "2 000 gemmes", Tag = "+ 1 000 OFFERTES", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 4, Gems = 2000, Bonus = 1000 },
 } :: { [string]: Item }
+
+function ShopCatalog.onSale(item: Item, userId: number): boolean
+	return not item.Hidden or userId == game.CreatorId
+end
 
 return ShopCatalog

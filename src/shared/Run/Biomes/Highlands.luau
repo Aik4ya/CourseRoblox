@@ -39,7 +39,7 @@ local A = AshDesert.Props
 local Highlands = {}
 
 Highlands.Id = "Highlands"
-Highlands.DisplayName = "Hautes Terres Rocheuses"
+Highlands.DisplayName = "Hautes terres rocheuses"
 Highlands.LengthMeters = 1000
 
 Highlands.Colors = {

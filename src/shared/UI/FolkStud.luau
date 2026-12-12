@@ -78,7 +78,7 @@ local function text(parent: Instance, name: string, str: string, cx: number, cy:
 	local l = new("TextLabel", {
 		Name = name, BackgroundTransparency = 1, FontFace = FONT, Text = str, TextSize = size, TextColor3 = col or WHITE, ZIndex = z or 5,
 		Rotation = rot or 0, AnchorPoint = Vector2.new(a, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(0, size * 1.3),
-		AutomaticSize = Enum.AutomaticSize.X, AutoLocalize = false,
+		AutomaticSize = Enum.AutomaticSize.X,
 	}, parent)
 	new("UIStroke", { Name = "UIStroke", Thickness = TEXT_STROKE, Color = BLACK, LineJoinMode = TEXT_JOIN }, l)
 	if size >= 30 then

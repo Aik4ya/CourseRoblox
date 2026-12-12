@@ -38,8 +38,8 @@ function ShopService.start()
 	end)
 	for key, item in ShopCatalog.Items do
 		if item.Kind == "Product" and item.Hidden then
-			Receipts.SetPromptCheck(key, function()
-				return false, "Unavailable" -- pas encore en vente ; un reçu tardif est quand même attribué
+			Receipts.SetPromptCheck(key, function(player: Player)
+				return ShopCatalog.onSale(item, player.UserId), "Unavailable" -- pas en vente ; un reçu tardif est quand même attribué
 			end)
 		end
 	end

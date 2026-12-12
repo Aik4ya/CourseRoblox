@@ -68,7 +68,7 @@ function ShopMenu.new(openCosmetics: () -> ()): ScreenGui
 	local playerGui = player:WaitForChild("PlayerGui")
 	local byTab = {}
 	for key, item in ShopCatalog.Items do
-		if not item.Hidden then
+		if ShopCatalog.onSale(item, player.UserId) then
 			byTab[item.Category] = byTab[item.Category] or {}
 			table.insert(byTab[item.Category], { Key = key, Item = item })
 		end
@@ -127,7 +127,8 @@ function ShopMenu.new(openCosmetics: () -> ()): ScreenGui
 				local f = K.panel(page, e.Key, UDim2.fromOffset(x0 + (i - 1) * (cw + GAP), 6), Vector2.new(cw, ch), t.Card, 3, 0.82)
 				local iconY = 48 + (ch - 48 - 132) / 2
 				K.rays(f, UDim2.fromOffset(cw / 2, iconY), cw * 2, "FFFFFF", 0.7, 3)
-				M.text(f, e.Item.Name, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 })
+				M.text(f, e.Item.Name, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 }).TextScaled = true
+				M.new("UITextSizeConstraint", f.Title, { MaxTextSize = 26 })
 				K.icon(f, ITEM_ICON[e.Key] or I.gem, 92, UDim2.fromOffset(cw / 2, iconY), 6, -6).Name = "Icon"
 				M.text(f, e.Item.Tag, 32, { name = "Tag", pos = UDim2.fromOffset(8, ch - 124), size = UDim2.new(1, -16, 0, 40), z = 6, color = Toy.CREAM }).TextScaled = true
 				M.new("UITextSizeConstraint", f.Tag, { MaxTextSize = 32 })

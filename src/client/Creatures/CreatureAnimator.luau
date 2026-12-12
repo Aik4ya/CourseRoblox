@@ -283,7 +283,7 @@ function CreatureAnimator.start()
 			local ok, result = pcall(CreatureMesh.build, species)
 			if not ok then
 				warn(`[CreatureAnimator] {CreatureConfig.Species[species].Name} : {result}`)
-				return
+				continue -- les autres espèces gardent leurs animations
 			end
 			meshes[species] = result
 			task.wait()

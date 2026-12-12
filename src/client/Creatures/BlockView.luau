@@ -160,8 +160,20 @@ local function open(area: Area, block: Block)
 	seat:Destroy()
 end
 
+-- Le serveur n'ouvre un bloc que si le joueur est sur son terrain : même règle avant de compter un coup.
+local function onPlot(): boolean
+	local origin = BlockView.plotOrigin(Players.LocalPlayer)
+	local character = Players.LocalPlayer.Character
+	if not origin or not character then
+		return false
+	end
+	local at = origin:PointToObjectSpace(character:GetPivot().Position)
+	local half = MapConfig.Plot.Size / 2 - MapConfig.Plot.BorderWidth
+	return math.abs(at.X) < half and math.abs(at.Z) < half and at.Y < 30
+end
+
 local function hit(area: Area, block: Block)
-	if block.From or area.Blocks[block.Id] ~= block then
+	if block.From or area.Blocks[block.Id] ~= block or not onPlot() then
 		return
 	end
 	block.Hits += 1
