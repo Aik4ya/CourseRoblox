@@ -3,7 +3,7 @@
 from thumbkit import *
 from thumbkit import _mesh, _textured
 
-SKIN15, JACKET15, SHOE15 = (238, 222, 220), (40, 38, 42), (232, 226, 226)
+SKIN15, JACKET15, SHOE15 = (238, 230, 232), (40, 38, 42), (232, 226, 226)
 
 
 def loft(rings, n=64):
@@ -96,6 +96,7 @@ def _hair(hm, group):
     L(.36, (26, .5, 1.0), (34, .86, .86), (40, .97, .6), (36, .98, .3))
     L(.44, (36, .4, 1.04), (54, .88, .86), (58, 1.0, .48), (52, 1.0, .02))
     L(.46, (60, .25, 1.02), (74, .82, .82), (78, .95, .4), (70, .9, -.2))
+    L(.8, (14, .3, .98), (6, .6, .88), (2, .7, .62), (2, .7, .46))  # petite mèche au ras du front
     # devant, à droite : deux grandes mèches balayées sur le front
     L(.46, (30, .5, 1.0), (6, .84, .88), (-20, .95, .68), (-34, 1.0, .3))
     L(.48, (20, .3, 1.04), (-28, .76, 1.02), (-52, .97, .7), (-58, 1.02, .02))
@@ -132,7 +133,7 @@ def hero15(place, arms, legs, lean=0, head=(0, 0, 0), feet=None, face="smile", g
         v, f = loft(shoe, 72); _mesh("shoe", v, f, None, white, hips @ cf(*an, tilt, yaw) @ cf(0, -.02, -.14), group, True)
     _torso(up, group)
     box(up @ cf(0, 2.02, 0), (.62, .24, .62), skin, .04, 3)
-    hm = up @ cf(0, 2.8, 0, *head, 1.08)
+    hm = up @ cf(0, 2.71, 0, *head, 1.08)
     v, f = loft(rounded(-.66, .66, .72, .68, 4, .24, 10), 128)
     _mesh("head", v, f, None, skin, hm, group, True)
     n, h = 40, .5; v, uv, f = [], [], []  # visage plaqué sur la tête
@@ -140,6 +141,6 @@ def hero15(place, arms, legs, lean=0, head=(0, 0, 0), feet=None, face="smile", g
         x = -.5 + i / n; z = -.68 * (1 - (abs(x) / .72) ** 4) ** .25 - .006
         for y in (-h, h): v.append((x, y - .04, z)); uv.append((.5 - x, .5 + y))
     for i in range(n): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
-    _mesh("face", v, f, uv, _textured("face_" + face, face + ".png", .4, True), hm, group, True)
+    _mesh("face", v, f, uv, _textured("face_" + face, face + ".png", .8, True), hm, group, True)
     _hair(hm, group)
     return up

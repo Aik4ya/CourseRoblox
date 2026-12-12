@@ -71,9 +71,13 @@ d.line([(780, 655), (650, 300)], fill=K, width=44); d.line([(650, 300), (540, 27
 im.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "print.png"))
 
 # ---------------------------------------------------------------- explorateur R15 (hero15.py)
-im = Image.new("RGBA", (512 * S, 512 * S), (20, 18, 22, 0)); d = ImageDraw.Draw(im)  # sourire classique
-for x in (188, 324): d.ellipse([v * S for v in (x - 29, 116, x + 29, 216)], fill=INK)
-stroke(d, [(256 + 128 * math.cos(a), 282 + 124 * math.sin(a)) for a in [math.pi * (.06 + .88 * k / 200) for k in range(201)]], 22)
+# sourire classique, relevé point par point sur miniature.png : côtés presque droits, fond creusé, bouts amincis
+im = Image.new("RGBA", (512 * S, 512 * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); BLACK = (0, 0, 0, 255)
+for x in (182, 330): d.ellipse([v * S for v in (x - 25, 103, x + 25, 199)], fill=BLACK)
+half = [(0, 94), (13, 93), (26, 90), (39, 84.5), (52, 76.5), (65, 64.5), (78, 48), (91, 24), (101, 1)]
+for x in np.linspace(-101, 101, 1200):
+    y = np.interp(abs(x), *zip(*half)); w = 1.24 * np.interp(abs(x), (0, 60, 101), (21, 20, 14.5)) / 2; cx, cy = 256 + 1.24 * x, 353 + 1.24 * y
+    d.ellipse([v * S for v in (cx - w, cy - w, cx + w, cy + w)], fill=BLACK)
 im.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "smile.png"))
 
 # veste ouverte, t-shirt bleu, encolure et motif : 2,1 studs de large sur 2,02 de haut
@@ -91,4 +95,4 @@ im.resize((1050, 1010), Image.LANCZOS).save(os.path.join(OUT, "torso.png"))
 g = np.random.default_rng(3); u = np.linspace(0, 1, 256); t = np.linspace(1, 0, 512)[:, None]
 s = sum(a * np.sin(2 * np.pi * (f * u + p + .12 * np.sin(3 * t + p * 6))) for a, f, p in ((.5, 1.5, .1), (.3, 3.2, .55), (.2, 6.1, .3)))
 k = np.clip(.42 + .34 * s + .22 * np.exp(-((t - .55) / .2) ** 2), 0, 1)[..., None]
-Image.fromarray((np.array((66, 20, 4)) * (1 - k) + np.array((236, 118, 28)) * k).astype("uint8")).save(os.path.join(OUT, "hair15.png"))
+Image.fromarray((np.array((62, 20, 4)) * (1 - k) + np.array((232, 126, 28)) * k).astype("uint8")).save(os.path.join(OUT, "hair15.png"))

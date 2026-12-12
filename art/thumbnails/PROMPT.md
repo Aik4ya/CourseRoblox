@@ -27,7 +27,7 @@ Fais une miniature Roblox dans Blender, dans le style exact de la recette `fuite
 **Personnage** (`hero15`)
 - R15 en blocs aux arêtes très arrondies, joints visibles entre avant-bras et mains. Peau presque blanche.
 - Cheveux « bacon » : grosses mèches rondes cuivrées et brillantes, raie à gauche, front dégagé.
-- Visage classique : deux ovales noirs et un grand sourire en arc, rien d'autre. Il sourit même en danger : c'est le contraste qui fait la miniature.
+- Visage classique de Roblox (`smile.png`, relevé sur la référence) : deux ovales noirs étroits et un sourire bas et creusé, aux côtés presque droits et aux bouts amincis. Jamais un arc de cercle. La tête touche le col. Il sourit même en danger : c'est le contraste qui fait la miniature.
 - Veste noire ouverte aux pectoraux marqués, t-shirt bleu vif (30, 138, 240) à tache noire, pantalon vert sombre en tissu, baskets blanches rondes.
 
 **Matières et lumière** (Cycles, vue « Standard »)
