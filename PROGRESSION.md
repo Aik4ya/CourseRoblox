@@ -199,8 +199,8 @@
     - [x] Partie 1 : étapes, sauvegarde, bloc garanti (IMP-218).
     - [x] Partie 2 : guide, gestes et bulles (IMP-219).
     - [x] Partie 3 : repères, consignes en course, blocage des menus (IMP-220).
-- [x] Partie 4 : cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
-- [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
+    - [x] Partie 4 : cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
+    - [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
 
 
 
