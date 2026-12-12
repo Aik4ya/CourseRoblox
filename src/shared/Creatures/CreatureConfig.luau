@@ -85,6 +85,7 @@ CreatureConfig.Species = {
 	SkyIbex = { Name = "Bouquetastre", Rarity = "Celestial", Zone = 7, Height = 12 },
 	SkyJelly = { Name = "Médusastre", Rarity = "Celestial", Zone = 8, Height = 12 },
 	SkyMoth = { Name = "Papillastre", Rarity = "Celestial", Zone = 9, Height = 12 },
+	SkySloth = { Name = "Paresseastre", Rarity = "Celestial", Zone = 10, Height = 12 },
 } :: { [string]: Species }
 
 -- Slots : le même pour toutes (décision du propriétaire du 2026-12-11), sinon le compteur du sac trahirait la taille d'un bloc.

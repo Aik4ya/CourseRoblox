@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4, SkyJelly = 3.4, SkyMoth = 3.4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4, SkyJelly = 3.4, SkyMoth = 3.4, SkySloth = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1429,6 +1429,35 @@ function Species.SkyMoth(pose, t, p, w, x) -- bat des ailes en planant, ruines e
 		pair(pose, "Leg" .. k, function(s: number): CFrame
 			return angles(sin(t * 2 + k) * 0.12, 0, s * (0.1 + sin(t * 2.4 + k) * 0.08))
 		end)
+	end
+end
+
+function Species.SkySloth(pose, t, p, w, x) -- se balance doucement sous sa poutre, lianes qui ondulent, soleil qui tourne ; geste : grand balancement, jambes qui gigotent, regard vers le ciel
+	local rest = calm(w, x)
+	local swing = key(x, 0, 0, 0.6, 1, 2.6, 1, 3.2, 0)
+	pose.Body = at(0, sin(t * 1.1) * 0.6 + swing * 1.5, 0, 0, sin(t * 0.5) * 0.06 * rest, sin(t * 0.8) * 0.02)
+	pose.Sun = angles(0, 0, t * (0.15 + swing * 1.2))
+	pose.Sloth = angles(sin(t * 1.2) * (0.06 + 0.05 * w) + sin(t * 2.6) * 0.22 * swing, 0, sin(t * 0.9) * 0.04)
+	pose.Head = angles(sin(t * 1.2 - 0.8) * 0.05 + swing * 0.25, look(t) * 0.3 * rest, look(t) * 0.08 * rest + sin(t * 0.7) * 0.05)
+	pose.Tail = angles(sin(t * 1.5) * 0.15, sin(t * 1.1) * 0.2, 0)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + swing * 1.2, 0, 0, t * (0.6 + swing * 4), 0)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, swing * 0.2, -swing * 0.15)
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + swing * 0.2), s * (sin(t * 6 + 0.5) * 0.18 + swing * 0.4))
+	end)
+	pair(pose, "Arm", function(s: number): CFrame
+		return angles(0, 0, s * sin(t * 1.2) * 0.02)
+	end)
+	pair(pose, "Leg", function(s: number): CFrame
+		local ph = s > 0 and 0 or pi
+		return angles(sin(t * 1.2 + ph) * 0.12 + sin(t * 7 + ph) * 0.35 * swing, 0, s * (0.05 + sin(t * 0.9 + ph) * 0.05))
+	end)
+	for k = 1, 4 do
+		local ph = k * 1.3
+		pose["Vine" .. k] = angles(sin(t * 1.3 + ph) * 0.08 + swing * sin(t * 2.6) * 0.15, 0, sin(t * 0.9 + ph) * 0.1)
+		pose["Vine" .. k .. "b"] = angles(sin(t * 1.3 + ph - 0.7) * 0.14, 0, sin(t * 0.9 + ph - 0.6) * 0.16)
 	end
 end
 

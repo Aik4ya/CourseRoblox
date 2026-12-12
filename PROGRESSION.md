@@ -3363,3 +3363,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Papillastre, Celestial of zone 9 »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-204 — Le Paresseastre, Céleste de la zone 10
+
+- Date : 2026-12-12
+- Description : le Paresseastre (Céleste de la Jungle antique), paresseux-idole choisi par le propriétaire et jugé « parfait » : il pend par les bras à une poutre de temple flottante (or, jade, feuillage), masque d'idole en or et jade, fourrure moussue fleurie, longues griffes de jade, lianes fleuries, grand soleil de temple sculpté derrière lui. 303 blocs, 24 os. Animation : balancement doux, lianes qui ondulent, soleil qui tourne ; geste : grand balancement, jambes qui gigotent, regard vers le ciel. Les Célestes des zones 5 à 10 sont toutes faites.
+- Correctif : l'os du soleil avait trop de blocs pour un seul appel Luau (« Out of registers ») et bloquait tout le client ; découpé en trois os, et le générateur refuse désormais un os de plus de 80 blocs.
+- Fichiers créés : art/creatures/renders/SkySloth.png, AUDITS/IMP-204.md
+- Fichiers modifiés : art/creatures/celestial_creatures.py, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Paresseastre, Celestial of zone 10 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'animation

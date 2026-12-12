@@ -38,6 +38,7 @@ def bones_lua(x,label):
             assert name[0]!="*" or c[0]>0,(x.n,name,c)
             cs+=c
         assert k==0 or cs,(x.n,"os vide",name)
+        assert len(cs)<=240,(x.n,name,len(cs)//3,"blocs : trop pour un appel Luau (255 registres)")
         par="nil" if parent is None else f'"{parent}"'
         o.append(f'\tb("{name}", {par}, {", ".join(f(v) for v in pv)}'+(", centers("+", ".join(f(v) for v in cs)+")" if cs and k>0 else "")+")")
     o.append("end")
@@ -378,5 +379,80 @@ for k in range(4):
     else: a(X-2.4,2.0,Z-1.2,4.8,2.4,2.4,"terra9"); a(X-2.4,4.4,Z-1.2,4.8,.6,2.4,"ochre9"); a(X-.6,1.2,Z-.6,1.2,.8,1.2,"glow9")
 L9=x
 
-open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7,L8,L9)))
-open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre"),(L8,"Médusastre"),(L9,"Papillastre")))+"\n")
+# Paresseux-idole (zone 10) : grand paresseux suspendu à une poutre de temple flottante, masque d'idole en or et jade,
+# fourrure moussue fleurie, longues griffes de jade, grand soleil sculpté derrière lui, lianes fleuries -----------------
+PAL.update({k:(h(v),t) for k,v,t in(
+ ("leaf10","3fae3a","feuille"),("leafl10","7fd64a","feuille claire"),("leafd10","1f7a3a","feuille sombre"),
+ ("red10","e8402e","fleur rouge"),("orange10","f28a2a","fleur orange"),("yellow10","ffd23a","fleur jaune"),
+ ("stone10","a9a58c","pierre de temple"),("stonel10","c9c4a6","pierre claire"),("stones10","8c8a72","pierre ombrée"),
+ ("jade10","3fbf8f","jade"),("jadel10","7ee0b4","jade clair"),("jaded10","2a8c68","jade sombre"),("gold10","ffc42e","or"),("goldd10","d89a1a","or ombré"),
+ ("sloth10","9c7a58","pelage de paresseux"),("slothl10","e2d0aa","visage crème"),("slothd10","5a4030","taches sombres"),("moss10","5a8a3a","mousse"))})
+x=Rig("SkySloth"); a,m=x.a,x.m
+x.bone("Body",None,0,40,0); x.c("poutre de temple flottante, chapiteaux d'or, incrustations de jade")
+a(-22,48,-2.6,44,4,5.2,"stone10"); a(-22,52,-2.6,44,.8,5.2,"gold10"); a(-22,47.4,-2.6,44,.6,5.2,"goldd10")
+for X in(-18,-11,-4,3,10,17): a(X-.2,49,-2.9,2.4,2,.4,"jade10"); a(X+.5,49.6,-3.1,1,.8,.3,"jadel10")
+for sx in(-1,1):
+    X=sx*24-3; a(X,46,-3.4,6,8,6.8,"gold10"); a(X+.6,45,-2.8,4.8,1,5.6,"goldd10"); a(X+.6,54,-2.8,4.8,1,5.6,"goldd10")
+    a(X+1.6,48.6,-3.7,2.8,2.8,.4,"jade10"); a(X+1.9,55,-.8,2.2,4.4,2.2,"tq"); a(X+2.4,59.4,-.3,1.2,1.2,1.2,"tql")
+x.c("feuillage et fleurs sur la poutre")
+for X,Z,c in((-19,-1,"leaf10"),(-13,0,"leafl10"),(-6,-1.4,"leaf10"),(5,.2,"leafd10"),(12,-1,"leaf10"),(18,0,"leafl10")):
+    a(X,52.8,Z-1.6,4.4,1.8,4.4,c); a(X+1,54.4,Z-1,2.4,1,2.6,"leafl10")
+for X,c in((-16,"red10"),(-3,"yellow10"),(8,"orange10"),(15,"red10")): a(X,54.2,-2.4,1.4,1.4,1.4,c); a(X+.4,55.4,-2,.6,.6,.6,"yellow10")
+x.bone("Sun","Body",0,30,7.6); x.c("grand soleil de temple sculpté derrière lui")
+def disk(r,z,dz,c,step=2):
+    y=-r
+    while y<r:
+        yc=y+step/2; w=2*math.sqrt(max(0,r*r-yc*yc))
+        if w>1: a(-w/2,30+y,z,w,step,dz,c)
+        y+=step
+disk(22,8.4,1,"goldd10"); disk(20,7.8,1,"gold10")
+x.bone("SunCore","Sun",0,30,7.6) # un os ne doit pas dépasser ~80 blocs (limite de 255 registres de Luau)
+disk(16.4,7.4,1,"stonel10"); disk(13.4,7,1,"gold10"); disk(10,6.7,1,"jade10"); disk(6,6.4,1,"jadel10",1)
+x.bone("SunRays","Sun",0,30,7.6)
+for k in range(12):
+    ang=k/12*2*math.pi; cx,cy=math.cos(ang),math.sin(ang)
+    a(cx*23.6-1.8,30+cy*23.6-1.8,8.4,3.6,3.6,1,"gold10"); a(cx*26.6-1,30+cy*26.6-1,8.4,2,2,1,"goldd10")
+x.use("SunCore")
+for k in range(8):
+    ang=(k+.5)/8*2*math.pi; a(math.cos(ang)*18.2-.8,30+math.sin(ang)*18.2-.8,7.2,1.6,1.6,.6,"jaded10")
+x.bone("Sloth","Body",0,48,-1); x.c("corps de paresseux suspendu, ventre clair, mousse et fleurs sur le dos")
+a(-7,22,-5,14,18,11,"sloth10"); a(-5,24,-5.6,10,13,1,"slothl10"); a(-7.4,26,-4,14.8,12,9,"sloth10")
+a(-6,39,-3,12,2,8,"moss10"); a(-7.6,33,2,15.2,6,4,"moss10"); a(-5,30,5.6,10,6,1.2,"moss10")
+for X,Y,Z,c in((-4,41,-1,"red10"),(2,41,1,"yellow10"),(-6.8,37,4,"orange10"),(5.6,35,4.4,"red10"),(0,33,6.6,"yellow10")):
+    a(X,Y,Z,1.4,1.4,1.4,c); a(X+.4,Y+1.2,Z+.4,.6,.6,.6,"white")
+x.c("cristaux turquoise dans la mousse"); m(3.6,40.6,1.6,1.4,3,1.4,"tq"); a(-.7,40.8,2.4,1.4,4,1.4,"tq"); a(-.4,44.6,2.7,.8,.8,.8,"tql")
+x.bone("Tail","Sloth",0,24,6); a(-1.8,22,5.6,3.6,3.6,2.4,"sloth10"); a(-1.2,22.6,7.6,2.4,2.4,1,"moss10")
+x.bone("Head","Sloth",0,32,-6); x.c("grosse tête ronde, visage crème")
+a(-7.4,26.6,-12,14.8,12.4,8.4,"sloth10"); a(-6.2,27.4,-12.3,12.4,9.6,.6,"slothl10")
+for sx in(-1,1): a(-1.6+sx*3.6-1.4,29.4,-12.5,4.4,4.6,.4,"slothd10") # taches sombres des yeux, qui tombent
+a(-1.4,30.4,-12.8,2.8,1.6,.8,"dark"); a(-1.6,28.4,-12.6,3.2,.5,.4,"dark"); m(4.8,28.6,-12.5,1.6,1.1,.5,"pink6")
+x.c("masque d'idole en or et jade")
+a(-8,38.6,-12.8,16,2,1.4,"gold10"); a(-8,26.2,-12.8,16,1.2,1.4,"gold10"); m(6.8,27.4,-12.8,1.2,11.2,1.4,"gold10")
+a(-5.4,40.6,-12.6,10.8,1.6,1.2,"goldd10"); a(-3.6,42.2,-12.4,7.2,1.6,1,"gold10"); a(-1.8,43.8,-12.2,3.6,1.2,.8,"goldd10")
+a(-1.4,38.8,-13.4,2.8,2.8,.6,"jade10"); a(-.7,39.5,-13.8,1.4,1.4,.4,"jadel10")
+m(7.6,30,-12.2,1.6,4,1.6,"jade10"); m(7.8,27.4,-12,1.2,2.6,1.2,"gold10"); m(7.9,26.2,-11.9,1,1.2,1,"jadel10")
+x.bone("*Eye","Head",3,32,-12); x.c("yeux à iris turquoise"); eye(m,1.4,30.8,-12,"slothd10")
+celestial_sign(x,"Head",8,31,-10,47)
+x.c("bras qui s'accrochent à la poutre, longues griffes de jade")
+x.bone("*Arm","Sloth",7,31,-1)
+m(6.6,27,-3.4,4.6,10,4.8,"sloth10"); m(8.4,36,-3.6,4.6,12.6,5,"sloth10"); m(8.8,40,-4,3.8,4,1,"moss10")
+m(8,48.4,-3.8,5.6,4.4,1.4,"slothd10"); m(8,52,-3.4,5.6,1.6,6.4,"slothd10")
+for k in range(3): m(8.4+k*1.7,45-k*.3,-4.2,.9,3.8,.9,"jade10"); m(8.5+k*1.7,44-k*.3,-4.6,.7,1.2,.7,"jadel10")
+x.c("jambes pendantes, pieds griffus")
+x.bone("*Leg","Sloth",4.6,23,-1)
+m(2.6,13.6,-3.4,4.6,10,5,"sloth10"); m(2.4,11,-4,5,2.8,5.8,"slothd10")
+for k in range(3): m(2.8+k*1.6,9.2,-4.6,.9,2.2,.9,"jade10")
+x.c("lianes fleuries qui pendent de la poutre")
+for n,(X,L) in enumerate(((-19,16),(-14,11),(14,12),(19,17)),1):
+    x.bone(f"Vine{n}","Body",X,47.4,0); a(X-.4,47.4-L/2,-.4,.8,L/2,.8,"leafd10"); a(X-1.4,47.4-L/2+2,-1.4,2.2,1.6,2.2,"leaf10")
+    x.bone(f"Vine{n}b",f"Vine{n}",X,47.4-L/2,0); a(X-.4,47.4-L,-.4,.8,L/2,.8,"leafd10"); a(X+.2,47.4-L*.75,-1.2,2,1.4,2,"leafl10")
+    a(X-.9,47.4-L-1.6,-.9,1.8,1.8,1.8,("red10","orange10","yellow10","red10")[n-1]); a(X-.4,47.4-L-2.4,-.4,.8,.8,.8,"yellow10")
+SH={"Sloth","Tail","Head","*Eye","*HeadWing","Halo","*Leg"} # le corps pend plus bas que la poutre
+for b in x.b:
+    if b[8] in SH: b[1]=round(b[1]-6,2)
+for bn in x.bones:
+    if bn[0] in SH and bn[0]!="Sloth": bn[2][1]-=6
+L10=x
+
+open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7,L8,L9,L10)))
+open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre"),(L8,"Médusastre"),(L9,"Papillastre"),(L10,"Paresseastre")))+"\n")
