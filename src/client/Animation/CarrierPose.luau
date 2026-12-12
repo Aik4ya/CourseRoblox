@@ -6,6 +6,8 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local HubStyle = require(script.Parent.HubStyle)
+
 local CarrierPose = {}
 
 local RANGE = 150 -- studs depuis la caméra
@@ -76,6 +78,7 @@ end
 
 function CarrierPose.start()
 	RunService.PreSimulation:Connect(function(dt: number)
+		HubStyle.step(dt) -- d'abord : la démarche de porteur s'ajoute par-dessus
 		local eye = workspace.CurrentCamera.CFrame.Position
 		for _, player in Players:GetPlayers() do
 			local state = player:GetAttribute("RunState")

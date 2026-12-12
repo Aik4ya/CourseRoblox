@@ -99,6 +99,7 @@ export type RunnerPose = typeof(setmetatable(
 	{} :: {
 		Lift: CFrame, -- corps porté par le gardien (IMP-123), par rapport à sa place normale
 		Wary: boolean, -- gardien tout proche : coups d'œil en arrière
+		Weight: number, -- part de la pose, le reste vient des animations de Roblox (HubStyle, IMP-213)
 		Style: string?, -- style d'animation imposé (aperçu) ; sinon celui que le joueur a équipé (IMP-211)
 		_player: Player?,
 		_glance: number,
@@ -135,6 +136,7 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 	return setmetatable({
 		Lift = CFrame.identity,
 		Wary = false,
+		Weight = 1,
 		Style = nil :: string?,
 		_player = Players:GetPlayerFromCharacter(character),
 		_glance = 0,
@@ -267,7 +269,7 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 			pose = self._from[name]:Lerp(pose, self._blend)
 		end
 		shown[name] = pose
-		joint.Transform = pose
+		joint.Transform = if self.Weight < 1 then joint.Transform:Lerp(pose, self.Weight) else pose
 	end
 
 	local pivot = bag and bag:FindFirstChild("Pivot")

@@ -139,8 +139,7 @@ local function run(dt: number)
 	ground:PivotTo(CFrame.new(ORIGIN - Vector3.new(0, 0, travelled // PERIOD * PERIOD)) * groundPivot)
 	if rig then
 		local torso = r.Model:FindFirstChild("UpperTorso") :: BasePart?
-		rig.Part.CFrame = CFrame.new(at.X, if torso then torso.Position.Y else at.Y, at.Z + TrailView.BEHIND)
-		TrailView.setSpeed(rig, SPEED, dt)
+		TrailView.place(rig, CFrame.new(at.X, if torso then torso.Position.Y else at.Y, at.Z), SPEED, dt)
 		for _, e in rig.Emitters do
 			e.Enabled = true
 		end
@@ -180,7 +179,7 @@ function CosmeticStage.show(shown: Cosmetics.Kind, trail: string, anim: string, 
 		if trail ~= "" and folder then
 			rig = TrailView.build(trail, folder)
 			if rig and runner then
-				rig.Part.CFrame = runner.Root.CFrame * CFrame.new(0, 0, TrailView.BEHIND)
+				TrailView.place(rig, runner.Root.CFrame, SPEED, 0)
 			end
 		end
 	end

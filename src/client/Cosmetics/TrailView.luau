@@ -18,9 +18,10 @@ local JUMP = 25 -- studs en une image : téléportation, le ruban ne doit pas la
 local MOVING = 5 -- studs/s : en dessous, pas de particules
 local BEHIND = 0.7 -- studs derrière le centre du joueur : les rubans sortent de dessous le sac
 local LENGTH = 7.5 -- studs : la caméra de course est à 14 studs derrière le joueur
+local SWAY, TWIST, WAVE = 0.75, math.rad(30), 11 -- studs, rad, studs : les rubans ondulent, sinon on ne les verrait pas de dos
 local LIFE = { 0.12, 0.6 } -- s : durée d'un ruban, selon la vitesse
 
--- X, Y : place dans le dos ; Fade : transparence au départ ; Length : part de LENGTH.
+-- Rubans verticaux (IMP-213). X : hauteur dans le dos ; Width : hauteur du ruban ; Y : décalage de côté ; Fade : transparence au départ ; Length : part de LENGTH.
 type Ribbon = { X: number, Width: number, Y: number, Color: ColorSequence, Glow: number, Fade: number, Length: number }
 type Dust = { Recipe: string, Color: ColorSequence } -- recette de VfxPresets, recolorée
 type Look = { Ribbons: { Ribbon }, Dust: { Dust } }
@@ -112,14 +113,12 @@ local LOOKS: { [string]: Look } = {
 	TrailRainbow = { Ribbons = {}, Dust = { { Recipe = "TrailGlint", Color = two("ffffff", "fff5aa") } } },
 }
 for i, hex in { "ff2e3e", "ff8a1a", "ffd814", "2fcf3a", "1f8fff", "9440ff" } do
-	table.insert(LOOKS.TrailRainbow.Ribbons, { X = (i - 3.5) * 0.38, Width = 0.39, Y = 0, Color = two(hex, hex), Glow = 0, Fade = 0, Length = 1.1 })
+	table.insert(LOOKS.TrailRainbow.Ribbons, { X = (3.5 - i) * 0.38, Width = 0.39, Y = 0, Color = two(hex, hex), Glow = 0, Fade = 0, Length = 1.1 })
 end
 
-export type Rig = { Id: string, Part: BasePart, Ribbons: { { Trail: Trail, Length: number } }, Emitters: { ParticleEmitter }, Speed: number, Shown: number }
+export type Rig = { Id: string, Part: BasePart, Ribbons: { { Trail: Trail, Length: number } }, Emitters: { ParticleEmitter }, At: CFrame, Phase: number, Speed: number, Shown: number }
 
 local rigs: { [Player]: Rig } = {}
-
-TrailView.BEHIND = BEHIND
 
 local function attachment(part: BasePart, x: number, y: number): Attachment
 	local a = Instance.new("Attachment")
@@ -142,11 +141,11 @@ function TrailView.build(id: string, parent: Instance): Rig?
 	local ribbons, emitters = {}, {}
 	for _, r in look.Ribbons do
 		local t = Instance.new("Trail")
-		t.Attachment0, t.Attachment1 = attachment(part, r.X - r.Width / 2, r.Y), attachment(part, r.X + r.Width / 2, r.Y)
+		t.Attachment0, t.Attachment1 = attachment(part, r.Y, r.X - r.Width / 2), attachment(part, r.Y, r.X + r.Width / 2)
 		t.Color = r.Color
 		t.LightEmission, t.LightInfluence = r.Glow, 1 - r.Glow
-		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, r.Fade + 0.05), NumberSequenceKeypoint.new(0.5, r.Fade + 0.35), NumberSequenceKeypoint.new(1, 1) })
-		t.WidthScale = NumberSequence.new(1, 0.2) -- le ruban s'effile
+		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, r.Fade), NumberSequenceKeypoint.new(0.6, r.Fade + 0.2), NumberSequenceKeypoint.new(1, 1) })
+		t.WidthScale = NumberSequence.new(1, 0.6) -- le ruban s'effile
 		t.Lifetime = LIFE[2]
 		t.MinLength = 0.2
 		t.Parent = part
@@ -159,7 +158,7 @@ function TrailView.build(id: string, parent: Instance): Rig?
 		table.insert(emitters, e)
 	end
 	part.Parent = parent
-	return { Id = id, Part = part, Ribbons = ribbons, Emitters = emitters, Speed = 0, Shown = 0 }
+	return { Id = id, Part = part, Ribbons = ribbons, Emitters = emitters, At = CFrame.identity, Phase = 0, Speed = 0, Shown = 0 }
 end
 
 local function drop(player: Player)
@@ -171,7 +170,7 @@ local function drop(player: Player)
 end
 
 -- Adapte la durée des rubans à la vitesse (lissée) : même longueur à 16 ou à 49 studs/s.
-function TrailView.setSpeed(rig: Rig, speed: number, dt: number)
+local function setSpeed(rig: Rig, speed: number, dt: number)
 	rig.Speed += (speed - rig.Speed) * math.min(1, 6 * dt)
 	speed = rig.Speed
 	if math.abs(speed - rig.Shown) < 2 then
@@ -181,6 +180,14 @@ function TrailView.setSpeed(rig: Rig, speed: number, dt: number)
 	for _, r in rig.Ribbons do
 		r.Trail.Lifetime = math.clamp(LENGTH * r.Length / math.max(speed, 1), LIFE[1], LIFE[2])
 	end
+end
+
+-- Pose la traînée en `at` (centre du buste, regard vers l'avant) et la fait onduler avec la distance parcourue.
+function TrailView.place(rig: Rig, at: CFrame, speed: number, dt: number)
+	rig.At = at
+	rig.Phase += (speed * dt + dt) / WAVE * math.pi * 2
+	rig.Part.CFrame = at * CFrame.new(SWAY * math.sin(rig.Phase), 0, BEHIND) * CFrame.Angles(0, 0, TWIST * math.cos(rig.Phase * 0.7))
+	setSpeed(rig, speed, dt)
 end
 
 local function step(dt: number)
@@ -206,13 +213,12 @@ local function step(dt: number)
 			if not made then
 				continue
 			end
-			made.Part.CFrame = CFrame.new(at) * CFrame.new(0, 0, BEHIND)
+			TrailView.place(made, CFrame.new(at), 0, 0)
 			rigs[player] = made
 			continue
 		end
-		local from = rig.Part.CFrame
-		local facing = from.Rotation
-		local moved = at - (from * CFrame.new(0, 0, -BEHIND)).Position
+		local facing = rig.At.Rotation
+		local moved = at - rig.At.Position
 		local flat = Vector3.new(moved.X, 0, moved.Z)
 		local jumped = moved.Magnitude > JUMP
 		if running then
@@ -220,13 +226,11 @@ local function step(dt: number)
 		elseif not jumped and flat.Magnitude > 0.02 then
 			facing = CFrame.lookAlong(Vector3.zero, flat)
 		end
-		rig.Part.CFrame = CFrame.new(at) * facing * CFrame.new(0, 0, BEHIND)
+		TrailView.place(rig, CFrame.new(at) * facing, if jumped then 0 else flat.Magnitude / math.max(dt, 1e-3), dt)
 		if jumped then
 			for _, r in rig.Ribbons do
 				r.Trail:Clear()
 			end
-		else
-			TrailView.setSpeed(rig, flat.Magnitude / math.max(dt, 1e-3), dt)
 		end
 		local moving = not jumped and flat.Magnitude > MOVING * dt
 		for _, e in rig.Emitters do

@@ -170,6 +170,7 @@
     - [x] Quatre enclos personnalisés : Bonbon, Volcan, Palais de glace, Galaxie (IMP-210).
     - [x] Quatre styles d'animation : Ninja, Robot, Super-héros, Zombie (IMP-211).
     - [x] Onglet « Cosmétiques » de la boutique, avec aperçu 3D (IMP-212).
+    - [x] Styles visibles au hub, traînées verticales (IMP-213).
   - [ ] Cadeaux.
   - [ ] Offres spéciales.
   - [ ] Fidélité.
@@ -3487,3 +3488,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add cosmetics screen with live 3D preview »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire et du test sur téléphone
+
+#### IMP-213 — Styles d'animation au hub et traînées verticales
+
+- Date : 2026-12-12
+- Description : les styles d'animation se voient aussi au hub, pour tous les joueurs ; les traînées sont des rubans verticaux qui ondulent.
+- Fichiers créés : src/client/Animation/HubStyle.luau, AUDITS/IMP-213.md
+- Fichiers modifiés : src/client/Animation/RunnerPose.luau, src/client/Animation/CarrierPose.luau, src/client/Cosmetics/TrailView.luau, src/client/Cosmetics/CosmeticStage.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: show run styles in hub and make trails vertical »
+- Push GitHub : voir historique Git
+- Statut : Terminé. Styles, enclos, prix et boutique des IMP-209 à IMP-212 validés par le propriétaire le 2026-12-12.
