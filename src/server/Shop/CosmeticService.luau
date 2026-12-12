@@ -12,7 +12,7 @@ local Cosmetics = require(ReplicatedStorage.Shared.Shop.Cosmetics)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
-local PenAppearance = require(script.Parent.Parent.Map.PenAppearance)
+local PenAppearance = require(ReplicatedStorage.Shared.Shop.PenAppearance)
 local PlotService = require(script.Parent.Parent.Map.PlotService)
 
 local CosmeticService = {}

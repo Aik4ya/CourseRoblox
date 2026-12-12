@@ -4,6 +4,7 @@
 -- La clôture, l'arche et le damier sont recolorés, et des ornements sans collision s'ajoutent sur les poteaux
 -- d'angle et l'arche. La couleur du terrain (bordure, chapeaux, panneau du nom) reste la même.
 -- Un enclos personnalisé (IMP-210, thèmes dans Shared/Shop/PenThemes) remplace ces aspects par le sien.
+-- Appliqué par le serveur sur les terrains ; l'aperçu de la boutique (client) s'en sert sur sa copie (IMP-212).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local PenThemes = require(ReplicatedStorage.Shared.Shop.PenThemes)
 local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
-local VoxelModel = require(script.Parent.VoxelModel)
+local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 
 local PenAppearance = {}
 

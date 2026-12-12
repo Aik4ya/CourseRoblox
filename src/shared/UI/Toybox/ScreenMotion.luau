@@ -219,7 +219,7 @@ function S.blur(on)
 	else
 		S.tw(b, 0.3, {FarIntensity = 0})
 		if other then other.Enabled = true end
-		if baseFov then S.tw(cam, 0.35, {FieldOfView = baseFov}, Enum.EasingStyle.Quart); baseFov = nil end
+		if baseFov then S.tw(cam, 0.35, {FieldOfView = baseFov}, Enum.EasingStyle.Quart); task.delay(0.4, function() if openCount == 0 then baseFov = nil end end) end -- GREEDRUSH : gardé si une autre fenêtre s'ouvre aussitôt
 	end
 end
 -- glossy header: top highlight + the glass bands slide across in a loop while the window is shown

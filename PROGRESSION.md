@@ -169,7 +169,7 @@
     - [x] Traînées dans le dos, une par zone construite, en pièces (IMP-209).
     - [x] Quatre enclos personnalisés : Bonbon, Volcan, Palais de glace, Galaxie (IMP-210).
     - [x] Quatre styles d'animation : Ninja, Robot, Super-héros, Zombie (IMP-211).
-    - [ ] Onglet « Cosmétiques » de la boutique, avec aperçu 3D.
+    - [x] Onglet « Cosmétiques » de la boutique, avec aperçu 3D (IMP-212).
   - [ ] Cadeaux.
   - [ ] Offres spéciales.
   - [ ] Fidélité.
@@ -3474,3 +3474,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add four run animation styles »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur le style
+
+#### IMP-212 — Onglet « Cosmétiques » de la boutique
+
+- Date : 2026-12-12
+- Description : écran d'essayage avec aperçu 3D du personnage en course ou de l'enclos, rotation de la vue, boutons Acheter, Équiper et Retirer.
+- Fichiers créés : src/client/Cosmetics/CosmeticStage.luau, src/client/Cosmetics/CosmeticMenu.luau, AUDITS/IMP-212.md
+- Fichiers modifiés : src/shared/Shop/PenAppearance.luau (déplacé depuis src/server/Map), src/client/Hub/ShopMenu.luau, src/client/Hub/HubHud.luau, src/client/Cosmetics/TrailView.luau, src/shared/UI/Toybox/ScreenMotion.luau, src/server/Main.server.luau, src/server/Map/PlotService.luau, src/server/Creatures/Sanctuary.luau, src/server/Shop/CosmeticService.luau, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (Net, kit Toybox)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add cosmetics screen with live 3D preview »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire et du test sur téléphone

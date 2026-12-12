@@ -119,6 +119,8 @@ export type Rig = { Id: string, Part: BasePart, Ribbons: { { Trail: Trail, Lengt
 
 local rigs: { [Player]: Rig } = {}
 
+TrailView.BEHIND = BEHIND
+
 local function attachment(part: BasePart, x: number, y: number): Attachment
 	local a = Instance.new("Attachment")
 	a.Position = Vector3.new(x, y, 0)

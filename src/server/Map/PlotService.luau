@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
-local PenAppearance = require(script.Parent.PenAppearance)
+local PenAppearance = require(ReplicatedStorage.Shared.Shop.PenAppearance)
 
 local PlotService = {}
 

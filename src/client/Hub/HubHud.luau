@@ -13,6 +13,7 @@ local SanctuaryMenu = require(script.Parent.Parent.Creatures.SanctuaryMenu)
 local UpgradeMenu = require(script.Parent.UpgradeMenu)
 local BestiaryMenu = require(script.Parent.Parent.Creatures.BestiaryMenu)
 local ShopMenu = require(script.Parent.ShopMenu)
+local CosmeticMenu = require(script.Parent.Parent.Cosmetics.CosmeticMenu)
 local SettingsMenu = require(script.Parent.SettingsMenu)
 local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local HudRail = require(ReplicatedStorage.Shared.UI.Toybox.HudRail)
@@ -78,7 +79,11 @@ function HubHud.start()
 	end)
 
 	-- Une fenêtre à la fois : ouvrir l'une ferme les autres, rappuyer referme.
-	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = SettingsMenu.new(), Shop = ShopMenu.new() }
+	local open: (name: string?) -> ()
+	local shop = ShopMenu.new(function()
+		open("Cosmetics")
+	end)
+	local windows: { [string]: ScreenGui } = { Upgrades = upgrades, Bestiary = BestiaryMenu.new(), Settings = SettingsMenu.new(), Shop = shop, Cosmetics = CosmeticMenu.new() }
 	-- Téléphone : joystick et saut masqués tant qu'une fenêtre est ouverte, ils recouvraient ses coins.
 	-- En course, RunnerController les gère : on n'y touche qu'au hub.
 	local watched: { [ScreenGui]: boolean } = {}
@@ -119,7 +124,7 @@ function HubHud.start()
 	local function setOpen(gui: ScreenGui, on: boolean)
 		gui:SetAttribute("Open", on)
 	end
-	local function open(name: string?)
+	function open(name: string?)
 		watch(SanctuaryMenu.gui) -- créée par SanctuaryMenu.start, pas forcément avant HubHud
 		local sanctuary = SanctuaryMenu.gui
 		local wasOpen = sanctuary ~= nil and sanctuary:GetAttribute("Open") == true

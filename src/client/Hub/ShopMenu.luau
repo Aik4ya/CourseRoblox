@@ -30,6 +30,7 @@ local MESSAGES = {
 local I = Toy.ICON
 local ITEM_ICON = { VIP = I.trophy, BigBag = I.bag, Gold2x = I.coins, Reserve48 = I.clock, Boost30 = I.cash, Boost120 = I.moneybag, LuckMax15 = I.paw, Starter = I.chest }
 local TABS = {
+	{ Id = "Cosmetics", Label = "Cosmétiques", Icon = I.gifts, Card = K.cs("D7A6FF", "9C55F0", "6A28C8") }, -- ouvre CosmeticMenu (IMP-212)
 	{ Id = "Avantages", Icon = I.trophy, Card = K.cs("FFE27A", "FFB52E", "E8801A") },
 	{ Id = "Boosts", Icon = I.bolt, Card = K.cs("A6F57A", "4CCB3A", "2A9A24") },
 	{ Id = "Offres", Icon = I.gem, Card = K.cs("FFB0E0", "F05AB4", "C02A86") },
@@ -60,7 +61,8 @@ local function descOf(item): string
 	return if item.PaidRandom then luckOdds() else item.Desc
 end
 
-function ShopMenu.new(): ScreenGui
+-- `openCosmetics` : l'onglet « Cosmétiques » est un écran à part, avec son aperçu 3D.
+function ShopMenu.new(openCosmetics: () -> ()): ScreenGui
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local byTab = {}
@@ -83,7 +85,12 @@ function ShopMenu.new(): ScreenGui
 	local PAGE_Y = TAB_Y + 58 + 22
 	local PAGE_H = H - PAGE_Y - 66 -- reste la ligne de détail en bas
 	local show -- défini plus bas
+	local current = nil
 	local _, selectTab = Toy.tabs(gui, pop, W, TAB_Y, TABS, function(id)
+		if id == "Cosmetics" then
+			openCosmetics()
+			return
+		end
 		show(id)
 	end)
 	local pages = {}
@@ -138,7 +145,6 @@ function ShopMenu.new(): ScreenGui
 	K.finish(gui, nil, playerGui)
 
 	local prices = {}
-	local current = nil
 	local turn = 0
 	local defaultDetail = ""
 	local painted = {} -- dernier état peint par carte : on ne repeint qu'au changement
