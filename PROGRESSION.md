@@ -3755,3 +3755,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add game page thumbnails »
 - Push GitHub : voir historique Git
 - Statut : Terminé. Choix et mise en ligne sur la page Roblox : propriétaire.
+
+#### IMP-232 — Recette et prompt des miniatures « miniature.png »
+
+- Date : 2026-12-12
+- Description : prompt et recette Blender pour refaire le style de la référence du propriétaire dans n'importe quelle zone ; 6 miniatures de démonstration.
+- Fichiers créés : art/thumbnails/PROMPT.md, hero15.py, themes.py, faces/ (hair15, smile, torso), art/promo/miniatures/9-fuite-* (6 images), AUDITS/IMP-232.md
+- Fichiers modifiés : art/thumbnails/scenes.py, compose.py, faces.py, thumbkit.py, PROGRESSION.md
+- Bibliothèque utilisée : aucune (hors du jeu)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add thumbnail style recipe and prompt »
+- Push GitHub : voir historique Git
+- Statut : Terminé, ressemblance à valider par le propriétaire.

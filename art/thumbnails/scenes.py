@@ -4,6 +4,8 @@
 import os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thumbkit import *
+from hero15 import hero15
+from themes import THEMES
 
 args = sys.argv[sys.argv.index("--") + 1:]
 name, shape = args[0], args[1]
@@ -242,6 +244,34 @@ def perso():
     return ()
 
 
+def fuite(zone):
+    """Référence de style du propriétaire (Illustrations/miniature.png) : le gardien de la zone derrière, l'explorateur souriant devant."""
+    t = THEMES[zone]; rim = t["rim"]; key = t.get("key", 1)
+    world(tuple(int(205 + 50 * c) for c in rim), .5 * key)
+    light('SUN', (-10, 48, -42), (0, 0, 0), 2.3 * key, (1, .95, .92))
+    light('AREA', (2, 14, -14), (7.9 if wide else 6, 13, 14), 2000 * key, (1, .95, .95), 9)
+    light('AREA', (25, 30, 45), (0, 12, 0), 9000, rim, 25)
+    ground(t["ground"], near=(0, 10), radius=110)
+    lava = mat(t["strip"], 5)
+    for k in range(40):
+        x, z = rng.uniform(-70, 70), rng.uniform(-9, 80)
+        boxes([(cf(x, .1, z, 0, rng.choice((0, 90))), (rng.uniform(4, 16), .5, 1.1), lava)], group="")
+    eye = V((0, 1.55, -22))
+    h = cf(*((-4.75, .65) if wide else (-2.75, .6)), -8.6, -9, 10, -6, .99 if wide else .84)
+    up = hero15(h, {-1: ((-.3, .95, 0), (.02, 1, 0)), 1: ((.34, .95, 0), (-.02, 1, 0))},
+                {-1: ((-.3, -.3, -.95), (-.12, -1, 0)), 1: ((.2, -.9, -.4), (.34, -.9, .5))}, 2, (-2, -8, -2), {-1: (48, -8), 1: (8, 0)})
+    block(t["block"], up @ cf(0, 3.5, -.1, 2, 26, 1) @ Matrix.Diagonal((1.22, 1, 1.22, 1)), 2.8, group="hero")
+    at = h.translation
+    light('AREA', (2.5, 3, -4), (at.x, 4, at.z), 800, rim, 4)
+    light('AREA', (at.x + 1, 4.5, -20), (at.x, 5, at.z), 760 * (2 - key), (1, .97, .95), 5)
+    light('AREA', (6, 1, -6), (0, 3, 10), 2200, rim, 8)
+    head = (7.9, 11.3, 14.5) if wide else (6, 12.6, 20)
+    g = cf(6 if wide else 4, -2.6, 3.5, 0, -14); world_ = g.inverted()
+    guardian(zone, g, cf(0, 1, 2, 10), world_ @ look_at(head, eye + V((3, 3, 0))), world_ @ cf(-9, -15, 2), world_ @ cf(19, 1, 4, -6, 10, 0), glow=6)
+    camera(eye, eye + V((0, .27, .97)), 40, -3.5)
+    return ("hero", "guardian")
+
+
 reset()
-groups = globals()[name]()
+groups = fuite(int(name[5:])) if name.startswith("fuite") else globals()[name]()  # fuite3 = zone 3
 render(OUT, SIZE, samples, groups)

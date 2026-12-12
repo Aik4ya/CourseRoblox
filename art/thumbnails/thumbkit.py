@@ -383,8 +383,12 @@ def render(out, size, samples, groups=()):
     sc = bpy.context.scene; r = sc.render
     r.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
     try:
-        pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices()
-        for d in pr.devices: d.use = True
+        pr = bpy.context.preferences.addons['cycles'].preferences; kinds = {d[0] for d in pr.get_device_types(bpy.context)}
+        for kind in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI'):  # NVIDIA, AMD ou Intel
+            if kind not in kinds: continue
+            pr.compute_device_type = kind; pr.get_devices()
+            if any(d.type == kind for d in pr.devices): break
+        for d in pr.devices: d.use = d.type == pr.compute_device_type
         sc.cycles.device = 'GPU'
     except Exception as e:
         print("GPU indisponible :", e)

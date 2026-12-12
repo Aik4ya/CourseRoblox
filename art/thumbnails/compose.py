@@ -2,7 +2,8 @@
 #   python art/thumbnails/compose.py <scène|tout> [large|carre]
 import colorsys, glob, math, os, random, sys
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from themes import THEMES
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, "renders")
 # Polices libres (Luckiest Guy), prises dans l'installation de Roblox.
@@ -98,6 +99,46 @@ def open_(n, f, g=""):
     return Image.open(os.path.join(R, f"{n}_{f}{g}.png")).convert("RGBA")
 
 
+def ring(mask, r):
+    """Masque élargi d'un rayon r exact, au bord lisse."""
+    pad = math.ceil(r) + 1; mask = out = ImageOps.expand(mask, pad)  # marge : `offset` replie les bords
+    for q in (r, r * .6):
+        for k in range(48): a = math.pi * k / 24; out = ImageChops.lighter(out, ImageChops.offset(mask, round(q * math.cos(a)), round(q * math.sin(a))))
+    return out.filter(ImageFilter.GaussianBlur(r * .16)).point(lambda v: max(0, min(255, (v - 88) * 3))).crop((pad, pad, out.width - pad, out.height - pad))
+
+
+def fuite(n, f):
+    """Montage de la référence, aux couleurs de la zone (fuite3 = zone 3) : ciel flou, traits de vitesse effilés, bloom, gardien au halo jaune, héros au contour blanc."""
+    t = THEMES[int(n[5:])]; full = open_(n, f); W, H = full.size; e = H * .0135; rng = random.Random(6)
+    im = grad((W, H), [(0, t["top"]), (.3, t["mid"]), (.75, t["low"])])
+    glow(im, (.6, .5), 1.0, t["low"], .8); glow(im, (.04, .62), .5, t["low"], .7)
+    for c, k in ((1, .85), (0, .45)): glow(im, (c, 0), .7, t["corner"], k)
+    puff = Image.new("L", (W, H), 0); d = ImageDraw.Draw(puff)  # nappes de fumée lumineuse
+    for _ in range(26):
+        x, y, r = rng.random() * W, rng.uniform(.0, .8) * H, rng.uniform(.06, .17) * H; d.ellipse((x - 2 * r, y - r, x + 2 * r, y + r), fill=rng.randint(40, 130))
+    im.paste(t["low"], (0, 0), puff.filter(ImageFilter.GaussianBlur(H * .03)))
+    lay = Image.new("L", (W, H), 0); d = ImageDraw.Draw(lay); cx, cy = .55 * W, .5 * H  # traits : pointe vers le centre, large au bord
+    for k in range(30):
+        a = 2 * math.pi * (k + rng.random() * .8) / 30; w = rng.uniform(.007, .02); c, s = abs(math.cos(a)) + 1e-6, abs(math.sin(a)) + 1e-6
+        far = min(W * .5 / c, H * .5 / s); r0 = far * rng.uniform(.64, .9); r1 = far * 1.3
+        d.polygon([(cx + math.cos(a) * r0, cy + math.sin(a) * r0)] + [(cx + math.cos(a + q) * r1, cy + math.sin(a + q) * r1) for q in (-w, w)], fill=rng.randint(150, 235))
+    im.paste(t["ray"], (0, 0), lay.filter(ImageFilter.GaussianBlur(H / 620)))
+    hero = open_(n, f, "_hero").getchannel("A"); beast = open_(n, f, "_guardian").getchannel("A")
+    back = ImageChops.subtract(beast, hero)
+    # sol et fond : légèrement flous ; le gardien et le héros restent nets
+    floor = ImageChops.subtract(ImageChops.subtract(full.getchannel("A"), beast), hero)
+    soft = full.filter(ImageFilter.GaussianBlur(H * .0014)); im.paste(soft, (0, 0), floor.filter(ImageFilter.GaussianBlur(1)))
+    im.paste(t["ring"], (0, 0), ImageChops.subtract(ring(back, e * .85), hero)); im.paste(full, (0, 0), back)
+    # bloom : les zones claires et saturées débordent
+    a = np.asarray(im, float); lum = a.max(2) * .5 + a.mean(2) * .5; hot = a * np.clip((lum - 196) / 50, 0, 1)[..., None]
+    hot[np.asarray(back) < 128] *= .12
+    for r, k in ((.008, .18), (.03, .25)): a = 255 - (255 - a) * (1 - k * np.asarray(Image.fromarray(hot.astype("uint8")).filter(ImageFilter.GaussianBlur(H * r)), float) / 255)
+    im = Image.fromarray(a.clip(0, 255).astype("uint8"))
+    im.paste(full, (0, 0), hero); im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.22)).enhance(1.12)
+    im.paste((255, 255, 255), (0, 0), ImageChops.subtract(ring(hero, e), hero))
+    out = os.path.join(R, f"{n}_{f}_final.png"); im.save(out); return out
+
+
 SKY = {
     "poursuite": [(0, (255, 92, 30)), (.45, (255, 170, 50)), (.75, (255, 226, 120))],
     "rarete": [(0, (40, 12, 110)), (.5, (130, 40, 210)), (.8, (250, 110, 230))],
@@ -111,6 +152,7 @@ SKY = {
 
 
 def compose(n, f):
+    if n.startswith("fuite"): return fuite(n, f)
     full = open_(n, f); W, H = full.size; wide = f == "large"; e = H * .0085
     im = grad((W, H), SKY[n])
     if n == "poursuite":
@@ -166,6 +208,6 @@ def compose(n, f):
 
 
 if __name__ == "__main__":
-    names = list(SKY) if sys.argv[1] == "tout" else [sys.argv[1]]
+    names = list(SKY) + [f"fuite{z}" for z in THEMES] if sys.argv[1] == "tout" else [sys.argv[1]]
     for n in names:
         for f in (sys.argv[2:] or ("large", "carre")): print(compose(n, f))
