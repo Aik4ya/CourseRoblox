@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4, SkyJelly = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1358,6 +1358,36 @@ function Species.SkyIbex(pose, t, p, w, x) -- trotte sur les nuages ; se cabre, 
 		local ph = s > 0 and pi or 0
 		return angles(max(0, sin(p + ph)) * 0.5 * w + rear * 0.2 + 0.1 * rest, 0, 0)
 	end)
+end
+
+function Species.SkyJelly(pose, t, p, w, x) -- pulse en nageant, tentacules en vague ; sonne : aiguilles folles, tentacules grands ouverts, tour sur elle-même
+	local rest = calm(w, x)
+	local chime = key(x, 0, 0, 0.5, 1, 2.4, 1, 3, 0)
+	local pulse = max(0, sin(t * 2.4)) -- contraction de la cloche
+	pose.Body = at(0, sin(t * 2.4 - 1) * 0.8 + chime * 2, 0, -0.12 * w + sin(t * 1.1) * 0.04 * rest, chime * t * 3, sin(t * 0.9) * 0.04 * rest)
+	pose.Clock = angles(0, 0, sin(t * 1.5) * 0.05)
+	pose.Hand = angles(0, 0, -t * (0.8 + chime * 12))
+	pose.Hand2 = angles(0, 0, -t * (0.1 + chime * 3))
+	pose.Crown = angles(sin(t * 2.4) * 0.04, sin(t * 0.7) * 0.15, 0)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + chime * 1.2, 0, 0, t * (0.6 + chime * 4), 0)
+	pose.Ribbon = angles(sin(t * 1.6) * 0.1 - 0.2 * w, sin(t * 1.2) * 0.4, sin(t * 1.9) * 0.08)
+	pose.Ribbon2 = angles(sin(t * 1.6 - 0.8) * 0.18 - 0.2 * w, sin(t * 1.2 - 0.6) * 0.4, sin(t * 1.9 - 0.7) * 0.12)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, chime * 0.2, -chime * 0.15)
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + chime * 0.2), s * (sin(t * 6 + 0.5) * 0.18 + chime * 0.4))
+	end)
+	-- Tentacules : s'écartent à chaque contraction, ondulent en vague autour de la cloche, traînent derrière en nageant.
+	for k = 1, 8 do
+		local a = (k - 0.5) / 8 * 2 * pi
+		local ca, sa = cos(a), sin(a)
+		local flare = 0.06 + pulse * 0.16 + chime * 0.5
+		local wave = sin(t * 2 - k * 0.8) * 0.08
+		pose["Tent" .. k] = angles(-flare * sa - wave * ca - 0.3 * w, 0, flare * ca - wave * sa)
+		local lag = sin(t * 2.4 - 1.2) * 0.12 + sin(t * 2 - k * 0.8 - 0.8) * 0.1
+		pose["Tent" .. k .. "b"] = angles(lag * sa - 0.25 * w, 0, -lag * ca - chime * 0.2 * ca)
+	end
 end
 
 -- Secrètes --------------------------------------------------------------------------------------------------------

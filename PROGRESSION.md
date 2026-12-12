@@ -3337,3 +3337,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Bouquetastre, Celestial of zone 7 »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-202 — Le Médusastre, Céleste de la zone 8
+
+- Date : 2026-12-12
+- Description : le Médusastre (Céleste du Royaume de glace), méduse-horloge choisie par le propriétaire, est ajouté au jeu : 196 blocs, 28 os ; cloche de glace givrée à filigrane d'or, horloge dorée sur le front, couronne de cristaux, rideau de voiles, 8 tentacules de stalactites, rubans de magie du temps. Animation : la cloche pulse, les tentacules s'écartent à chaque contraction et ondulent en vague, les aiguilles tournent ; geste : il sonne (aiguilles folles, tentacules grands ouverts, tour sur lui-même).
+- Fichiers créés : art/creatures/renders/SkyJelly.png, AUDITS/IMP-202.md
+- Fichiers modifiés : art/creatures/celestial_creatures.py, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Médusastre, Celestial of zone 8 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'animation

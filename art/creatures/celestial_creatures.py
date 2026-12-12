@@ -252,5 +252,56 @@ x.bone("*HindHoof","*Shin",5.2,4.4,10.2); m(3.1,0,8,4.2,3.2,4.6,"nb"); m(2.2,2.8
 x.bone("Tail","Body",0,33,16); x.c("petite queue de neige"); a(-2,30.6,16.6,4,4.4,2.6,"ibx3"); a(-1.6,33.6,17.4,3.2,2,2.4,"snow")
 L7=x
 
-open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7)))
-open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre")))+"\n")
+# Médusastre (zone 8) : méduse du palais de glace ; cloche de glace givrée, horloge dorée sur le front, couronne de
+# cristaux, tentacules de stalactites et rubans de magie du temps --------------------------------------------------
+PAL.update({k:(h(v),t) for k,v,t in(
+ ("ice8","8fd0f0","glace"),("icel8","d6f2ff","glace claire"),("iced8","3f86c8","glace sombre"),("cyan8","5fe6f4","cristal lumineux"),
+ ("deep8","1e3a7a","bleu profond"),("royal8","2f5aa8","bleu royal"),("marble8","f4f7fc","marbre"),("gold8","ffc42e","or"),
+ ("tv8","9a5cf0","magie du temps"),("tvl8","c9a6ff","sable du temps"))})
+GLOW|={"cyan8","tvl8"}
+x=Rig("SkyJelly"); a,m=x.a,x.m
+x.bone("Body",None,0,38,0); x.c("cloche de glace givrée en dôme, bandes claires, filigrane d'or")
+BELL=((30,4,22,"ice8"),(34,4,21,"icel8"),(38,3,19,"ice8"),(41,3,16,"icel8"),(44,2,12,"ice8"),(46,2,7,"icel8"))
+for y0,hh,w,c in BELL: a(-w/2,y0,-w/2,w,hh,w,c)
+a(-9.6,37.6,-9.6,19.2,.6,19.2,"gold8"); a(-11.2,30.6,-11.2,22.4,.6,22.4,"royal8")
+for s_ in(-1,1):
+    for t in(-6,0,6): a(t-.4,34.2,s_*10.5-.4,.8,3.6,.8,"iced8"); a(s_*10.5-.4,34.2,t-.4,.8,3.6,.8,"iced8")
+x.c("bord festonné")
+for k in range(12):
+    ang=k/12*2*math.pi; X,Z=math.cos(ang)*10.4,math.sin(ang)*10.4
+    a(X-1.1,28.4,Z-1.1,2.2,1.8,2.2,("icel8","royal8")[k%2])
+x.bone("*Eye","Body",3.4,35,-11); x.c("yeux à iris turquoise"); eye(m,1.6,33,-11,"deep8")
+x.use("Body"); x.c("sourire et joues"); a(-1.2,31.4,-11.3,2.4,.5,.4,"dark"); m(4.6,31.6,-11.2,1.4,1,.5,"pink6")
+x.bone("Clock","Body",0,42,-10); x.c("horloge dorée sur le front de la cloche")
+a(-3.4,38.8,-10.6,6.8,6.8,2.8,"marble8"); a(-2.6,38.2,-10.6,5.2,8,2.8,"marble8"); a(-4,39.4,-10.6,8,5.6,2.8,"marble8")
+a(-3.4,45.6,-10.8,6.8,.6,.6,"gold8"); a(-3.4,38.6,-10.8,6.8,.6,.6,"gold8"); a(-4,39.2,-10.8,.6,5.8,.6,"gold8"); a(3.4,39.2,-10.8,.6,5.8,.6,"gold8")
+for X,Y in((-.3,44.4),(-.3,39.6),(-3,42),(2.4,42)): a(X,Y,-10.9,.6,.6,.4,"deep8")
+x.bone("Hand","Clock",0,42.2,-11); x.c("grande aiguille"); a(-.25,42,-11.2,.5,3,.4,"gold8")
+x.bone("Hand2","Clock",0,42.2,-11); x.c("petite aiguille"); a(-.1,41.95,-11.3,2,.5,.4,"deep8"); a(-.45,41.75,-11.5,.9,.9,.4,"gold8")
+x.bone("Crown","Body",0,48,0); x.c("couronne d'or et de cristaux")
+a(-4,48,-4,8,1.4,8,"gold8")
+for X,Z in((-3.4,-3.4),(2.6,-3.4),(-3.4,2.6),(2.6,2.6)): a(X,49.4,Z,.8,2,.8,"gold8"); a(X-.1,51.4,Z-.1,1,1,1,"cyan8")
+a(-1.2,49.4,-1.2,2.4,4,2.4,"cyan8"); a(-.8,53.4,-.8,1.6,1.6,1.6,"icel8"); a(-1.6,49.4,-4.4,3.2,1.6,.6,"tv8")
+celestial_sign(x,"Body",9.8,38.6,-4,56)
+x.c("tentacules de stalactites")
+for k in range(8):
+    ang=(k+.5)/8*2*math.pi; X,Z=math.cos(ang)*8.4,math.sin(ang)*8.4
+    dx,dz=math.cos(ang+1.2)*.7,math.sin(ang+1.2)*.7 # ondulation
+    x.bone(f"Tent{k+1}","Body",X,29,Z); a(X-.8,24,Z-.8,1.6,4.6,1.6,"icel8"); a(X+dx-.7,19.6,Z+dz-.7,1.4,4.6,1.4,"ice8"); a(X-.6,15.4,Z-.6,1.2,4.4,1.2,"icel8"); a(X-.9,23.4,Z-.9,1.8,.6,1.8,"royal8")
+    x.bone(f"Tent{k+1}b",f"Tent{k+1}",X,15.4,Z); a(X-dx-.5,11,Z-dz-.5,1,4.6,1,"ice8"); a(X-.45,6.8,Z-.45,.9,4.4,.9,"icel8"); a(X-dx-.55,5.2,Z-dz-.55,1.1,1.6,1.1,"cyan8")
+x.use("Body"); x.c("rideau de petits voiles sous le bord, glaçons")
+for k in range(16):
+    ang=(k+.25)/16*2*math.pi; X,Z=math.cos(ang)*9.6,math.sin(ang)*9.6
+    L=3.6 if k%2 else 5
+    a(X-.9,28.6-L,Z-.9,1.8,L,1.8,("royal8","icel8")[k%2]); a(X-.5,28.6-L-.8,Z-.5,1,.8,1,"cyan8" if k%4==0 else "icel8")
+x.c("points lumineux sur le dôme")
+for X,Y,Z in((-7,40,-8.2),(6.4,42.4,-7.2),(-5.2,44.6,-5.2),(8.2,39.6,4),(-8.2,40.2,3),(4,45.2,5.2),(-3,46.8,3),(0,39.8,9.6)):
+    a(X-.4,Y,Z-.4,.8,.8,.8,"cyan8")
+x.c("rubans de magie du temps, au centre")
+x.bone("Ribbon","Body",0,30,0); a(-3,19,-.4,6,11,.8,"deep8"); a(-.4,19,-3,.8,11,6,"tv8"); a(-2.2,24,-2.2,4.4,.6,4.4,"gold8")
+x.bone("Ribbon2","Ribbon",0,19,0); a(-2.2,10,-.35,4.4,9,.7,"royal8"); a(-.35,10,-2.2,.7,9,4.4,"tv8"); a(-.7,8.4,-.7,1.4,1.6,1.4,"tvl8")
+for Y in(12,15,18): a(-.4,Y,-3.4,.8,.8,.8,"tvl8")
+L8=x
+
+open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7,L8)))
+open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre"),(L8,"Médusastre")))+"\n")
