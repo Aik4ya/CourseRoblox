@@ -3390,3 +3390,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: black hole portal cinematic »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'attrape et du test sur téléphone
+
+#### IMP-206 — Carte d'ouverture des blocs scellés au style Toybox
+
+- Date : 2026-12-12
+- Description : la carte montrée à l'ouverture d'un bloc scellé, jugée « dégueulasse et pas faite » par le propriétaire, est refaite au style Folk Toybox : ruban de rareté en très grand à la couleur de la rareté avec des rayons qui tournent, panneau bleu nuit à picots avec le nom, la zone, une courte description (nouvelle, pour les 57 créatures) et des pastilles taille, variante (arc-en-ciel pour Rainbow), « 1 IN N » et revenu. Entrée animée, en bas de l'écran pour laisser voir la créature.
+- Fichiers créés : AUDITS/IMP-206.md
+- Fichiers modifiés : src/client/Creatures/BlockCard.luau, src/shared/Creatures/CreatureConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : kit Folk Toybox du projet, aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: Toybox-style sealed block reveal card »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire
