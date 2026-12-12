@@ -207,6 +207,8 @@
   - [x] Pièces en relief, icônes identiques au hub et en course (IMP-224).
   - [x] Vitesse au hub selon les blocs portés, « 1 IN N » en nombre clé à l'ouverture (IMP-225).
   - [x] « 1 IN N » sans décimale, communes grises, peu communes vertes, carte plus petite (IMP-226).
+  - [x] Pack test à 1 Robux (IMP-227).
+  - [ ] Avant la sortie publique : retirer le Pack test de la vente.
 
 
 
@@ -3684,3 +3686,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: whole rarity numbers, grey commons, green uncommons, smaller card »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
+
+#### IMP-227 — Pack test à 1 Robux pour la bêta
+
+- Date : 2026-12-12
+- Description : produit Roblox à 1 R$ donnant 10 gemmes, pour vérifier un vrai achat.
+- Fichiers créés : AUDITS/IMP-227.md
+- Fichiers modifiés : src/shared/Shop/ShopCatalog.luau, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Receipts et Shop
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add 1 Robux test pack for the beta »
+- Push GitHub : voir historique Git
+- Statut : Terminé, achat réel à faire par le propriétaire.

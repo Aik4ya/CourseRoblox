@@ -47,6 +47,8 @@ ShopCatalog.Items = {
 	LuckMax15 = { Kind = "Product", Id = 3743957721, Price = 79, Name = "Chance max", Tag = "15 MIN", Desc = "Chances du niveau 10 de l'amélioration Chance.", Icon = "Paw", Color = "sky", Category = "Boosts", Order = 3, Minutes = 15, PaidRandom = true },
 
 	Starter = { Kind = "Product", Id = 3743957734, Price = 99, Name = "Pack de départ", Tag = "1 FOIS", Desc = "1 h de revenus × 2 et 200 gemmes.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 1, Minutes = 60, Gems = 200, Limit = 1 },
+	-- Bêta seulement (demande du propriétaire du 2026-12-12) : vérifier un vrai achat pour 1 Robux. Avant la sortie : Hidden = true.
+	BetaTest = { Kind = "Product", Id = 3744056670, Price = 1, Name = "Pack test", Tag = "BÊTA", Desc = "10 gemmes, pour tester.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 2, Gems = 10 },
 
 	-- Toute monnaie vendue en Robux (choix du propriétaire, IMP-215) : 1 R$ = 1 gemme payée, et plus le pack est gros,
 	-- plus la part offerte est grande (0, 11, 33, 50 %).
