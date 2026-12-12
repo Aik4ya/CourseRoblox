@@ -18,9 +18,15 @@ Relecture du serveur, du client et des modules LihFolk. Aucun problème bloquant
 1. Publier la place depuis Studio : elle est enregistrée, pas publiée.
 2. Tester un vrai achat avec Azerk0, le compte créateur du jeu : le Pack test n'est visible que pour lui, pas pour xAikaya.
 3. Jouer sur un vrai téléphone, si possible d'entrée de gamme, jusqu'aux zones 8 à 10.
-4. Creator Hub : nom (encore « GREEDRUSH »), description (vide), icône, miniatures, questionnaire de maturité (classement actuel : 13 ans et plus), puis passage en public (le jeu est privé).
-   La VR et le chat vocal sont activés. La VR n'a jamais été testée : la désactiver est plus sûr.
-5. Creator Hub, Localisation : langue source français, et traduction automatique pour les autres langues. Sans elle, les joueurs ni français ni anglais voient le jeu en français.
+4. Creator Hub : ajouter l'icône et les deux miniatures (`art/promo/`), remplir le questionnaire de maturité, puis passer le jeu en public (il est privé).
+
+## Réglages Roblox faits le 2026-12-12 (demande du propriétaire : « Fais tout »)
+- VR désactivée (jamais testée).
+- Description en français, anglais, espagnol, portugais et allemand.
+- Traduction automatique par Roblox activée en 12 langues : espagnol, portugais, allemand, italien, russe, polonais, turc, indonésien, japonais, coréen, thaï, vietnamien. L'anglais garde nos propres textes.
+- Les noms de la plupart des créatures ne sont pas dans cette table : ils restent en français dans ces 12 langues.
+- La capture automatique des textes reste désactivée : elle enregistrerait aussi les pseudos. Un nouveau texte doit donc être ajouté à la table en ligne (Creator Hub, Localisation) en plus de `tools/localization.py`.
+- Non vérifié : rendu du jeu dans ces 12 langues (textes plus longs, qualité de la traduction).
 
 ## Risques restants
 | Niveau | Risque |
