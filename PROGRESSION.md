@@ -164,7 +164,7 @@
   - [x] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus (IMP-178).
   - [x] Fenêtre de la boutique et bouton Robux au stand du hub (IMP-178).
   - [x] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178), créés chez Roblox et branchés (IMP-214).
-  - [x] Cercles lumineux devant la BOUTIQUE et le MARCHÉ, gemmes offertes (IMP-215).
+  - [x] Cercles lumineux devant la BOUTIQUE et le MARCHÉ, gemmes offertes (IMP-215), cercles rapprochés (IMP-216).
   - [ ] Achat réel de bout en bout, à tester avec le propriétaire. Icônes des produits.
   - [x] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
@@ -3529,3 +3529,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add glowing shop pads, robux market and bonus gems »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur les bonus des deux gros packs.
+
+#### IMP-216 — Cercles des boutiques rapprochés, sans flèche
+
+- Date : 2026-12-12
+- Description : flèches supprimées, cercles lumineux placés juste devant les comptoirs.
+- Fichiers créés : AUDITS/IMP-216.md
+- Fichiers modifiés : src/server/Map/ShopBuilder.luau, src/shared/MapConfig.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucune
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ
+- Commit : « fix: move shop pads next to stalls and drop arrows »
+- Push GitHub : voir historique Git
+- Statut : Terminé.

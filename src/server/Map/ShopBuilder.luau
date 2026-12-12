@@ -7,7 +7,6 @@
 -- Repère local d'une boutique : origine au sol au centre, -Z = face comptoir tournée vers l'allée.
 -- Les emplacements de présentation vides (Display, invisibles) sont nommés pour y poser des objets plus tard.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
@@ -52,20 +51,21 @@ local function buildSign(model: Instance, origin: CFrame, def: ShopDef)
 	label.Parent = gui
 end
 
--- Cercle lumineux : anneau néon sur l'allée, halo qui monte, étincelles et flèche qui tourne (HubAmbience).
+-- Cercle lumineux : petite estrade néon posée contre le comptoir, à cheval sur l'herbe et la bordure, halo et étincelles.
 local function buildPad(model: Instance, origin: CFrame, def: ShopDef)
 	local cfg = MapConfig.Shops
-	local floor = origin * CFrame.new(0, MapConfig.RunEntrance.AvenueTop, cfg.PadZ)
+	local floor = origin * CFrame.new(0, 0, cfg.PadZ)
 	local function disc(name: string, radius: number, height: number, color: Color3, material: Enum.Material): Part
-		return makePart({ Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 2, radius * 2), CFrame = floor * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, CanCollide = false, CastShadow = false }, model)
+		return makePart({ Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 2, radius * 2), CFrame = floor * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, CastShadow = false }, model)
 	end
-	local pad = disc("Pad", cfg.PadRadius, 0.25, def.PadColor, Enum.Material.Neon)
-	disc("PadInside", cfg.PadRadius - 0.8, 0.3, def.PadColor:Lerp(Color3.new(1, 1, 1), 0.65), Enum.Material.SmoothPlastic)
-	disc("PadCore", cfg.PadRadius - 2.6, 0.35, def.PadColor, Enum.Material.Neon)
+	local pad = disc("Pad", cfg.PadRadius, 0.7, def.PadColor, Enum.Material.Neon)
+	disc("PadInside", cfg.PadRadius - 0.8, 0.75, def.PadColor:Lerp(Color3.new(1, 1, 1), 0.65), Enum.Material.SmoothPlastic)
+	disc("PadCore", cfg.PadRadius - 2.6, 0.8, def.PadColor, Enum.Material.Neon)
 
 	for i = 1, 4 do -- halo en paliers, de plus en plus transparent
 		local glow = disc("Halo", cfg.PadRadius - 0.1 * i, 1.4, def.PadColor, Enum.Material.Neon)
-		glow.CFrame = floor * CFrame.new(0, 1.4 * i - 0.6, 0) * CFrame.Angles(0, 0, math.rad(90))
+		glow.CFrame = floor * CFrame.new(0, 1.4 * i, 0) * CFrame.Angles(0, 0, math.rad(90))
+		glow.CanCollide = false
 		glow.Transparency = 0.6 + 0.09 * i
 	end
 	local sparks = Instance.new("ParticleEmitter")
@@ -78,18 +78,6 @@ local function buildPad(model: Instance, origin: CFrame, def: ShopDef)
 	sparks.EmissionDirection = Enum.NormalId.Right -- axe du cylindre : vers le haut
 	sparks.LightEmission = 0.6
 	sparks.Parent = pad
-
-	local arrow = Instance.new("Model")
-	arrow.Name = "Arrow"
-	local at = floor * CFrame.new(0, 10, 0)
-	for _, b in { { 4.6, 2.4, 3.6 }, { 2, 6.4, 1.6 }, { 0.4, 4.4, 1.6 }, { -1.2, 2.2, 1.6 } } do -- hauteur, largeur, épaisseur des étages
-		makePart({ Name = "Step", Size = Vector3.new(b[2], b[3], 2), CFrame = at * CFrame.new(0, b[1], 0), Color = def.PadColor, Material = Enum.Material.Neon, CanCollide = false }, arrow)
-	end
-	arrow.WorldPivot = at
-	arrow:SetAttribute("SpinSpeed", 1.5)
-	arrow:SetAttribute("BobHeight", 0.6)
-	CollectionService:AddTag(arrow, MapConfig.HubAmbience.Tag)
-	arrow.Parent = model
 end
 
 local function buildShop(name: string, def: ShopDef, origin: CFrame, parent: Instance)

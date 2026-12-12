@@ -207,7 +207,7 @@ local MapConfig = {
 		CounterZ = -5.5,
 		SignSize = Vector3.new(16, 3.6, 0.8),
 		-- Cercle lumineux devant chaque comptoir (IMP-215) : marcher dedans ouvre la boutique (HubHud).
-		PadZ = -23,
+		PadZ = -14.5, -- juste devant le comptoir (choix du propriétaire, IMP-216)
 		PadRadius = 5,
 		Shop1 = { -- côté ouest : échoppe, enseigne au fond, au-dessus de l'auvent
 			Model = "ShopStall",
