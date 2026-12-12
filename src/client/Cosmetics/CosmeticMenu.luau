@@ -17,8 +17,14 @@ local K, S, M, I = Toy.K, Toy.S, Toy.M, Toy.ICON
 
 local CosmeticMenu = {}
 
-local W, H = 560, 640
-local MARGIN = 20
+-- Grille (IMP-217) : trois cartes par ligne, trois lignes visibles, la barre de défilement à part sur la droite.
+local W = 620
+local COLS, CARD_H, GAP, BAR = 3, 110, 14, 16
+local CARD_W = math.floor((W - 40 - BAR - (COLS - 1) * GAP) / COLS)
+local PAGE_Y = K.HH + 92
+local PAGE_H = 3 * CARD_H + 2 * GAP + 12
+local H = PAGE_Y + PAGE_H + 138
+local MARGIN = 28
 local TABS = {
 	{ Id = "Trail", Label = "Traînées", Icon = I.bolt },
 	{ Id = "Pen", Label = "Enclos", Icon = I.paw },
@@ -60,11 +66,10 @@ function CosmeticMenu.new(): ScreenGui
 		S.cascade(Toy.cards(pop["Page_" .. id]), 0.03)
 	end)
 
-	-- Cartes : trois par ligne, dégradé aux couleurs du modèle, nom, puis prix, zone ou état.
-	local pageY, pageH = K.HH + 92, H - K.HH - 92 - 138
+	-- Cartes : dégradé aux couleurs du modèle, nom en haut, pastille en bas (prix, zone à atteindre ou état).
 	local cards, pages = {}, {}
 	for _, t in TABS do
-		local page = M.new("ScrollingFrame", pop, { Name = "Page_" .. t.Id, Position = UDim2.fromOffset(20, pageY), Size = UDim2.fromOffset(W - 40, pageH), BackgroundTransparency = 1, BorderSizePixel = 0,
+		local page = M.new("ScrollingFrame", pop, { Name = "Page_" .. t.Id, Position = UDim2.fromOffset(20, PAGE_Y), Size = UDim2.fromOffset(W - 40, PAGE_H), BackgroundTransparency = 1, BorderSizePixel = 0,
 			ScrollBarThickness = 8, ScrollBarImageColor3 = Toy.GOLD, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 3, Visible = false })
 		pages[t.Id] = page
 		local list = {}
@@ -76,23 +81,34 @@ function CosmeticMenu.new(): ScreenGui
 		table.sort(list, function(a, b)
 			return Cosmetics.Items[a].Order < Cosmetics.Items[b].Order
 		end)
-		local cw, ch, gap = 156, 104, 14
 		for i, id in list do
 			local item = Cosmetics.Items[id]
-			local x, y = 6 + (i - 1) % 3 * (cw + gap), 6 + (i - 1) // 3 * (ch + gap)
-			local b = K.button(page, id, UDim2.fromOffset(x, y), Vector2.new(cw, ch), K.cs(table.unpack(COLORS[id])), nil, nil, 4)
+			local x, y = 4 + (i - 1) % COLS * (CARD_W + GAP), 6 + (i - 1) // COLS * (CARD_H + GAP)
+			local b = K.button(page, id, UDim2.fromOffset(x, y), Vector2.new(CARD_W, CARD_H), K.cs(table.unpack(COLORS[id])), nil, nil, 4)
 			b.Base:Destroy()
-			local name = M.text(b, item.Name, 22, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 34), z = 7, w = 2.5 })
+			local name = M.text(b, item.Name, 24, { name = "Title", pos = UDim2.fromOffset(10, 10), size = UDim2.new(1, -20, 0, 36), z = 7, w = 2.5 })
 			name.TextScaled = true
-			M.new("UITextSizeConstraint", name, { MaxTextSize = 22 })
-			K.icon(b, if item.Currency == "Gems" then I.gem else I.coins, 34, UDim2.fromOffset(30, 72), 7).Name = "Money"
-			K.icon(b, I.lock, 34, UDim2.fromOffset(30, 72), 7).Name = "Lock"
-			M.text(b, "", 22, { name = "State", pos = UDim2.fromOffset(50, 56), size = UDim2.new(1, -56, 0, 32), z = 7, w = 2.5 })
-			M.stroke(M.new("Frame", b, { Name = "Ring", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1, ZIndex = 8, Visible = false }), Color3.new(1, 1, 1), 4)
-			M.new("UICorner", b.Ring, { CornerRadius = UDim.new(0, 14) })
+			M.new("UITextSizeConstraint", name, { MaxTextSize = 24 })
+			-- Modèle verrouillé : la carte s'assombrit.
+			local shade = M.new("Frame", b, { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 5, Visible = false })
+			M.new("UICorner", shade, { CornerRadius = UDim.new(0, K.round(CARD_H)) })
+			-- Pastille : l'icône et le texte restent centrés ensemble, quelle que soit la longueur du texte.
+			local tag = M.new("Frame", b, { Name = "Tag", Position = UDim2.new(0, 12, 1, -54), Size = UDim2.new(1, -24, 0, 42), BackgroundColor3 = Color3.fromHex("1B2438"),
+				BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 6 })
+			M.new("UICorner", tag, { CornerRadius = UDim.new(1, 0) })
+			M.new("UIListLayout", tag, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+			local money = K.icon(tag, if item.Currency == "Gems" then I.gem else I.coins, 30, UDim2.new(), 7)
+			money.Name, money.LayoutOrder = "Money", 1
+			local lock = K.icon(tag, I.lock, 28, UDim2.new(), 7)
+			lock.Name, lock.LayoutOrder = "Lock", 1
+			local state = M.text(tag, "", 22, { name = "State", size = UDim2.fromOffset(0, 32), z = 7, w = 2.5 })
+			state.AutomaticSize, state.LayoutOrder = Enum.AutomaticSize.X, 2
+			M.stroke(M.new("Frame", b, { Name = "Ring", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 8, Visible = false }), Color3.new(1, 1, 1), 5)
+			M.new("UICorner", b.Ring, { CornerRadius = UDim.new(0, K.round(CARD_H) - 4) })
 			cards[id] = b
 		end
-		page.CanvasSize = UDim2.fromOffset(0, 12 + math.ceil(#list / 3) * (ch + gap))
+		page.CanvasSize = UDim2.fromOffset(0, 12 + math.ceil(#list / COLS) * (CARD_H + GAP))
 		chosen[t.Id] = list[1]
 	end
 
@@ -159,11 +175,11 @@ function CosmeticMenu.new(): ScreenGui
 			local owned = isOwned(id)
 			local worn = player:GetAttribute(Cosmetics.attribute(item.Kind)) == id
 			local locked = not owned and maxZone < item.Zone
-			b.Money.Visible, b.Lock.Visible = not owned and not locked, locked
-			b.State.Text = if worn then "ÉQUIPÉ" elseif owned then "À TOI" elseif locked then `Zone {item.Zone}` else M.short(item.Price)
-			b.State.TextColor3 = if worn then Toy.GOOD elseif owned then Toy.CREAM else Color3.new(1, 1, 1)
-			b.State.Position = UDim2.new(0.5, if owned then 0 else 20, 0, 72) -- ancré au centre par K.finish
-			b.State.Size = UDim2.new(1, if owned then -12 else -56, 0, 32)
+			local tag = b.Tag
+			tag.Money.Visible, tag.Lock.Visible = not owned and not locked, locked
+			tag.State.Text = if worn then "ÉQUIPÉ" elseif owned then "À TOI" elseif locked then `ZONE {item.Zone}` else M.short(item.Price)
+			tag.State.TextColor3 = if worn then Toy.GOOD elseif owned then Toy.CREAM else Color3.new(1, 1, 1)
+			b.Shade.Visible = locked
 			b.Ring.Visible = chosen[item.Kind] == id
 		end
 		for id, page in pages do

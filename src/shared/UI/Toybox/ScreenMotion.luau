@@ -97,6 +97,8 @@ function S.grade(root)
 	for _, o in root:GetDescendants() do gradeOne(o) end
 	root.DescendantAdded:Connect(function(o) task.defer(gradeOne, o) end)
 end
+local AFTER_CAMERA = Enum.RenderPriority.Camera.Value + 10 -- après les caméras scriptées et les tremblements (Camera + 1)
+local stepCount = 0
 S.pops = {} -- gui -> UIScale holding the open pop; card3d scales the 3D plane with it (GPU only, no relayout)
 function S.card3d(gui)
 	local ref = gui:FindFirstChild("Card3D")
@@ -120,7 +122,11 @@ function S.card3d(gui)
 	ref = Instance.new("ObjectValue"); ref.Name = "Card3D"; ref.Value = sg; ref.Parent = gui
 	local d = S.DIST - (gui.DisplayOrder or 0) * 0.01 -- later screens sit a hair closer
 	local rx, ry = 0, 0
-	local step = RunS.RenderStepped:Connect(function(dt)
+	-- GREEDRUSH : après la caméra (IMP-217). Avec RenderStepped, le plan suivait la caméra de l'image d'avant : une caméra
+	-- scriptée qui bouge (cabine des cosmétiques) le décalait et le rapprochait, la fenêtre sortait de l'écran.
+	stepCount += 1
+	local stepName = "Card3D" .. stepCount
+	RunS:BindToRenderStep(stepName, AFTER_CAMERA, function(dt)
 		sg.Enabled = win.Visible
 		S.open[gui] = win.Visible or nil
 		local pg = gui.Parent
@@ -146,7 +152,7 @@ function S.card3d(gui)
 	end)
 	-- GREEDRUSH : un écran détruit (checkpoint, bilan) emporte son plan 3D, sa pièce et sa boucle (IMP-185)
 	gui.Destroying:Once(function()
-		step:Disconnect(); S.open[gui] = nil; S.pops[gui] = nil
+		RunS:UnbindFromRenderStep(stepName); S.open[gui] = nil; S.pops[gui] = nil
 		part:Destroy(); sg:Destroy()
 		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
 		if pg then pg:SetAttribute("MenuOpen", next(S.open) ~= nil) end
@@ -172,7 +178,8 @@ function S.flat3d(gui, filter)
 	S.grade(sg)
 	ref = Instance.new("ObjectValue"); ref.Name = "Flat3D"; ref.Value = sg; ref.Parent = gui
 	local d = S.DIST + 0.5 -- just behind the windows
-	RunS.RenderStepped:Connect(function()
+	stepCount += 1
+	RunS:BindToRenderStep("Flat3D" .. stepCount, AFTER_CAMERA, function() -- GREEDRUSH : après la caméra, voir card3d
 		local c = workspace.CurrentCamera
 		local v = c.ViewportSize
 		if sg.CanvasSize ~= v then sg.CanvasSize = v end

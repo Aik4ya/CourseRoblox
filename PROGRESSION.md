@@ -3542,3 +3542,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: move shop pads next to stalls and drop arrows »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
+
+#### IMP-217 — Fenêtre Cosmétiques : fenêtre décalée corrigée, grille refaite
+
+- Date : 2026-12-12
+- Description : la fenêtre Cosmétiques, jugée « buguée et mal faite » par le propriétaire, est corrigée et refaite. Bug principal : en 3D, la fenêtre suivait la caméra de l'image d'avant, alors que la caméra de la cabine d'essayage bouge. Elle paraissait donc plus grande, décalée et coupée par le bord de l'écran. Le kit place maintenant les fenêtres 3D (et le HUD) juste après la caméra. Mise en page : fenêtre plus large (onglets à taille normale), cartes avec une pastille de prix centrée, cartes verrouillées assombries, anneau de sélection plus net, trois lignes entières et barre de défilement à part.
+- Fichiers créés : AUDITS/IMP-217.md
+- Fichiers modifiés : src/client/Cosmetics/CosmeticMenu.luau, src/shared/UI/Toybox/ScreenMotion.luau, PROGRESSION.md
+- Bibliothèque utilisée : kit Toybox du projet, aucune nouvelle API
+- Tests réalisés : voir l'audit (position mesurée au rendu avant et après ; rendu 3D à l'œil et téléphone non testés)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « fix: cosmetics window placement and card layout »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire
