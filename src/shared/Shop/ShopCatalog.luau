@@ -18,7 +18,8 @@ export type Item = {
 	Category: string,
 	Order: number,
 	Minutes: number?, -- boosts : durée ajoutée
-	Gems: number?, -- gemmes versées
+	Gems: number?, -- gemmes payées
+	Bonus: number?, -- gemmes offertes en plus
 	Limit: number?, -- achats au plus par joueur
 	PaidRandom: boolean?, -- modifie des chances : pourcentages affichés et règles de chaque pays (PolicyService)
 	Hidden: boolean?,
@@ -47,10 +48,12 @@ ShopCatalog.Items = {
 
 	Starter = { Kind = "Product", Id = 3743957734, Price = 99, Name = "Pack de départ", Tag = "1 FOIS", Desc = "1 h de revenus × 2 et 200 gemmes.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 1, Minutes = 60, Gems = 200, Limit = 1 },
 
-	Gems100 = { Kind = "Product", Id = 3743957748, Price = 99, Name = "100 gemmes", Tag = "100", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 1, Gems = 100 },
-	Gems550 = { Kind = "Product", Id = 3743957763, Price = 449, Name = "550 gemmes", Tag = "550", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 2, Gems = 550 },
-	Gems1200 = { Kind = "Product", Id = 3743957779, Price = 899, Name = "1 200 gemmes", Tag = "1 200", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 3, Gems = 1200 },
-	Gems3000 = { Kind = "Product", Id = 3743957791, Price = 1999, Name = "3 000 gemmes", Tag = "3 000", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 4, Gems = 3000 },
+	-- Toute monnaie vendue en Robux (choix du propriétaire, IMP-215) : 1 R$ = 1 gemme payée, et plus le pack est gros,
+	-- plus la part offerte est grande (0, 11, 33, 50 %).
+	Gems100 = { Kind = "Product", Id = 3743957748, Price = 100, Name = "100 gemmes", Tag = "", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 1, Gems = 100 },
+	Gems500 = { Kind = "Product", Id = 3743957763, Price = 450, Name = "450 gemmes", Tag = "+ 50 OFFERTES", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 2, Gems = 450, Bonus = 50 },
+	Gems1200 = { Kind = "Product", Id = 3743957779, Price = 900, Name = "900 gemmes", Tag = "+ 300 OFFERTES", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 3, Gems = 900, Bonus = 300 },
+	Gems3000 = { Kind = "Product", Id = 3743957791, Price = 2000, Name = "2 000 gemmes", Tag = "+ 1 000 OFFERTES", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 4, Gems = 2000, Bonus = 1000 },
 } :: { [string]: Item }
 
 return ShopCatalog

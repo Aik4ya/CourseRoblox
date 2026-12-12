@@ -20,7 +20,7 @@ local HudRail = require(ReplicatedStorage.Shared.UI.Toybox.HudRail)
 
 local HubHud = {}
 
-local SHOP_RADIUS = 16 -- studs autour du stand BOUTIQUE
+local PADS = { Shop1 = "Cosmetics", Shop2 = "Shop" } -- stand du hub → fenêtre : BOUTIQUE (cosmétiques), MARCHÉ (Robux)
 
 function HubHud.start()
 	local player = Players.LocalPlayer
@@ -197,18 +197,24 @@ function HubHud.start()
 	Toy.S.flat3d(hud) -- même correction de couleur que les fenêtres 3D
 	Toy.S.flat3d(top)
 
-	-- Stand BOUTIQUE du hub (IMP-178) : les cosmétiques s'ouvrent quand on y entre (choix du propriétaire, IMP-214).
+	-- Stands du hub : leur fenêtre s'ouvre quand on marche dans leur cercle lumineux (choix du propriétaire, IMP-215).
 	task.spawn(function()
-		local near = false
+		local near: string? = nil
 		while true do
-			task.wait(0.3)
+			task.wait(0.15)
 			local shops = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Shops")
-			local stall = shops and shops:FindFirstChild("Shop1")
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local inside = stall ~= nil and root ~= nil and player:GetAttribute("RunState") == "Idle"
-				and (root.Position - (stall :: Model):GetPivot().Position).Magnitude < SHOP_RADIUS
+			local inside: string? = nil
+			if shops and root and player:GetAttribute("RunState") == "Idle" then
+				for name, window in PADS do
+					local pad = shops:FindFirstChild(name) and shops[name]:FindFirstChild("Pad")
+					if pad and ((root.Position - pad.Position) * Vector3.new(1, 0, 1)).Magnitude < pad.Size.Z / 2 then
+						inside = window
+					end
+				end
+			end
 			if inside and not near and not anyOpen() then
-				open("Cosmetics")
+				open(inside)
 			end
 			near = inside
 		end

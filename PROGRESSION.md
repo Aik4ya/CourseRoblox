@@ -164,6 +164,7 @@
   - [x] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus (IMP-178).
   - [x] Fenêtre de la boutique et bouton Robux au stand du hub (IMP-178).
   - [x] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178), créés chez Roblox et branchés (IMP-214).
+  - [x] Cercles lumineux devant la BOUTIQUE et le MARCHÉ, gemmes offertes (IMP-215).
   - [ ] Achat réel de bout en bout, à tester avec le propriétaire. Icônes des produits.
   - [x] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
@@ -3515,3 +3516,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: sell robux products and open cosmetics at hub stall »
 - Push GitHub : voir historique Git
 - Statut : Terminé, achat réel à tester avec le propriétaire.
+
+#### IMP-215 — Cercles lumineux des boutiques, MARCHÉ en Robux, gemmes offertes
+
+- Date : 2026-12-12
+- Description : cercle lumineux et flèche devant chaque stand, marcher dedans ouvre la fenêtre (BOUTIQUE : cosmétiques, MARCHÉ : Robux) ; packs de gemmes avec part offerte croissante, prix mis à jour chez Roblox.
+- Fichiers créés : AUDITS/IMP-215.md
+- Fichiers modifiés : src/server/Map/ShopBuilder.luau, src/shared/MapConfig.luau, src/client/Hub/HubHud.luau, src/client/Hub/ShopMenu.luau, src/shared/Shop/ShopCatalog.luau, src/server/Shop/Perks.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (inchangée)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add glowing shop pads, robux market and bonus gems »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur les bonus des deux gros packs.

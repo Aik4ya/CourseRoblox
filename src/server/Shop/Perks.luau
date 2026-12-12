@@ -96,7 +96,7 @@ function Perks.grantProduct(player: Player, profileData: { [string]: any }, key:
 	if not item or not d then
 		return false
 	end
-	if item.Gems and not addGems(item.Gems) then
+	if item.Gems and not addGems(item.Gems + (item.Bonus or 0)) then
 		return false
 	end
 	local now = os.time()

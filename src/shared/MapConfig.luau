@@ -206,6 +206,9 @@ local MapConfig = {
 		CounterTop = 5, -- dessus du plateau du comptoir voxel : emplacements « Display »
 		CounterZ = -5.5,
 		SignSize = Vector3.new(16, 3.6, 0.8),
+		-- Cercle lumineux devant chaque comptoir (IMP-215) : marcher dedans ouvre la boutique (HubHud).
+		PadZ = -23,
+		PadRadius = 5,
 		Shop1 = { -- côté ouest : échoppe, enseigne au fond, au-dessus de l'auvent
 			Model = "ShopStall",
 			Sign = "BOUTIQUE",
@@ -213,6 +216,7 @@ local MapConfig = {
 			SignZ = 6,
 			SignColor = Color3.fromRGB(240, 70, 70),
 			SignTrim = Color3.fromRGB(255, 205, 60),
+			PadColor = Color3.fromRGB(255, 70, 40),
 		},
 		Shop2 = { -- côté est : kiosque, enseigne en fronton devant le toit
 			Model = "MarketKiosk",
@@ -221,6 +225,7 @@ local MapConfig = {
 			SignZ = -10.8,
 			SignColor = Color3.fromRGB(140, 80, 220),
 			SignTrim = Color3.fromRGB(255, 200, 60),
+			PadColor = Color3.fromRGB(90, 40, 230),
 		},
 	},
 

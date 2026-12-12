@@ -129,7 +129,8 @@ function ShopMenu.new(openCosmetics: () -> ()): ScreenGui
 				K.rays(f, UDim2.fromOffset(cw / 2, iconY), cw * 2, "FFFFFF", 0.7, 3)
 				M.text(f, e.Item.Name, 26, { name = "Title", pos = UDim2.fromOffset(8, 10), size = UDim2.new(1, -16, 0, 36), z = 6, w = 2.5 })
 				K.icon(f, ITEM_ICON[e.Key] or I.gem, 92, UDim2.fromOffset(cw / 2, iconY), 6, -6).Name = "Icon"
-				M.text(f, e.Item.Tag, 32, { name = "Tag", pos = UDim2.fromOffset(8, ch - 124), size = UDim2.new(1, -16, 0, 40), z = 6, color = Toy.CREAM })
+				M.text(f, e.Item.Tag, 32, { name = "Tag", pos = UDim2.fromOffset(8, ch - 124), size = UDim2.new(1, -16, 0, 40), z = 6, color = Toy.CREAM }).TextScaled = true
+				M.new("UITextSizeConstraint", f.Tag, { MaxTextSize = 32 })
 				K.button(f, "Buy", UDim2.fromOffset(16, ch - 74), Vector2.new(cw - 32, 58), K.C.buy, "…", 28, 6)
 				-- Toute la carte se touche pour lire son détail (seul le bouton achète).
 				M.new("TextButton", f, { Name = "Hit", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 })
