@@ -3377,3 +3377,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Paresseastre, Celestial of zone 10 »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-205 — Mise en scène du portail trou noir
+
+- Date : 2026-12-12
+- Description : séquence du trou noir refaite côté client avec le pack SoulShroud : aspiration dans le portail de la piste (vrille, plongée de caméra, flou), hyperespace étoilé avec un grand trou noir et un vortex d'où sortent les débris, caméra qui penche, débris frôlés qui sifflent, arrêt sur image aux touches ; attrape au ralenti avec la caméra qui tourne jusqu'au joueur de face ; sortie par un portail dans le ciel. Après le retour du propriétaire : attrape « espace » sans éclairs (fin anneau de planète, poussière et bouffée d'étoiles, caisse bien visible) et son doux au lieu du bruit de casse. Bannière NO MERCY cachée pendant l'hyperespace. Règles de l'IMP-195 inchangées.
+- Fichiers créés : AUDITS/IMP-205.md
+- Fichiers modifiés : src/client/Run/Hyperspace.luau, src/client/Run/RunController.luau, src/client/Sfx.luau, src/shared/Fx/PackFx.luau, src/client/Events/EventBanner.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API (réglages du pack SoulShroud recréés en code)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: black hole portal cinematic »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'attrape et du test sur téléphone

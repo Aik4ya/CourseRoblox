@@ -20,6 +20,13 @@ local IDS: { [string]: { number } } = {
 	Sparkle = { 9119834423 }, -- Synth Sparkle Tone Burst
 	Reveal = { 9116395085 }, -- Magic Glows Soft Clusters Of Chiming Hits
 	RevealGrand = { 74216560469867 }, -- Victory!
+	-- Trou noir (IMP-205)
+	Suction = { 411286671 }, -- Air Pressure Suction
+	Warp = { 119600335076441 }, -- decayed red teleport 3
+	Rumble = { 9125351901 }, -- Afterworld Ambience Weird Rumbling (boucle de l'hyperespace)
+	Roar = { 9119386571 }, -- Spacecraft Engine Idle Constant Mild Roar (boucle de l'hyperespace)
+	Whoosh = { 9120728815 }, -- Whoosh Heavy Punches (débris frôlé)
+	Blast = { 6290067239 }, -- Sci-Fi Explosion (débris reçu)
 }
 
 local players: { [string]: { AudioPlayer } } = {}
@@ -47,10 +54,10 @@ function Sfx.start()
 end
 
 -- `speed` change aussi la hauteur (1 = normal).
-function Sfx.play(name: string, speed: number?, volume: number?)
+function Sfx.play(name: string, speed: number?, volume: number?): AudioPlayer?
 	local list = players[name]
 	if not list then
-		return
+		return nil
 	end
 	local i = (turn[name] or 0) % #list + 1
 	turn[name] = i
@@ -60,6 +67,7 @@ function Sfx.play(name: string, speed: number?, volume: number?)
 	player.PlaybackSpeed = speed or 1
 	player.Volume = volume or 0.6
 	player:Play()
+	return player
 end
 
 return Sfx

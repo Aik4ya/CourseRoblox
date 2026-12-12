@@ -399,10 +399,9 @@ function RunController._beginRun(run: Current)
 		hud:setEscape(progress or if os.clock() < escapedUntil and not pursuit.Safe then 1 else nil)
 	end
 	-- Portail trou noir (IMP-195) : affiché à l'approche, pris en passant dessus, au sol. L'hyperespace met la course en pause.
-	local function enterPortal(portal: BlackHole.Portal)
+	local function enterPortal(portal: BlackHole.Portal, view: BasePart?)
 		Net.Send("RunPortalEnter", portal.Index)
 		runner:warp(true)
-		hud:toast("Trou noir !", 1.5, UI.COLOR.pink[1])
 		local warp: Hyperspace.Hyperspace
 		warp = Hyperspace.new(runner, function(got: boolean)
 			Net.Send("RunPortalDone", if got then 1 else 0)
@@ -411,7 +410,7 @@ function RunController._beginRun(run: Current)
 			warp:Destroy()
 			run.Warp = nil
 			hud:toast(if got then "Caisse cosmique dans le sac !" else "Caisse perdue…", 2.5, if got then UI.COLOR.pink[1] else nil)
-		end)
+		end, view)
 		run.Warp = warp
 		runner.OnWarp = function(dt: number)
 			warp:step(dt)
@@ -429,12 +428,12 @@ function RunController._beginRun(run: Current)
 		local enter = not runner.Aloft and not runner.Flying and not runner.Locked and BlackHole.touches(portal, dist, runner.X, runner.Y)
 		if enter or dist > portal.At + 20 then
 			table.remove(run.Portals :: { BlackHole.Portal }, 1)
-			if run.PortalView then
-				run.PortalView:Destroy()
-				run.PortalView = nil
-			end
+			local view = run.PortalView
+			run.PortalView = nil
 			if enter then
-				enterPortal(portal)
+				enterPortal(portal, view) -- l'hyperespace reprend le portail pour l'aspiration (IMP-205)
+			elseif view then
+				view:Destroy()
 			end
 			return
 		end
