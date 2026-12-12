@@ -1,5 +1,5 @@
 --!nonstrict
--- Fenêtre « Boutique » du hub (IMP-178, style Folk Toybox depuis IMP-179) : trois onglets (Avantages, Boosts, Offres),
+-- Fenêtre « Boutique » du hub (IMP-178, style Folk Toybox depuis IMP-179) : onglets Avantages, Boosts, Offres et Gemmes (IMP-214),
 -- peu de cartes par page, une seule ligne par carte ; le détail du produit touché ou survolé s'affiche en bas.
 -- Le client ne fait que demander l'ouverture de la fenêtre d'achat Roblox (LihFolk Shop) ; le serveur vérifie et
 -- attribue (Receipts). Prix réels lus chez Roblox (prix régionaux) ; un produit pas encore créé affiche « BIENTÔT ».
@@ -33,7 +33,8 @@ local TABS = {
 	{ Id = "Cosmetics", Label = "Cosmétiques", Icon = I.gifts, Card = K.cs("D7A6FF", "9C55F0", "6A28C8") }, -- ouvre CosmeticMenu (IMP-212)
 	{ Id = "Avantages", Icon = I.trophy, Card = K.cs("FFE27A", "FFB52E", "E8801A") },
 	{ Id = "Boosts", Icon = I.bolt, Card = K.cs("A6F57A", "4CCB3A", "2A9A24") },
-	{ Id = "Offres", Icon = I.gem, Card = K.cs("FFB0E0", "F05AB4", "C02A86") },
+	{ Id = "Offres", Icon = I.chest, Card = K.cs("FFB0E0", "F05AB4", "C02A86") },
+	{ Id = "Gemmes", Icon = I.gem, Card = K.cs("8CF0FF", "2FB4F0", "1668C8") },
 }
 local HEAD = K.cs("A6F2FF", "38BBF8", "1670D8")
 local FEAT = K.cs("FFC46A", "FF9A30", "F0661A")
@@ -234,7 +235,7 @@ function ShopMenu.new(openCosmetics: () -> ()): ScreenGui
 			task.spawn(function()
 				local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, item.Id, if item.Kind == "Pass" then Enum.InfoType.GamePass else Enum.InfoType.Product)
 				local robux = ok and type(info) == "table" and tonumber(info.PriceInRobux) or item.Price
-				prices[key] = `R$ {M.short(robux)}`
+				prices[key] = `R$ {math.floor(robux)}` -- prix exact, jamais arrondi
 				refresh()
 			end)
 		end

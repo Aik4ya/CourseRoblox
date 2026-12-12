@@ -163,8 +163,9 @@
   - Choix du propriétaire du 2026-12-11 (après l'audit PR-008) : packs de gemmes, boosts temporaires, avantages permanents et cosmétiques ; fidélité sans prise en compte des remboursements (Roblox ne les signale qu'à un serveur externe).
   - [x] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus (IMP-178).
   - [x] Fenêtre de la boutique et bouton Robux au stand du hub (IMP-178).
-  - [ ] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178) ; à créer chez Roblox par le propriétaire (identifiants dans ShopCatalog).
-  - [ ] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
+  - [x] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178), créés chez Roblox et branchés (IMP-214).
+  - [ ] Achat réel de bout en bout, à tester avec le propriétaire. Icônes des produits.
+  - [x] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
     - [x] Traînées dans le dos, une par zone construite, en pièces (IMP-209).
     - [x] Quatre enclos personnalisés : Bonbon, Volcan, Palais de glace, Galaxie (IMP-210).
@@ -3501,3 +3502,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: show run styles in hub and make trails vertical »
 - Push GitHub : voir historique Git
 - Statut : Terminé. Styles, enclos, prix et boutique des IMP-209 à IMP-212 validés par le propriétaire le 2026-12-12.
+
+#### IMP-214 — Produits Robux, onglet Gemmes, stand BOUTIQUE
+
+- Date : 2026-12-12
+- Description : 4 Game Pass et 8 Developer Products créés chez Roblox et branchés ; onglet Gemmes ; le stand BOUTIQUE du hub ouvre les cosmétiques ; prix en Robux exacts.
+- Fichiers créés : AUDITS/IMP-214.md
+- Fichiers modifiés : src/shared/Shop/ShopCatalog.luau, src/client/Hub/ShopMenu.luau, src/client/Hub/HubHud.luau, src/shared/UI/Toy.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk (Receipts, Shop, Policy, inchangés)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: sell robux products and open cosmetics at hub stall »
+- Push GitHub : voir historique Git
+- Statut : Terminé, achat réel à tester avec le propriétaire.

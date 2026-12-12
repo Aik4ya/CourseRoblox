@@ -56,16 +56,17 @@ end
 function Toy.tabs(gui: Instance, pop: Instance, W: number, y: number, list: { any }, onPick: (id: string) -> ())
 	local w = math.min(214, math.floor((W - 48 - (#list - 1) * 16) / #list))
 	local h = 58
+	local tight = w < 170 -- cinq onglets : icône et texte plus petits, même taille partout
 	local x0 = (W - (#list * w + (#list - 1) * 16)) / 2
 	local tabs = {}
 	for i, t in list do
 		local b = K.button(pop, "Tab_" .. t.Id, UDim2.fromOffset(x0 + (i - 1) * (w + 16), y), Vector2.new(w, h), Toy.TAB, nil, nil, 4)
 		b.Studs:Destroy()
 		b.Base:Destroy()
-		K.icon(b, t.Icon, 46, UDim2.fromOffset(34, h / 2), 6, -8)
-		local lb = Toy.M.text(b, t.Label or t.Id, 24, { name = "Label", pos = UDim2.fromOffset(62, 0), size = UDim2.new(1, -70, 1, 0), alignX = Enum.TextXAlignment.Left, z = 9, w = 2.5 })
+		K.icon(b, t.Icon, if tight then 38 else 46, UDim2.fromOffset(if tight then 25 else 34, h / 2), 6, -8)
+		local lb = Toy.M.text(b, t.Label or t.Id, 24, { name = "Label", pos = UDim2.fromOffset(if tight then 46 else 62, 0), size = UDim2.new(1, if tight then -52 else -70, 1, 0), alignX = Enum.TextXAlignment.Left, z = 9, w = 2.5 })
 		lb.TextScaled = true
-		Toy.M.new("UITextSizeConstraint", lb, { MaxTextSize = 24 })
+		Toy.M.new("UITextSizeConstraint", lb, { MaxTextSize = if tight then 17 else 24 })
 		K.tight(b, 4)
 		tabs[t.Id] = b
 	end

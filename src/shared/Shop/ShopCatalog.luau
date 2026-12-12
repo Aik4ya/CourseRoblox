@@ -4,7 +4,7 @@
 -- Id : identifiant Roblox du Game Pass ou du Developer Product, créé dans le Creator Hub. 0 = pas encore créé :
 -- le produit est affiché mais ne peut être ni acheté ni attribué (les modules LihFolk le refusent).
 -- Price : prix de référence en Robux. L'interface affiche le prix réel lu chez Roblox (prix régionaux).
--- Hidden : pas encore en vente (gemmes : seulement une fois les skins Premium disponibles, choix du propriétaire).
+-- Hidden : pas encore en vente.
 
 export type Item = {
 	Kind: "Pass" | "Product",
@@ -35,22 +35,22 @@ ShopCatalog.ReserveHours = 48
 ShopCatalog.GoldMult = 2
 
 ShopCatalog.Items = {
-	VIP = { Kind = "Pass", Id = 0, Price = 499, Name = "VIP", Tag = "× 2", Desc = "Revenus des créatures × 2, pour toujours.", Icon = "Trophy", Color = "gold", Category = "Avantages", Order = 1 },
-	BigBag = { Kind = "Pass", Id = 0, Price = 249, Name = "Grand sac", Tag = "+10", Desc = "10 places de plus dans le sac, pour toujours.", Icon = "Bag", Color = "blue", Category = "Avantages", Order = 2 },
-	Gold2x = { Kind = "Pass", Id = 0, Price = 199, Name = "Gold × 2", Tag = "× 2", Desc = "Pièces de course × 2, pour toujours.", Icon = "Coin", Color = "orange", Category = "Avantages", Order = 3 },
-	Reserve48 = { Kind = "Pass", Id = 0, Price = 149, Name = "Réserve 48 h", Tag = "48 H", Desc = "Réserve de l'enclos : 48 h au lieu de 24 h.", Icon = "Clock", Color = "purple", Category = "Avantages", Order = 4 },
+	VIP = { Kind = "Pass", Id = 2121453590, Price = 499, Name = "VIP", Tag = "× 2", Desc = "Revenus des créatures × 2, pour toujours.", Icon = "Trophy", Color = "gold", Category = "Avantages", Order = 1 },
+	BigBag = { Kind = "Pass", Id = 2121225686, Price = 249, Name = "Grand sac", Tag = "+10", Desc = "10 places de plus dans le sac, pour toujours.", Icon = "Bag", Color = "blue", Category = "Avantages", Order = 2 },
+	Gold2x = { Kind = "Pass", Id = 2120817558, Price = 199, Name = "Gold × 2", Tag = "× 2", Desc = "Pièces de course × 2, pour toujours.", Icon = "Coin", Color = "orange", Category = "Avantages", Order = 3 },
+	Reserve48 = { Kind = "Pass", Id = 2121753550, Price = 149, Name = "Réserve 48 h", Tag = "48 H", Desc = "Réserve de l'enclos : 48 h au lieu de 24 h.", Icon = "Clock", Color = "purple", Category = "Avantages", Order = 4 },
 
-	Boost30 = { Kind = "Product", Id = 0, Price = 49, Name = "Revenus × 2", Tag = "30 MIN", Desc = "Revenus × 2, même hors ligne. La durée s'ajoute.", Icon = "Upgrade", Color = "lime", Category = "Boosts", Order = 1, Minutes = 30 },
-	Boost120 = { Kind = "Product", Id = 0, Price = 149, Name = "Revenus × 2", Tag = "2 H", Desc = "Revenus × 2, même hors ligne. La durée s'ajoute.", Icon = "Upgrade", Color = "green", Category = "Boosts", Order = 2, Minutes = 120 },
+	Boost30 = { Kind = "Product", Id = 3743957693, Price = 49, Name = "Revenus × 2", Tag = "30 MIN", Desc = "Revenus × 2, même hors ligne. La durée s'ajoute.", Icon = "Upgrade", Color = "lime", Category = "Boosts", Order = 1, Minutes = 30 },
+	Boost120 = { Kind = "Product", Id = 3743957708, Price = 149, Name = "Revenus × 2", Tag = "2 H", Desc = "Revenus × 2, même hors ligne. La durée s'ajoute.", Icon = "Upgrade", Color = "green", Category = "Boosts", Order = 2, Minutes = 120 },
 	-- Desc remplacée par les chances réelles (niveau 10 de la Chance) dans la fenêtre : affichées avant l'achat.
-	LuckMax15 = { Kind = "Product", Id = 0, Price = 79, Name = "Chance max", Tag = "15 MIN", Desc = "Chances du niveau 10 de l'amélioration Chance.", Icon = "Paw", Color = "sky", Category = "Boosts", Order = 3, Minutes = 15, PaidRandom = true },
+	LuckMax15 = { Kind = "Product", Id = 3743957721, Price = 79, Name = "Chance max", Tag = "15 MIN", Desc = "Chances du niveau 10 de l'amélioration Chance.", Icon = "Paw", Color = "sky", Category = "Boosts", Order = 3, Minutes = 15, PaidRandom = true },
 
-	Starter = { Kind = "Product", Id = 0, Price = 99, Name = "Pack de départ", Tag = "1 FOIS", Desc = "1 h de revenus × 2 et 200 gemmes.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 1, Minutes = 60, Gems = 200, Limit = 1 },
+	Starter = { Kind = "Product", Id = 3743957734, Price = 99, Name = "Pack de départ", Tag = "1 FOIS", Desc = "1 h de revenus × 2 et 200 gemmes.", Icon = "Gem", Color = "pink", Category = "Offres", Order = 1, Minutes = 60, Gems = 200, Limit = 1 },
 
-	Gems100 = { Kind = "Product", Id = 0, Price = 99, Name = "100 gemmes", Tag = "100", Desc = "Pour les skins Premium.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 1, Gems = 100, Hidden = true },
-	Gems550 = { Kind = "Product", Id = 0, Price = 449, Name = "550 gemmes", Tag = "550", Desc = "Pour les skins Premium.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 2, Gems = 550, Hidden = true },
-	Gems1200 = { Kind = "Product", Id = 0, Price = 899, Name = "1 200 gemmes", Tag = "1 200", Desc = "Pour les skins Premium.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 3, Gems = 1200, Hidden = true },
-	Gems3000 = { Kind = "Product", Id = 0, Price = 1999, Name = "3 000 gemmes", Tag = "3 000", Desc = "Pour les skins Premium.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 4, Gems = 3000, Hidden = true },
+	Gems100 = { Kind = "Product", Id = 3743957748, Price = 99, Name = "100 gemmes", Tag = "100", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 1, Gems = 100 },
+	Gems550 = { Kind = "Product", Id = 3743957763, Price = 449, Name = "550 gemmes", Tag = "550", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 2, Gems = 550 },
+	Gems1200 = { Kind = "Product", Id = 3743957779, Price = 899, Name = "1 200 gemmes", Tag = "1 200", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 3, Gems = 1200 },
+	Gems3000 = { Kind = "Product", Id = 3743957791, Price = 1999, Name = "3 000 gemmes", Tag = "3 000", Desc = "Pour les traînées, les enclos et les styles d'animation.", Icon = "Gem", Color = "pink", Category = "Gemmes", Order = 4, Gems = 3000 },
 } :: { [string]: Item }
 
 return ShopCatalog

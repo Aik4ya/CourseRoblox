@@ -197,7 +197,7 @@ function HubHud.start()
 	Toy.S.flat3d(hud) -- même correction de couleur que les fenêtres 3D
 	Toy.S.flat3d(top)
 
-	-- Stand BOUTIQUE du hub (IMP-178) : la fenêtre s'ouvre quand on y entre.
+	-- Stand BOUTIQUE du hub (IMP-178) : les cosmétiques s'ouvrent quand on y entre (choix du propriétaire, IMP-214).
 	task.spawn(function()
 		local near = false
 		while true do
@@ -207,8 +207,8 @@ function HubHud.start()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local inside = stall ~= nil and root ~= nil and player:GetAttribute("RunState") == "Idle"
 				and (root.Position - (stall :: Model):GetPivot().Position).Magnitude < SHOP_RADIUS
-			if inside and not near and windows.Shop:GetAttribute("Open") ~= true then
-				open("Shop")
+			if inside and not near and not anyOpen() then
+				open("Cosmetics")
 			end
 			near = inside
 		end
