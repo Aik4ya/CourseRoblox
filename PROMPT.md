@@ -15,7 +15,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 | [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
-| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : parties 1 à 3 sur 4 faites |
+| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | 4 parties sur 4 faites, reste le test sur un vrai téléphone |
 
 ## Où en sont les zones ?
 
@@ -1685,7 +1685,8 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 - [x] 1. Étapes, sauvegarde, bloc garanti, règles normales pendant un événement (IMP-218).
 - [x] 2. Guide, gestes et bulles (IMP-219).
 - [x] 3. Repères, consignes en course, blocage des menus (IMP-220).
-- [ ] 4. Cas particuliers, deux joueurs, téléphone simulé, puis vrai téléphone avec le propriétaire.
+- [x] 4. Cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
+- [ ] Vrai téléphone, avec le propriétaire.
 
 ```text
 # GREEDRUSH — Tutoriel d'introduction

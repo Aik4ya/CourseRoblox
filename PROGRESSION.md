@@ -199,7 +199,8 @@
     - [x] Partie 1 : étapes, sauvegarde, bloc garanti (IMP-218).
     - [x] Partie 2 : guide, gestes et bulles (IMP-219).
     - [x] Partie 3 : repères, consignes en course, blocage des menus (IMP-220).
-    - [ ] Partie 4 : cas particuliers, plusieurs joueurs, téléphone.
+- [x] Partie 4 : cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
+- [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
 
 
 
@@ -3599,3 +3600,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add guided tutorial run, 3D arrow and menu lock »
 - Push GitHub : voir historique Git
 - Statut : Terminé, corrigé selon l'avis du propriétaire du 2026-12-12.
+
+#### IMP-221 — Tutoriel, partie 4 : cas particuliers, deux joueurs, téléphone simulé
+
+- Date : 2026-12-12
+- Description : essais du tutoriel hors du cas simple. Le guide reste toujours sur les voies et attend devant le bloc à ouvrir ; la flèche est plus lisible ; l'anneau ne cache plus le nom du bouton.
+- Fichiers créés : AUDITS/IMP-221.md
+- Fichiers modifiés : src/client/Tutorial/TutorialController.luau, TutorialMarks.luau, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : kit Toybox du projet, aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « fix: keep tutorial guide on lanes and clearer arrow »
+- Push GitHub : voir historique Git
+- Statut : Terminé. Reste le test sur un vrai téléphone.

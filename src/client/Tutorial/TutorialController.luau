@@ -44,6 +44,8 @@ local RUN_TEXT = {
 local START_SPOT = Vector3.new(14, RunConfig.FloorTop, RunConfig.StartLineZ + 30) -- à côté du tapis, avant la zone de départ
 local LINE = Vector3.new(0, RunConfig.FloorTop, RunConfig.StartLineZ)
 local PLOT_SPOT = Vector3.new(-26, 0, -31) -- dans le terrain, au bout de la première rangée de blocs : rien ne le cache
+local BLOCK_SIDE = 6 -- studs : à l'ouverture, il se place devant le bloc, un peu de côté
+local FRONT_Z = -37 -- entre l'entrée du terrain et la première rangée de blocs
 local GREET_TIME = 2.5 -- s sur place avant de partir, pour laisser lire
 local CARD_TIME = 4 -- s : la carte de la créature d'abord, la bulle ensuite
 local REMIND = 12 -- s sans progrès : il répète sa phrase
@@ -52,7 +54,7 @@ local LOST = 120 -- studs : trop loin (réapparition, retour de course), il revi
 local BYE_TIME = 5
 local DEPOSIT_SPOT = Vector3.new(0, 0, -36) -- entrée du terrain, montrée par la flèche
 -- En course.
-local RUN_SPOT = Vector2.new(6.5, 1) -- studs : à droite du joueur et à sa hauteur, il ne cache pas plus la piste que lui
+local RUN_SPOT = Vector2.new(6.5, 1) -- studs : à droite du joueur et à sa hauteur, il ne cache pas plus la piste que lui ; à gauche sur la dernière voie
 local RUN_JOIN = 5 -- par seconde : vitesse à laquelle il rejoint sa place, changements de voie compris
 local HOP_AHEAD = 10 -- studs : il décolle avant l'obstacle (à la vitesse de la zone 1)
 local ARROW_AIM = 12 -- studs : en course, la flèche vise un point aussi proche, pour que la voie du bloc se voie bien
@@ -131,7 +133,11 @@ local function direct(g: TutorialGuide.TutorialGuide)
 		local block = BlockView.blockOf(player:GetAttribute("TutorialBlock") :: string?)
 		target = if block then block:GetPivot().Position else goal
 		if step == "Open" and block then
-			marks.To, marks.Outline = block:GetPivot().Position, block
+			local at = block:GetPivot().Position
+			marks.To, marks.Outline = at, block
+			if origin then
+				goal = origin * Vector3.new(origin:PointToObjectSpace(at).X + BLOCK_SIDE, 0, FRONT_Z)
+			end
 		elseif origin then
 			marks.To = origin * DEPOSIT_SPOT
 		end
@@ -206,11 +212,14 @@ local function onRun(dt: number, frame: RunController.Frame)
 	local block = if step ~= "Secure" and not menu then frame.Creatures:nextSpot(runner, BLOCK_RANGE) else nil
 	local choice = menu and menu:button(if step == "Secure" then "Secure" else "Continue")
 	TutorialBanner.set(if menu then "" else advice(frame.Meters, block))
+	local side = if runner.Lane < RunConfig.LaneCount then 1 else -1 -- côté du guide : toujours sur les voies
 	local root = rootOf()
 	local from = root and root.Position
 	TutorialMarks.show({
 		From = from,
 		To = if from and block then Vector3.new(block.X, from.Y, math.max(block.Z, runner.Z - ARROW_AIM)) else nil,
+		Close = true,
+		Side = -side,
 		Ring = choice,
 	})
 
@@ -219,7 +228,8 @@ local function onRun(dt: number, frame: RunController.Frame)
 		dismiss()
 		g = nil
 	end
-	local goal = Vector2.new(runner.X + RUN_SPOT.X, RUN_SPOT.Y)
+	local goal = Vector2.new(runner.X + side * RUN_SPOT.X, RUN_SPOT.Y)
+	goal += Vector2.new(0, math.max(0, RUN_SPOT.X - math.abs(spot.X - runner.X))) -- il change de côté en passant devant
 	local function place(): Vector3
 		return Vector3.new(spot.X, RunConfig.FloorTop, runner.Z - spot.Y)
 	end

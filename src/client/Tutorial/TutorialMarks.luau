@@ -13,15 +13,18 @@ local TutorialMarks = {}
 export type Show = {
 	From: Vector3?, -- le joueur
 	To: Vector3?, -- l'endroit à rejoindre : la flèche tourne vers lui
+	Close: boolean?, -- la garder même tout près (course)
+	Side: number?, -- -1 = à gauche du joueur (par défaut), 1 = à droite
 	Outline: Model?,
 	Ring: GuiObject?,
 }
 
 local GOLD, AMBER = Color3.fromRGB(255, 201, 58), Color3.fromRGB(205, 122, 20)
 -- Flèche en escalier, comme le reste du jeu : largeur et longueur de chaque étage, de la pointe vers l'arrière.
-local ROWS = { { 0.7, 0.45 }, { 1.6, 0.45 }, { 2.5, 0.45 }, { 3.4, 0.45 }, { 1.4, 1.7 } }
-local THICK, RIM = 0.55, 0.3 -- studs ; RIM : socle plus foncé qui dépasse, pour le relief
-local SIDE, LIFT = 5.2, 1 -- studs : à gauche du joueur, un peu au-dessus de son buste ; jamais devant lui
+local ROWS = { { 0.6, 0.4 }, { 1.5, 0.4 }, { 2.4, 0.4 }, { 3.3, 0.4 }, { 1, 2.1 } }
+local THICK, RIM = 0.45, 0.25 -- studs ; RIM : socle plus foncé qui dépasse, pour le relief
+local SIDE, LIFT = 5.2, 1 -- studs : à côté du joueur, un peu au-dessus de son buste ; jamais devant lui
+local NEAR = 12 -- studs : arrivé, la flèche s'efface
 local TILT = math.rad(38) -- inclinée vers la caméra, sinon elle se verrait par la tranche
 local BOB, TURN = 0.35, 9 -- studs, le long de sa direction ; par seconde
 local RING_GAP = 10 -- px autour du bouton
@@ -60,8 +63,8 @@ local function buildArrow(): Model
 	return model
 end
 
-local function showArrow(from: Vector3?, to: Vector3?, now: number, dt: number)
-	if not from or not to then
+local function showArrow(from: Vector3?, to: Vector3?, close: boolean?, side: number, now: number, dt: number)
+	if not from or not to or (not close and ((to - from) * Vector3.new(1, 0, 1)).Magnitude < NEAR) then
 		if arrow then
 			arrow:Destroy()
 			arrow = nil
@@ -79,7 +82,7 @@ local function showArrow(from: Vector3?, to: Vector3?, now: number, dt: number)
 	local right = workspace.CurrentCamera.CFrame.RightVector
 	local push = if S.reduced() then 0 else math.sin(now * 5) * BOB
 	local tilt = CFrame.fromAxisAngle(right, TILT);
-	(model :: Model):PivotTo(CFrame.new(from - right * SIDE + Vector3.yAxis * LIFT) * tilt * CFrame.Angles(0, heading, 0) * CFrame.new(0, 0, push))
+	(model :: Model):PivotTo(CFrame.new(from + right * side * SIDE + Vector3.yAxis * LIFT) * tilt * CFrame.Angles(0, heading, 0) * CFrame.new(0, 0, push))
 end
 
 local function showOutline(model: Model?)
@@ -112,7 +115,7 @@ local function showRing(target: GuiObject?, now: number)
 			local size = target.Size
 			local shift = Vector2.new(0.5, 0.5) - target.AnchorPoint
 			local frame = M.new("Frame", target.Parent, {
-				Name = "TutorialRing", BackgroundTransparency = 1, ZIndex = target.ZIndex + 10, AnchorPoint = Vector2.new(0.5, 0.5),
+				Name = "TutorialRing", BackgroundTransparency = 1, ZIndex = target.ZIndex + 5, AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = target.Position + UDim2.new(size.X.Scale * shift.X, size.X.Offset * shift.X, size.Y.Scale * shift.Y, size.Y.Offset * shift.Y),
 				Size = size + UDim2.fromOffset(2 * RING_GAP, 2 * RING_GAP),
 			})
@@ -132,7 +135,7 @@ end
 -- À chaque image : montre exactement ces repères.
 function TutorialMarks.show(what: Show)
 	local now = os.clock()
-	showArrow(what.From, what.To, now, now - shownAt)
+	showArrow(what.From, what.To, what.Close, what.Side or -1, now, now - shownAt)
 	shownAt = now
 	showOutline(what.Outline)
 	showRing(what.Ring, now)
