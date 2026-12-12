@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1310,6 +1310,53 @@ function Species.SkyKoi(pose, t, p, w, x) -- nage dans les airs en ondulant ; se
 	end)
 	pair(pose, "Fin2", function(s: number): CFrame
 		return angles(0, 0, s * (sin(t * 2.6 - 1) * 0.2 + spread * 0.25))
+	end)
+end
+
+function Species.SkyIbex(pose, t, p, w, x) -- trotte sur les nuages ; se cabre, secoue ses cornes et bêle, l'écharpe d'aurore claque au vent
+	local rest = calm(w, x)
+	local rear = key(x, 0, 0, 0.6, 1, 2.4, 1, 3.2, 0)
+	local shake = key(x, 0, 0, 1.6, 0, 1.8, 1, 2.6, 1, 2.9, 0)
+	local bleat = key(x, 0, 0, 1.2, 0, 1.5, 1, 2.2, 1, 2.6, 0)
+	pose.Body = at(0, sin(t * 1.4) * 0.5 + rear * 3 + abs(sin(p)) * 0.4 * w, 0, rear * 0.35, 0, sin(p) * 0.03 * w)
+	pose.Neck = angles(sin(t * 1.4 - 0.6) * 0.03 - rear * 0.1, look(t) * 0.12 * rest, 0)
+	pose.Head = angles(sin(t * 1.4 - 1) * 0.04 * rest + bleat * 0.35 - rear * 0.1, look(t) * 0.3 * rest + sin(t * 14) * 0.18 * shake, look(t) * 0.06 * rest)
+	pose.Jaw = angles(-bleat * 0.4 - max(0, sin(t * 1.2)) * 0.02 * rest, 0, 0)
+	pose.Beard = angles(sin(t * 2.2) * 0.06 - bleat * 0.2, 0, sin(t * 1.7) * 0.05)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + rear * 1.4, 0, 0, t * (0.6 + rear * 4), 0)
+	pose.Tail = angles(sin(t * 4) * 0.15 + rear * 0.3, sin(t * 3) * 0.2, 0)
+	-- Écharpe d'aurore : ondule toujours, claque au vent quand il se cabre.
+	pose.Scarf = angles(sin(t * 3) * 0.04, 0, 0)
+	pose.Scarf2 = angles(sin(t * 3 - 0.7) * 0.15 + rear * 0.3, sin(t * 2.1) * 0.1, sin(t * 2.6) * 0.12)
+	pose.Scarf3 = angles(sin(t * 3 - 1.4) * 0.25 + rear * 0.3, sin(t * 2.1 - 0.8) * 0.15, sin(t * 2.6 - 0.7) * 0.15)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, 0, -bleat * 0.15)
+	end)
+	pair(pose, "Ear", function(s: number): CFrame
+		return angles(0, 0, s * (sin(t * 2.5) * 0.1 + shake * 0.3))
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + rear * 0.15), s * (sin(t * 6 + 0.5) * 0.18 + rear * 0.35))
+	end)
+	-- Pattes : trot en marchant ; au repos il flotte et pédale doucement dans les nuages ; cabré, les pattes avant se replient.
+	pair(pose, "Arm", function(s: number): CFrame
+		local ph = s > 0 and 0 or pi
+		return angles(sin(p + ph) * 0.45 * w + rear * 0.9 + sin(t * 1.8 + ph) * 0.1 * rest, 0, 0)
+	end)
+	pair(pose, "Forearm", function(s: number): CFrame
+		local ph = s > 0 and 0 or pi
+		return angles(-max(0, -sin(p + ph)) * 0.6 * w - rear * 1.4 - (0.15 + sin(t * 1.8 + ph) * 0.1) * rest, 0, 0)
+	end)
+	pair(pose, "Hoof", function(_s: number): CFrame
+		return angles(rear * 0.4, 0, 0)
+	end)
+	pair(pose, "Thigh", function(s: number): CFrame
+		local ph = s > 0 and pi or 0
+		return angles(sin(p + ph) * 0.4 * w - rear * 0.35 + sin(t * 1.8 + ph) * 0.08 * rest, 0, 0)
+	end)
+	pair(pose, "Shin", function(s: number): CFrame
+		local ph = s > 0 and pi or 0
+		return angles(max(0, sin(p + ph)) * 0.5 * w + rear * 0.2 + 0.1 * rest, 0, 0)
 	end)
 end
 

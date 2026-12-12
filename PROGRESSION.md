@@ -3324,3 +3324,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Carpastre, Celestial of zone 6 »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-201 — Le Bouquetastre, Céleste de la zone 7
+
+- Date : 2026-12-12
+- Description : le Bouquetastre (Céleste des Montagnes enneigées), bouquetin des cimes, est ajouté au jeu : 220 blocs, 32 os ; énormes cornes en spirale de glace, toison de neige et de nuages, écharpe d'aurore boréale, barbe de stalactites. Animation : trot sur les nuages, pattes qui pédalent en flottant ; geste : il se cabre, secoue les cornes et bêle, l'écharpe claque au vent. Concept choisi par le propriétaire après avoir écarté un narval (trop proche du Carpastre).
+- Fichiers créés : art/creatures/renders/SkyIbex.png, AUDITS/IMP-201.md
+- Fichiers modifiés : art/creatures/celestial_creatures.py, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Bouquetastre, Celestial of zone 7 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'animation

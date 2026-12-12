@@ -196,5 +196,61 @@ x.bone("TailFin2","Seg4",0,30.4,27)
 a(-1.2,25.4,26.8,2.4,5,5,"watl6"); a(-1,22.0,30,2,5,5,"cryl6"); a(-.9,19.4,33.6,1.8,4,4,"watl6"); a(-.6,18.6,37.2,1.2,2,2.4,"tql"); a(-.4,23.0,28,.8,6,.8,"cry6")
 L6=x
 
-open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6)))
-open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre")))+"\n")
+# Bouquetastre (zone 7) : bouquetin des cimes enneigées ; énormes cornes en spirale de glace, toison de neige et de
+# nuages, barbe de stalactites, sabots sur de petits nuages ------------------------------------------------------------
+PAL.update({k:(h(v),t) for k,v,t in(
+ ("ibx","e8dcc8","pelage crème"),("ibx2","b49a7c","pelage brun"),("ibx3","8a7058","pelage brun sombre"),("snow","f4f8ff","neige"),("snow2","d6e4f4","neige ombrée"),
+ ("ice7","a8dcf4","glace"),("icew","eef8ff","glace claire"),("nb","26346e","bleu nuit"),("cloud7","f8fbff","nuage"))})
+import math
+x=Rig("SkyIbex"); a,m=x.a,x.m
+x.bone("Body",None,0,29,0); x.c("corps trapu crème, selle brune, toison de neige sur le dos")
+a(-8.4,21,-13,16.8,15,26,"ibx"); a(-7.8,20,-15.4,15.6,14.6,5,"ibx"); a(-7.8,22,12,15.6,12,4,"ibx"); a(-6.8,23,15.6,13.6,8,1.4,"ibx2")
+a(-7.2,19.8,-11,14.4,1.4,22,"snow2"); m(8.2,27,-10,.8,8,20,"ibx2"); a(-8,35.6,-11,16,1.2,23,"ibx2")
+x.c("toison de neige et de nuages")
+for X,Z,w,hh in((-6,-10,5.4,2.6),(1,-9,6,3),(-3,-2,6.4,2.8),(3.4,2,5.6,2.4),(-5.4,6,5,2.2),(.6,9,5.4,2.6)): a(X,36.4,Z,w,hh,w*.9,"snow"); a(X+.6,36.4+hh,Z+.6,w-1.2,.8,w*.9-1.2,"cloud7")
+m(8.4,30,-13,1.4,3,6,"snow"); m(8.4,29,8,1.2,2.6,5,"snow")
+x.c("cristaux turquoise sur les épaules"); m(6.4,38.6,-12,1.8,3.8,1.8,"tq"); m(6.7,42.2,-11.7,1.2,1.2,1.2,"tql"); m(7.4,38.4,-7.6,1.2,2.4,1.2,"tq")
+x.c("médaillon de cristal turquoise sur le poitrail"); a(-2.8,27,-16.4,5.6,5.6,.8,"ice7"); a(-2,27.8,-16.9,4,4,.6,"tq"); a(-1,28.8,-17.3,2,2,.5,"tql")
+x.bone("Neck","Body",0,35,-14); x.c("cou épais, collier de nuages")
+a(-5,31,-21,10,11,9,"ibx"); a(-4,30,-21.6,8,9,1.6,"ibx2"); a(-6,38.6,-21.4,12,2.6,10,"cloud7"); a(-5.2,41,-20.6,10.4,1,8.4,"snow")
+x.bone("Head","Neck",0,45,-22); x.c("tête, museau court, front brun")
+a(-5.8,41,-30,11.6,11,10,"ibx"); a(-5.2,51.6,-29,10.4,1.4,8,"ibx2"); a(-6,42,-28,12,3,6,"ibx")
+a(-4.2,40.4,-34,8.4,6.4,4.4,"ibx"); a(-3.2,40.6,-35.6,6.4,4.8,1.8,"snow2"); a(-3,46.4,-34,6,1.2,4.6,"ibx2")
+a(-1.8,43.6,-36,3.6,1.6,.7,"dark"); m(.3,44.4,-36.2,.6,.6,.3,"white"); a(-2,41.6,-35.8,4,.5,.4,"dark"); m(4.2,42,-30.4,1.4,1.2,.6,"pink6")
+x.bone("*Eye","Head",3.2,48.2,-30); x.c("yeux à iris turquoise"); eye(m,1.4,46.4,-30,"ibx3")
+x.bone("*Ear","Head",6,49,-25); x.c("oreilles"); m(5.8,48,-26,3.4,1.6,2.6,"ibx"); m(8.8,47.6,-25.8,1.4,1.2,2,"ibx2")
+x.bone("Jaw","Head",0,41,-30); x.c("mâchoire"); a(-3.6,38.6,-34.8,7.2,1.8,5.6,"snow2")
+x.bone("Beard","Jaw",0,38.6,-32); x.c("barbe de neige et de stalactites")
+a(-2,34.6,-33.6,4,4,3,"snow"); a(-1.4,32,-33.2,2.8,2.6,2.2,"snow2")
+for X,H in((-1.6,3.4),(-.4,5),(.8,4)): a(X,32-H,-33,.8,H,.8,"ice7"); a(X+.15,32-H-.8,-32.85,.5,.8,.5,"tql")
+x.c("énormes cornes en spirale de glace qui balaient vers l'arrière")
+N=20
+for half,name,par in((0,"*Horn","Head"),(1,"*Horn2","*Horn")):
+    for i in range(N//2):
+        k=half*N//2+i; t=k/(N-1)
+        X=2.8+8*t; Y=51+13*math.sin(math.pi*t*.92); Z=-26+20*t; sz=4.6-3*t
+        if i==0: x.bone(name,par,X,Y,Z)
+        m(X-sz/2,Y-sz/2,Z-sz/2,sz,sz,sz*1.3,"ice7" if k%4<2 else "icew")
+        if k%2==0: m(X-sz/2-.15,Y-sz/2+sz*.55,Z-sz/2+.2,sz+.3,sz*.28,.5,"tq" if k%6==0 else "icew")
+m(10.3,53.4,-6,1.2,1.2,1.2,"tql"); m(10.6,52.4,-5,.6,.6,.6,"white")
+celestial_sign(x,"Head",5.8,47,-28,67)
+x.c("pattes trapues, sabots sombres sur des nuages")
+x.c("écharpe d'aurore boréale qui flotte derrière le cou")
+PAL.update({k:(h(v),t) for k,v,t in(("aug","2ed886","aurore verte"),("auv","8a52e8","aurore violette"),("aup","e65cc4","aurore rose"),("augl","8cffc8","lueur d'aurore"))})
+GLOW|={"augl"}
+x.bone("Scarf","Neck",0,42,-16); a(-6.2,41.6,-22.2,12.4,1.8,1.4,"aug"); m(5.2,41.6,-22.2,1.4,1.8,10.4,"aug"); a(-6.2,41.6,-13.2,12.4,1.8,1.4,"aug"); a(-5.8,43.4,-22,11.6,.5,1,"augl")
+x.bone("Scarf2","Scarf",0,42,-12); a(-3.4,41.6,-12,6.8,1.6,6,"aug"); a(-3.6,41.8,-6,7.2,1.4,6,"auv"); a(-3.2,42.4,0,6.4,1.2,5,"aup"); a(-.4,43.2,-10,.8,.4,14,"augl")
+x.bone("Scarf3","Scarf2",0,42.6,5); a(-2.8,42.6,5,5.6,1.2,5,"auv"); a(-2.2,43.2,10,4.4,1,4,"aup"); a(-.4,43.8,14,.8,.8,.8,"augl")
+x.use("Body"); x.c("franges de neige sous le ventre")
+for X,Z in((-6,-12),(-2,-9),(2,-12),(5.2,-8),(-5,-1),(-1,2),(3.4,0),(-4.4,8),(1,10)): a(X,18.6,Z,2.8,1.8,2.8,"snow"); a(X+.6,17.8,Z+.6,1.6,.8,1.6,"snow2")
+x.bone("*Arm","Body",5.2,26,-9); m(3,15,-11.6,4.6,11,4.8,"ibx2"); m(2.8,22,-11.8,5,3,5.2,"ibx")
+x.bone("*Forearm","*Arm",5.2,15,-9); m(3.4,4.4,-11,3.6,10.6,3.6,"ibx3"); m(3.2,12,-11.2,4,1.4,4,"snow")
+x.bone("*Hoof","*Forearm",5.2,4.4,-9); m(3.1,0,-11.6,4.2,3.2,4.6,"nb"); m(2.2,2.8,-12.2,6,1.8,5.8,"cloud7"); m(7,3.2,-11,1.6,1.4,1.8,"cloud7"); m(1.6,3.4,-9.8,1.4,1.2,1.4,"cloud7")
+x.bone("*Thigh","Body",5.2,27,8); m(2.6,15,4,5.2,12,8.6,"ibx2"); m(2.4,22,3.8,5.6,3,9,"ibx")
+x.bone("*Shin","*Thigh",5.2,15,9.6); m(3.4,4.4,8.4,3.6,10.6,3.6,"ibx3"); m(3.2,12,8.2,4,1.4,4,"snow")
+x.bone("*HindHoof","*Shin",5.2,4.4,10.2); m(3.1,0,8,4.2,3.2,4.6,"nb"); m(2.2,2.8,7.4,6,1.8,5.8,"cloud7"); m(7,3.2,8.6,1.6,1.4,1.8,"cloud7"); m(1.6,3.4,10.6,1.4,1.2,1.4,"cloud7")
+x.bone("Tail","Body",0,33,16); x.c("petite queue de neige"); a(-2,30.6,16.6,4,4.4,2.6,"ibx3"); a(-1.6,33.6,17.4,3.2,2,2.4,"snow")
+L7=x
+
+open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7)))
+open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre")))+"\n")
