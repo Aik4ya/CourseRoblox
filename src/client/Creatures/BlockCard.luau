@@ -1,7 +1,8 @@
 --!strict
--- Carte affichée à l'ouverture d'un bloc scellé (IMP-184, style Folk Toybox depuis IMP-206) : la rareté en très grand
--- sur un ruban à sa couleur (rayons qui tournent derrière), puis le nom, la zone, une courte description et des
--- pastilles taille, variante, « 1 IN N » et revenu. En bas de l'écran : la créature reste visible au-dessus.
+-- Carte affichée à l'ouverture d'un bloc scellé (IMP-184, style Folk Toybox depuis IMP-206). Le « 1 IN N » est le nombre
+-- clé (décision du propriétaire du 2026-12-12, IMP-225) : en très grand, il défile de 1 jusqu'à sa valeur puis claque. Au-dessus, la rareté sur un
+-- ruban à sa couleur (rayons qui tournent derrière) ; en dessous, le nom, la zone, une courte description et des pastilles taille,
+-- variante et revenu. En bas de l'écran : la créature reste visible au-dessus.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,13 +13,15 @@ local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig
 local UI = require(ReplicatedStorage.Shared.UI.FolkStud)
 local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local CreatureModel = require(script.Parent.CreatureModel)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local K, M, S = Toy.K, Toy.M, Toy.S
 
 local BlockCard = {}
 
-local W, BODY_H, RIBBON_H = 720, 250, 88
-local RIBBON_W = { Common = 380, Uncommon = 470, Rare = 340, Epic = 400, Legendary = 500, Celestial = 440, Secret = 430 }
+local W, BODY_H, RIBBON_H = 720, 280, 60
+local RIBBON_W = { Common = 270, Uncommon = 330, Rare = 240, Epic = 280, Legendary = 350, Celestial = 310, Secret = 300 }
+local COUNT_TIME = 0.9 -- s : défilement du « 1 IN N »
 local GRAND = { Epic = true, Legendary = true, Celestial = true, Secret = true }
 local SIZE_COLORS = { Color3.fromRGB(120, 220, 255), Color3.new(1, 1, 1), Color3.fromRGB(255, 160, 70) }
 local RAINBOW = ColorSequence.new({
@@ -29,20 +32,10 @@ local RAINBOW = ColorSequence.new({
 
 local current: ScreenGui? = nil
 
--- string.upper ne connaît pas les accents.
-local ACCENTS = { ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["î"] = "Î", ["ï"] = "Ï", ["ô"] = "Ô", ["û"] = "Û", ["ù"] = "Ù", ["ç"] = "Ç" } :: { [string]: string }
-local function upper(text: string): string
-	local out = string.upper(text)
-	for low, up in ACCENTS do
-		out = string.gsub(out, low, up)
-	end
-	return out
-end
-
 -- Pastille sombre avec un texte coloré (et une icône à gauche si donnée).
 local function chip(parent: Instance, name: string, x: number, w: number, text: string, color: Color3, icon: string?): (Frame, TextLabel)
-	local h = 50
-	local p = K.panel(parent, name, UDim2.fromOffset(x, 178), Vector2.new(w, h), K.C.dark, 4, 0.88)
+	local h = 46
+	local p = K.panel(parent, name, UDim2.fromOffset(x, 220), Vector2.new(w, h), K.C.dark, 4, 0.88)
 	for _, d in p:GetDescendants() do
 		if d:IsA("UICorner") then
 			d.CornerRadius = UDim.new(1, 0)
@@ -78,26 +71,28 @@ function BlockCard.show(c: CreatureConfig.Carried, seconds: number)
 	local top = RIBBON_H / 2
 	local body = K.panel(root, "Body", UDim2.fromOffset(0, top), Vector2.new(W, BODY_H), K.C.body, 2, 0.9)
 	K.soft(body, 10, 0.2)
-	local name = M.text(body, def.Name, 50, { name = "Name", pos = UDim2.fromOffset(24, 50), size = UDim2.fromOffset(W - 48, 56), z = 5 })
+	local odds = M.text(body, CreatureModel.oddsText(c), 100, { name = "Odds", pos = UDim2.fromOffset(W / 2, 81), anchor = Vector2.new(0.5, 0.5), size = UDim2.fromOffset(W - 40, 104), z = 6, w = 5 })
+	K.grad(odds, K.cs("FFF6B0", "FFD23A", "FF9A1E"))
+	local oddsPop = M.new("UIScale", odds, { Name = "Pop" })
+	local name = M.text(body, def.Name, 38, { name = "Name", pos = UDim2.fromOffset(24, 126), size = UDim2.fromOffset(W - 48, 40), z = 5 })
 	name.TextScaled = true
-	M.new("UITextSizeConstraint", name, { MaxTextSize = 50 })
+	M.new("UITextSizeConstraint", name, { MaxTextSize = 38 })
 	local zone = BiomeManager.Order[def.Zone]
-	M.text(body, `ZONE {def.Zone} · {upper(zone and zone.DisplayName or "")}`, 20, { name = "Zone", color = Toy.MUTED, pos = UDim2.fromOffset(24, 104), size = UDim2.fromOffset(W - 48, 24), z = 5 })
-	local desc = M.text(body, CreatureConfig.Descriptions[c.Species] or "", 24, { name = "Desc", color = Toy.CREAM, pos = UDim2.fromOffset(40, 130), size = UDim2.fromOffset(W - 80, 40), z = 5, w = 2 })
+	M.text(body, `ZONE {def.Zone} · {Toy.upper(zone and zone.DisplayName or "")}`, 17, { name = "Zone", color = Toy.MUTED, pos = UDim2.fromOffset(24, 166), size = UDim2.fromOffset(W - 48, 20), z = 5 })
+	local desc = M.text(body, CreatureConfig.Descriptions[c.Species] or "", 22, { name = "Desc", color = Toy.CREAM, pos = UDim2.fromOffset(40, 186), size = UDim2.fromOffset(W - 80, 30), z = 5, w = 2 })
 	desc.TextScaled = true
-	M.new("UITextSizeConstraint", desc, { MaxTextSize = 24 })
+	M.new("UITextSizeConstraint", desc, { MaxTextSize = 22 })
 
-	-- Pastilles : taille, variante, rareté chiffrée, revenu.
+	-- Pastilles : taille, variante, revenu.
 	local perMin = CreatureConfig.income(c.Species, c.Size, c.Variant)
 	local income = if perMin < 1000 then string.gsub(string.format("%g", math.round(perMin * 10) / 10), "%.", ",") else M.short(perMin)
-	local widths = { 150, 170, 170, 170 }
+	local widths = { 190, 190, 210 }
 	local gap = 12
-	local x = (W - (widths[1] + widths[2] + widths[3] + widths[4] + gap * 3)) / 2
+	local x = (W - (widths[1] + widths[2] + widths[3] + gap * 2)) / 2
 	local chips, labels = {}, {}
 	local items: { { any } } = {
-		{ "Size", upper(size.Name), SIZE_COLORS[c.Size] or Color3.new(1, 1, 1), nil },
-		{ "Variant", upper(variant.Name), variant.Color, nil },
-		{ "Odds", CreatureModel.oddsText(c), Toy.GOLD, nil },
+		{ "Size", Toy.upper(size.Name), SIZE_COLORS[c.Size] or Color3.new(1, 1, 1), nil },
+		{ "Variant", Toy.upper(variant.Name), variant.Color, nil },
 		{ "Income", `{income}/min`, Toy.GOOD, Toy.ICON.coins },
 	}
 	for i, item in items do
@@ -122,15 +117,15 @@ function BlockCard.show(c: CreatureConfig.Carried, seconds: number)
 	end
 	M.bands(ribbon, 8)
 	local star = utf8.char(0x2605)
-	local label = M.text(ribbon, `{star} {upper(rarity.Name)} {star}`, 52, { name = "Label", pos = UDim2.fromOffset(20, 0), size = UDim2.fromOffset(rw - 40, RIBBON_H), z = 10 })
+	local label = M.text(ribbon, `{star} {Toy.upper(rarity.Name)} {star}`, 36, { name = "Label", pos = UDim2.fromOffset(20, 0), size = UDim2.fromOffset(rw - 40, RIBBON_H), z = 10 })
 	label.TextScaled = true
-	M.new("UITextSizeConstraint", label, { MaxTextSize = 52 })
+	M.new("UITextSizeConstraint", label, { MaxTextSize = 36 })
 	local pop = M.new("UIScale", ribbon, { Name = "Pop" })
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	current = gui
 
-	-- Entrée : le corps monte, le ruban claque, les pastilles suivent ; les rayons tournent tant que la carte est là.
+	-- Entrée : le corps monte, le ruban claque, les pastilles suivent, le nombre défile ; les rayons tournent tant que la carte est là.
 	local spin = RunService.RenderStepped:Connect(function(dt: number)
 		rays.Rotation += dt * (if grand then 40 else 20)
 	end)
@@ -146,6 +141,26 @@ function BlockCard.show(c: CreatureConfig.Carried, seconds: number)
 			S.tw(pop, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 		end)
 		S.cascade(chips, 0.07)
+		-- Défilement à l'échelle des puissances : les petits nombres passent vite, la fin ralentit sur le vrai.
+		task.spawn(function()
+			local target = CreatureConfig.shownOdds(c.Species, c.Odds or CreatureConfig.defaultOdds(c.Species, c.Size, c.Variant))
+			local start = os.clock()
+			while os.clock() - start < COUNT_TIME and gui.Parent do
+				local u = 1 - (1 - (os.clock() - start) / COUNT_TIME) ^ 2
+				odds.Text = `1 IN {CreatureConfig.formatOdds(math.floor(target ^ u))}`
+				oddsPop.Scale = 0.6 + 0.4 * u
+				RunService.Heartbeat:Wait()
+			end
+			if not gui.Parent then
+				return
+			end
+			odds.Text = CreatureModel.oddsText(c)
+			oddsPop.Scale = 1.3
+			S.tw(oddsPop, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+			S.burst(body, odds.Position, if grand then 28 else 14)
+			Sfx.play("Hit", 1, 0.6)
+			Sfx.play("Sparkle", 1.2, 0.4)
+		end)
 	end
 	task.delay(seconds, function()
 		if gui.Parent == nil then

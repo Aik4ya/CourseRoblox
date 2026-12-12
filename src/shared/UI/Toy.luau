@@ -39,6 +39,16 @@ Toy.RARITY = {
 }
 Toy.PURPLE = Toy.RARITY.Epic
 
+-- Majuscules, accents compris (string.upper ne les connaît pas).
+local ACCENTS = { ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["î"] = "Î", ["ï"] = "Ï", ["ô"] = "Ô", ["û"] = "Û", ["ù"] = "Ù", ["ç"] = "Ç" } :: { [string]: string }
+function Toy.upper(text: string): string
+	local out = string.upper(text)
+	for low, up in ACCENTS do
+		out = string.gsub(out, low, up)
+	end
+	return out
+end
+
 -- Change le dégradé d'un objet. Une fois la fenêtre passée en 3D (Card3D) ou le HUD sur son plan (Flat3D), le kit
 -- a corrigé toutes les couleurs une fois pour toutes : une nouvelle couleur doit être corrigée ici.
 function Toy.paint(gui: Instance, o: GuiObject, seq: ColorSequence)

@@ -19,7 +19,7 @@ TutorialGuide.__index = TutorialGuide
 
 local SPECIES = CreatureTemplates.First -- préparé avant les autres : il apparaît dès l'arrivée du joueur
 local HEIGHT = 4.5 -- studs (3 dans le jeu)
-local SPEED, HURRY = 17, 25 -- studs/s : un peu plus vite que le joueur (16) ; quand le joueur est passé devant
+local SPEED, HURRY = 21, 29 -- studs/s : un peu plus vite que le joueur (20) ; quand le joueur est passé devant
 local WAIT_AT, RESUME_AT = 22, 14 -- studs : il s'arrête si le joueur est plus loin, et repart quand il revient
 local NEAR_GOAL = 30 -- studs : si près du but, il finit sa route sans attendre
 local TURN_SPEED = 9 -- rad/s

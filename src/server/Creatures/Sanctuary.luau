@@ -42,6 +42,17 @@ local penDeposit: any -- message au joueur : blocs posés, puis créature resté
 
 local carried: { [Player]: { string } } = {} -- numéros des blocs portés au hub
 
+-- Vitesse au hub (décision du propriétaire du 2026-12-12) : plus vive les mains libres, celle de Roblox avec des blocs sur le dos.
+-- La course ne l'utilise pas : elle déplace elle-même le personnage.
+local FREE_SPEED, LOADED_SPEED = 20, 16 -- studs/s
+
+local function pace(player: Player)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = if carried[player] then LOADED_SPEED else FREE_SPEED
+	end
+end
+
 local function publishCarried(player: Player, data: Data)
 	local bag: { CreatureConfig.Carried } = {}
 	for _, id in carried[player] or {} do
@@ -54,6 +65,7 @@ local function publishCarried(player: Player, data: Data)
 		carried[player] = nil
 	end
 	player:SetAttribute("HubBag", CreatureConfig.encodeBag(bag))
+	pace(player)
 	local ids: { string } = {}
 	for id, c in data.Blocks do
 		if CreatureConfig.Species[c.S] and not table.find(carried[player] or {}, id) then
@@ -268,6 +280,17 @@ function Sanctuary.start()
 		player:SetAttribute("BagCapacity", CreatureStore.bagCapacity(player)) -- Grand sac acheté
 	end)
 	penDeposit = Net.Push("PenDeposit")
+	local function follow(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			character:WaitForChild("Humanoid", 10)
+			pace(player)
+		end)
+		pace(player)
+	end
+	Players.PlayerAdded:Connect(follow)
+	for _, player in Players:GetPlayers() do
+		follow(player)
+	end
 	if RunService:IsStudio() then
 		-- Banc de test : l'attribut TestBlocks du workspace (comme RunBag : « espèce:taille:variante,… ») met ces blocs sur le dos des joueurs.
 		workspace:GetAttributeChangedSignal("TestBlocks"):Connect(function()

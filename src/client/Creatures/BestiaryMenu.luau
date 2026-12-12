@@ -102,7 +102,7 @@ local function decimal(x: number): string
 end
 
 local function rarityName(id: string): string
-	return string.upper(CreatureConfig.Rarities[CreatureConfig.Species[id].Rarity].Name)
+	return Toy.upper(CreatureConfig.Rarities[CreatureConfig.Species[id].Rarity].Name)
 end
 
 function BestiaryMenu.new(): ScreenGui
@@ -489,7 +489,7 @@ function BestiaryMenu.startNews()
 					CreatureViews.preview(p, id, 6, 6, CH - 12, 6)
 					tx(p, "Title", "NOUVELLE CRÉATURE !", 128, 26, 20, CW - 140, Toy.CREAM, true)
 					tx(p, "CreatureName", def.Name, 128, 60, 30, CW - 140, nil, true)
-					tx(p, "Rarity", string.upper(CreatureConfig.Rarities[def.Rarity].Name), 128, 94, 17, CW - 140, nil, true)
+					tx(p, "Rarity", Toy.upper(CreatureConfig.Rarities[def.Rarity].Name), 128, 94, 17, CW - 140, nil, true)
 					return p.Parent :: Frame, 3.5
 				end)
 			end

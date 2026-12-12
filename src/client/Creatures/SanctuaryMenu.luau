@@ -204,7 +204,7 @@ function SanctuaryMenu.start()
 		local head = K.panel(side, "Head", UDim2.fromOffset(0, 0), Vector2.new(SIDE_W, 76), Toy.RARITY[def.Rarity] or Toy.TAB, 3, 0.84)
 		CreatureViews.preview(head, selected, 4, 2, 72, 6)
 		M.text(head, def.Name, 24, { name = "SpeciesName", pos = UDim2.fromOffset(84, 8), size = UDim2.fromOffset(SIDE_W - 96, 34), alignX = Enum.TextXAlignment.Left, z = 6 }).TextScaled = true
-		M.text(head, string.upper(CreatureConfig.Rarities[def.Rarity].Name), 17, { name = "Rarity", pos = UDim2.fromOffset(84, 42), size = UDim2.fromOffset(SIDE_W - 96, 26), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
+		M.text(head, Toy.upper(CreatureConfig.Rarities[def.Rarity].Name), 17, { name = "Rarity", pos = UDim2.fromOffset(84, 42), size = UDim2.fromOffset(SIDE_W - 96, 26), alignX = Enum.TextXAlignment.Left, z = 6, w = 2.5 })
 		local rows = {}
 		for _, c in state.List do
 			if c.S == selected then

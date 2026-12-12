@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
+local Toy = require(ReplicatedStorage.Shared.UI.Toy)
 local CreatureProps = require(ReplicatedStorage.Shared.Creatures.CreatureProps)
 local VoxelModel = require(ReplicatedStorage.Shared.VoxelModel)
 local CreatureTemplates = require(script.Parent.CreatureTemplates)
@@ -141,7 +142,7 @@ function CreatureModel.traitsText(c: CreatureConfig.Carried): string
 	local rarity = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity]
 	local variant = CreatureConfig.variant(c.Variant)
 	local size = CreatureConfig.Sizes[c.Size]
-	return `<font color="{hex(rarity.Color)}">{string.upper(rarity.Name)}</font> — <font color="{hex(SIZE_COLORS[c.Size] or Color3.new(1, 1, 1))}">{string.upper(size.Name)}</font> — <font color="{hex(variant.Color)}">{string.upper(variant.Name)}</font>`
+	return `<font color="{hex(rarity.Color)}">{Toy.upper(rarity.Name)}</font> — <font color="{hex(SIZE_COLORS[c.Size] or Color3.new(1, 1, 1))}">{string.upper(size.Name)}</font> — <font color="{hex(variant.Color)}">{string.upper(variant.Name)}</font>`
 end
 
 function CreatureModel.label(model: Model, c: CreatureConfig.Carried, height: number, maxDistance: number, compact: boolean?): BillboardGui?

@@ -205,6 +205,7 @@
     - [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
   - [x] Correctifs : bonus et gemmes, Endurance au checkpoint, liste des joueurs (IMP-223).
   - [x] Pièces en relief, icônes identiques au hub et en course (IMP-224).
+  - [x] Vitesse au hub selon les blocs portés, « 1 IN N » en nombre clé à l'ouverture (IMP-225).
 
 
 
@@ -3654,5 +3655,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: redesign coins and use the same icons in hub and runs »
+- Push GitHub : voir historique Git
+- Statut : Terminé.
+
+#### IMP-225 — Vitesse au hub et nombre de rareté à l'ouverture d'un bloc
+
+- Date : 2026-12-12
+- Description : 20 studs/s au hub sans bloc, 16 avec ; « 1 IN N » en très grand sur la carte d'ouverture, avec défilement ; majuscules accentuées corrigées.
+- Fichiers créés : AUDITS/IMP-225.md
+- Fichiers modifiés : src/server/Creatures/Sanctuary.luau, src/client/Creatures/BlockCard.luau, BestiaryMenu.luau, SanctuaryMenu.luau, CreatureModel.luau, src/client/Tutorial/TutorialGuide.luau, src/shared/UI/Toy.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: faster hub walk without blocks and headline rarity number »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
