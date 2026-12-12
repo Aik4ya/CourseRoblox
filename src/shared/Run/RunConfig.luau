@@ -66,15 +66,11 @@ local RunConfig = {
 	PrepZoneDepth = 15, -- entrer dans les 15 derniers studs avant la ligne déclenche la séquence
 	StartMarkOffset = 10, -- le joueur s'arrête à 10 studs de la ligne
 	PrepGlideTime = 0.35, -- placement doux sur la voie et la marque
-	PrepPoseTime = 1.0, -- posture de sprinter
-	PrepTimeout = 5, -- sans franchissement dans ce délai, le serveur annule la séquence
+	PrepPoseTime = 2.75, -- posture de sprinter, pendant les plans de cinéma (RunCamera, IMP-230)
+	PrepTimeout = 8, -- sans franchissement dans ce délai, le serveur annule la séquence
 	-- (l'élan accélère de 0 à Speed sur StartMarkOffset studs, soit environ 0,67 s)
 
 	-- Caméra (IMP-009) : basse, légère contre-plongée, transitions lissées.
-	CameraPrepYaw = 150, -- degrés autour du joueur pendant la préparation (trois quarts face)
-	CameraPrepDistance = 9,
-	CameraPrepHeight = 1.6, -- au-dessus du sol : contre-plongée sur le personnage
-	CameraPrepFov = 60,
 	CameraRunDistance = 14, -- derrière le joueur
 	CameraDangerDistance = 22, -- recul quand le gardien est proche (IMP-043) : ses mains entrent par les côtés
 	CameraDangerGap = { 45, 20 }, -- studs du gardien : début et fin du recul
@@ -86,8 +82,7 @@ local RunConfig = {
 	CameraRunFov = 80,
 	CameraFollowEye = 0.85, -- part du décalage latéral du joueur suivie par la caméra (0,7 avant IMP-011)
 	CameraFollowLook = 0.9, -- idem pour le point visé (0,8 avant IMP-011)
-	CameraIntroTime = 0.6, -- caméra du hub → caméra de préparation
-	CameraTransitionTime = 1.4, -- préparation → course (commence avec l'élan)
+	CameraIntroTime = 0.6, -- caméra du hub → premier plan
 
 	-- Monde courbé (IMP-009) : le parcours s'abaisse avec la distance devant le joueur, ce qui
 	-- arrondit l'horizon (Roblox n'a pas de vrai fisheye). Purement visuel : collisions inchangées.

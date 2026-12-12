@@ -96,7 +96,6 @@ export type RunnerController = typeof(setmetatable(
 		Hits: number,
 		FurthestZ: number, -- z le plus avancé atteint (IMP-030)
 		Phase: string, -- "Idle" | "Prep" | "Run"
-		Transition: number, -- caméra : 0 = préparation, 1 = course
 		Hit: Signal.Signal,
 		Locked: boolean, -- checkpoint : commandes coupées, bonus en pause (IMP-042)
 		GuardianGap: number?, -- distance du gardien (caméra, IMP-043)
@@ -214,7 +213,6 @@ function RunnerController.new(character: Model, track: TrackGenerator.TrackGener
 		FurthestZ = math.huge,
 		StartShift = 0,
 		Phase = "Idle",
-		Transition = 0,
 		Hit = Signal.new(),
 		Locked = false,
 		GuardianGap = nil,
@@ -630,7 +628,7 @@ function RunnerController._stepPrep(self: RunnerController, dt: number): boolean
 		self._root.CFrame = cf
 		self._root.AssemblyLinearVelocity = Vector3.zero
 		if pivot then
-			local ready = smooth((t - glide * 0.5) / 0.4)
+			local ready = smooth((t - glide) / 0.9)
 			local crouch = smooth((t - (glide + pose - CROUCH_TIME)) / CROUCH_TIME)
 			pivot:apply(ready + CROUCH * crouch, ready * (1 - crouch) * math.sin(t * BREATH_RATE))
 		end
@@ -767,13 +765,10 @@ function RunnerController._step(self: RunnerController, dt: number)
 		end
 		return
 	end
-	if self._sprintTime then
-		self.Transition = math.min(1, (self._phaseTime - self._sprintTime) / RunConfig.CameraTransitionTime)
-	end
 	if self.Phase == "Prep" then
 		if self:_stepPrep(dt) then
 			if self._camera then
-				self._camera:update(dt, self, self.Transition)
+				self._camera:update(dt, self, self._phaseTime)
 			end
 			return
 		end
@@ -930,7 +925,7 @@ function RunnerController._step(self: RunnerController, dt: number)
 
 	-- Caméra basse derrière le coureur (RunCamera), fin de la transition depuis la préparation.
 	if self._camera and not self.Captured then
-		self._camera:update(dt, self, self.Transition)
+		self._camera:update(dt, self)
 	end
 end
 
@@ -1035,7 +1030,7 @@ function RunnerController.start(self: RunnerController)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	local runCamera = RunCamera.new()
+	local runCamera = RunCamera.new(self._character)
 	self._camera = runCamera
 	self._janitor:Add(function()
 		runCamera:Destroy()

@@ -3,7 +3,7 @@
 -- nom du jeu, une barre, puis un bouton JOUER quand tout est prêt. Autonome : rien d'autre n'est encore arrivé au début.
 -- Au clic, l'attribut « Playing » du joueur passe à true : Main.client démarre alors le HUD et le tutoriel.
 -- Une étape trop longue est abandonnée (LIMIT) : le joueur n'est jamais bloqué ici.
--- Essais dans Studio : attribut TestSkipLoading = true du workspace, à régler avant Play, pour ne pas l'afficher.
+-- Essais dans Studio : attribut TestSkip = true sur ce script, à régler avant Play, pour ne pas l'afficher.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -29,7 +29,7 @@ local CAMERA_STEP = "LoadingCamera"
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-if RunService:IsStudio() and workspace:GetAttribute("TestSkipLoading") == true then
+if RunService:IsStudio() and script:GetAttribute("TestSkip") == true then
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
 	player:SetAttribute("Playing", true)
 	return

@@ -1,6 +1,7 @@
 --!strict
 -- Musiques du jeu (IMP-222), en 2D, côté client : chaque joueur n'entend que la sienne. Une musique au hub, en boucle ;
 -- en course, une liste mélangée, une nouvelle à chaque départ. Volume : réglage « Music » (attribut SetMusic, 0 à 100).
+-- Séquence de départ (IMP-230) : le hub s'éteint pendant que la course monte en retrait ; elle éclate ligne franchie.
 
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
@@ -20,6 +21,8 @@ local RUN = {
 }
 local VOLUME = 0.35 -- sous les effets, qui doivent toujours s'entendre
 local FADE_IN, FADE_OUT = TweenInfo.new(0.6), TweenInfo.new(1.2)
+local CROSS, BURST = TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), TweenInfo.new(0.15) -- séquence de départ, puis ligne franchie
+local UNDER = 0.4 -- part du volume de la course pendant la séquence
 
 local function newPlayer(name: string, fader: AudioFader): AudioPlayer
 	local player = Instance.new("AudioPlayer")
@@ -32,13 +35,17 @@ local function newPlayer(name: string, fader: AudioFader): AudioPlayer
 	return player
 end
 
-local function fadeIn(player: AudioPlayer)
-	player:Play()
-	TweenService:Create(player, FADE_IN, { Volume = VOLUME }):Play()
+local function fadeTo(player: AudioPlayer, volume: number, info: TweenInfo)
+	TweenService:Create(player, info, { Volume = volume }):Play()
 end
 
-local function fadeOut(player: AudioPlayer)
-	local tween = TweenService:Create(player, FADE_OUT, { Volume = 0 })
+local function fadeIn(player: AudioPlayer)
+	player:Play()
+	fadeTo(player, VOLUME, FADE_IN)
+end
+
+local function fadeOut(player: AudioPlayer, info: TweenInfo)
+	local tween = TweenService:Create(player, info, { Volume = 0 })
 	tween.Completed:Once(function(state: Enum.PlaybackState)
 		if state == Enum.PlaybackState.Completed then -- annulé : la musique a été relancée entre-temps
 			player:Stop()
@@ -92,29 +99,38 @@ function Music.start()
 			run:Stop()
 			run.Asset = `rbxassetid://{id}`
 			run.TimePosition = 0
-			fadeIn(run)
+			run:Play()
 		end
 	end
 
-	local running: boolean? = nil
+	local shown: string? = nil -- "Idle" (hub), "Preparing" (séquence de départ) ou "Running"
 	local function update()
-		local now = me:GetAttribute("RunState") == "Running"
-		if now == running then
+		local state = me:GetAttribute("RunState")
+		state = if state == "Running" or state == "Preparing" then state else "Idle"
+		if state == shown then
 			return
 		end
-		running = now
-		if now then
-			fadeOut(hub)
+		local before = shown
+		shown = state
+		if state == "Preparing" then
+			fadeOut(hub, CROSS)
 			nextTrack()
+			fadeTo(run, VOLUME * UNDER, CROSS)
+		elseif state == "Running" then
+			if before ~= "Preparing" then
+				fadeOut(hub, FADE_OUT)
+				nextTrack()
+			end
+			fadeTo(run, VOLUME, BURST)
 		else
-			fadeOut(run)
+			fadeOut(run, FADE_OUT)
 			if HUB ~= 0 then
 				fadeIn(hub)
 			end
 		end
 	end
 	run.Ended:Connect(function()
-		if running then
+		if shown == "Running" then
 			nextTrack()
 		end
 	end)

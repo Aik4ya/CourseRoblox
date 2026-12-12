@@ -191,6 +191,8 @@ La caméra se trouve derrière le personnage.
 
 La visibilité des obstacles est prioritaire sur les effets de caméra.
 
+Départ de course façon cinéma (décision du propriétaire du 2026-12-12) : des bandes noires entrent progressivement en haut et en bas, la musique du hub se fond dans celle de la course, et les bandes disparaissent d'un coup quand la course démarre.
+
 ## Parcours continu
 
 Le parcours est continu.

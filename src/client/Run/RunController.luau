@@ -778,7 +778,6 @@ local function installStudioTestHooks()
 			Charge = run.Pursuit ~= nil and run.Pursuit.Charge,
 			Holding = run.Pursuit ~= nil and run.Pursuit.Holding,
 			GuardianZ = if run.Pursuit then run.Pursuit.Z else 0,
-			Transition = r.Transition,
 			Bend = bend.Strength,
 			Moved = bend.Moved,
 			BendCost = bend.Cost,

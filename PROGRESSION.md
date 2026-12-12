@@ -211,6 +211,7 @@
   - [x] Écran de chargement et nouveau nom du jeu (IMP-228).
   - [x] Avant la sortie publique : retirer le Pack test de la vente (caché, sauf pour le compte créateur, IMP-229).
   - [x] Corrections avant lancement et traduction anglaise (IMP-229).
+  - [x] Départ de course façon cinéma (IMP-230).
   - [ ] Points du propriétaire avant la v1 : `AUDITS/PRE-LANCEMENT-V1.md`.
 
 
@@ -3728,3 +3729,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: pre-launch fixes and English translation »
 - Push GitHub : voir historique Git
 - Statut : Terminé, points du propriétaire listés dans AUDITS/PRE-LANCEMENT-V1.md.
+
+#### IMP-230 — Départ de course façon cinéma
+
+- Date : 2026-12-12
+- Description : bandes noires progressives, trois plans de caméra, fondu de la musique du hub vers celle de la course ; ligne franchie, les bandes sautent d'un coup.
+- Fichiers créés : AUDITS/IMP-230.md
+- Fichiers modifiés : src/client/Run/RunCamera.luau, RunnerController.luau, RunController.luau, src/client/Music.luau, src/client/Events/EventBanner.luau, src/shared/Run/RunConfig.luau, src/first/LoadingScreen.client.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: cinematic run start with music transition »
+- Push GitHub : voir historique Git
+- Statut : Terminé.
