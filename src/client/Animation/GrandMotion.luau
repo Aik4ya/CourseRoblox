@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4, SkyJelly = 3.4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4, SkyIbex = 3.4, SkyJelly = 3.4, SkyMoth = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1387,6 +1387,48 @@ function Species.SkyJelly(pose, t, p, w, x) -- pulse en nageant, tentacules en v
 		pose["Tent" .. k] = angles(-flare * sa - wave * ca - 0.3 * w, 0, flare * ca - wave * sa)
 		local lag = sin(t * 2.4 - 1.2) * 0.12 + sin(t * 2 - k * 0.8 - 0.8) * 0.1
 		pose["Tent" .. k .. "b"] = angles(lag * sa - 0.25 * w, 0, -lag * ca - chime * 0.2 * ca)
+	end
+end
+
+function Species.SkyMoth(pose, t, p, w, x) -- bat des ailes en planant, ruines en orbite ; parade : ailes grandes ouvertes, ruines qui s'envolent en tournant
+	local rest = calm(w, x)
+	local show = key(x, 0, 0, 0.5, 1, 2.4, 1, 3, 0)
+	local beat = sin(t * 3) * 0.5 + 0.5
+	local fold = (0.1 + beat * 0.55) * (1 - show) - show * 0.12 -- repliées vers l'arrière ; grandes ouvertes en parade
+	pose.Body = at(0, sin(t * 3 + 0.6) * 0.9 + show * 2.5, 0, -0.1 * w + sin(t * 1.3) * 0.04 * rest, sin(t * 0.7) * 0.08 * rest, 0)
+	pose.Head = angles(sin(t * 3 + 1) * 0.04 + show * 0.12, look(t) * 0.25 * rest, look(t) * 0.05 * rest)
+	pose.Abdomen = angles(sin(t * 3 - 0.5) * 0.08, sin(t * 1.4) * 0.08, 0)
+	pose.Abdomen2 = angles(sin(t * 3 - 1) * 0.12, sin(t * 1.4 - 0.6) * 0.12, 0)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + show * 1.2, 0, 0, t * (0.6 + show * 4), 0)
+	pose.Ruins = at(0, sin(t * 1.5) * 0.8 + show * 4, 0, 0, t * (0.4 + show * 3), 0)
+	pair(pose, "Wing", function(s: number): CFrame
+		return angles(0, -s * fold, s * (beat * 0.12 * (1 - show) + show * 0.1))
+	end)
+	pair(pose, "WingTip", function(s: number): CFrame
+		return angles(0, -s * (sin(t * 3 - 0.5) * 0.5 + 0.5) * 0.3 * (1 - show), 0)
+	end)
+	pair(pose, "HindWing", function(s: number): CFrame
+		return angles(0, -s * ((0.1 + (sin(t * 3 - 0.4) * 0.5 + 0.5) * 0.5) * (1 - show) - show * 0.1), -s * show * 0.08)
+	end)
+	pair(pose, "HindTip", function(s: number): CFrame
+		return angles(sin(t * 3 - 1) * 0.06, -s * (sin(t * 3 - 0.9) * 0.5 + 0.5) * 0.25 * (1 - show), 0)
+	end)
+	pair(pose, "Antenna", function(s: number): CFrame
+		return angles(sin(t * 2.2) * 0.1 - show * 0.2, 0, s * (sin(t * 1.7) * 0.08 + show * 0.15))
+	end)
+	pair(pose, "Antenna2", function(_s: number): CFrame
+		return angles(sin(t * 2.2 - 0.6) * 0.15, 0, 0)
+	end)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, show * 0.2, -show * 0.15)
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + show * 0.2), s * (sin(t * 6 + 0.5) * 0.18 + show * 0.4))
+	end)
+	for k = 1, 3 do
+		pair(pose, "Leg" .. k, function(s: number): CFrame
+			return angles(sin(t * 2 + k) * 0.12, 0, s * (0.1 + sin(t * 2.4 + k) * 0.08))
+		end)
 	end
 end
 

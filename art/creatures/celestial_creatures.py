@@ -303,5 +303,80 @@ x.bone("Ribbon2","Ribbon",0,19,0); a(-2.2,10,-.35,4.4,9,.7,"royal8"); a(-.35,10,
 for Y in(12,15,18): a(-.4,Y,-3.4,.8,.8,.8,"tvl8")
 L8=x
 
-open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7,L8)))
-open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre"),(L8,"Médusastre")))+"\n")
+# Papillastre (zone 9) : grand papillon des ruines ; ailes en mosaïque de fresque antique (bord de bronze vert-de-gris,
+# frise ocre, tesselles de tuile et de pierre claire, ocelle de cristal turquoise), corps de bronze, mousse et fleurs --
+PAL.update({k:(h(v),t) for k,v,t in(
+ ("stone9","c8bea8","pierre ancienne"),("stonel9","e4dcc8","pierre claire"),("stoned9","7d7364","joint de pierre"),
+ ("ochre9","d0913c","frise ocre"),("ochrel9","e8b45c","ocre clair"),("terra9","b8643a","tuile"),("terral9","d27a4a","tuile claire"),
+ ("patina9","6fae98","bronze vert-de-gris"),("patinad9","4e8a76","bronze sombre"),("bronze9","a8743a","bronze"),
+ ("moss9","6e9a3c","mousse"),("mossl9","94bc54","herbe"),("flower9","f2d25a","fleur"),("glow9","ffd24a","or des ruines"))})
+GLOW|={"glow9"}
+x=Rig("SkyMoth"); a,m=x.a,x.m
+x.bone("Body",None,0,30,0); x.c("thorax de bronze, mousse et fleurs sur le dos")
+a(-3.6,26,-4,7.2,8,8,"patina9"); a(-3,33.6,-3.4,6,1.2,6.8,"moss9"); a(-2.2,34.6,-2.6,4.4,.8,5,"mossl9")
+for X,Z in((-2.4,-2.6),(1.2,-.6),(-1.6,1.6)): a(X,35.2,Z,1.2,1,1.2,"flower9"); a(X+.3,36.2,Z+.3,.6,.6,.6,"white")
+a(-4,25.4,-4.4,8,1,8.8,"bronze9")
+x.c("cristaux turquoise sur le thorax"); a(-.9,35,.6,1.8,3.6,1.8,"tq"); a(-.5,38.6,1,1,1,1,"tql"); m(2.2,34.4,1.6,1.2,2.2,1.2,"tq")
+x.bone("Abdomen","Body",0,29,4); x.c("abdomen annelé de bronze")
+for k,(w,c) in enumerate(((6,"patina9"),(5.6,"bronze9"),(5.2,"patina9"),(4.6,"bronze9"))): a(-w/2,29-w/2,4+k*2.6,w,w,2.4,c)
+x.bone("Abdomen2","Abdomen",0,28.6,14.4)
+for k,(w,c) in enumerate(((4,"patina9"),(3.2,"bronze9"),(2.2,"patinad9"))): a(-w/2,28.6-w/2,14.4+k*2.4,w,w,2.2,c)
+a(-.6,28.2,21.6,1.2,1.2,1.2,"glow9")
+x.bone("Head","Body",0,31,-4); x.c("tête ronde de pierre claire, calotte de bronze")
+a(-6.5,26,-11.4,13,11,7.4,"stonel9"); a(-7,36.6,-11.6,14,1.8,8,"patina9"); a(-4.6,38.4,-10.4,9.2,1,5,"patinad9")
+x.c("diadème de fronton doré, gemme turquoise")
+a(-5,38.4,-12,10,1.2,1,"bronze9"); a(-3.6,39.6,-12,7.2,1.2,1,"ochre9"); a(-2.2,40.8,-12,4.4,1.2,1,"bronze9"); a(-1,40,-12.3,2,2,.6,"tq")
+a(-1.4,27.6,-11.8,2.8,.5,.4,"dark"); m(4.4,28.2,-11.7,1.6,1.1,.5,"pink6")
+x.bone("*Eye","Head",3,32,-11.4); x.c("yeux à iris turquoise"); eye(m,1.2,30.4,-11.4,"patinad9")
+x.bone("*Antenna","Head",1.6,39.4,-9); x.c("antennes en volutes de bronze")
+m(1.4,39.4,-9.4,.8,3.6,.8,"bronze9"); m(1.8,42.6,-10.2,.8,3,.8,"bronze9")
+x.bone("*Antenna2","*Antenna",2.6,45.2,-11)
+m(2.4,45.2,-11.4,.8,2.4,.8,"bronze9"); m(3,47.2,-12.2,2,.8,.8,"bronze9"); m(4.6,46,-12.2,.8,1.6,.8,"bronze9"); m(3.4,45.2,-12.2,1.6,.8,.8,"glow9")
+celestial_sign(x,"Head",6.5,30.6,-9.4,51)
+x.c("pattes de bronze")
+for n,(z,ln) in enumerate(((-2.6,5),(0,5.6),(2.6,5)),1):
+    x.bone(f"*Leg{n}","Body",3,26,z); m(3,23,z-.4,.8,3.4,.8,"bronze9"); m(3.6,26-ln,z-.4,.8,ln-3.2,.8,"patinad9")
+def mosaic(bin_,btip,rows,y0,dy,split,eye_rc):
+    """Aile en mosaïque en V : rows = (début, fin) de chaque rangée ; motif de carrés emboîtés (emblème des ruines)
+    autour de l'ocelle, joints de pierre sombre (une plaque par rangée et par os)."""
+    n=len(rows)
+    for r,(lo,outer) in enumerate(rows):
+        y=y0+dy*r; yb=min(y,y+dy) if dy<0 else y
+        cols=max(1,round((outer-lo)/3)); z=-.6
+        end=lo+cols*3
+        for a0,b0,bn in((lo,min(end,split),bin_),(max(lo,split),end,btip)):
+            if b0>a0: x.use(bn); m(a0,yb,z+.3,b0-a0,3,.6,"stoned9")
+        for c in range(cols):
+            X=lo+c*3; x.use(bin_ if X+1.5<split else btip)
+            last=c==cols-1 or r==n-1
+            d=max(abs(r-eye_rc[0]),abs(c-eye_rc[1]))
+            if last: col="patina9"
+            elif d==0: col="tq"
+            elif d==1: col="glow9"
+            elif d==2: col="terra9"
+            elif d==3: col="ochrel9"
+            elif d==4: col=("ochre9","terral9")[(r+c)%2]
+            else: col="stone9"
+            m(X+.1,yb+.1,z,2.8,2.8,1.2,col)
+            if last and (r+c)%2==0: m(X+.8,yb+.8,z-.4,1.4,1.4,.4,"glow9")
+x.bone("*Wing","Body",3,30,0); x.bone("*WingTip","*Wing",17,42,0)
+x.c("ailes avant en mosaïque de fresque")
+mosaic("*Wing","*WingTip",((3,15),(3,19),(3,23),(3,26),(3,29),(4,31),(5,33),(7,33),(10,31),(14,27)),27,3,17,(5,4))
+x.bone("*HindWing","Body",3,25,0); x.bone("*HindTip","*HindWing",12,12,0)
+x.c("ailes arrière en mosaïque"); mosaic("*HindWing","*HindTip",((3,21),(3,22),(3,21),(3,19),(4,17),(5,14)),24,-3,12,(2,2))
+x.c("longues queues d'hirondelle, gemmes d'or au bout")
+for k,(X,Y) in enumerate(((11,5),(12,2),(13,-1),(14,-4))):
+    m(X,Y,-.6,2.6,3,1.2,("patina9","ochre9")[k%2])
+m(14.2,-6.4,-.6,2.2,2.2,1.2,"glow9"); m(14.7,-7.6,-.7,1.2,1.2,1.4,"tql")
+x.use("Body"); x.c("collerette duveteuse de pierre claire")
+for X,Z,w in((-4.6,-5.2,9.2),(-5.2,-3.6,10.4),(-4.8,-1.6,9.6)): a(X,29+abs(X)*.2,Z,w,4.4-abs(Z)*.4,1.8,"stonel9")
+m(6.2,25.4,-4.6,2.4,6,3.6,"stonel9"); m(7.2,26.4,-3.8,1.4,4,2.2,"white")
+x.bone("Ruins","Body",0,4,0); x.c("fragments de ruines en orbite sous lui")
+for k in range(4):
+    ang=k/4*2*math.pi+.4; X,Z=math.cos(ang)*19,math.sin(ang)*19
+    if k%2==0: a(X-1.6,0.0,Z-1.6,3.2,5,3.2,"stone9"); a(X-2,5.0,Z-2,4,1,4,"stonel9"); a(X-1.8,-1.0,Z-1.8,3.6,1,3.6,"stone9"); a(X-1.2,6.0,Z-1.2,2.4,.8,2.4,"moss9"); a(X-.4,6.8,Z-.4,.8,.8,.8,"flower9")
+    else: a(X-2.4,2.0,Z-1.2,4.8,2.4,2.4,"terra9"); a(X-2.4,4.4,Z-1.2,4.8,.6,2.4,"ochre9"); a(X-.6,1.2,Z-.6,1.2,.8,1.2,"glow9")
+L9=x
+
+open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6,L7,L8,L9)))
+open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre"),(L7,"Bouquetastre"),(L8,"Médusastre"),(L9,"Papillastre")))+"\n")

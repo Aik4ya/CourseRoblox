@@ -3350,3 +3350,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Médusastre, Celestial of zone 8 »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-203 — Le Papillastre, Céleste de la zone 9
+
+- Date : 2026-12-12
+- Description : le Papillastre (Céleste des Ruines dégelées), papillon-mosaïque choisi par le propriétaire, est ajouté au jeu : 403 blocs, 28 os. Première version jugée pas assez impressionnante par le propriétaire, refaite : grandes ailes en mosaïque portant l'emblème des ruines (carrés emboîtés) autour d'un œil de cristal turquoise cerclé d'or lumineux, bord de bronze clouté d'or, queues d'hirondelle à gemmes, grande tête à diadème en fronton, collerette, quatre fragments de ruines en orbite. Animation : battement d'ailes (repli limité pour garder la mosaïque visible de face), ruines qui tournent ; geste : parade, ailes grandes ouvertes, ruines qui s'envolent en tournant.
+- Fichiers créés : art/creatures/renders/SkyMoth.png, AUDITS/IMP-203.md
+- Fichiers modifiés : art/creatures/celestial_creatures.py, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Papillastre, Celestial of zone 9 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
