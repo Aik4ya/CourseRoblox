@@ -3311,3 +3311,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add the Aiglastre and make Celestials fly in pens »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur l'animation
+
+#### IMP-200 — Le Carpastre, Céleste de la zone 6
+
+- Date : 2026-12-12
+- Description : le Carpastre (Céleste de la Forêt montagneuse), carpe koï qui a remonté la cascade et devient dragon, est ajouté au jeu : 231 blocs, 28 os (56 avec les paires), animation de nage dans les airs (ondulation de tout le corps, nageoires, barbillons ; geste : il se cambre, gobe l'air, la perle monte). Concept choisi par le propriétaire à la place d'un cerf (le Givrélan existe déjà). Le cri de l'Aiglastre levait mal la tête et le bec : corrigé.
+- Fichiers créés : art/creatures/renders/SkyKoi.png, AUDITS/IMP-200.md
+- Fichiers modifiés : art/creatures/celestial_creatures.py, src/shared/Creatures/CreatureConfig.luau, src/shared/Creatures/CreatureProps.luau, src/client/Creatures/CreatureBones.luau, src/client/Animation/GrandMotion.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add the Carpastre, Celestial of zone 6 »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur l'animation

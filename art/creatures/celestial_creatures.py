@@ -133,5 +133,68 @@ for i in range(5): a(-5.6+2.4*i,46.6-abs(i-2)*.5,13.6,2,2.4,.5,FLAGS[i]); a(-5.6
 
 L5=x # pas de taches : elles prendraient l'os courant
 
-open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,)))
-open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),))+"\n")
+# Carpastre (zone 6) : carpe koï céleste qui a remonté la cascade et devient dragon ; écailles de nacre à taches
+# d'émeraude et de turquoise, nageoires-voiles de cristal, barbillons d'or, perle sous le menton, anneau d'eau ----------
+PAL.update({k:(h(v),t) for k,v,t in(
+ ("em6","22a45c","émeraude"),("emd6","147a4c","émeraude sombre"),("eml6","56cc72","émeraude clair"),("cry6","52c8e6","cristal"),("cryl6","b4f2fc","cristal clair"),
+ ("cy6","28dcff","lueur cyan"),("wat6","28b4d2","eau"),("watl6","64d2e6","eau claire"),("foam6","e4faff","écume"),("cloud","f4f8ff","nuage"),
+ ("bark6","7a5a46","écorce"),("pearl","f6f2ea","nacre"),("pearl2","dcd6cc","nacre ombrée"),("rock6","82948e","roche"),("rockd6","62746e","roche sombre"),("moss6","4cae4e","mousse"),("mossl6","7cd060","mousse claire"),
+ ("fur6","eef6f0","pelage clair"),("fur26","c4dcd4","pelage ombré"),("pink6","f48cc0","rose"),("yel6","f8d850","jaune"))})
+GLOW|={"cy6"}
+x=Rig("SkyKoi"); a,m=x.a,x.m
+CY=(30.4,29,27.6,26.6,26.2,26.6,27.8,29.6,32); HH=(7.6,7.4,7,6.4,5.8,5,4.2,3.6,3); WW=(6.8,6.6,6.2,5.6,5,4.4,3.8,3.2,2.6)
+SL=[(-18+5*k,CY[k],HH[k],WW[k]) for k in range(9)]
+# taches de koï continues d'une tranche à l'autre : (couleur, largeur sur le dessus, décalage, côté qui descend : -1, 1, 0 = les deux)
+PATCH={0:("em6",.7,-.35,-1),1:("em6",.9,-.2,-1),2:("em6",.55,-.4,-1),4:("tq",.85,.1,0),5:("tq",1,0,0),6:("tq",.6,.25,1),8:("em6",1,0,0)}
+BONE=("Body","Body","Seg1","Seg1","Seg2","Seg2","Seg3","Seg3","Seg4")
+for k,(z0,cy,hh,ww) in enumerate(SL):
+    if k==0: x.bone("Body",None,0,cy,-13); x.c("corps de nacre en S, grandes taches de koï émeraude et turquoise, écailles scintillantes")
+    elif BONE[k]!=BONE[k-1]: x.bone(BONE[k],BONE[k-2],0,cy,z0)
+    a(-ww,cy-hh,z0,2*ww,2*hh,5.4,"pearl"); a(-ww-.6,cy-hh+1,z0+.3,2*ww+1.2,2*hh-2,4.8,"pearl")
+    a(-ww+1,cy+hh,z0+.3,2*ww-2,.8,4.8,"pearl"); a(-ww+1,cy-hh-.8,z0+.3,2*ww-2,.8,4.8,"pearl2")
+    if k in PATCH:
+        c,rw,off,side=PATCH[k]; pw=min(2*ww-1,2*ww*rw); px=max(-ww+.5,min(ww-.5-pw,off*ww-pw/2))
+        a(px,cy+hh+.5,z0,pw,.7,5.4,c)
+        for sd in ((-1,1) if side==0 else (side,)):
+            a(ww+.6 if sd>0 else -ww-1.3,cy-hh*.15,z0,.7,hh*1.1,5.4,c)
+        if k%2==0: m(ww+1.3,cy+hh*.3,z0+2,.4,1,1.2,"cryl6")
+x.c("ligne d'écailles d'or le long des flancs")
+for k,(z0,cy,hh,ww) in enumerate(SL[:8]):
+    x.use(BONE[k]); m(ww+.7,cy-hh*.35,z0+.8,.5,1,1.6,"gold"); m(ww+.7,cy-hh*.35-.4,z0+3.2,.5,1,1.6,"gold")
+x.use("Body"); x.c("médaillon de cristal turquoise au poitrail")
+a(-2.4,23.4,-18.9,4.8,4.8,.8,"rock6"); a(-1.6,24.2,-19.4,3.2,3.2,.6,"tq"); a(-.8,25,-19.8,1.6,1.6,.5,"tql")
+x.c("crête dorsale : lames de cristal reliées par des voiles d'eau")
+for k,(z0,cy,hh,ww) in enumerate(SL[:7]):
+    x.use(BONE[k]); H=(7,7.6,8,7.4,6.6,5.6,4.6)[k]
+    a(-.6,cy+hh+.8,z0+1,1.2,H,2,"cry6"); a(-.4,cy+hh+.8+H,z0+1.4,.8,1.4,1.2,"tql"); a(-.3,cy+hh+.8,z0+3,.6,H*.7,3,"watl6")
+x.bone("Head","Body",0,32,-18); x.c("tête de nacre relevée, tache de koï sur le crâne, petite bouche ronde")
+a(-6,26,-30,12,13,12,"pearl"); a(-6.6,27,-29,13.2,11,10,"pearl"); a(-5.4,39,-29.4,10.8,.7,10,"em6"); a(-4.4,37,-30.6,8.8,2.6,.7,"em6"); a(-2.6,36.4,-30.7,5.2,.8,.6,"em6"); a(-2,39.6,-27,4,.5,4,"eml6")
+a(-4.4,26,-33,8.8,7,3,"pearl"); a(-3.6,33,-32,7.2,.8,2,"pearl2"); a(-1.8,27.8,-33.8,3.6,2.4,1,"pink6"); a(-1,28.4,-34.2,2,1.2,.6,"dark")
+m(4.4,29.4,-30.4,1.4,1.2,.6,"pink6"); m(6.6,30,-25,.6,4,5,"em6"); m(6.8,31.4,-24,.5,1.4,2,"cryl6")
+x.bone("*Eye","Head",3.4,35.4,-30); x.c("yeux à iris turquoise"); eye(m,1.6,33.6,-30,"em6")
+x.bone("Jaw","Head",0,27,-31); x.c("lèvre du bas"); a(-1.8,25.8,-33.6,3.6,1.6,3.6,"pink6"); a(-2,25.2,-32.6,4,1,2.6,"pearl2")
+x.bone("*Whisker","Head",3,28.6,-33.6); x.c("longs barbillons d'or, comme un dragon")
+m(2.6,28.4,-34,4.4,.8,.8,"gold"); m(6.6,27.8,-33.8,3,.8,.8,"gold")
+x.bone("*Whisker2","*Whisker",9.4,28,-33.4); m(9.4,27.4,-33.6,.8,.8,3,"gold"); m(9.4,26,-30.8,.8,1.8,.8,"gold"); m(9.4,24.4,-30.6,.8,1.8,.8,"gold"); m(9.3,23.4,-30.7,1,1,1,"tql")
+x.bone("*Horn","Head",2.6,39.6,-25); x.c("petites cornes de cristal : la carpe devient dragon")
+m(1.8,39.6,-26,2,3,2,"cry6"); m(2.4,42.4,-25,1.6,2.8,1.6,"cry6"); m(2.9,45,-24,1.2,1.4,1.2,"tql"); m(2,40.2,-26.3,.5,2.4,.5,"cryl6")
+x.bone("Crest","Head",0,40,-19); x.c("crinière de petites voiles derrière la tête")
+for q,(Z,H) in enumerate(((-21,4),(-19,5),(-17,4.4))): a(-.8,39.6,Z,1.6,H,1.6,("watl6","cryl6","watl6")[q]); a(-.5,39.6+H,Z+.3,1,1,1,"tql")
+celestial_sign(x,"Head",7.2,33,-27,47.4)
+x.bone("Pearl","Head",0,22,-31); x.c("perle de dragon qui flotte sous le menton")
+a(-1.8,19.6,-33,3.6,3.6,3.6,"tq"); a(-1.2,20.2,-33.4,2.4,2.4,.6,"tql"); a(-.6,22.4,-33.6,.8,.8,.4,"white"); a(-2.2,21,-32.6,.6,.8,2.8,"gold"); a(1.6,21,-32.6,.6,.8,2.8,"gold")
+x.c("nageoires pectorales : grands voiles de cristal")
+x.bone("*PecFin","Body",7.4,25,-14); m(7.4,23.6,-16,5,1,6,"watl6"); m(7.6,24.4,-16.2,4,.6,1,"tq")
+x.bone("*PecFin2","*PecFin",12.4,23.6,-13); m(12.2,22.6,-15,5,1,8,"cryl6"); m(16.8,21.8,-13.4,3.4,1,7,"watl6"); m(19.8,21.2,-12,1.6,1,4,"tql"); m(12.4,23.2,-15.2,8,.4,.8,"cry6"); m(12.4,23.2,-9,6,.4,.8,"cry6")
+x.c("nageoires ventrales")
+x.bone("*Fin2","Seg1",5,20.6,0); m(4.4,18.6,-2,4,1,4.6,"watl6"); m(7.6,17.6,-1,3,1,4,"cryl6"); m(10,17,0,1.4,1,2,"tql")
+x.c("grande queue-voile qui remonte vers le ciel")
+x.bone("TailFin","Seg4",0,33,27)
+a(-1.2,33.0,26.6,2.4,6,5,"watl6"); a(-1,38.0,29.6,2,6,5,"cryl6"); a(-.9,43.0,32.6,1.8,5.4,4.6,"watl6"); a(-.8,47.8,35.4,1.6,4,3.6,"cryl6"); a(-.6,51.4,37.4,1.2,2.4,2.4,"tql")
+a(-.4,35.0,27.6,.8,9,.8,"cry6"); a(-.4,41.4,31,.8,7,.8,"cry6"); a(-.4,47.4,34.6,.8,4,.8,"cry6")
+x.bone("TailFin2","Seg4",0,30.4,27)
+a(-1.2,25.4,26.8,2.4,5,5,"watl6"); a(-1,22.0,30,2,5,5,"cryl6"); a(-.9,19.4,33.6,1.8,4,4,"watl6"); a(-.6,18.6,37.2,1.2,2,2.4,"tql"); a(-.4,23.0,28,.8,6,.8,"cry6")
+L6=x
+
+open(__file__.replace(".py",".out.luau"),"w",encoding="utf-8",newline="\n").write("-- Célestes (art/creatures/celestial_creatures.py) : petites ailes blanches sur la tête, auréole dorée, cristaux turquoise ; matières de leur zone.\n\n"+"\n".join(c.out() for c in(L5,L6)))
+open(__file__.replace(".py",".bones.luau"),"w",encoding="utf-8",newline="\n").write("\n\n".join(bones_lua(c,l) for c,l in((L5,"Aiglastre"),(L6,"Carpastre")))+"\n")

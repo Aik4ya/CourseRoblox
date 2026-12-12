@@ -81,6 +81,7 @@ CreatureConfig.Species = {
 	PyramidGorilla = { Name = "Gorillamide", Rarity = "Legendary", Zone = 10, Height = 10 },
 	StarQuetzal = { Name = "Quetzastral", Rarity = "Secret", Zone = 10, Height = 15 }, -- grande, comme demandé
 	PeakEagle = { Name = "Aiglastre", Rarity = "Celestial", Zone = 5, Height = 12 }, -- Célestes : 12 (propriétaire, 2026-12-12)
+	SkyKoi = { Name = "Carpastre", Rarity = "Celestial", Zone = 6, Height = 12 },
 } :: { [string]: Species }
 
 -- Slots : le même pour toutes (décision du propriétaire du 2026-12-11), sinon le compteur du sac trahirait la taille d'un bloc.

@@ -75,7 +75,7 @@ end
 
 -- Vitesse de marche, en radians par seconde.
 GrandMotion.Rates = {
-	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4,
+	SylvanElder = 6, ForgottenColossus = 4.6, SolarCobra = 4, LastOasis = 4.2, OrganLion = 5.4, ForgeDragon = 4.7, OssuaryMammoth = 4.8, AshPhoenix = 5.4, BridgeSpider = 6, MountainWhale = 3, PrismPeacock = 5.4, SpringHydra = 4.2, FrostMoose = 5, AuroraLynx = 4.6, ChandelierSwan = 4.4, ChronoUnicorn = 4.6, ColonnadeHeron = 4.4, PantheonSerpent = 4, JaguarKing = 5, PyramidGorilla = 4, StarQuetzal = 3.6, PeakEagle = 3.4, SkyKoi = 3.4,
 } :: { [string]: number }
 
 local Species: { [string]: Motion } = {}
@@ -1225,9 +1225,9 @@ function Species.PeakEagle(pose, t, p, w, x) -- plane en battant des ailes de dr
 	local beat = sin(t * 2.6) * 0.5 + sin(p * 2) * 0.4 * w + sin(t * 9) * spread * 0.55
 	pose.Body = at(0, sin(t * 1.6) * 0.8 + rise * 5 - beat * 0.5, 0, 0.08 * w - rise * 0.12, sin(p) * 0.05 * w, sin(t * 0.8) * 0.03 * rest)
 	pose.Neck = angles(sin(t * 1.6 - 0.6) * 0.04 + rise * 0.1, look(t) * 0.15 * rest, 0)
-	pose.Head = angles(sin(t * 1.6 - 1) * 0.05 * rest - cry * 0.4 - 0.05 * w, look(t) * 0.35 * rest, look(t) * 0.08 * rest)
+	pose.Head = angles(sin(t * 1.6 - 1) * 0.05 * rest + cry * 0.4 - 0.05 * w, look(t) * 0.35 * rest, look(t) * 0.08 * rest)
 	pose.Beak = angles(-cry * 0.05, 0, 0)
-	pose.Jaw = angles(cry * 0.45 + max(0, sin(t * 1.1)) * 0.03 * rest, 0, 0)
+	pose.Jaw = angles(-cry * 0.45 - max(0, sin(t * 1.1)) * 0.03 * rest, 0, 0)
 	pose.Crest = angles(-cry * 0.35 - spread * 0.15 + sin(t * 3) * 0.05, 0, 0)
 	pair(pose, "Eye", function(_s: number): CFrame
 		return CFrame.new(0, 0, -cry * 0.2)
@@ -1265,6 +1265,51 @@ function Species.PeakEagle(pose, t, p, w, x) -- plane en battant des ailes de dr
 	end)
 	pair(pose, "Foot", function(_s: number): CFrame
 		return angles(0.4 + rise * 0.3, 0, 0)
+	end)
+end
+
+function Species.SkyKoi(pose, t, p, w, x) -- nage dans les airs en ondulant ; se cambre comme pour sauter la cascade, gobe l'air, la perle monte
+	local rest = calm(w, x)
+	local leap = key(x, 0, 0, 0.6, 1, 2.6, 1, 3.4, 0)
+	local gape = key(x, 0, 0, 1.2, 0, 1.5, 1, 2.4, 1, 2.8, 0)
+	local spread = key(x, 0, 0, 0.5, 1, 3, 1, 3.5, 0)
+	local swim = t * (2.2 + 1.4 * w) + p * 0.3
+	local amp = 0.07 + 0.05 * w + leap * 0.05
+	pose.Body = at(0, sin(t * 1.3) * 0.9 + leap * 4, 0, leap * 0.22 + sin(t * 1.3 + 0.8) * 0.03, sin(swim) * amp * 0.5, sin(t * 0.9) * 0.04)
+	for i = 1, 4 do
+		pose[`Seg{i}`] = angles(-leap * 0.13 + sin(t * 1.3 - i * 0.6) * 0.035, sin(swim - i * 0.9) * amp * (0.8 + i * 0.25), 0)
+	end
+	pose.TailFin = angles(sin(swim - 4.4) * 0.08 - spread * 0.15, sin(swim - 4.8) * 0.3, 0)
+	pose.TailFin2 = angles(sin(swim - 4.6) * 0.08 + spread * 0.15, sin(swim - 4.8) * 0.3, 0)
+	pose.Head = angles(gape * 0.3 + sin(t * 1.3 - 0.5) * 0.03 * rest, -sin(swim) * amp * 0.5 + look(t) * 0.2 * rest, look(t) * 0.05 * rest)
+	pose.Jaw = angles(-gape * 0.5 - max(0, sin(t * 2.4)) * 0.1 * rest, 0, 0) -- la carpe gobe l'air
+	pose.Crest = angles(-spread * 0.25 + sin(t * 3) * 0.08, 0, 0)
+	pose.Pearl = at(sin(t * 1.7) * 0.4, sin(t * 2.3) * 0.6 + gape * 2, -gape * 1.5, 0, t * 1.5, 0)
+	pose.Halo = at(0, sin(t * 2) * 0.35 + spread * 1.6, 0, 0, t * (0.6 + spread * 4), 0)
+	pair(pose, "Eye", function(_s: number): CFrame
+		return CFrame.new(0, 0, -gape * 0.2)
+	end)
+	pair(pose, "HeadWing", function(s: number): CFrame
+		return angles(0, s * (sin(t * 6) * 0.12 + spread * 0.15), s * (sin(t * 6 + 0.5) * 0.18 + spread * 0.35))
+	end)
+	pair(pose, "Horn", function(_s: number): CFrame
+		return angles(-spread * 0.1, 0, 0)
+	end)
+	pair(pose, "Whisker", function(s: number): CFrame
+		return angles(sin(t * 1.9) * 0.1, s * sin(t * 1.5) * 0.15, s * (sin(t * 2.1) * 0.12 + gape * 0.3))
+	end)
+	pair(pose, "Whisker2", function(s: number): CFrame
+		return angles(sin(t * 1.9 - 0.8) * 0.2, 0, s * sin(t * 2.1 - 0.8) * 0.15)
+	end)
+	-- Nageoires : battent doucement en nageant, s'ouvrent en grand pendant le geste.
+	pair(pose, "PecFin", function(s: number): CFrame
+		return angles(sin(t * 2.6) * 0.08, 0, s * (sin(t * 2.6) * 0.22 + spread * 0.4))
+	end)
+	pair(pose, "PecFin2", function(s: number): CFrame
+		return angles(0, 0, s * (sin(t * 2.6 - 0.6) * 0.2 + spread * 0.2))
+	end)
+	pair(pose, "Fin2", function(s: number): CFrame
+		return angles(0, 0, s * (sin(t * 2.6 - 1) * 0.2 + spread * 0.25))
 	end)
 end
 
