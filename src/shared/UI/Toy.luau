@@ -27,10 +27,10 @@ Toy.CREAM = Color3.fromHex("FFF3B0")
 Toy.GOOD = Color3.fromHex("8CFF6A")
 Toy.BAD = Color3.fromHex("FF6A6A")
 Toy.GOLD = Color3.fromHex("FFC93A")
--- Couleur de chaque rareté (mêmes teintes que le reste du jeu : commune verte… légendaire dorée).
+-- Couleur de chaque rareté (mêmes teintes que CreatureConfig.Rarities : commune grise, peu commune verte… légendaire dorée).
 Toy.RARITY = {
-	Common = K.cs("A6F57A", "4CCB3A", "2A9A24"),
-	Uncommon = K.cs("A8F4FF", "3CC8E0", "1C8FB0"),
+	Common = K.cs("D5DAE0", "9AA3AE", "6B747F"),
+	Uncommon = K.cs("A6F57A", "4CCB3A", "2A9A24"),
 	Rare = K.cs("86DCFF", "3FA8F2", "2276D4"),
 	Epic = K.cs("D7A6FF", "9C55F0", "6A28C8"),
 	Legendary = K.cs("FFE27A", "FFB52E", "E8801A"),

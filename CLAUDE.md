@@ -110,6 +110,8 @@ Elles doivent mélanger différents éléments :
 
 Chaque créature doit posséder une silhouette reconnaissable et un élément distinctif mémorable.
 
+Couleurs des raretés (décision du propriétaire du 2026-12-12) : commune grise, peu commune verte, rare bleue, épique violette, légendaire dorée, Céleste turquoise, Secrète rose et violette.
+
 Dans toutes les zones, les créatures épiques et légendaires doivent être nettement plus impressionnantes que les autres (décision du propriétaire du 2026-12-07).
 
 Squelettes pour les futures animations (décision du propriétaire du 2026-12-08) : le plus d'os possible pour les créatures épiques et légendaires, le strict nécessaire pour les communes, peu communes et rares.
@@ -248,7 +250,7 @@ Tailles : Petite (30 %, revenu ×1,10), Normale (55 %, ×1), Big (15 %, ×1,20).
 
 Variantes (décisions du propriétaire du 2026-12-10) : tirées indépendamment de l'espèce et de la taille, mêmes chances pour toutes les créatures et dans toutes les zones, dès la zone 1, sans effet de la chance. Silver (4 %, revenu ×1,5), Gold (1 %, ×2), Ruby (0,25 %, ×3), Diamond (0,1 %, ×5), Neon (0,02 %, ×10), Shadow (0,005 %, ×20), Rainbow (0,001 %, ×50) ; Normal prend le reste. Les 5 raretés actuelles restent liées à l'espèce, avec leurs chances et l'amélioration Chance actuelles ; d'autres raretés viendront plus tard.
 
-Nombre de rareté (décision du propriétaire du 2026-12-10) : au hub, chaque créature affiche « 1 IN N », où N est l'inverse de la chance réelle de sa combinaison rareté × taille × variante au moment de sa capture, multiplié par le multiplicateur de revenu de sa zone (sans effet sur les chances d'apparition), et réduit par palier (K, M, B, T). En course, il reste caché par les blocs scellés (2026-12-11). Le texte est en anglais : tout le jeu sera traduit avant la publication.
+Nombre de rareté (décision du propriétaire du 2026-12-10) : au hub, chaque créature affiche « 1 IN N », où N est l'inverse de la chance réelle de sa combinaison rareté × taille × variante au moment de sa capture, multiplié par le multiplicateur de revenu de sa zone (sans effet sur les chances d'apparition), et réduit par palier (K, M, B, T), toujours en nombre entier, sans virgule (décision du propriétaire du 2026-12-12). En course, il reste caché par les blocs scellés (2026-12-11). Le texte est en anglais : tout le jeu sera traduit avant la publication.
 
 Les zones sans créatures utilisent celles de la forêt en attendant les leurs.
 

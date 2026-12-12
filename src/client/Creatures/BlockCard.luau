@@ -21,6 +21,7 @@ local BlockCard = {}
 
 local W, BODY_H, RIBBON_H = 720, 280, 60
 local RIBBON_W = { Common = 270, Uncommon = 330, Rare = 240, Epic = 280, Legendary = 350, Celestial = 310, Secret = 300 }
+local SIZE = 0.82 -- part de la taille des HUD : la créature reste la vedette
 local COUNT_TIME = 0.9 -- s : défilement du « 1 IN N »
 local GRAND = { Epic = true, Legendary = true, Celestial = true, Secret = true }
 local SIZE_COLORS = { Color3.fromRGB(120, 220, 255), Color3.new(1, 1, 1), Color3.fromRGB(255, 160, 70) }
@@ -65,7 +66,7 @@ function BlockCard.show(c: CreatureConfig.Carried, seconds: number)
 	local fit = M.new("UIScale", root, { Name = "Fit" })
 	local cam = workspace.CurrentCamera
 	local hud = math.clamp(cam.ViewportSize.Y / UI.HUD_HEIGHT, 0.55, 1.4) -- même échelle que les HUD
-	fit.Scale = math.min(hud, cam.ViewportSize.X * 0.94 / W) -- sans déborder d'un écran étroit
+	fit.Scale = SIZE * math.min(hud, cam.ViewportSize.X * 0.94 / W) -- sans déborder d'un écran étroit
 
 	-- Corps : bleu nuit à picots, comme les fenêtres.
 	local top = RIBBON_H / 2
@@ -74,14 +75,14 @@ function BlockCard.show(c: CreatureConfig.Carried, seconds: number)
 	local odds = M.text(body, CreatureModel.oddsText(c), 100, { name = "Odds", pos = UDim2.fromOffset(W / 2, 81), anchor = Vector2.new(0.5, 0.5), size = UDim2.fromOffset(W - 40, 104), z = 6, w = 5 })
 	K.grad(odds, K.cs("FFF6B0", "FFD23A", "FF9A1E"))
 	local oddsPop = M.new("UIScale", odds, { Name = "Pop" })
-	local name = M.text(body, def.Name, 38, { name = "Name", pos = UDim2.fromOffset(24, 126), size = UDim2.fromOffset(W - 48, 40), z = 5 })
+	local name = M.text(body, def.Name, 38, { name = "Name", pos = UDim2.fromOffset(24, 122), size = UDim2.fromOffset(W - 48, 40), z = 5 })
 	name.TextScaled = true
 	M.new("UITextSizeConstraint", name, { MaxTextSize = 38 })
 	local zone = BiomeManager.Order[def.Zone]
-	M.text(body, `ZONE {def.Zone} · {Toy.upper(zone and zone.DisplayName or "")}`, 17, { name = "Zone", color = Toy.MUTED, pos = UDim2.fromOffset(24, 166), size = UDim2.fromOffset(W - 48, 20), z = 5 })
-	local desc = M.text(body, CreatureConfig.Descriptions[c.Species] or "", 22, { name = "Desc", color = Toy.CREAM, pos = UDim2.fromOffset(40, 186), size = UDim2.fromOffset(W - 80, 30), z = 5, w = 2 })
+	M.text(body, `ZONE {def.Zone} · {Toy.upper(zone and zone.DisplayName or "")}`, 20, { name = "Zone", color = Toy.MUTED, pos = UDim2.fromOffset(24, 162), size = UDim2.fromOffset(W - 48, 22), z = 5 })
+	local desc = M.text(body, CreatureConfig.Descriptions[c.Species] or "", 25, { name = "Desc", color = Toy.CREAM, pos = UDim2.fromOffset(20, 184), size = UDim2.fromOffset(W - 40, 32), z = 5, w = 2 })
 	desc.TextScaled = true
-	M.new("UITextSizeConstraint", desc, { MaxTextSize = 22 })
+	M.new("UITextSizeConstraint", desc, { MaxTextSize = 25 })
 
 	-- Pastilles : taille, variante, revenu.
 	local perMin = CreatureConfig.income(c.Species, c.Size, c.Variant)

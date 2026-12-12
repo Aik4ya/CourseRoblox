@@ -15,8 +15,8 @@ export type Variant = { Id: string, Name: string, Chance: number, Income: number
 
 CreatureConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Celestial", "Secret" }
 CreatureConfig.Rarities = {
-	Common = { Name = "Commune", Chance = 55, Income = 10, Color = Color3.fromRGB(90, 200, 90) },
-	Uncommon = { Name = "Peu commune", Chance = 25, Income = 25, Color = Color3.fromRGB(150, 165, 190) },
+	Common = { Name = "Commune", Chance = 55, Income = 10, Color = Color3.fromRGB(165, 172, 180) },
+	Uncommon = { Name = "Peu commune", Chance = 25, Income = 25, Color = Color3.fromRGB(90, 200, 90) },
 	Rare = { Name = "Rare", Chance = 10, Income = 50, Color = Color3.fromRGB(70, 150, 255) },
 	Epic = { Name = "Épique", Chance = 7, Income = 100, Color = Color3.fromRGB(180, 90, 240) },
 	Legendary = { Name = "Légendaire", Chance = 3, Income = 200, Color = Color3.fromRGB(255, 170, 40) },
@@ -422,23 +422,15 @@ function CreatureConfig.shownOdds(species: string, odds: number): number
 	return odds * CreatureConfig.ZoneIncome[CreatureConfig.Species[species].Zone]
 end
 
--- Texte du nombre affiché, réduit par palier : 950, 1.25K, 265K, 3.4M, 12B, 1.5T (anglais, choix du propriétaire).
+-- Texte du nombre affiché, réduit par palier et sans décimale : 27, 950, 1K, 265K, 3M, 12B (anglais, choix du propriétaire).
 local SUFFIXES = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
-local function trim(x: number, decimals: number): string
-	local text = string.format(`%.{decimals}f`, x)
-	if string.find(text, "%.") then
-		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
-	end
-	return text
-end
 function CreatureConfig.formatOdds(n: number): string
 	for _, step in SUFFIXES do
 		if n >= step[1] * 0.9995 then
-			local x = n / step[1]
-			return trim(x, if x >= 100 then 0 elseif x >= 10 then 1 else 2) .. step[2]
+			return string.format("%d", math.round(n / step[1])) .. step[2]
 		end
 	end
-	return trim(n, if n >= 100 then 0 elseif n >= 10 then 1 else 2)
+	return string.format("%d", math.round(n))
 end
 
 -- Variant : nil = Normal. Odds : « 1 sur N » au moment de la capture (nil : CreatureConfig.defaultOdds).

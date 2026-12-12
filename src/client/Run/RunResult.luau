@@ -94,7 +94,7 @@ function RunResult.show(summary: Summary)
 		if kept then "GEMMES GAGNÉES" else "GEMMES PERDUES", `×{summary.Gems}`)
 
 	-- Bonus ramassés (IMP-082) : leurs icônes et leur nombre.
-	local bonusCard = K.panel(pop, "Bonuses", UDim2.fromOffset(RIGHT_X, HH + 22 + 2 * (CARD_H + GAP)), Vector2.new(CARD_W, CARD_H), Toy.RARITY.Uncommon, 3, 0.84)
+	local bonusCard = K.panel(pop, "Bonuses", UDim2.fromOffset(RIGHT_X, HH + 22 + 2 * (CARD_H + GAP)), Vector2.new(CARD_W, CARD_H), K.cs("A8F4FF", "3CC8E0", "1C8FB0"), 3, 0.84)
 	K.tight(bonusCard, 5)
 	line(bonusCard, "Title", "BONUS RAMASSÉS", 20, 26, 18, CARD_W - 40, Toy.CREAM)
 	local x = 44

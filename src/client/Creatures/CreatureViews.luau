@@ -9,16 +9,6 @@ local CreatureModel = require(script.Parent.CreatureModel)
 
 local CreatureViews = {}
 
--- Couleur Folk de chaque rareté (toujours vive).
-CreatureViews.RARITY = {
-	Common = UI.COLOR.green,
-	Uncommon = UI.COLOR.sky,
-	Rare = UI.COLOR.blue,
-	Epic = UI.COLOR.purple,
-	Legendary = UI.COLOR.gold,
-	Secret = UI.COLOR.pink, -- nébuleuse rose et violette
-} :: { [string]: { Color3 } }
-
 -- Caméra qui cadre la créature de `species` (hauteur `h`) : `dir` part de la créature vers la caméra, `margin` ≥ 1.
 function CreatureViews.camera(species: string, h: number, dir: Vector3, margin: number): Camera
 	-- GetBoundingBox est décalé sur les pièces fusionnées, d'où CreatureModel.extents.

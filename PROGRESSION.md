@@ -206,6 +206,7 @@
   - [x] Correctifs : bonus et gemmes, Endurance au checkpoint, liste des joueurs (IMP-223).
   - [x] Pièces en relief, icônes identiques au hub et en course (IMP-224).
   - [x] Vitesse au hub selon les blocs portés, « 1 IN N » en nombre clé à l'ouverture (IMP-225).
+  - [x] « 1 IN N » sans décimale, communes grises, peu communes vertes, carte plus petite (IMP-226).
 
 
 
@@ -3668,5 +3669,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: faster hub walk without blocks and headline rarity number »
+- Push GitHub : voir historique Git
+- Statut : Terminé.
+
+#### IMP-226 — Nombre de rareté sans décimale, couleurs des communes et peu communes, carte plus petite
+
+- Date : 2026-12-12
+- Description : « 1 IN N » arrondi à l'entier ; commune grise et peu commune verte dans tout le jeu ; carte d'ouverture à 82 %.
+- Fichiers créés : AUDITS/IMP-226.md
+- Fichiers modifiés : src/shared/Creatures/CreatureConfig.luau, src/shared/UI/Toy.luau, src/client/Creatures/BlockCard.luau, CreatureViews.luau, src/client/Run/RunResult.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: whole rarity numbers, grey commons, green uncommons, smaller card »
 - Push GitHub : voir historique Git
 - Statut : Terminé.
