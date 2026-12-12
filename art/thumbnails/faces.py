@@ -84,9 +84,9 @@ im.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "smile.png"))
 W2, H2 = 2100, 2020; im = Image.new("RGB", (W2, H2), (40, 38, 42)); d = ImageDraw.Draw(im)
 d.rectangle((700, 0, 1400, H2), fill=(28, 138, 242)); d.ellipse((730, -330, 1370, 190), fill=(18, 112, 214)); d.ellipse((770, -340, 1330, 140), fill=(246, 232, 230))
 g = np.random.default_rng(21)  # éclaboussure : bruit seuillé dans une ellipse, dessin original
-cloud = sum(np.asarray(Image.fromarray(g.random((n, n)).astype("float32")).resize((600, 600), Image.BICUBIC)) * k for n, k in ((7, 1), (16, .7), (48, .45)))
-yy, xx = np.mgrid[-1:1:600j, -1:1:600j]; blot = cloud - cloud.mean() > .95 * (xx ** 2 + (1.5 * yy) ** 2) - .8
-im.paste((14, 16, 26), (755, 580), Image.fromarray((blot * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2)))
+cloud = sum(np.asarray(Image.fromarray(g.random((n, n)).astype("float32")).resize((820, 820), Image.BICUBIC)) * k for n, k in ((7, 1), (16, .7), (48, .45)))
+yy, xx = np.mgrid[-1:1:820j, -1:1:820j]; blot = cloud - cloud.mean() > .95 * (xx ** 2 + (1.3 * yy) ** 2) - .8
+im.paste((14, 16, 26), (640, 440), Image.fromarray((blot * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2)))
 for a, b in ((700, 1), (1400, -1)):  # revers et surpiqûres
     d.line((a, 0, a, H2), fill=(18, 17, 20), width=14); d.line([(a - b * 70, 0), (a - b * 84, 700), (a - b * 62, 1500), (a - b * 80, H2)], fill=(20, 19, 22), width=9)
 im.resize((1050, 1010), Image.LANCZOS).save(os.path.join(OUT, "torso.png"))
@@ -95,4 +95,4 @@ im.resize((1050, 1010), Image.LANCZOS).save(os.path.join(OUT, "torso.png"))
 g = np.random.default_rng(3); u = np.linspace(0, 1, 256); t = np.linspace(1, 0, 512)[:, None]
 s = sum(a * np.sin(2 * np.pi * (f * u + p + .12 * np.sin(3 * t + p * 6))) for a, f, p in ((.5, 1.5, .1), (.3, 3.2, .55), (.2, 6.1, .3)))
 k = np.clip(.42 + .34 * s + .22 * np.exp(-((t - .55) / .2) ** 2), 0, 1)[..., None]
-Image.fromarray((np.array((62, 20, 4)) * (1 - k) + np.array((232, 126, 28)) * k).astype("uint8")).save(os.path.join(OUT, "hair15.png"))
+Image.fromarray((np.array((60, 20, 4)) * (1 - k) + np.array((238, 130, 27)) * k).astype("uint8")).save(os.path.join(OUT, "hair15.png"))

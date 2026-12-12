@@ -3765,6 +3765,6 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Bibliothèque utilisée : aucune (hors du jeu)
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
-- Commit : « feat: add thumbnail style recipe and prompt »
+- Commit : « feat: add thumbnail style recipe and prompt », puis « fix: match the reference smile in thumbnails » et « fix: match the reference camera and poses in thumbnails »
 - Push GitHub : voir historique Git
 - Statut : Terminé, ressemblance à valider par le propriétaire.

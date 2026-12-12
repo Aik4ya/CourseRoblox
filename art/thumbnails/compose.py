@@ -119,8 +119,8 @@ def fuite(n, f):
     im.paste(t["low"], (0, 0), puff.filter(ImageFilter.GaussianBlur(H * .03)))
     lay = Image.new("L", (W, H), 0); d = ImageDraw.Draw(lay); cx, cy = .55 * W, .5 * H  # traits : pointe vers le centre, large au bord
     for k in range(30):
-        a = 2 * math.pi * (k + rng.random() * .8) / 30; w = rng.uniform(.007, .02); c, s = abs(math.cos(a)) + 1e-6, abs(math.sin(a)) + 1e-6
-        far = min(W * .5 / c, H * .5 / s); r0 = far * rng.uniform(.64, .9); r1 = far * 1.3
+        a = 2 * math.pi * (k + rng.random() * .5) / 30; w = rng.uniform(.009, .022); c, s = abs(math.cos(a)) + 1e-6, abs(math.sin(a)) + 1e-6
+        far = min(W * .5 / c, H * .5 / s); r0 = far * rng.uniform(.6, .85); r1 = far * 1.3
         d.polygon([(cx + math.cos(a) * r0, cy + math.sin(a) * r0)] + [(cx + math.cos(a + q) * r1, cy + math.sin(a + q) * r1) for q in (-w, w)], fill=rng.randint(150, 235))
     im.paste(t["ray"], (0, 0), lay.filter(ImageFilter.GaussianBlur(H / 620)))
     hero = open_(n, f, "_hero").getchannel("A"); beast = open_(n, f, "_guardian").getchannel("A")

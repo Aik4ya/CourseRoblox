@@ -244,31 +244,45 @@ def perso():
     return ()
 
 
+# Scène « fuite » : poses calculées par moindres carrés sur environ 130 points de miniature.png, puis tête, pied gauche et roulis des bras retouchés.
+FUITE = dict(
+    hero=(-4.93, -.121, -6.95, -13.04, 7.76, -1.787), lean=-14.09, face=(-8.347, .623, 1.582),
+    arms={1: ((.49, .829, -.471), (.024, .223, -.02)), -1: ((-.329, .641, .216), (-.141, .783, -.256))},
+    legs={1: ((.133, -.557, .243), (.165, -.45, .191)), -1: ((-.278, -.266, -.858), (.044, -.791, -.427))},
+    feet={1: (-6, 16, 6), -1: (44.34, 2.493, .01)},
+    rig=dict(sx=1.154, sy=1.988, uw=.82, ul=.952, fw=.74, fl=.589, hw=.748, hl=.553, tw=.929, tl=.846, lw=.92, ll=.952, head=1.045, hy=2.83, ru=(-13, -10), ra=(-13, -10), rl=(-2.438, -.478)),
+    block=(-4.204, 5.465, -9.573, -5.514, 37.555, -2.021), head=(8.567, 11.425, 32.731, -6.224, 11.022, 3.92),
+    body=(3.71, -3.454, 59.87, 25.855, -.186, 3.225), fore=(25.587, 3.813, 40.821, 8.519, -19.982, 323.91), upper=(18.018, .496, 53.958, 9.897, -14.686, 314.181), shoulder=(-6.994, 3.268, 52.521, 186.028, -101.183, -173.731))
+
+
 def fuite(zone):
     """Référence de style du propriétaire (Illustrations/miniature.png) : le gardien de la zone derrière, l'explorateur souriant devant."""
-    t = THEMES[zone]; rim = t["rim"]; key = t.get("key", 1)
+    t = THEMES[zone]; rim = t["rim"]; key = t.get("key", 1); F = FUITE
+    eye = V((0, 1.3, -30)); tilt = math.radians(8.3)
     world(tuple(int(205 + 50 * c) for c in rim), .5 * key)
-    light('SUN', (-10, 48, -42), (0, 0, 0), 2.3 * key, (1, .95, .92))
-    light('AREA', (2, 14, -14), (7.9 if wide else 6, 13, 14), 2000 * key, (1, .95, .95), 9)
-    light('AREA', (25, 30, 45), (0, 12, 0), 9000, rim, 25)
-    ground(t["ground"], near=(0, 10), radius=110)
+    light('SUN', (-10, 48, -42), (0, 0, 0), 2 * key, (1, .95, .92))
+    shift, small = (Matrix.Identity(4), Matrix.Identity(4)) if wide else (cf(-2.4), cf(-2.95, -.8, -7, s=.8) @ cf(4.9, .8, 7))  # au carré, les deux sujets se rapprochent
+    near = lambda k: Matrix.Translation(eye) @ Matrix.Scale(k, 4) @ Matrix.Translation(-eye)  # change la distance, pas l'image
+    floor = cf(0, -.95, -8, .5, 0, .4)  # la pente du sol de la référence
+    ground(t["ground"], near=(0, 10), radius=110, place=floor)
     lava = mat(t["strip"], 5)
     for k in range(40):
         x, z = rng.uniform(-70, 70), rng.uniform(-9, 80)
-        boxes([(cf(x, .1, z, 0, rng.choice((0, 90))), (rng.uniform(4, 16), .5, 1.1), lava)], group="")
-    eye = V((0, 1.55, -22))
-    h = cf(*((-4.75, .65) if wide else (-2.75, .6)), -8.6, -9, 10, -6, .99 if wide else .84)
-    up = hero15(h, {-1: ((-.3, .95, 0), (.02, 1, 0)), 1: ((.34, .95, 0), (-.02, 1, 0))},
-                {-1: ((-.3, -.3, -.95), (-.12, -1, 0)), 1: ((.2, -.9, -.4), (.34, -.9, .5))}, 2, (-8, -8, -1), {-1: (48, -8), 1: (8, 0)})
-    block(t["block"], up @ cf(0, 3.5, -.1, 2, 26, 1) @ Matrix.Diagonal((1.22, 1, 1.22, 1)), 2.8, group="hero")
+        boxes([(cf(x, .1, z, 0, rng.choice((0, 90))), (rng.uniform(4, 16), .5, 1.1), lava)], floor, group="")
+    h = small @ cf(*F["hero"]); hero15(h, F["arms"], F["legs"], F["lean"], F["face"], F["feet"], rig=F["rig"])
+    tip = t.get("tip")
+    block(t["block"], small @ near(1.04) @ cf(*F["block"]) @ Matrix.Diagonal((1.333, 1, 1.333, 1)), 2.478, group="hero", paint=lambda x, y, z, c: tip if tip and y > 2.25 else (255, 236, 18) if c == (230, 175, 50) else c)
     at = h.translation
-    light('AREA', (2.5, 3, -4), (at.x, 4, at.z), 800, rim, 4)
-    light('AREA', (at.x + 1, 4.5, -20), (at.x, 5, at.z), 760 * (2 - key), (1, .97, .95), 5)
-    light('AREA', (6, 1, -6), (0, 3, 10), 2200, rim, 8)
-    head = (7.9, 11.3, 14.5) if wide else (6, 12.6, 20)
-    g = cf(6 if wide else 4, -2.6, 3.5, 0, -14); world_ = g.inverted()
-    guardian(zone, g, cf(0, 1, 2, 10), world_ @ look_at(head, eye + V((3, 3, 0))), world_ @ cf(-9, -15, 2), world_ @ cf(19, 1, 4, -6, 10, 0), glow=6)
-    camera(eye, eye + V((0, .27, .97)), 40, -3.5)
+    light('AREA', (at.x + 7.2, 3, at.z + 4.6), (at.x, 4, at.z), 480, rim, 4)
+    light('AREA', (at.x + 1, 4.5, -20), (at.x, 5, at.z), 880 * (2 - key), (1, .98, .97), 5)
+    light('AREA', (25, 30, 80), (0, 12, 35), 9000, rim, 25)
+    light('AREA', (2, 14, 5), (8, 12, 33), 880 * key, (1, .95, .95), 9)
+    light('AREA', (0, 1, 43), (0, 3, 60), 3000, rim, 8)
+    light('AREA', (3, 9, 12), (3, -1, 4), 6500, tuple(.25 + .75 * c for c in rim), 12)
+    m = {k: cf(*F[k]) for k in ("head", "body", "fore", "upper", "shoulder")}
+    guardian(zone, shift, m["body"] @ cf(0, -8, -33), m["head"] @ Matrix.Diagonal((1.07, .913, 1.182, 1)), cf(-10, -16, 45), m["fore"] @ cf(0, 0, -10), glow=7.5,
+             fix={"RightForearm": m["fore"], "RightUpperArm": m["upper"], "LeftShoulder": m["shoulder"] @ cf(0, -.85, 0) @ Matrix.Diagonal((1, 1.3, 1, 1))}, dim=t.get("dim", (.7, .7, .7)))
+    camera(eye, eye + V((0, math.sin(tilt), math.cos(tilt))), 25, -4.5)
     return ("hero", "guardian")
 
 

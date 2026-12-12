@@ -126,8 +126,8 @@ def block(zone, place, height, **kw):
     return model(BLOCKS, zone, place, height, **kw)
 
 
-def guardian(zone, place, body, head, left, right, group="guardian", scale=1.0, glow=5, arms_only=False):
-    """Gardien posé comme GuardianView.pose : corps, tête et mains (matrices, studs)."""
+def guardian(zone, place, body, head, left, right, group="guardian", scale=1.0, glow=5, arms_only=False, fix=None, dim=(1, 1, 1)):
+    """Gardien posé comme GuardianView.pose : corps, tête et mains (matrices, studs). `fix` : {os: matrice} imposées ; `dim` : teinte tout sauf la tête."""
     text = _read("src/client/Run/GuardianSkins.luau")
     s = text.index(f"GuardianSkins[{zone}] = {{"); e = text.find("\nGuardianSkins[", s + 5)
     text = re.sub(r"--[^\n]*", "", text[s:e if e > 0 else None])
@@ -160,13 +160,14 @@ def guardian(zone, place, body, head, left, right, group="guardian", scale=1.0, 
         q = (U * U - F * F + L * L) / (2 * L); el = sh + al * q + pole * math.sqrt(max(0, U * U - q * q))
         pose[n + "Hand"] = hand; pose[n + "Shoulder"] = sock
         pose[n + "UpperArm"] = look_at((sh + el) / 2, el, pole); pose[n + "Forearm"] = look_at((el + wr) / 2, wr, pole)
-    items = []
+    pose.update(fix or {}); items = []
 
     def dress(bone, lst, mirror=1):
         for r in lst:
             r = r + [0] * (10 - len(r))
             m = pose[bone] @ cf(r[0] * mirror, r[1], r[2], r[7], r[8] * mirror, r[9] * mirror)
-            items.append((m, r[3:6], mat(pal[int(r[6]) - 1], glow if int(r[6]) in lit else 0)))
+            k = (1, 1, 1) if bone == "Head" or int(r[6]) in lit else dim
+            items.append((m, r[3:6], mat(tuple(c * f for c, f in zip(pal[int(r[6]) - 1], k)), glow if int(r[6]) in lit else 0)))
     for name, lst in parts.items():
         if arms_only and not re.search("Hand|arm|Arm", name): continue
         if name == "Eyes": dress("Head", lst)
@@ -305,10 +306,10 @@ def _face(hm, kind, group):
 
 
 # ------------------------------------------------------------------ décor et pièces
-def ground(rgb, y=0, size=400, stud=4.0, near=None, radius=90, bounce=True):
+def ground(rgb, y=0, size=400, stud=4.0, near=None, radius=90, bounce=True, place=Matrix.Identity(4)):
     """Sol à studs, comme le hub. `near` : centre de la zone où les studs sont dessinés."""
     items = [(cf(0, y - 2, 0), (size, 4, size), mat(rgb, 0, .6))]
-    boxes(items, group="ground")
+    boxes(items, place, group="ground")
     cx, cz = near or (0, 0)
     c2 = tuple(min(255, int(c * 1.06)) for c in rgb)
     bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=stud * .3, depth=.5)
@@ -318,7 +319,7 @@ def ground(rgb, y=0, size=400, stud=4.0, near=None, radius=90, bounce=True):
         for j in range(-n, n + 1):
             if i * i + j * j > n * n: continue
             o = bpy.data.objects.new("stud", s.data); bpy.context.scene.collection.objects.link(o)
-            o.matrix_world = B @ cf(cx + i * stud, y, cz + j * stud) @ Matrix.Rotation(math.radians(90), 4, 'X')
+            o.matrix_world = B @ place @ cf(cx + i * stud, y, cz + j * stud) @ Matrix.Rotation(math.radians(90), 4, 'X')
             o["group"] = "ground"
     bpy.data.objects.remove(s)
     for o in bpy.context.scene.objects:  # sans rebond : le sol ne teinte pas le personnage

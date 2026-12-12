@@ -17,12 +17,12 @@ Fais une miniature Roblox dans Blender, dans le style exact de la recette `fuite
 3. Aperçu : `blender -b --factory-startup --python art/thumbnails/scenes.py -- fuite3 large .5 32`, puis `python art/thumbnails/compose.py fuite3 large`. Final : `1 160` à la place de `.5 32`.
 4. Les créatures, gardiens et blocs viennent des fichiers du jeu (`creature`, `guardian`, `block`). N'invente aucun modèle.
 
-**Composition**
+**Composition** (poses exactes : `FUITE` dans `scenes.py`, ajustées sur environ 130 points de la référence ; ne les change pas pour une autre zone)
 - Deux sujets, pas plus : le monstre à gauche, le héros à droite. On comprend l'image en une seconde, en tout petit.
-- Monstre : tête de face, regard vers l'objectif, 30 % de la largeur, centre à 33 % / 42 %. Ses cornes touchent le haut. Le corps est bas derrière, un bras s'étire vers le bord gauche.
-- Héros : 95 % de la hauteur, centre à 77 % de la largeur, penché de 6°, en pleine foulée, une semelle vers l'objectif. Ses bras tendus portent le bloc au-dessus de la tête ; on voit deux faces du bloc et le cadenas.
-- Caméra au ras du sol (1,5 stud), levée de 15°, champ vertical 40°, roulis 3,5°. Le sol ne prend que les 15 % du bas.
-- Au carré : héros à 84 %, les deux yeux du monstre restent visibles.
+- Monstre : tête de face, regard vers l'objectif, 30 % de la largeur, centre à 33 % / 38 %. Ses cornes touchent le haut. Le corps est bas derrière, un bras s'étire vers le bord gauche, une épaule dépasse entre la tête et le héros.
+- Héros et bloc : 93 % de la hauteur, centre à 76 % de la largeur, penché de 13°, buste redressé de 14°, en pleine foulée, une semelle vers l'objectif. Ses bras tendus portent le bloc au-dessus de la tête ; on voit deux faces du bloc et le cadenas. Le bloc est un tiers plus large que haut.
+- Caméra au téléobjectif : champ vertical 25°, à 1,3 stud de haut et 23 studs du héros, levée de 8,3°, roulis −4,5°. Jamais de grand angle : il déforme le bloc et les bras. Le sol ne prend que les 15 % du bas.
+- Au carré : héros réduit à 80 %, centre à 77 % de la largeur ; les deux yeux du monstre restent visibles.
 
 **Personnage** (`hero15`)
 - R15 en blocs aux arêtes très arrondies, joints visibles entre avant-bras et mains. Peau presque blanche.
@@ -45,7 +45,7 @@ Fais une miniature Roblox dans Blender, dans le style exact de la recette `fuite
 
 **Méthode**
 1. Fais un aperçu, puis pose-le côte à côte avec `Illustrations/miniature.png` (ou `art/promo/miniatures/9-fuite-volcan-1920x1080.jpg` si elle manque).
-2. Liste les écarts : cadrage, pose, exposition, couleurs, contours. Mesure les couleurs aux mêmes endroits au lieu de juger à l'œil.
+2. Superpose aussi les deux images à 50 % : tout dédoublement est un écart de pose. Liste les écarts : cadrage, pose, exposition, couleurs, contours. Mesure les couleurs aux mêmes endroits au lieu de juger à l'œil.
 3. Corrige et recommence, au moins trois fois. Ensuite seulement, le rendu final.
 4. Regarde le final en grand, zoome sur le visage et les contours, puis réduis-le à 320 px de large : il doit rester lisible.
 
@@ -59,5 +59,6 @@ Fais une miniature Roblox dans Blender, dans le style exact de la recette `fuite
 - `rim` : couleur de la lave, du givre ou de la végétation, presque pure.
 - `ring` : presque blanc, teinté par la zone.
 - `key` : 0,45 pour un monstre blanc ; absent sinon.
+- `tip` (facultatif) : couleur des pointes du bloc. `dim` (facultatif) : teinte du corps du monstre, plus sombre que sa tête.
 
 Zones déjà réglées : 1 (forêt), 2 (désert), 3 (volcan), 8 (glace), 10 (jungle antique).
