@@ -152,11 +152,13 @@
     - [x] Portique du checkpoint qui s'illumine.
     - Pas pour l'instant : sac qui s'enfonce dans le sol en glissade. Refusés : créature perdue qui se débat, scène de victoire.
 - [ ] Étape 11 — Musique et sons (demande du propriétaire du 2026-12-07).
-  - [ ] Gestion des sons, volumes séparés pour la musique et les effets.
+  - Reprise de zéro demandée par le propriétaire le 2026-12-12 : musiques générées avec un outil IA, tous les effets à refaire (plan : PR-009). Les brouillons d'IMP-175 sont abandonnés.
+  - [x] Gestion des sons, volumes séparés pour la musique et les effets (IMP-222).
   - [ ] Sons de course : saut, glissade, choc, pièces, gemmes, créatures.
   - [ ] Sons des bonus et du gardien, plus forts quand il approche.
   - [ ] Sons du hub et des menus.
-  - [ ] Musique du hub, puis une par zone, avec des transitions douces.
+  - [x] Musique du hub et cinq musiques de course en ordre mélangé, avec des fondus (IMP-222).
+  - [ ] Une musique par zone, si le propriétaire la veut.
   - [ ] Musiques et annonces des événements.
   - [ ] Équilibrage des volumes, test sur téléphone.
 - [ ] Étape 12 — Microtransactions (demande du propriétaire du 2026-12-08, contenu à définir avec le propriétaire).
@@ -3613,3 +3615,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: keep tutorial guide on lanes and clearer arrow »
 - Push GitHub : voir historique Git
 - Statut : Terminé. Reste le test sur un vrai téléphone.
+
+#### IMP-222 — Musiques du hub et de course, réglages de volume
+
+- Date : 2026-12-12
+- Description : audio repris de zéro à la demande du propriétaire. Ses 6 musiques (Suno) sont importées sur Roblox et jouées : une en boucle au hub, cinq en course, en ordre mélangé, jamais deux fois la même de suite, avec des fondus. Réglages : volumes Musique et Effets sonores, par pas de 25 %, sauvegardés. Plan audio réécrit (PR-009).
+- Fichiers créés : src/client/Music.luau, AUDITS/IMP-222.md
+- Fichiers modifiés : src/client/Sfx.luau, src/client/Main.client.luau, src/client/Hub/SettingsMenu.luau, src/server/Data/Settings.luau, .gitignore, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk Net et PlayerData, aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES (écoute du propriétaire et téléphone à faire)
+- Commit : « feat: add hub and run music with volume settings »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'écoute du propriétaire.

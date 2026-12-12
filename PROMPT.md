@@ -14,7 +14,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-006](#pr-006--zone-9--ruines-dégelées) | Créer la zone 9, Ruines dégelées | Rien | Fait : décor, créatures et gardien |
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
-| [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
+| [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | Repris de zéro le 2026-12-12 : musiques du hub et de course en jeu (IMP-222), effets à refaire |
 | [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | 4 parties sur 4 faites, reste le test sur un vrai téléphone |
 
 ## Où en sont les zones ?
@@ -1587,16 +1587,16 @@ Ne modifie aucun fichier, ne crée aucun script et ne commence aucune implément
 
 - **À quoi il sert :** créer les musiques et les sons de GREEDRUSH, puis les intégrer au jeu.
 - **Comment l'utiliser :** dire « reprends l'audio ». Claude reprend à la première étape non cochée.
-- **Origine :** décidé pas à pas avec le propriétaire le 2026-12-11. Remplace l'ancien prompt audio, abandonné le même jour.
+- **Origine :** repris de zéro à la demande du propriétaire le 2026-12-12. Les musiques sont maintenant générées avec un outil IA, et tous les effets sonores sont à refaire. Les brouillons d'IMP-175 sont abandonnés.
 
 **Avancement :**
 
-- [ ] 1. La signature : 3 propositions, le propriétaire choisit.
-- [ ] 2. La musique de course, version joyeuse.
-- [ ] 3. Les couches du gardien, testées tout de suite dans Roblox.
-- [ ] 4. Les sons de priorité 1 et les deux réglages de volume.
-- [ ] 5. Les musiques du hub et de NO MERCY.
-- [ ] 6. Les sons de priorité 2, puis de priorité 3.
+- [x] 1. Musiques du hub (1) et de course (5, ordre mélangé) en jeu, avec les deux réglages de volume (IMP-222). Écoute du propriétaire à faire.
+- [ ] 2. Premier lot de 5 effets : choc, pièce, saut, créature sauvée, ouverture du bloc.
+- [ ] 3. Les autres effets de priorité 1, et le remplacement des effets actuels.
+- [ ] 4. Les couches du gardien.
+- [ ] 5. La musique de NO MERCY, la musique étouffée au checkpoint, et les musiques par zone si le propriétaire les veut.
+- [ ] 6. Les effets de priorité 2, puis de priorité 3.
 
 ```text
 # GREEDRUSH — Musiques et sons
@@ -1604,25 +1604,33 @@ Ne modifie aucun fichier, ne crée aucun script et ne commence aucune implément
 ## 1. Méthode
 - Lis CLAUDE.md, fais un git pull, puis lis PROGRESSION.md.
 - Suis les étapes de l'avancement dans l'ordre. Attends mon accord à la fin de chacune.
-- Tu n'entends pas le résultat : vérifie les volumes et le rythme par calcul, puis fais-moi écouter. Ne dis jamais
-  qu'un son est réussi avant mon avis.
+- Claude écrit les prompts, je génère et je choisis à l'oreille, puis Claude découpe, règle les volumes et intègre.
+- Tu n'entends pas le résultat : ne dis jamais qu'un son est réussi avant mon avis.
+- Un ancien son reste dans le jeu jusqu'à ce que j'aie validé son remplaçant.
 - Tous les sons doivent pouvoir être utilisés dans un jeu Roblox payant.
 
+Défauts des anciens sons, à ne pas refaire :
+- Pas dans l'ambiance : viser un son de jouet, cartoon et coloré, jamais réaliste ni industriel.
+- Qualité faible : pas de son synthétique bon marché ni de souffle de fond.
+- Pas assez d'impact : une attaque nette dès le début, et un corps rond dans le grave pour les gros chocs.
+- Répétitifs : 3 à 5 versions de chaque son fréquent, jamais deux fois la même de suite, hauteur légèrement variée.
+
 ## 2. Ambiance
+- Style choisi par le propriétaire le 2026-12-12 : funk d'aventure, malicieux et plein d'assurance. Refusé : électro cartoon.
 - Aventure joyeuse et entraînante, qui se tend quand le gardien se rapproche.
 - Unique à GREEDRUSH : ne copie aucun jeu.
-- Instruments d'explorateur : marimba, kalimba, flûte, blocs de bois, claquements de mains, basse moderne qui rebondit.
+- Instruments : trompette bouchée, clavinet, basse slap, batterie funk serrée, guitare wah, cloche à vache, bongos, claquements de mains.
 - Pas de grand orchestre épique.
 
 ## 3. La signature
-Une mélodie de 5 notes, très simple, qu'on retrouve partout :
+Une mélodie de 5 notes, très simple, tirée de la musique de zone 1 que j'aurai choisie, qu'on retrouve partout :
 - Musiques : elle sert de mélodie principale, en course comme au hub.
 - Créature sauvée : commune 1 note, peu commune 2, rare 3, épique 4, légendaire la signature entière.
 - Capture par le gardien : à l'envers, en grave.
 
 ## 4. Musiques
 - Hub : la signature, calme et chaleureuse.
-- Course : la signature, rapide. Même mélodie dans toutes les zones, avec un instrument principal différent par zone.
+- Course : la signature, rapide (130 BPM en zones 1 à 5, 135 en zones 6 à 10). Même mélodie dans toutes les zones, avec un instrument principal différent par zone.
 - NO MERCY : la musique de course en version sombre.
 - Checkpoint : la musique de course continue, étouffée, le temps du choix.
 
@@ -1634,6 +1642,7 @@ Quand on le sème, la musique redevient joyeuse. Toutes les couches restent parf
 
 ## 5. Sons
 Priorité 1
+- Bloc scellé : coups, chaînes qui sautent, cadenas qui explose, créature révélée (plus fort selon la rareté).
 - Pièce : petite note de kalimba, qui monte à chaque pièce enchaînée.
 - Saut, changement de voie, glissade : souffles courts et discrets.
 - Choc : gros « bonk » de bois.
@@ -1645,6 +1654,8 @@ Priorité 1
 - Menus : clic de bois, achat réussi, achat refusé.
 
 Priorité 2
+- Portail trou noir : aspiration, hyperespace, débris frôlé ou reçu, caisse attrapée, retour.
+- Tutoriel : apparition du guide et des bulles.
 - Gemme : tintement de cristal, plus précieux qu'une pièce.
 - Bonus : un son commun au ramassage, un son propre à chaque bonus à l'activation.
 - Choc bloqué par le bouclier : « ting » métallique.
@@ -1667,9 +1678,11 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 - Le danger et les sons importants doivent toujours s'entendre.
 
 ## 7. Fabrication
-- Musiques, signature et sons musicaux : composés par Claude (outils de art/audio).
-- Rugissements, souffles, chocs et pas : sons libres de droits, retravaillés.
-- Import dans Roblox : par le compte propriétaire du jeu, avec l'aide de Claude.
+- Musiques : générées avec un outil IA, avec un abonnement qui autorise l'usage commercial.
+- Mélodie commune : la musique de zone 1 sert d'audio de référence aux autres.
+- Couches du gardien : pistes séparées (stems) de la musique choisie, pour rester synchronisées.
+- Effets sonores : générateur d'effets IA ou sons libres de droits, à choisir avec moi au premier lot.
+- Import dans Roblox : sur le compte xAikaya, puis partage de chaque son avec le jeu (définitif, fait par le propriétaire du son).
 ```
 
 ---

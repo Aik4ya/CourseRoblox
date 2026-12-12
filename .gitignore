@@ -11,3 +11,5 @@ art/blender/out_*/
 __pycache__/
 # Rendus audio régénérables (art/audio/*.py), importés ensuite sur Roblox
 art/audio/out/
+# Musiques sources (Suno), importées sur Roblox : ids dans src/client/Music.luau
+song/

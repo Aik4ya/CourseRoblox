@@ -1,7 +1,9 @@
 --!strict
 -- Sons du jeu (IMP-186), en 2D, côté client : un AudioPlayer par son, relié à la sortie du joueur et réutilisé.
+-- Volume général : réglage « Sfx » (attribut SetSfx, 0 à 100, IMP-222).
 -- Ids tirés du dossier SFX du vault du propriétaire (choix du 2026-12-11), chargés avec succès dans Studio le 2026-12-11.
 
+local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 
 local Sfx = {}
@@ -37,6 +39,18 @@ function Sfx.start()
 	folder.Name = "Sfx"
 	local output = Instance.new("AudioDeviceOutput")
 	output.Parent = folder
+	local fader = Instance.new("AudioFader")
+	fader.Parent = folder
+	local out = Instance.new("Wire")
+	out.SourceInstance, out.TargetInstance = fader, output
+	out.Parent = fader
+	local me = Players.LocalPlayer
+	local function applyVolume()
+		local value = me:GetAttribute("SetSfx")
+		fader.Volume = if type(value) == "number" then value / 100 else 1
+	end
+	me:GetAttributeChangedSignal("SetSfx"):Connect(applyVolume)
+	applyVolume()
 	for name, ids in IDS do
 		players[name] = {}
 		for i, id in ids do
@@ -45,7 +59,7 @@ function Sfx.start()
 			player.Asset = `rbxassetid://{id}`
 			player.Parent = folder
 			local wire = Instance.new("Wire")
-			wire.SourceInstance, wire.TargetInstance = player, output
+			wire.SourceInstance, wire.TargetInstance = player, fader
 			wire.Parent = player
 			table.insert(players[name], player)
 		end

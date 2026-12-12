@@ -1,6 +1,6 @@
 --!nonstrict
 -- Fenêtre « Paramètres » du hub (IMP-082, style Folk Toybox depuis IMP-180) : une ligne par réglage, avec un bouton
--- OUI / NON. Les valeurs viennent du serveur (attributs « Set<Nom> ») ; un appui envoie la commande « Setting » et
+-- OUI / NON, ou un volume qui baisse de 25 % à chaque appui puis repart à 100 % (IMP-222). Les valeurs viennent du serveur (attributs « Set<Nom> ») ; un appui envoie la commande « Setting » et
 -- affiche tout de suite le nouvel état, puis revient à la valeur du serveur s'il a refusé.
 
 local Players = game:GetService("Players")
@@ -14,6 +14,8 @@ local K, S, M = Toy.K, Toy.S, Toy.M
 local SettingsMenu = {}
 
 local ROWS = {
+	{ Id = "Music", Title = "Musique", Desc = "Volume de la musique.", Icon = Toy.ICON.music, Default = 100 },
+	{ Id = "Sfx", Title = "Effets sonores", Desc = "Volume des bruitages.", Icon = Toy.ICON.sfx, Default = 100 },
 	{ Id = "Calm", Title = "Animations calmes", Desc = "Moins de mouvements dans les menus.", Icon = Assets.Calm, Default = false },
 	{ Id = "Hints", Title = "Aide aux contrôles", Desc = "Rappel des touches au départ d'une course.", Icon = Assets.Shoe, Default = true },
 }
@@ -39,24 +41,26 @@ function SettingsMenu.new(): ScreenGui
 	K.finish(gui, nil, playerGui)
 
 	local state = {}
-	local function set(id: string, on: boolean)
-		state[id] = on
+	local function set(id: string, value: boolean | number)
+		state[id] = value
+		local on = value ~= false and value ~= 0
 		local b = rows[id].Toggle
 		Toy.paint(gui, b, if on then K.C.buy else K.C.close)
-		b.Label.Text = if on then "OUI" else "NON"
+		b.Label.Text = if type(value) == "number" then `{value} %` elseif on then "OUI" else "NON"
 	end
 	local function load()
 		for _, r in ROWS do
 			local v = player:GetAttribute("Set" .. r.Id)
-			set(r.Id, if type(v) == "boolean" then v else r.Default) -- valeur par défaut tant que rien n'est chargé
+			set(r.Id, if type(v) == type(r.Default) then v else r.Default) -- valeur par défaut tant que rien n'est chargé
 		end
 	end
 	for _, r in ROWS do
 		player:GetAttributeChangedSignal("Set" .. r.Id):Connect(load)
 		S.press(rows[r.Id].Toggle, function()
-			local on = not state[r.Id]
-			set(r.Id, on)
-			Net.Send("Setting", r.Id, on)
+			local old = state[r.Id]
+			local value = if type(old) == "number" then (if old > 0 then old - 25 else 100) else not old
+			set(r.Id, value)
+			Net.Send("Setting", r.Id, value)
 			task.delay(1.5, load) -- refus du serveur (trop vite, sauvegarde pas chargée) : on revient à sa valeur
 		end, 1.06)
 	end

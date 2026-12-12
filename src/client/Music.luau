@@ -1,0 +1,125 @@
+--!strict
+-- Musiques du jeu (IMP-222), en 2D, côté client : chaque joueur n'entend que la sienne. Une musique au hub, en boucle ;
+-- en course, une liste mélangée, une nouvelle à chaque départ. Volume : réglage « Music » (attribut SetMusic, 0 à 100).
+
+local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Music = {}
+
+-- Ids Roblox des fichiers du dossier song/ (0 : pas encore importé, la musique est ignorée).
+local HUB = 103131827820755 -- hub (Island Sanctuary)
+local HUB_END = 183.6 -- s : la boucle saute le silence de la fin du fichier
+local RUN = {
+	107572551719976, -- Cartoon Chase
+	104563311628423, -- Chase the Clavinet
+	126035081466126, -- Chase the Clavinet 2
+	111907243184964, -- Jungle Dash
+	92875762397202, -- Jungle Pursuit
+}
+local VOLUME = 0.35 -- sous les effets, qui doivent toujours s'entendre
+local FADE_IN, FADE_OUT = TweenInfo.new(0.6), TweenInfo.new(1.2)
+
+local function newPlayer(name: string, fader: AudioFader): AudioPlayer
+	local player = Instance.new("AudioPlayer")
+	player.Name = name
+	player.Volume = 0
+	player.Parent = fader
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = player, fader
+	wire.Parent = player
+	return player
+end
+
+local function fadeIn(player: AudioPlayer)
+	player:Play()
+	TweenService:Create(player, FADE_IN, { Volume = VOLUME }):Play()
+end
+
+local function fadeOut(player: AudioPlayer)
+	local tween = TweenService:Create(player, FADE_OUT, { Volume = 0 })
+	tween.Completed:Once(function(state: Enum.PlaybackState)
+		if state == Enum.PlaybackState.Completed then -- annulé : la musique a été relancée entre-temps
+			player:Stop()
+		end
+	end)
+	tween:Play()
+end
+
+function Music.start()
+	local me = Players.LocalPlayer
+	local fader = Instance.new("AudioFader")
+	fader.Name = "Music"
+	local output = Instance.new("AudioDeviceOutput")
+	output.Parent = fader
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = fader, output
+	wire.Parent = fader
+	local hub, run = newPlayer("Hub", fader), newPlayer("Run", fader)
+	hub.Looping = true
+	hub.LoopRegion = NumberRange.new(0, HUB_END)
+	if HUB ~= 0 then
+		hub.Asset = `rbxassetid://{HUB}`
+	end
+	fader.Parent = SoundService
+
+	local function applyVolume()
+		local value = me:GetAttribute("SetMusic")
+		fader.Volume = if type(value) == "number" then value / 100 else 0 -- silence tant que le réglage n'est pas chargé
+	end
+	me:GetAttributeChangedSignal("SetMusic"):Connect(applyVolume)
+	applyVolume()
+
+	local rng = Random.new()
+	local queue: { number } = {}
+	local last = 0
+	local function nextTrack()
+		if #queue == 0 then
+			for _, id in RUN do
+				if id ~= 0 then
+					table.insert(queue, id)
+				end
+			end
+			rng:Shuffle(queue)
+			if #queue > 1 and queue[#queue] == last then -- jamais deux fois la même de suite
+				queue[1], queue[#queue] = queue[#queue], queue[1]
+			end
+		end
+		local id = table.remove(queue)
+		if id then
+			last = id
+			run:Stop()
+			run.Asset = `rbxassetid://{id}`
+			run.TimePosition = 0
+			fadeIn(run)
+		end
+	end
+
+	local running: boolean? = nil
+	local function update()
+		local now = me:GetAttribute("RunState") == "Running"
+		if now == running then
+			return
+		end
+		running = now
+		if now then
+			fadeOut(hub)
+			nextTrack()
+		else
+			fadeOut(run)
+			if HUB ~= 0 then
+				fadeIn(hub)
+			end
+		end
+	end
+	run.Ended:Connect(function()
+		if running then
+			nextTrack()
+		end
+	end)
+	me:GetAttributeChangedSignal("RunState"):Connect(update)
+	update()
+end
+
+return Music
