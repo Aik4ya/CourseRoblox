@@ -55,7 +55,8 @@ function BlockView.takeOff(id: string): BagView.Leave?
 	return nil
 end
 
-local function originOf(player: Player): CFrame?
+-- Repère du terrain de `player`, au sol (l'entrée est du côté -Z), ou nil s'il n'est pas chargé.
+function BlockView.plotOrigin(player: Player): CFrame?
 	local index = player:GetAttribute("PlotIndex")
 	local map = workspace:FindFirstChild("Map")
 	local plots = map and map:FindFirstChild("Plots")
@@ -64,7 +65,13 @@ local function originOf(player: Player): CFrame?
 	return if floor and floor:IsA("BasePart") then floor.CFrame * CFrame.new(0, FLOOR_Y - floor.Size.Y / 2, 0) else nil
 end
 
--- L'entrée du terrain est du côté -Z.
+-- Bloc posé numéro `id` du joueur local, ou nil (guide du tutoriel, IMP-219).
+function BlockView.blockOf(id: string?): Model?
+	local area = areas[Players.LocalPlayer]
+	local block = id and area and area.Blocks[id]
+	return if block then block.Model else nil
+end
+
 local function slotOf(block: Block, origin: CFrame): CFrame
 	local i = block.Slot - 1
 	return origin * CFrame.new((i % COLUMNS - (COLUMNS - 1) / 2) * SPACING, 0, FIRST_Z + i // COLUMNS * SPACING)
@@ -276,7 +283,7 @@ function BlockView.start()
 		for _, player in Players:GetPlayers() do
 			local area = areas[player] or { Blocks = {}, Leaves = {} }
 			areas[player] = area
-			local origin = originOf(player)
+			local origin = BlockView.plotOrigin(player)
 			if not origin or (origin.Position - eye).Magnitude > SHOW_DISTANCE then
 				for id, block in area.Blocks do
 					block.Model:Destroy()

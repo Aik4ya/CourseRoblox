@@ -309,6 +309,9 @@ function SanctuaryMenu.start()
 	local hud = M.new("ScreenGui", playerGui, { Name = "SanctuaryHint", ResetOnSpawn = false, DisplayOrder = 8, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets })
 	local hint = Toy.toast(hud, "Hint", 150)
 	local hintUntil = 0
+	local function guided(): boolean -- tutoriel en cours : les consignes viennent du guide (IMP-219)
+		return (player:GetAttribute("TutorialStep") or "") ~= ""
+	end
 	Net.On("PenDeposit", function(placedCount: number, left: number)
 		local lines = {}
 		if placedCount > 0 then
@@ -318,7 +321,9 @@ function SanctuaryMenu.start()
 			table.insert(lines, "Enclos plein : elle t'attend dans ta collection.")
 		end
 		hintUntil = os.clock() + 4
-		Toy.flash(hint, table.concat(lines, " "), 4, Toy.GOOD)
+		if not guided() then
+			Toy.flash(hint, table.concat(lines, " "), 4, Toy.GOOD)
+		end
 		if api.open then
 			request("Get")
 		end
@@ -326,7 +331,7 @@ function SanctuaryMenu.start()
 	-- Uniquement au hub.
 	local function showState()
 		local idle = player:GetAttribute("RunState") == "Idle"
-		if idle and (player:GetAttribute("HubBag") or "") ~= "" then
+		if idle and (player:GetAttribute("HubBag") or "") ~= "" and not guided() then
 			Toy.flash(hint, "Ramène tes blocs sur ton terrain pour les ouvrir !", nil, Toy.CREAM)
 		elseif not idle or os.clock() >= hintUntil then
 			hint.Visible = false

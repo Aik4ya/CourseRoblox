@@ -15,7 +15,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 | [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
-| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : partie 1 sur 4 faite |
+| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : parties 1 et 2 sur 4 faites |
 
 ## Où en sont les zones ?
 
@@ -1683,7 +1683,7 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 **Avancement :**
 
 - [x] 1. Étapes, sauvegarde, bloc garanti, règles normales pendant un événement (IMP-218).
-- [ ] 2. Guide, gestes et bulles, avec des images à valider.
+- [x] 2. Guide, gestes et bulles (IMP-219).
 - [ ] 3. Repères lumineux, consignes en course, blocage des menus.
 - [ ] 4. Cas particuliers, deux joueurs, téléphone simulé, puis vrai téléphone avec le propriétaire.
 
@@ -1703,7 +1703,7 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 - Il marche jusqu'aux lieux, attend, se tourne vers le joueur, montre du bras et saute de joie quand une étape importante est réussie.
 - Il parle par bulles : texte entier tout de suite, affiché jusqu'à l'action. Ni voix, ni effet machine à écrire.
 - Si le joueur ne suit pas, il attend puis répète la même phrase. Jamais de nouvel indice, jamais de téléportation.
-- Il ne participe pas à la course : les consignes y passent par le bandeau.
+- Il accompagne aussi le joueur pendant la course du tutoriel (demande du propriétaire du 2026-12-12), sans jamais cacher ni gêner les obstacles. Les consignes y passent par le bandeau.
 
 ## 3. Bloc garanti : la Graine errante
 - Taille Normale, variante Normal, la même pour tous.

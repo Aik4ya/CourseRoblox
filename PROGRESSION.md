@@ -197,7 +197,7 @@
 - [ ] Étape 16 — Lancement en bêta test.
   - [ ] Tutoriel d'introduction (PROMPT.md, PR-010).
     - [x] Partie 1 : étapes, sauvegarde, bloc garanti (IMP-218).
-    - [ ] Partie 2 : guide, gestes et bulles.
+    - [x] Partie 2 : guide, gestes et bulles (IMP-219).
     - [ ] Partie 3 : repères, consignes en course, blocage des menus.
     - [ ] Partie 4 : cas particuliers, plusieurs joueurs, téléphone.
 
@@ -3573,3 +3573,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add tutorial steps and guaranteed block on server »
 - Push GitHub : voir historique Git
 - Statut : Partie 1 terminée sur 4.
+
+#### IMP-219 — Tutoriel, partie 2 : guide, gestes et bulles
+
+- Date : 2026-12-12
+- Description : le Gardien creux guide le nouveau joueur dans le hub : il marche, attend, montre du bras, saute de joie et parle par bulles. Visible seulement par ce joueur.
+- Fichiers créés : src/client/Tutorial/TutorialController.luau, TutorialGuide.luau, SpeechBubble.luau, AUDITS/IMP-219.md
+- Fichiers modifiés : src/client/Creatures/BlockView.luau, CreatureAnimator.luau, CreatureTemplates.luau, SanctuaryMenu.luau, src/client/Main.client.luau, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : kit Toybox du projet, aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add tutorial guide with gestures and speech bubbles »
+- Push GitHub : voir historique Git
+- Statut : Terminé, validé par le propriétaire le 2026-12-12.

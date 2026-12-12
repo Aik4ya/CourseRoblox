@@ -14,6 +14,7 @@ local CreatureTemplates = {}
 
 local SCALE = 0.25 -- studs par brique
 CreatureTemplates.Scale = SCALE
+CreatureTemplates.First = "HollowGuardian" -- guide du tutoriel (IMP-219) : il doit être prêt dès l'arrivée
 
 local function merge(parts: { BasePart }, name: string, material: Enum.Material): BasePart
 	local first = table.remove(parts, 1) :: BasePart
@@ -100,18 +101,26 @@ function CreatureTemplates.isSettled(species: string): boolean
 	return settled[species] ~= nil
 end
 
--- Une créature à la fois, dans l'ordre des zones, pour étaler le travail.
-function CreatureTemplates.start()
+-- Ordre de préparation : le guide, puis les zones dans l'ordre.
+function CreatureTemplates.order(): { string }
 	local order = {}
 	for species in CreatureConfig.Species do
 		table.insert(order, species)
 	end
 	table.sort(order, function(a: string, b: string): boolean
+		if a == CreatureTemplates.First or b == CreatureTemplates.First then
+			return a == CreatureTemplates.First and b ~= a
+		end
 		local za, zb = CreatureConfig.Species[a].Zone, CreatureConfig.Species[b].Zone
 		return if za == zb then a < b else za < zb
 	end)
+	return order
+end
+
+-- Une créature à la fois, pour étaler le travail.
+function CreatureTemplates.start()
 	task.spawn(function()
-		for _, species in order do
+		for _, species in CreatureTemplates.order() do
 			local data = (CreatureProps :: { [string]: VoxelModel.VoxelData })[species]
 			local ok, result = pcall(CreatureTemplates.fuse, data)
 			if ok then

@@ -35,6 +35,8 @@ export type Actor = {
 	Active: boolean, -- animée en ce moment
 	Held: boolean, -- en plein bond, à une autre échelle : pas d'os (réglé par l'appelant)
 	Busy: boolean, -- geste en cours : l'appelant la laisse sur place
+	Pace: number, -- cadence des pas : 1 = créature d'enclos (réglé par l'appelant)
+	Overlay: ((pose: CreatureMotion.Pose) -> ())?, -- geste ajouté à la pose, hors épiques et légendaires (guide du tutoriel, IMP-219)
 	_seat: BasePart?, -- créature du sac : pièce qui la porte, au niveau de ses pieds
 	_grand: GrandMotion.Motion?,
 	_gesture: number, -- temps depuis le début du geste, -1 hors geste
@@ -88,6 +90,8 @@ function CreatureAnimator.add(model: Model, species: string, height: number, gre
 		Active = false,
 		Held = false,
 		Busy = false,
+		Pace = 1,
+		Overlay = nil,
 		_seat = nil,
 		_grand = GrandMotion.Species[species],
 		_gesture = -1,
@@ -227,7 +231,7 @@ end
 
 local function animate(actor: Actor, dt: number)
 	actor._time += dt
-	actor._phase += dt * (GrandMotion.Rates[actor.Species] or CreatureMotion.Rates[actor.Species] or CreatureMotion.WALK_RATE)
+	actor._phase += dt * (GrandMotion.Rates[actor.Species] or CreatureMotion.Rates[actor.Species] or CreatureMotion.WALK_RATE) * actor.Pace
 	actor._walk = math.clamp(actor._walk + (if actor.Walking then dt else -dt) * WALK_FADE, 0, 1)
 	local pose, unit = actor._pose, actor._unit
 	local motion = actor._grand
@@ -249,6 +253,9 @@ local function animate(actor: Actor, dt: number)
 		motion(pose, actor._time, actor._phase, actor._walk, actor._gesture)
 	else
 		CreatureMotion.Species[actor.Species](pose, actor._time, actor._phase, actor._walk)
+		if actor.Overlay then
+			actor.Overlay(pose)
+		end
 	end
 	for bone, name in actor._bones do
 		local value = pose[name]
@@ -266,7 +273,7 @@ end
 function CreatureAnimator.start()
 	-- Un maillage à la fois, après les modèles fusionnés, pour étaler le travail.
 	task.spawn(function()
-		for species in CreatureConfig.Species do
+		for _, species in CreatureTemplates.order() do
 			if not CreatureMotion.Species[species] and not GrandMotion.Species[species] then
 				continue
 			end
