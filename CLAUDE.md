@@ -363,7 +363,7 @@ Améliorations prévues :
 
 Les gemmes sont la monnaie Premium, réservée aux futurs skins Premium. Elles apparaissent une par une sur le parcours. L'aimant ne les attire pas, elles ne se ramassent pas en Jetpack et le multiplicateur de Gold ne s'y applique pas. Elles sont perdues si le joueur est attrapé (décision du propriétaire du 2026-12-07).
 
-Cosmétiques Premium (décisions du propriétaire du 2026-12-12) : achetés en gemmes, purement visuels. Trois familles : traînées, enclos personnalisés, styles d'animation. Un seul modèle équipé par famille, les familles se cumulent, rien ne s'équipe automatiquement. Certains modèles demandent d'avoir atteint une zone. Traînées : Feuilles (100), Braises (150, zone 3), Givre (250, zone 8), Arc-en-ciel (400).
+Cosmétiques (décisions du propriétaire du 2026-12-12) : purement visuels. Trois familles : traînées, enclos personnalisés, styles d'animation. Un seul modèle équipé par famille, les familles se cumulent, rien ne s'équipe automatiquement. Certains modèles demandent d'avoir atteint une zone. Les traînées sortent du dos du joueur ; chaque zone construite a la sienne, achetée en pièces ; la traînée Arc-en-ciel (400), les enclos et les styles d'animation s'achètent en gemmes. Enclos : Bonbon (300), Volcan (400, zone 3), Palais de glace (600, zone 8), Galaxie (800, zone 10). Animations (course et saut seulement) : Ninja (200), Robot (300), Super-héros (450), Zombie (600).
 
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
 

@@ -1,11 +1,12 @@
 --!strict
--- Cosmétiques Premium (IMP-207), achetés en gemmes (choix du propriétaire du 2026-12-12). Partagé client / serveur.
+-- Cosmétiques (IMP-207, choix du propriétaire du 2026-12-12). Partagé client / serveur. Les traînées des zones s'achètent
+-- en pièces (IMP-209), le reste en gemmes.
 -- Trois familles : traînées, enclos personnalisés, styles d'animation. Un seul modèle équipé par famille ; les familles
 -- se cumulent. Purement visuels : aucun effet sur le jeu. Zone : zone à atteindre avant de pouvoir acheter.
 -- Ne jamais renommer un identifiant : il est dans les sauvegardes.
 
 export type Kind = "Trail" | "Pen" | "Anim"
-export type Item = { Kind: Kind, Name: string, Price: number, Zone: number, Order: number }
+export type Item = { Kind: Kind, Name: string, Currency: "Coins" | "Gems", Price: number, Zone: number, Order: number }
 
 local Cosmetics = {}
 
@@ -13,10 +14,18 @@ Cosmetics.Kinds = { "Trail", "Pen", "Anim" } :: { Kind }
 Cosmetics.OwnedAttribute = "CosOwned" -- attribut du joueur : identifiants possédés, séparés par des virgules
 
 Cosmetics.Items = {
-	TrailLeaf = { Kind = "Trail", Name = "Feuilles", Price = 100, Zone = 1, Order = 1 },
-	TrailEmber = { Kind = "Trail", Name = "Braises", Price = 150, Zone = 3, Order = 2 },
-	TrailFrost = { Kind = "Trail", Name = "Givre", Price = 250, Zone = 8, Order = 3 },
-	TrailRainbow = { Kind = "Trail", Name = "Arc-en-ciel", Price = 400, Zone = 1, Order = 4 },
+	-- Une traînée par zone construite, en pièces : 20 à 40 min de revenus d'un enclos de la zone environ.
+	TrailLeaf = { Kind = "Trail", Name = "Feuilles", Currency = "Coins", Price = 2_500, Zone = 1, Order = 1 },
+	TrailSand = { Kind = "Trail", Name = "Sable doré", Currency = "Coins", Price = 10_000, Zone = 2, Order = 2 },
+	TrailEmber = { Kind = "Trail", Name = "Braises", Currency = "Coins", Price = 30_000, Zone = 3, Order = 3 },
+	TrailAsh = { Kind = "Trail", Name = "Cendres", Currency = "Coins", Price = 75_000, Zone = 4, Order = 4 },
+	TrailWind = { Kind = "Trail", Name = "Vent des cimes", Currency = "Coins", Price = 175_000, Zone = 5, Order = 5 },
+	TrailCrystal = { Kind = "Trail", Name = "Cristal vert", Currency = "Coins", Price = 400_000, Zone = 6, Order = 6 },
+	TrailAurora = { Kind = "Trail", Name = "Aurore", Currency = "Coins", Price = 900_000, Zone = 7, Order = 7 },
+	TrailFrost = { Kind = "Trail", Name = "Givre", Currency = "Coins", Price = 1_800_000, Zone = 8, Order = 8 },
+	TrailRuins = { Kind = "Trail", Name = "Mosaïque", Currency = "Coins", Price = 3_000_000, Zone = 9, Order = 9 },
+	TrailJungle = { Kind = "Trail", Name = "Pétales de jungle", Currency = "Coins", Price = 5_000_000, Zone = 10, Order = 10 },
+	TrailRainbow = { Kind = "Trail", Name = "Arc-en-ciel", Currency = "Gems", Price = 400, Zone = 1, Order = 11 },
 } :: { [string]: Item }
 
 -- Attribut du joueur qui porte le modèle équipé d'une famille ("" : aucun).

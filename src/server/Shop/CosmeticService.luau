@@ -1,5 +1,5 @@
 --!strict
--- Cosmétiques Premium (IMP-207), côté serveur : seul endroit qui vend (gemmes) et équipe un cosmétique.
+-- Cosmétiques (IMP-207), côté serveur : seul endroit qui vend (pièces ou gemmes) et équipe un cosmétique.
 -- Le client n'envoie qu'un identifiant ; prix, zone atteinte et possession sont vérifiés ici.
 -- Sauvegarde (partie « Cosmetics ») : Owned[identifiant] = true ; Equipped[famille] = identifiant.
 -- Publié en attributs du joueur (Cosmetics.attribute, OwnedAttribute) : tous les clients voient les modèles équipés.
@@ -51,7 +51,9 @@ local function buy(player: Player, id: string): Net.Result
 		return Net.fail("AlreadyOwned")
 	elseif Bestiary.maxZone(player) < item.Zone then
 		return Net.fail("Locked")
-	elseif not PlayerStore.spendGems(player, item.Price, `cosmetic:{id}`) then
+	end
+	local spend = if item.Currency == "Gems" then PlayerStore.spendGems else PlayerStore.spend
+	if not spend(player, item.Price, `cosmetic:{id}`) then
 		return Net.fail("NotEnough")
 	end
 	d.Owned[id] = true

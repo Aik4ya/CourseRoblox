@@ -844,31 +844,27 @@ VfxPresets.List = {
 		Size = nsk({ { 0, 0.9 }, { 1, 2.6 } }), Transparency = nsk({ { 0, 0.3 }, { 1, 1 } }), Lifetime = NR(0.25, 0.35), Rate = 0,
 		Speed = NR(3, 6), SpreadAngle = Vector2.new(25, 25), Drag = 6,
 	},
-	-- Traînées cosmétiques (IMP-207) : derrière les pieds, basses et brèves.
-	TrailLeaf = {
-		Texture = "Petals", Flipbook = true, Color = CS(rgb(150, 235, 80), rgb(70, 165, 60)), LightEmission = 0, LightInfluence = 1,
-		Size = NS(1.3, 0.8), Transparency = nsk({ { 0, 0 }, { 0.7, 0.1 }, { 1, 1 } }), Lifetime = NR(0.5, 0.8), Rate = 26,
-		Speed = NR(3, 6), SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -7, 0), Drag = 2, RotSpeed = NR(-220, 220), Rotation = NR(0, 360),
+	-- Traînées cosmétiques (IMP-207, IMP-209) : dans le dos du coureur, brèves pour ne pas atteindre la caméra.
+	-- La couleur est donnée par le modèle (TrailView).
+	TrailPetal = {
+		Texture = "Petals", Flipbook = true, Color = CS(rgb(255, 255, 255)), LightEmission = 0, LightInfluence = 1,
+		Size = NS(0.9, 0.6), Transparency = nsk({ { 0, 0 }, { 0.7, 0.1 }, { 1, 1 } }), Lifetime = NR(0.35, 0.55), Rate = 24,
+		Speed = NR(2, 4), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -8, 0), Drag = 2, RotSpeed = NR(-220, 220), Rotation = NR(0, 360),
 	},
-	TrailEmber = {
-		Texture = "Square", Color = CS(rgb(255, 240, 150), rgb(255, 90, 20)), LightEmission = 1, LightInfluence = 0,
-		Size = NS(0.5, 0), Transparency = nsk({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }), Lifetime = NR(0.4, 0.7), Rate = 32,
-		Speed = NR(3, 7), SpreadAngle = Vector2.new(45, 45), Acceleration = Vector3.new(0, 4, 0), Drag = 2, RotSpeed = NR(-200, 200), Rotation = NR(0, 360),
+	TrailSquare = {
+		Texture = "Square", Color = CS(rgb(255, 255, 255)), LightEmission = 0.6, LightInfluence = 0.2,
+		Size = NS(0.42, 0), Transparency = nsk({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }), Lifetime = NR(0.3, 0.5), Rate = 30,
+		Speed = NR(2, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 2, 0), Drag = 2, RotSpeed = NR(-200, 200), Rotation = NR(0, 360),
 	},
-	TrailFrost = {
-		Texture = "Glint", Color = CS(rgb(255, 255, 255), rgb(130, 215, 255)), LightEmission = 0.8, LightInfluence = 0.2,
-		Size = nsk({ { 0, 0 }, { 0.25, 1.1 }, { 1, 0 } }), Transparency = NS(0, 0.4), Lifetime = NR(0.4, 0.7), Rate = 18,
-		Speed = NR(1, 4), SpreadAngle = Vector2.new(70, 70), Drag = 2, RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
+	TrailGlint = {
+		Texture = "Glint", Color = CS(rgb(255, 255, 255)), LightEmission = 0.9, LightInfluence = 0.1,
+		Size = nsk({ { 0, 0 }, { 0.25, 1 }, { 1, 0 } }), Transparency = NS(0, 0.4), Lifetime = NR(0.3, 0.5), Rate = 16,
+		Speed = NR(1, 4), SpreadAngle = Vector2.new(180, 180), Drag = 2, RotSpeed = NR(-120, 120), Rotation = NR(0, 90),
 	},
-	TrailSnow = {
-		Texture = "Glow", Color = CS(rgb(245, 252, 255), rgb(170, 220, 255)), LightEmission = 0.2, LightInfluence = 0.8,
-		Size = nsk({ { 0, 0.5 }, { 1, 1.7 } }), Transparency = nsk({ { 0, 0.45 }, { 1, 1 } }), Lifetime = NR(0.35, 0.55), Rate = 16,
-		Speed = NR(1, 3), SpreadAngle = Vector2.new(70, 30), Drag = 3,
-	},
-	TrailStar = {
-		Texture = "Glint", Color = CS(rgb(255, 255, 255), rgb(255, 245, 170)), LightEmission = 1, LightInfluence = 0,
-		Size = nsk({ { 0, 0 }, { 0.3, 1.2 }, { 1, 0 } }), Transparency = NS(0, 0.3), Lifetime = NR(0.4, 0.7), Rate = 16,
-		Speed = NR(2, 5), SpreadAngle = Vector2.new(60, 60), Drag = 2, RotSpeed = NR(-150, 150), Rotation = NR(0, 90),
+	TrailMist = {
+		Texture = "Glow", Color = CS(rgb(255, 255, 255)), LightEmission = 0.1, LightInfluence = 0.9,
+		Size = nsk({ { 0, 0.7 }, { 1, 1.9 } }), Transparency = nsk({ { 0, 0.45 }, { 1, 1 } }), Lifetime = NR(0.25, 0.45), Rate = 18,
+		Speed = NR(0.5, 2), SpreadAngle = Vector2.new(180, 180), Drag = 3,
 	},
 } :: { [string]: Preset }
 

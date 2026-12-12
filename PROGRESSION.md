@@ -166,6 +166,7 @@
   - [ ] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178) ; à créer chez Roblox par le propriétaire (identifiants dans ShopCatalog).
   - [ ] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
+    - [x] Traînées dans le dos, une par zone construite, en pièces (IMP-209).
     - [ ] Enclos personnalisés.
     - [ ] Styles d'animation.
     - [ ] Onglet « Cosmétiques » de la boutique, avec aperçu 3D.
@@ -3434,3 +3435,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: per-rarity sealed block opening effects with PDS textures »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur le rendu
+
+#### IMP-209 — Traînées dans le dos, une par zone, en pièces
+
+- Date : 2026-12-12
+- Description : les traînées sortent du dos du joueur, avec une longueur constante. Une traînée par zone construite (10), en pièces ; l'Arc-en-ciel reste en gemmes.
+- Fichiers créés : AUDITS/IMP-209.md
+- Fichiers modifiés : src/shared/Shop/Cosmetics.luau, src/server/Shop/CosmeticService.luau, src/client/Cosmetics/TrailView.luau, src/shared/Run/VfxPresets.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Currency)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: move trails to the back and add one per zone for coins »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur le style et les prix

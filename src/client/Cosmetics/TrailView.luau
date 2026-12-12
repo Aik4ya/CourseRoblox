@@ -1,15 +1,14 @@
 --!strict
--- Traînées des joueurs (IMP-207) : rubans et particules derrière les pieds, chez chaque client, pour tous les joueurs
--- proches. Le modèle équipé est lu dans l'attribut du joueur ; rien d'autre ne passe par le réseau.
--- L'ancre suit les pieds sans suivre les rotations du corps (glissade, chocs, vol). Tout reste bas et court : ni les
--- voies ni les obstacles ne sont cachés.
+-- Traînées des joueurs (IMP-207) : rubans et particules qui sortent du dos (IMP-209), chez chaque client, pour tous les
+-- joueurs proches. Le modèle équipé est lu dans l'attribut du joueur ; rien d'autre ne passe par le réseau.
+-- L'ancre suit la hauteur du buste (saut, glissade, vol) sans ses rotations. Les rubans ont une longueur constante, quelle
+-- que soit la vitesse : ils s'arrêtent avant la caméra et ne cachent ni les voies ni les obstacles.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Shop.Cosmetics)
-local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
 local VfxPresets = require(ReplicatedStorage.Shared.Run.VfxPresets)
 
 local TrailView = {}
@@ -17,47 +16,106 @@ local TrailView = {}
 local RANGE = 250 -- studs depuis la caméra
 local JUMP = 25 -- studs en une image : téléportation, le ruban ne doit pas la dessiner
 local MOVING = 5 -- studs/s : en dessous, pas de particules
-local LIFT = 0.25 -- studs au-dessus du sol
+local BEHIND = 0.7 -- studs derrière le centre du joueur : les rubans sortent de dessous le sac
+local LENGTH = 7.5 -- studs : la caméra de course est à 14 studs derrière le joueur
+local LIFE = { 0.12, 0.6 } -- s : durée d'un ruban, selon la vitesse
 
-type Ribbon = { X: number, Width: number, Y: number?, Color: ColorSequence, Glow: number, Fade: number, Life: number }
-type Look = { Ribbons: { Ribbon }, Emitters: { string } }
+-- X, Y : place dans le dos ; Fade : transparence au départ ; Length : part de LENGTH.
+type Ribbon = { X: number, Width: number, Y: number, Color: ColorSequence, Glow: number, Fade: number, Length: number }
+type Dust = { Recipe: string, Color: ColorSequence } -- recette de VfxPresets, recolorée
+type Look = { Ribbons: { Ribbon }, Dust: { Dust } }
 
 local function two(a: string, b: string): ColorSequence
 	return ColorSequence.new(Color3.fromHex(a), Color3.fromHex(b))
 end
 
 local LOOKS: { [string]: Look } = {
-	TrailLeaf = {
+	TrailLeaf = { -- Forêt verdoyante : deux brins de liane
 		Ribbons = {
-			{ X = -1.05, Width = 0.6, Color = two("7be03a", "2f8f34"), Glow = 0, Fade = 0.05, Life = 0.6 },
-			{ X = 1.05, Width = 0.6, Color = two("7be03a", "2f8f34"), Glow = 0, Fade = 0.05, Life = 0.6 },
-			{ X = 0, Width = 1.5, Color = two("c8f58a", "5cc247"), Glow = 0, Fade = 0.5, Life = 0.45 },
+			{ X = 0, Width = 1.3, Y = -0.03, Color = two("c8f58a", "5cc247"), Glow = 0, Fade = 0.35, Length = 0.8 },
+			{ X = -0.8, Width = 0.45, Y = 0, Color = two("7be03a", "2f8f34"), Glow = 0, Fade = 0, Length = 1 },
+			{ X = 0.8, Width = 0.45, Y = 0, Color = two("7be03a", "2f8f34"), Glow = 0, Fade = 0, Length = 1 },
 		},
-		Emitters = { "TrailLeaf" },
+		Dust = { { Recipe = "TrailPetal", Color = two("a8f060", "3f9a3a") } },
 	},
-	TrailEmber = {
+	TrailSand = { -- Désert : sable doré strié
 		Ribbons = {
-			{ X = 0, Width = 2.9, Color = two("ff6a14", "b81c0c"), Glow = 0.1, Fade = 0.1, Life = 0.6 },
-			{ X = 0, Width = 1.3, Y = 0.06, Color = two("ffe45c", "ff8a1a"), Glow = 0.3, Fade = 0, Life = 0.4 },
+			{ X = 0, Width = 2.1, Y = 0, Color = two("ffd873", "d99a3c"), Glow = 0, Fade = 0.15, Length = 1 },
+			{ X = -0.5, Width = 0.3, Y = 0.04, Color = two("fff3c4", "ffcf5a"), Glow = 0.1, Fade = 0, Length = 0.7 },
+			{ X = 0.5, Width = 0.3, Y = 0.04, Color = two("fff3c4", "ffcf5a"), Glow = 0.1, Fade = 0, Length = 0.7 },
 		},
-		Emitters = { "TrailEmber" },
+		Dust = { { Recipe = "TrailMist", Color = two("f5cf80", "d9a654") }, { Recipe = "TrailSquare", Color = two("fff0b0", "ffc040") } },
 	},
-	TrailFrost = {
+	TrailEmber = { -- Terres volcaniques : lave au cœur jaune
 		Ribbons = {
-			{ X = 0, Width = 2.6, Color = two("6fd3ff", "2a7fe0"), Glow = 0, Fade = 0.2, Life = 0.65 },
-			{ X = -1.35, Width = 0.35, Y = 0.06, Color = two("ffffff", "8fdcff"), Glow = 0.2, Fade = 0, Life = 0.5 },
-			{ X = 1.35, Width = 0.35, Y = 0.06, Color = two("ffffff", "8fdcff"), Glow = 0.2, Fade = 0, Life = 0.5 },
+			{ X = 0, Width = 2.2, Y = 0, Color = two("ff6a14", "b81c0c"), Glow = 0.1, Fade = 0.05, Length = 1 },
+			{ X = 0, Width = 1, Y = 0.04, Color = two("ffe45c", "ff8a1a"), Glow = 0.3, Fade = 0, Length = 0.7 },
 		},
-		Emitters = { "TrailFrost", "TrailSnow" },
+		Dust = { { Recipe = "TrailSquare", Color = two("fff096", "ff5a14") } },
 	},
-	TrailRainbow = { Ribbons = {}, Emitters = { "TrailStar" } },
+	TrailAsh = { -- Désert de cendres : cendre grise, braise bleue
+		Ribbons = {
+			{ X = 0, Width = 2.1, Y = 0, Color = two("8d8894", "4b4653"), Glow = 0, Fade = 0.1, Length = 1 },
+			{ X = 0, Width = 0.6, Y = 0.04, Color = two("b8f6ff", "2ea8ff"), Glow = 0.4, Fade = 0, Length = 0.8 },
+		},
+		Dust = { { Recipe = "TrailMist", Color = two("a8a2ac", "605a66") }, { Recipe = "TrailGlint", Color = two("d0faff", "46b8ff") } },
+	},
+	TrailWind = { -- Hautes terres : trois courants d’air
+		Ribbons = {
+			{ X = -0.85, Width = 0.35, Y = 0, Color = two("ffffff", "a8d8e8"), Glow = 0.1, Fade = 0, Length = 1 },
+			{ X = 0, Width = 0.5, Y = 0.3, Color = two("ffffff", "8cc8e0"), Glow = 0.1, Fade = 0, Length = 1.1 },
+			{ X = 0.85, Width = 0.35, Y = 0, Color = two("ffffff", "a8d8e8"), Glow = 0.1, Fade = 0, Length = 1 },
+		},
+		Dust = { { Recipe = "TrailMist", Color = two("ffffff", "d4e6ee") } },
+	},
+	TrailCrystal = { -- Forêt montagneuse : émeraude et cristal
+		Ribbons = {
+			{ X = 0, Width = 2, Y = 0, Color = two("1fa860", "0c5c40"), Glow = 0, Fade = 0.1, Length = 1 },
+			{ X = -0.45, Width = 0.4, Y = 0.04, Color = two("8dffe0", "22d8d0"), Glow = 0.4, Fade = 0, Length = 0.8 },
+			{ X = 0.45, Width = 0.4, Y = 0.04, Color = two("8dffe0", "22d8d0"), Glow = 0.4, Fade = 0, Length = 0.8 },
+		},
+		Dust = { { Recipe = "TrailGlint", Color = two("d8fff4", "28dcd8") } },
+	},
+	TrailAurora = { -- Montagnes enneigées : neige et aurore
+		Ribbons = {
+			{ X = -0.65, Width = 0.7, Y = 0, Color = two("ffffff", "c8dcf4"), Glow = 0, Fade = 0.05, Length = 1 },
+			{ X = 0, Width = 0.7, Y = 0.04, Color = two("d6a8ff", "8a4cf0"), Glow = 0.2, Fade = 0, Length = 1.1 },
+			{ X = 0.65, Width = 0.7, Y = 0, Color = two("ffffff", "c8dcf4"), Glow = 0, Fade = 0.05, Length = 1 },
+		},
+		Dust = { { Recipe = "TrailMist", Color = two("ffffff", "dcebfa") }, { Recipe = "TrailGlint", Color = two("ecd4ff", "a470ff") } },
+	},
+	TrailFrost = { -- Royaume de glace : glace bleue bordée de givre
+		Ribbons = {
+			{ X = 0, Width = 1.9, Y = 0, Color = two("6fd3ff", "2a7fe0"), Glow = 0, Fade = 0.1, Length = 1 },
+			{ X = -1.05, Width = 0.25, Y = 0.04, Color = two("ffffff", "8fdcff"), Glow = 0.2, Fade = 0, Length = 0.8 },
+			{ X = 1.05, Width = 0.25, Y = 0.04, Color = two("ffffff", "8fdcff"), Glow = 0.2, Fade = 0, Length = 0.8 },
+		},
+		Dust = { { Recipe = "TrailGlint", Color = two("ffffff", "82d7ff") } },
+	},
+	TrailRuins = { -- Ruines dégelées : mosaïque turquoise et or
+		Ribbons = {
+			{ X = -0.8, Width = 0.35, Y = 0, Color = two("ffd24a", "c98a1c"), Glow = 0.1, Fade = 0, Length = 1 },
+			{ X = -0.3, Width = 0.6, Y = 0, Color = two("2fc8bc", "16807e"), Glow = 0, Fade = 0, Length = 1 },
+			{ X = 0.3, Width = 0.6, Y = 0, Color = two("f2e4c4", "c8a878"), Glow = 0, Fade = 0, Length = 1 },
+			{ X = 0.8, Width = 0.35, Y = 0, Color = two("ffd24a", "c98a1c"), Glow = 0.1, Fade = 0, Length = 1 },
+		},
+		Dust = { { Recipe = "TrailSquare", Color = two("ffe490", "2fc8bc") } },
+	},
+	TrailJungle = { -- Jungle antique : jade et fleurs de feu
+		Ribbons = {
+			{ X = 0, Width = 1.5, Y = 0, Color = two("18a06a", "0c5a44"), Glow = 0, Fade = 0.05, Length = 1 },
+			{ X = -0.9, Width = 0.45, Y = 0.03, Color = two("ff9a2a", "e03a2c"), Glow = 0, Fade = 0, Length = 1 },
+			{ X = 0.9, Width = 0.45, Y = 0.03, Color = two("ff9a2a", "e03a2c"), Glow = 0, Fade = 0, Length = 1 },
+		},
+		Dust = { { Recipe = "TrailPetal", Color = two("ff9a30", "e23a34") }, { Recipe = "TrailGlint", Color = two("fff0a0", "ffc030") } },
+	},
+	TrailRainbow = { Ribbons = {}, Dust = { { Recipe = "TrailGlint", Color = two("ffffff", "fff5aa") } } },
 }
 for i, hex in { "ff2e3e", "ff8a1a", "ffd814", "2fcf3a", "1f8fff", "9440ff" } do
-	local color = ColorSequence.new(Color3.fromHex(hex))
-	table.insert(LOOKS.TrailRainbow.Ribbons, { X = (i - 3.5) * 0.55, Width = 0.56, Color = color, Glow = 0, Fade = 0, Life = 0.75 })
+	table.insert(LOOKS.TrailRainbow.Ribbons, { X = (i - 3.5) * 0.38, Width = 0.39, Y = 0, Color = two(hex, hex), Glow = 0, Fade = 0, Length = 1.1 })
 end
 
-export type Rig = { Id: string, Part: BasePart, Trails: { Trail }, Emitters: { ParticleEmitter } }
+export type Rig = { Id: string, Part: BasePart, Ribbons: { { Trail: Trail, Length: number } }, Emitters: { ParticleEmitter }, Speed: number, Shown: number }
 
 local rigs: { [Player]: Rig } = {}
 
@@ -76,29 +134,30 @@ function TrailView.build(id: string, parent: Instance): Rig?
 	end
 	local part = Instance.new("Part")
 	part.Name = "CosmeticTrail"
-	part.Size = Vector3.new(1.6, 0.2, 0.6)
+	part.Size = Vector3.new(1.4, 0.6, 0.3)
 	part.Transparency = 1
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	local trails, emitters = {}, {}
+	local ribbons, emitters = {}, {}
 	for _, r in look.Ribbons do
-		local y = r.Y or 0
 		local t = Instance.new("Trail")
-		t.Attachment0, t.Attachment1 = attachment(part, r.X - r.Width / 2, y), attachment(part, r.X + r.Width / 2, y)
+		t.Attachment0, t.Attachment1 = attachment(part, r.X - r.Width / 2, r.Y), attachment(part, r.X + r.Width / 2, r.Y)
 		t.Color = r.Color
 		t.LightEmission, t.LightInfluence = r.Glow, 1 - r.Glow
-		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, r.Fade), NumberSequenceKeypoint.new(0.55, r.Fade + 0.1), NumberSequenceKeypoint.new(1, 1) })
-		t.Lifetime = r.Life
+		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, r.Fade + 0.05), NumberSequenceKeypoint.new(0.5, r.Fade + 0.35), NumberSequenceKeypoint.new(1, 1) })
+		t.WidthScale = NumberSequence.new(1, 0.2) -- le ruban s'effile
+		t.Lifetime = LIFE[2]
 		t.MinLength = 0.2
 		t.Parent = part
-		table.insert(trails, t)
+		table.insert(ribbons, { Trail = t, Length = r.Length })
 	end
-	for _, name in look.Emitters do
-		local e = VfxPresets.emitter(name, part)
+	for _, d in look.Dust do
+		local e = VfxPresets.emitter(d.Recipe, part)
+		e.Color = d.Color
 		e.Enabled = false
 		table.insert(emitters, e)
 	end
 	part.Parent = parent
-	return { Id = id, Part = part, Trails = trails, Emitters = emitters }
+	return { Id = id, Part = part, Ribbons = ribbons, Emitters = emitters, Speed = 0, Shown = 0 }
 end
 
 local function drop(player: Player)
@@ -109,14 +168,17 @@ local function drop(player: Player)
 	end
 end
 
--- Place de la traînée : aux pieds du joueur ; en course, jamais sous le sol, même corps couché.
-local function feet(player: Player, root: BasePart, humanoid: Humanoid): Vector3
-	local p = root.Position
-	local y = p.Y - humanoid.HipHeight - root.Size.Y / 2
-	if player:GetAttribute("RunState") == "Running" then
-		y = math.max(y, RunConfig.FloorTop)
+-- Adapte la durée des rubans à la vitesse (lissée) : même longueur à 16 ou à 49 studs/s.
+function TrailView.setSpeed(rig: Rig, speed: number, dt: number)
+	rig.Speed += (speed - rig.Speed) * math.min(1, 6 * dt)
+	speed = rig.Speed
+	if math.abs(speed - rig.Shown) < 2 then
+		return
 	end
-	return Vector3.new(p.X, y + LIFT, p.Z)
+	rig.Shown = speed
+	for _, r in rig.Ribbons do
+		r.Trail.Lifetime = math.clamp(LENGTH * r.Length / math.max(speed, 1), LIFE[1], LIFE[2])
+	end
 end
 
 local function step(dt: number)
@@ -125,8 +187,7 @@ local function step(dt: number)
 		local id = player:GetAttribute(Cosmetics.attribute("Trail")) :: string?
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not id or id == "" or not root or not humanoid or (root.Position - eye).Magnitude > RANGE then
+		if not id or id == "" or not root or (root.Position - eye).Magnitude > RANGE then
 			drop(player)
 			continue
 		end
@@ -135,29 +196,37 @@ local function step(dt: number)
 			drop(player)
 			rig = nil :: any
 		end
-		local at = feet(player, root, humanoid)
+		local torso = (character :: Model):FindFirstChild("UpperTorso") or root
+		local at = Vector3.new(root.Position.X, (torso :: BasePart).Position.Y, root.Position.Z)
+		local running = player:GetAttribute("RunState") == "Running"
 		if not rig then
 			local made = TrailView.build(id, workspace.CurrentCamera)
 			if not made then
 				continue
 			end
-			made.Part.CFrame = CFrame.new(at)
+			made.Part.CFrame = CFrame.new(at) * CFrame.new(0, 0, BEHIND)
 			rigs[player] = made
 			continue
 		end
-		local moved = at - rig.Part.Position
+		local from = rig.Part.CFrame
+		local facing = from.Rotation
+		local moved = at - (from * CFrame.new(0, 0, -BEHIND)).Position
 		local flat = Vector3.new(moved.X, 0, moved.Z)
-		if moved.Magnitude > JUMP then
-			rig.Part.CFrame = rig.Part.CFrame.Rotation + at
-			for _, t in rig.Trails do
-				t:Clear()
-			end
-		elseif player:GetAttribute("RunState") == "Running" then
-			rig.Part.CFrame = CFrame.new(at) -- la course va vers -Z
-		else
-			rig.Part.CFrame = if flat.Magnitude > 0.02 then CFrame.lookAlong(at, flat) else rig.Part.CFrame.Rotation + at
+		local jumped = moved.Magnitude > JUMP
+		if running then
+			facing = CFrame.identity -- la course va vers -Z
+		elseif not jumped and flat.Magnitude > 0.02 then
+			facing = CFrame.lookAlong(Vector3.zero, flat)
 		end
-		local moving = moved.Magnitude <= JUMP and flat.Magnitude > MOVING * dt
+		rig.Part.CFrame = CFrame.new(at) * facing * CFrame.new(0, 0, BEHIND)
+		if jumped then
+			for _, r in rig.Ribbons do
+				r.Trail:Clear()
+			end
+		else
+			TrailView.setSpeed(rig, flat.Magnitude / math.max(dt, 1e-3), dt)
+		end
+		local moving = not jumped and flat.Magnitude > MOVING * dt
 		for _, e in rig.Emitters do
 			e.Enabled = moving
 		end
