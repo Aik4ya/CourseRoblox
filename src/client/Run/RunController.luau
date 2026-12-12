@@ -59,6 +59,16 @@ local player = Players.LocalPlayer
 
 local RunController = {}
 
+-- Tutoriel (IMP-220) : appelé à chaque image de course, après tout le reste, pour que le guide suive le coureur sans retard.
+export type Frame = {
+	Runner: RunnerController.RunnerController,
+	Track: TrackGenerator.TrackGenerator,
+	Creatures: CreatureManager.CreatureManager,
+	Menu: CheckpointMenu.CheckpointMenu?,
+	Meters: number,
+}
+RunController.OnFrame = nil :: ((dt: number, frame: Frame) -> ())?
+
 type Current = {
 	RunId: number,
 	Seed: number,
@@ -212,6 +222,10 @@ local function startLocal(runId: number, seed: number, rules: RunRules.Rules, st
 			run.Vfx:update(dt, distance.Biome.Entry.Id)
 		end
 		RunController._updateGhosts(runner.Z)
+		local onFrame = RunController.OnFrame
+		if onFrame then
+			onFrame(dt, { Runner = runner, Track = track, Creatures = creatures, Menu = run.Menu, Meters = distance.Meters })
+		end
 	end))
 	janitor:Add(humanoid.Died:Connect(endLocal))
 	janitor:Add(character.AncestryChanged:Connect(function(_, parent)

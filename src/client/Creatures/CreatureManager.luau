@@ -178,6 +178,24 @@ local function clearSpots(spots: { Spot })
 	end
 end
 
+-- Prochain bloc à prendre sur la piste du coureur, à moins de `range` studs (repère du tutoriel, IMP-220).
+function CreatureManager.nextSpot(self: CreatureManager, runner: RunnerController.RunnerController, range: number): Vector3?
+	local best: Spot? = nil
+	for index, spots in self._spots do
+		if not self._rolls[index] or self._gone[index] then
+			continue
+		end
+		for _, spot in spots do
+			local ahead = runner.Z - spot.Z
+			local reachable = math.abs(spot.X - runner:centerXAt(spot.Z)) < RunConfig.trackHalfWidth()
+			if not spot.Sky and reachable and ahead > 0 and ahead < range and (not best or spot.Z > best.Z) then
+				best = spot
+			end
+		end
+	end
+	return if best then Vector3.new(best.X, RunConfig.FloorTop, best.Z) else nil
+end
+
 function CreatureManager.unload(self: CreatureManager, segment: SegmentManager.Segment)
 	local index = segment.Plan.Index
 	local spots = self._spots[index]

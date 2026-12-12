@@ -3,7 +3,7 @@
 -- Le temps restant est toujours recalculé depuis l'heure de fin publiée par le serveur (EventService).
 -- Début d'un événement (IMP-088) : à la place de l'indicateur de temps, son nom seul, en plus grand, pendant
 -- ANNOUNCE_TIME. Une seule fois, et pas pour un joueur qui arrive pendant l'événement.
--- Masqué quand une fenêtre est ouverte (attribut Open). Pastilles au style Folk Toybox depuis IMP-185.
+-- Masqué quand une fenêtre est ouverte (attribut Open) et pendant tout le tutoriel (IMP-220). Pastilles au style Folk Toybox depuis IMP-185.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -84,7 +84,7 @@ function EventBanner.start()
 			end
 			wasActive = active
 		end
-		gui.Enabled = event ~= nil and type(endsAt) == "number" and not windowOpen() and not playerGui:FindFirstChild("RunCapture") and not workspace:FindFirstChild("Hyperspace") -- scène de capture (IMP-123), hyperespace (IMP-205)
+		gui.Enabled = event ~= nil and type(endsAt) == "number" and (player:GetAttribute("TutorialStep") or "") == "" and not windowOpen() and not playerGui:FindFirstChild("RunCapture") and not workspace:FindFirstChild("Hyperspace") -- scène de capture (IMP-123), hyperespace (IMP-205)
 		if not gui.Enabled or not event then
 			return
 		end

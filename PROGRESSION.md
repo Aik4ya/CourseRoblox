@@ -198,7 +198,7 @@
   - [ ] Tutoriel d'introduction (PROMPT.md, PR-010).
     - [x] Partie 1 : étapes, sauvegarde, bloc garanti (IMP-218).
     - [x] Partie 2 : guide, gestes et bulles (IMP-219).
-    - [ ] Partie 3 : repères, consignes en course, blocage des menus.
+    - [x] Partie 3 : repères, consignes en course, blocage des menus (IMP-220).
     - [ ] Partie 4 : cas particuliers, plusieurs joueurs, téléphone.
 
 
@@ -3586,3 +3586,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add tutorial guide with gestures and speech bubbles »
 - Push GitHub : voir historique Git
 - Statut : Terminé, validé par le propriétaire le 2026-12-12.
+
+#### IMP-220 — Tutoriel, partie 3 : course guidée, repères et menus bloqués
+
+- Date : 2026-12-12
+- Description : le guide court à côté du joueur pendant la première course, un bandeau donne les consignes, une flèche en relief indique la direction, et seuls les menus utiles s'ouvrent.
+- Fichiers créés : src/client/Tutorial/TutorialBanner.luau, TutorialMarks.luau, AUDITS/IMP-220.md
+- Fichiers modifiés : src/client/Tutorial/TutorialController.luau, TutorialGuide.luau, src/client/Run/RunController.luau, RunHud.luau, CheckpointMenu.luau, src/client/Creatures/CreatureManager.luau, src/client/Hub/HubHud.luau, src/client/Events/EventBanner.luau, PROMPT.md, PROGRESSION.md
+- Bibliothèque utilisée : kit Toybox du projet, aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add guided tutorial run, 3D arrow and menu lock »
+- Push GitHub : voir historique Git
+- Statut : Terminé, corrigé selon l'avis du propriétaire du 2026-12-12.

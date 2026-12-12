@@ -244,7 +244,8 @@ function RunHud.new(oneLife: boolean): RunHud
 
 	-- Rappel des contrôles (réglage « Aide aux contrôles », activé par défaut).
 	local player = Players.LocalPlayer
-	if player:GetAttribute("SetHints") ~= false then
+	local step = player:GetAttribute("TutorialStep") or ""
+	if player:GetAttribute("SetHints") ~= false and step ~= "Line" and step ~= "Run" then -- première course : bandeau du tutoriel (IMP-220)
 		local hint = UI.banner(gui, "Hint", UDim.new(1, -170)) -- au-dessus de la jauge de poursuite
 		UI.flash(hint, if touchOnly then "Glisse ton doigt : ← → changer de voie · ↑ sauter · ↓ glisser" else "Q / D : changer de voie · Espace : sauter · S : glisser · E : bonus", 5)
 	end
@@ -393,6 +394,9 @@ end
 function RunHud.toast(self: RunHud, message: string, duration: number?, color: Color3?)
 	-- Petit écran : toujours sous le bandeau des événements, annonce comprise (EventBanner, IMP-088).
 	local y = math.max(0.3 * self.Gui.AbsoluteSize.Y, 4 + 205 * (self._toast :: any).Fit.Scale)
+	if self.Gui.Parent and self.Gui.Parent:FindFirstChild("TutorialBanner") then
+		y += 45 * (self._toast :: any).Fit.Scale -- sous la consigne du tutoriel (IMP-220)
+	end
 	self._toast.Position = UDim2.new(0.5, 0, 0, y)
 	UI.flash(self._toast, message, duration or 2, color)
 end

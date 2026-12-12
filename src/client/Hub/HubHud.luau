@@ -20,7 +20,15 @@ local HudRail = require(ReplicatedStorage.Shared.UI.Toybox.HudRail)
 
 local HubHud = {}
 
+HubHud.rail = nil :: Frame? -- boutons « Open<nom> » (repère du tutoriel, IMP-220)
+
 local PADS = { Shop1 = "Cosmetics", Shop2 = "Shop" } -- stand du hub → fenêtre : BOUTIQUE (cosmétiques), MARCHÉ (Robux)
+
+-- Tutoriel (IMP-220) : seuls les Réglages et le menu de l'étape s'ouvrent ; tout revient à la fin.
+local function allowed(name: string): boolean
+	local step = Players.LocalPlayer:GetAttribute("TutorialStep") or ""
+	return step == "" or name == "Settings" or (name == "Sanctuary" and step == "Menu")
+end
 
 function HubHud.start()
 	local player = Players.LocalPlayer
@@ -125,6 +133,9 @@ function HubHud.start()
 		gui:SetAttribute("Open", on)
 	end
 	function open(name: string?)
+		if name and not allowed(name) then
+			return
+		end
 		watch(SanctuaryMenu.gui) -- créée par SanctuaryMenu.start, pas forcément avant HubHud
 		local sanctuary = SanctuaryMenu.gui
 		local wasOpen = sanctuary ~= nil and sanctuary:GetAttribute("Open") == true
@@ -165,6 +176,19 @@ function HubHud.start()
 			open(it[1])
 		end, 1.08)
 	end
+	HubHud.rail = railFrame
+	local function showAllowed()
+		for _, it in RAIL do
+			for _, piece in { `Open{it[1]}`, `Open{it[1]}_Shadow`, `Label{it[1]}` } do
+				local o = railFrame:FindFirstChild(piece) :: GuiObject?
+				if o then
+					o.Visible = allowed(it[1])
+				end
+			end
+		end
+	end
+	player:GetAttributeChangedSignal("TutorialStep"):Connect(showAllowed)
+	showAllowed()
 	tile = railFrame:FindFirstChild("OpenUpgrades")
 	local badge = Toy.M.new("Frame", tile, { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -18, 0, 18), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromHex("FF2A2A"), ZIndex = 12, Visible = false })
 	Toy.M.new("UICorner", badge, { CornerRadius = UDim.new(1, 0) })

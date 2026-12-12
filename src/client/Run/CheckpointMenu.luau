@@ -121,6 +121,16 @@ function CheckpointMenu.choose(self: CheckpointMenu, choice: string)
 	self._onChoice(choice)
 end
 
+-- Bouton « Secure » ou « Continue », tant que le joueur n'a pas choisi (repère du tutoriel, IMP-220).
+function CheckpointMenu.button(self: CheckpointMenu, name: string): GuiObject?
+	for _, button in self._buttons do
+		if button.Name == name and not self.Chosen then
+			return button
+		end
+	end
+	return nil
+end
+
 function CheckpointMenu.update(self: CheckpointMenu, dt: number)
 	if self.Chosen then
 		return

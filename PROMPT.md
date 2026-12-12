@@ -15,7 +15,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 | [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
-| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : parties 1 et 2 sur 4 faites |
+| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : parties 1 à 3 sur 4 faites |
 
 ## Où en sont les zones ?
 
@@ -1684,7 +1684,7 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 
 - [x] 1. Étapes, sauvegarde, bloc garanti, règles normales pendant un événement (IMP-218).
 - [x] 2. Guide, gestes et bulles (IMP-219).
-- [ ] 3. Repères lumineux, consignes en course, blocage des menus.
+- [x] 3. Repères, consignes en course, blocage des menus (IMP-220).
 - [ ] 4. Cas particuliers, deux joueurs, téléphone simulé, puis vrai téléphone avec le propriétaire.
 
 ```text
@@ -1703,7 +1703,7 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 - Il marche jusqu'aux lieux, attend, se tourne vers le joueur, montre du bras et saute de joie quand une étape importante est réussie.
 - Il parle par bulles : texte entier tout de suite, affiché jusqu'à l'action. Ni voix, ni effet machine à écrire.
 - Si le joueur ne suit pas, il attend puis répète la même phrase. Jamais de nouvel indice, jamais de téléportation.
-- Il accompagne aussi le joueur pendant la course du tutoriel (demande du propriétaire du 2026-12-12), sans jamais cacher ni gêner les obstacles. Les consignes y passent par le bandeau.
+- Il accompagne aussi le joueur pendant la course du tutoriel (demande du propriétaire du 2026-12-12), juste à côté de lui, en sautant par-dessus les obstacles. Les consignes y passent par le bandeau.
 
 ## 3. Bloc garanti : la Graine errante
 - Taille Normale, variante Normal, la même pour tous.
@@ -1731,7 +1731,8 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 
 ## 7. Affichage
 - Guide, bulles et repères visibles seulement par le joueur concerné.
-- L'élément utile est mis en évidence (contour, anneau, flèche), puis le repère disparaît dès que l'étape change.
+- Une seule flèche dorée, en relief, flotte à côté du joueur et indique la direction (demande du propriétaire du 2026-12-12).
+- L'élément utile est mis en évidence (contour, anneau), puis le repère disparaît dès que l'étape change.
 - Seuls le menu de l'étape et les Réglages peuvent s'ouvrir. Tout redevient accessible à la fin.
 - Style actuel du jeu. PC, téléphone et tablette. La manette et la console sont un autre projet.
 
