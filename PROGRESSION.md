@@ -195,6 +195,11 @@
     - [ ] Fluidité, surtout pendant la Ruée vers l'or et en zone 5.
     - [ ] Boutons d'achat assez grands sur un petit écran.
 - [ ] Étape 16 — Lancement en bêta test.
+  - [ ] Tutoriel d'introduction (PROMPT.md, PR-010).
+    - [x] Partie 1 : étapes, sauvegarde, bloc garanti (IMP-218).
+    - [ ] Partie 2 : guide, gestes et bulles.
+    - [ ] Partie 3 : repères, consignes en course, blocage des menus.
+    - [ ] Partie 4 : cas particuliers, plusieurs joueurs, téléphone.
 
 
 
@@ -3555,3 +3560,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « fix: cosmetics window placement and card layout »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire
+
+#### IMP-218 — Tutoriel, partie 1 : étapes, sauvegarde et bloc garanti
+
+- Date : 2026-12-12
+- Description : côté serveur, l'étape du tutoriel se déduit des faits réels (course, sac, blocs sauvegardés). La première créature touchée devient une Graine errante garantie, redonnée après chaque perte, jamais en double. Pendant le tutoriel, NO MERCY ne s'applique pas. Les joueurs existants en sont dispensés. Rien n'est encore visible à l'écran (parties 2 et 3). Prompt corrigé enregistré (PR-010).
+- Fichiers créés : src/server/Tutorial/TutorialService.luau, AUDITS/IMP-218.md
+- Fichiers modifiés : src/server/Run/RunSession.luau, src/server/Creatures/RunBag.luau, src/server/Creatures/Sanctuary.luau, src/server/Main.server.luau, src/shared/Creatures/CreatureConfig.luau, PROMPT.md, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : LihFolk PlayerData (partie « Tutorial »), aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add tutorial steps and guaranteed block on server »
+- Push GitHub : voir historique Git
+- Statut : Partie 1 terminée sur 4.

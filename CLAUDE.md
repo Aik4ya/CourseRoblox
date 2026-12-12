@@ -395,6 +395,10 @@ Fonctionnement (décision du propriétaire du 2026-12-07) :
 - Amélioration « Durée des bonus » : +5 % de durée d'effet par niveau, 10 niveaux, sans effet sur les 15 secondes. Prix : voir la règle des améliorations à niveaux fixes (2026-12-11).
 - Le bouclier devient plus rare de zone en zone : 30 % de sa fréquence de départ en zone 20. Les autres bonus ne changent pas.
 
+## Tutoriel d'introduction
+
+Décisions du propriétaire du 2026-12-12 (détail : `PROMPT.md`, PR-010) : obligatoire à la première connexion, jamais rejouable, joueurs existants dispensés. Guide : le Gardien creux, visible seulement par le joueur. Premier bloc garanti : une Graine errante (Normale, Normal), redonnée dans la même course si elle est perdue. Ouvrir ce bloc vaut placement dans l'enclos. Les événements comme NO MERCY ne s'appliquent pas et ne sont pas expliqués pendant le tutoriel : la course y reste toujours normale.
+
 ## Gardiens
 
 Chaque biome possède un gardien gigantesque.

@@ -26,6 +26,7 @@ local PenIncome = require(ReplicatedStorage.Shared.Creatures.PenIncome)
 local Perks = require(script.Parent.Parent.Shop.Perks)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local PlotService = require(script.Parent.Parent.Map.PlotService)
+local TutorialService = require(script.Parent.Parent.Tutorial.TutorialService)
 
 type Data = CreatureStore.Data
 
@@ -67,6 +68,7 @@ local function publishCarried(player: Player, data: Data)
 		ids[i] = `{id}={CreatureConfig.key({ Species = c.S, Size = c.Z, Variant = c.V, Odds = c.O, Sky = c.K })}`
 	end
 	player:SetAttribute("Blocks", table.concat(ids, ",", 1, math.min(#ids, MAX_BLOCKS)))
+	TutorialService.refresh(player) -- blocs portés, posés ou ouverts : l'étape en dépend
 end
 
 -- Blocs portés au hub (liste vide : plus rien).
@@ -306,6 +308,9 @@ function Sanctuary.start()
 				if action == "Collect" or action == "Open" or string.sub(action, 1, 7) == "Upgrade" then
 					PlayerStore.saveSoon(player)
 				end
+			end
+			if action == "Get" then
+				TutorialService.viewed(player)
 			end
 			local state = snapshot(player, data)
 			return if code == "Ok" then Net.ok(state) else Net.fail(code, state)

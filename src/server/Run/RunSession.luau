@@ -89,6 +89,7 @@ local CreatureStore = require(script.Parent.Parent.Creatures.CreatureStore)
 local Perks = require(script.Parent.Parent.Shop.Perks)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
 local RunBag = require(script.Parent.Parent.Creatures.RunBag)
+local TutorialService = require(script.Parent.Parent.Tutorial.TutorialService)
 
 local RunSession = {}
 
@@ -357,7 +358,7 @@ local function startPrepare(player: Player)
 	session.State = "Preparing"
 	session.RunId = nextRunId
 	session.Seed = rng:NextInteger(1, 2147483646)
-	session.Rules = EventConfig.rulesFor(EventService.current())
+	session.Rules = if TutorialService.active(player) then RunRules.Normal else EventConfig.rulesFor(EventService.current()) -- tutoriel : jamais d'événement (IMP-218)
 	session.PrepUntil = os.clock() + RunConfig.PrepTimeout
 	session.StartZone = math.min(session.StartZone, CheckpointConfig.maxStart(Bestiary.maxZone(player)))
 	session.StartStuds = CheckpointConfig.startMeters(session.StartZone) * RunConfig.StudsPerMeter
@@ -654,7 +655,7 @@ local function processCoins(player: Player, session: Session)
 					if q.Sky then
 						RunBag.forceAdd(player, roll)
 					else
-						RunBag.tryAdd(player, roll)
+						RunBag.tryAdd(player, TutorialService.gift(player) or roll) -- bloc garanti du tutoriel (IMP-218)
 					end
 				end
 			end

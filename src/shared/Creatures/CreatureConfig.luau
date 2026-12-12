@@ -443,7 +443,7 @@ end
 
 -- Variant : nil = Normal. Odds : « 1 sur N » au moment de la capture (nil : CreatureConfig.defaultOdds).
 -- Sky : bloc d'une voie céleste, reconnaissable à son signe (décision du propriétaire du 2026-12-12).
-export type Carried = { Species: string, Size: number, Variant: string?, Odds: number?, Sky: boolean? }
+export type Carried = { Species: string, Size: number, Variant: string?, Odds: number?, Sky: boolean?, Gift: boolean? } -- Gift : bloc garanti du tutoriel (serveur seulement)
 
 -- Clé d'une créature : « Espèce:Taille:Variante:N », suivie de « :S » pour un bloc d'une voie céleste. Sert aux attributs RunBag, HubBag et Pen, et à reconnaître une
 -- créature de la pile dans l'enclos. Les anciennes clés « Espèce:Taille » restent lisibles.

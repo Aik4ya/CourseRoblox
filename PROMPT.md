@@ -15,6 +15,7 @@ Des demandes déjà écrites, à réutiliser pour avancer plus vite.
 | [PR-007](#pr-007--zone-10--jungle-antique) | Créer la zone 10, Jungle antique | Rien | Fait : décor, créatures et gardien |
 | [PR-008](#pr-008--boutique-robux--audit-et-conception) | Auditer le projet et concevoir la boutique Robux | Rien | En attente : audit seulement, aucune modification sans accord |
 | [PR-009](#pr-009--système-audio) | Créer les musiques et les sons du jeu | Rien | En cours : réécrit et validé par le propriétaire le 2026-12-11, étape 1 (signature) |
+| [PR-010](#pr-010--tutoriel-dintroduction) | Créer le tutoriel des nouveaux joueurs | Rien | En cours : partie 1 sur 4 faite |
 
 ## Où en sont les zones ?
 
@@ -1669,4 +1670,77 @@ Pas de bruits de décor (vent, oiseaux), ni de cris de créatures en course.
 - Musiques, signature et sons musicaux : composés par Claude (outils de art/audio).
 - Rugissements, souffles, chocs et pas : sons libres de droits, retravaillés.
 - Import dans Roblox : par le compte propriétaire du jeu, avec l'aide de Claude.
+```
+
+---
+
+## PR-010 — Tutoriel d'introduction
+
+- **À quoi il sert :** créer le tutoriel obligatoire des nouveaux joueurs.
+- **Comment l'utiliser :** dire « reprends le tutoriel ». Claude reprend à la première partie non cochée.
+- **Origine :** prompt du propriétaire du 2026-12-12, corrigé avec lui après l'audit. Audit et déroulement validés le même jour.
+
+**Avancement :**
+
+- [x] 1. Étapes, sauvegarde, bloc garanti, règles normales pendant un événement (IMP-218).
+- [ ] 2. Guide, gestes et bulles, avec des images à valider.
+- [ ] 3. Repères lumineux, consignes en course, blocage des menus.
+- [ ] 4. Cas particuliers, deux joueurs, téléphone simulé, puis vrai téléphone avec le propriétaire.
+
+```text
+# GREEDRUSH — Tutoriel d'introduction
+
+## 1. Règles générales
+- Automatique à la toute première connexion, obligatoire, sans bouton pour passer ou fermer. Jamais rejouable.
+- Dans le hub actuel et sur le parcours normal de la zone 1 : aucune nouvelle carte, aucune nouvelle course.
+- Chaque étape est vraiment faite par le joueur : ni bouton « Suivant », ni barre de progression.
+- Environ 4 minutes. Bulles d'une ou deux phrases.
+- Les joueurs qui ont déjà une progression en sont dispensés.
+- Réutiliser les systèmes existants (course, blocs, Sanctuaire, sauvegarde, interfaces).
+
+## 2. Guide : le Gardien creux
+- Même guide pour tous, affiché un peu plus grand (environ 4,5 studs). Il reste trouvable normalement et n'entre pas dans la collection.
+- Il marche jusqu'aux lieux, attend, se tourne vers le joueur, montre du bras et saute de joie quand une étape importante est réussie.
+- Il parle par bulles : texte entier tout de suite, affiché jusqu'à l'action. Ni voix, ni effet machine à écrire.
+- Si le joueur ne suit pas, il attend puis répète la même phrase. Jamais de nouvel indice, jamais de téléportation.
+- Il ne participe pas à la course : les consignes y passent par le bandeau.
+
+## 3. Bloc garanti : la Graine errante
+- Taille Normale, variante Normal, la même pour tous.
+- Perdue avant d'être sécurisée, elle revient à la rencontre suivante, dans la même course, autant de fois qu'il le faut.
+- Jamais en double. Aucun effet sur les chances des autres joueurs.
+
+## 4. Course
+- Règles normales : le joueur peut être touché, perdre son bloc et être attrapé.
+- Les événements (NO MERCY…) ne font pas partie du tutoriel et ne s'y expliquent pas : si l'un d'eux est en cours, la course du tutoriel reste une course normale.
+
+## 5. Déroulement
+1. Rejoindre le départ : « Bienvenue ! Suis-moi, des créatures ont besoin de toi ! »
+2. Franchir la ligne : « Franchis la ligne : tu courras tout seul ! »
+3. Esquiver : bandeau avec les commandes exactes de l'appareil (changer de voie, sauter, glisser). Pas de blocage.
+4. Prendre le bloc : « Passe sur la voie du bloc pour le sauver ! » puis « Un choc te fait perdre un bloc, et le gardien te poursuit ! »
+5. Sécuriser au checkpoint : « Sécuriser garde tes blocs. Continuer mène à la zone suivante, mais tu risques tout ! » Affiché avant le checkpoint, car le choix ne dure que 5 s. Sans le bloc garanti, le bandeau conseille de continuer.
+6. Rapporter le bloc : « Bravo ! Ramenons ton bloc chez toi. »
+7. L'ouvrir : « Frappe-le 5 fois ! » La créature rejoint l'enclos toute seule : c'est le placement.
+8. Voir sa fiche : « Ouvre ton Sanctuaire pour voir ta créature. Elle te rapporte des pièces ! »
+9. Fin : « Tu sais tout. À toi de jouer ! » Saut de joie, le guide disparaît, tout se débloque.
+
+## 6. Contenu interdit
+- Ne jamais dire « équiper » ni « inventaire » : on parle d'enclos, de collection et de Sanctuaire.
+- Ne pas expliquer les chances, les tailles, les variantes, les boutiques, les améliorations, le Bestiaire ni les événements.
+
+## 7. Affichage
+- Guide, bulles et repères visibles seulement par le joueur concerné.
+- L'élément utile est mis en évidence (contour, anneau, flèche), puis le repère disparaît dès que l'étape change.
+- Seuls le menu de l'étape et les Réglages peuvent s'ouvrir. Tout redevient accessible à la fin.
+- Style actuel du jeu. PC, téléphone et tablette. La manette et la console sont un autre projet.
+
+## 8. Sécurité et sauvegarde
+- L'étape se déduit côté serveur des faits réels. Le client ne déclare jamais une étape faite.
+- Elle survit à une déconnexion. Une course interrompue se recommence depuis le départ.
+- Limite acceptée : la lecture de la fiche n'est pas vérifiable, l'étape 8 se valide à l'ouverture du Sanctuaire.
+
+## 9. Tests
+- Déroulement complet, joueur immobile, attrapé, bloc perdu plusieurs fois, course quittée, déconnexion à chaque étape.
+- Plusieurs joueurs à la fois, joueurs expérimentés à côté, petits écrans, performances.
 ```

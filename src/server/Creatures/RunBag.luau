@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.Shared.Creatures.CreatureConfig)
 local CreatureStore = require(script.Parent.CreatureStore)
 local Sanctuary = require(script.Parent.Sanctuary)
+local TutorialService = require(script.Parent.Parent.Tutorial.TutorialService)
 
 local RunBag = {}
 
@@ -15,7 +16,13 @@ local rng = Random.new()
 local bags: { [Player]: { CreatureConfig.Carried } } = {}
 
 local function publish(player: Player)
-	player:SetAttribute("RunBag", CreatureConfig.encodeBag(bags[player] or {}))
+	local bag = bags[player] or {}
+	player:SetAttribute("RunBag", CreatureConfig.encodeBag(bag))
+	local held = false
+	for _, c in bag do
+		held = held or c.Gift == true
+	end
+	TutorialService.held(player, held)
 end
 
 function RunBag.reset(player: Player)
@@ -75,7 +82,13 @@ function RunBag.finish(player: Player, kept: boolean): { CreatureConfig.Carried 
 	local bag = bags[player] or {}
 	bags[player] = nil
 	if kept and #bag > 0 then
-		Sanctuary.carry(player, CreatureStore.addBlocks(player, bag)) -- déjà à l'abri, portées jusqu'au terrain
+		local ids = CreatureStore.addBlocks(player, bag) -- même ordre que le sac
+		for i, c in bag do
+			if c.Gift and ids[i] then
+				TutorialService.secured(player, ids[i])
+			end
+		end
+		Sanctuary.carry(player, ids) -- déjà à l'abri, portées jusqu'au terrain
 	end
 	publish(player)
 	return bag
