@@ -363,6 +363,8 @@ Améliorations prévues :
 
 Les gemmes sont la monnaie Premium, réservée aux futurs skins Premium. Elles apparaissent une par une sur le parcours. L'aimant ne les attire pas, elles ne se ramassent pas en Jetpack et le multiplicateur de Gold ne s'y applique pas. Elles sont perdues si le joueur est attrapé (décision du propriétaire du 2026-12-07).
 
+Cosmétiques Premium (décisions du propriétaire du 2026-12-12) : achetés en gemmes, purement visuels. Trois familles : traînées, enclos personnalisés, styles d'animation. Un seul modèle équipé par famille, les familles se cumulent, rien ne s'équipe automatiquement. Certains modèles demandent d'avoir atteint une zone. Traînées : Feuilles (100), Braises (150, zone 3), Givre (250, zone 8), Arc-en-ciel (400).
+
 Les améliorations sont achetées avec les pièces et conservées entre les courses.
 
 Prix des améliorations à niveaux fixes (Gold, Chance, Chance de gemmes, Bouclier, Durée des bonus) : chaque niveau coûte plus que le précédent, et le dernier vaut environ 2 h de revenus d'un enclos plein de la zone où l'on devrait le finir : zone 6 pour le Gold, zone 8 pour le Bouclier et la Durée, zone 10 pour la Chance et les Gemmes (décision du propriétaire du 2026-12-11).

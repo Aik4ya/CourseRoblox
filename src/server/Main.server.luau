@@ -18,6 +18,7 @@ local PlayerStore = require(script.Parent.Data.PlayerStore)
 local Settings = require(script.Parent.Data.Settings)
 local Leaderboards = require(script.Parent.Data.Leaderboards)
 local ShopService = require(script.Parent.Shop.ShopService)
+local CosmeticService = require(script.Parent.Shop.CosmeticService)
 
 local map = IslandBuilder.build()
 SpawnPlazaBuilder.build(map)
@@ -37,4 +38,5 @@ Bestiary.start()
 Settings.start()
 Leaderboards.start()
 ShopService.start() -- boutique Robux (IMP-178), seul gestionnaire de reçus
+CosmeticService.start()
 PlayerStore.start() -- en dernier : toutes les parties de la sauvegarde sont déclarées

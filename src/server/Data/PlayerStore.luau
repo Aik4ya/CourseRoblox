@@ -87,6 +87,10 @@ function PlayerStore.spend(player: Player, amount: number, reason: string): bool
 	return Currency.Spend(player, "Coins", amount, reason)
 end
 
+function PlayerStore.spendGems(player: Player, amount: number, reason: string): boolean
+	return Currency.Spend(player, "Gems", amount, reason)
+end
+
 -- Sauvegarde tout de suite, sans attendre le résultat (la sauvegarde automatique reste le filet).
 function PlayerStore.saveSoon(player: Player)
 	task.spawn(PlayerData.SaveNowAsync, player)

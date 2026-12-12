@@ -164,7 +164,11 @@
   - [x] Socle d'achat : modules LihFolk Receipts, Shop et Policy, un seul gestionnaire de reçus (IMP-178).
   - [x] Fenêtre de la boutique et bouton Robux au stand du hub (IMP-178).
   - [ ] Premiers produits : gemmes, boosts, avantages permanents. Codés (IMP-178) ; à créer chez Roblox par le propriétaire (identifiants dans ShopCatalog).
-  - [ ] Cosmétiques du personnage, inventaire et aperçu 3D.
+  - [ ] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
+    - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
+    - [ ] Enclos personnalisés.
+    - [ ] Styles d'animation.
+    - [ ] Onglet « Cosmétiques » de la boutique, avec aperçu 3D.
   - [ ] Cadeaux.
   - [ ] Offres spéciales.
   - [ ] Fidélité.
@@ -3403,3 +3407,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: Toybox-style sealed block reveal card »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire
+
+#### IMP-207 — Cosmétiques Premium : socle d'achat en gemmes et quatre traînées
+
+- Date : 2026-12-12
+- Description : achat de cosmétiques en gemmes (prix, zone et possession vérifiés par le serveur), équipement d'un modèle par famille, sauvegarde. Famille « Traînées » : Feuilles, Braises, Givre, Arc-en-ciel, visibles par tous les joueurs. Pas encore d'onglet dans la boutique.
+- Fichiers créés : src/shared/Shop/Cosmetics.luau, src/server/Shop/CosmeticService.luau, src/client/Cosmetics/TrailView.luau, AUDITS/IMP-207.md
+- Fichiers modifiés : src/server/Data/PlayerStore.luau, src/server/Main.server.luau, src/client/Main.client.luau, src/shared/Run/VfxPresets.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : Lihfolk (Net, Currency, PlayerData)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add gem cosmetics and four run trails »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur le style
