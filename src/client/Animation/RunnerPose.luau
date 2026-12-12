@@ -3,11 +3,14 @@
 -- Le coureur local donne son état exact (RunnerController) ; celui des autres est déduit de leur mouvement (RunnersView).
 -- Affichage seulement : la position et les collisions restent à RunnerController.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Clip = require(script.Parent.Clip)
 local Moves = require(script.Parent.Clips.PlayerMoves)
+local Cosmetics = require(ReplicatedStorage.Shared.Shop.Cosmetics)
 local RunConfig = require(ReplicatedStorage.Shared.Run.RunConfig)
+local RunStyle = require(script.Parent.RunStyle)
 
 local RunnerPose = {}
 RunnerPose.__index = RunnerPose
@@ -87,6 +90,7 @@ local function flail(time: number): { [string]: CFrame }
 end
 local BALL = body(Vector3.new(70, -8, 80), Vector3.new(112, 2, -120), Vector3.new(105, 2, -120), -38)
 BALL.UpperTorso = CFrame.Angles(math.rad(-38), 0, 0)
+local STYLE_ATTRIBUTE = Cosmetics.attribute("Anim")
 local JET_CLIMB = 20 -- studs/s : montée ou descente franche
 
 type Joint = Motor6D | AnimationConstraint
@@ -95,6 +99,8 @@ export type RunnerPose = typeof(setmetatable(
 	{} :: {
 		Lift: CFrame, -- corps porté par le gardien (IMP-123), par rapport à sa place normale
 		Wary: boolean, -- gardien tout proche : coups d'œil en arrière
+		Style: string?, -- style d'animation imposé (aperçu) ; sinon celui que le joueur a équipé (IMP-211)
+		_player: Player?,
 		_glance: number,
 		_gesture: string?,
 		_gestureTime: number,
@@ -129,6 +135,8 @@ function RunnerPose.new(character: Model, humanoid: Humanoid): RunnerPose
 	return setmetatable({
 		Lift = CFrame.identity,
 		Wary = false,
+		Style = nil :: string?,
+		_player = Players:GetPlayerFromCharacter(character),
 		_glance = 0,
 		_gesture = nil :: string?,
 		_gestureTime = 0,
@@ -185,6 +193,21 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 		elseif state == "Jump" then clip.Length * math.clamp(0.5 - climb / (2 * RunConfig.JumpVelocity), 0, 1)
 		elseif clip.Loop and state == "Slide" then self._time - SLIDE_IN.Length
 		else self._time
+	local style = if state == "Run" or state == "Jump"
+		then RunStyle.get(self.Style or (self._player and self._player:GetAttribute(STYLE_ATTRIBUTE) :: string?))
+		else nil
+	local styled: Overlay? = nil
+	local stride = 1
+	if style then
+		if state == "Run" then
+			local cycles = RunStyle.beat(style, self._run / clip.Length)
+			time = cycles * clip.Length
+			styled = style.Run(cycles % 1, self._run)
+			stride = 1 + ((style.Stride or 1) - 1) * (1 - slow)
+		else
+			styled = style.Jump(time / clip.Length, self._time)
+		end
+	end
 	-- Seulement en courant tout droit ; un coup d'œil interrompu par une action reprend après.
 	self._glance = if not self.Wary then 0 elseif state == "Run" or self._glance >= GLANCE_TIME then (self._glance + dt) % GLANCE_EVERY else 0
 	local glance = if state == "Run" and self._glance < GLANCE_TIME then math.min(1, 1.6 * math.sin(self._glance / GLANCE_TIME * math.pi)) else 0
@@ -215,6 +238,11 @@ function RunnerPose.step(self: RunnerPose, dt: number, state: State, speed: numb
 		local pose = Clip.sample(clip, name, time) or CFrame.identity
 		if slow > 0 then
 			pose = pose:Lerp(Clip.sample(WALK, name, self._walk) or CFrame.identity, slow)
+		end
+		if styled and styled[name] then
+			pose = styled[name]
+		elseif stride ~= 1 and (name == "RightUpperLeg" or name == "LeftUpperLeg") then
+			pose = CFrame.identity:Lerp(pose, stride)
 		end
 		if squash > 0 and state == "Run" then
 			pose = pose:Lerp(Clip.sample(LAND, name, 0) or CFrame.identity, squash)

@@ -168,7 +168,7 @@
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
     - [x] Traînées dans le dos, une par zone construite, en pièces (IMP-209).
     - [x] Quatre enclos personnalisés : Bonbon, Volcan, Palais de glace, Galaxie (IMP-210).
-    - [ ] Styles d'animation.
+    - [x] Quatre styles d'animation : Ninja, Robot, Super-héros, Zombie (IMP-211).
     - [ ] Onglet « Cosmétiques » de la boutique, avec aperçu 3D.
   - [ ] Cadeaux.
   - [ ] Offres spéciales.
@@ -3459,5 +3459,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: add four custom pen themes »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur le style
+
+#### IMP-211 — Quatre styles d'animation
+
+- Date : 2026-12-12
+- Description : styles Ninja, Robot, Super-héros et Zombie, achetés en gemmes, qui changent la course et le saut. Visuel seulement.
+- Fichiers créés : src/client/Animation/RunStyle.luau, AUDITS/IMP-211.md
+- Fichiers modifiés : src/client/Animation/RunnerPose.luau, src/shared/Shop/Cosmetics.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add four run animation styles »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur le style

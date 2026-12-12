@@ -32,6 +32,12 @@ Cosmetics.Items = {
 	PenVolcano = { Kind = "Pen", Name = "Volcan", Currency = "Gems", Price = 400, Zone = 3, Order = 2 },
 	PenIce = { Kind = "Pen", Name = "Palais de glace", Currency = "Gems", Price = 600, Zone = 8, Order = 3 },
 	PenGalaxy = { Kind = "Pen", Name = "Galaxie", Currency = "Gems", Price = 800, Zone = 10, Order = 4 },
+
+	-- Styles d'animation (IMP-211), poses dans Client/Animation/RunStyle.
+	AnimNinja = { Kind = "Anim", Name = "Ninja", Currency = "Gems", Price = 200, Zone = 1, Order = 1 },
+	AnimRobot = { Kind = "Anim", Name = "Robot", Currency = "Gems", Price = 300, Zone = 1, Order = 2 },
+	AnimHero = { Kind = "Anim", Name = "Super-héros", Currency = "Gems", Price = 450, Zone = 1, Order = 3 },
+	AnimZombie = { Kind = "Anim", Name = "Zombie", Currency = "Gems", Price = 600, Zone = 1, Order = 4 },
 } :: { [string]: Item }
 
 -- Attribut du joueur qui porte le modèle équipé d'une famille ("" : aucun).
