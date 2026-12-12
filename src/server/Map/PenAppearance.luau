@@ -3,17 +3,22 @@
 -- Niveaux 1 à 5 : bois (aspect d'origine) ; 6 à 10 : pierre ; 11 à 15 : or ; 16 à 20 : cristal.
 -- La clôture, l'arche et le damier sont recolorés, et des ornements sans collision s'ajoutent sur les poteaux
 -- d'angle et l'arche. La couleur du terrain (bordure, chapeaux, panneau du nom) reste la même.
+-- Un enclos personnalisé (IMP-210, thèmes dans Shared/Shop/PenThemes) remplace ces aspects par le sien.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
+local PenThemes = require(ReplicatedStorage.Shared.Shop.PenThemes)
+local PartUtil = require(ReplicatedStorage.Shared.PartUtil)
 local VoxelModel = require(script.Parent.VoxelModel)
 
 local PenAppearance = {}
 
 local LEVELS_PER_TIER = 5
 local LAST_TIER = 4
+local GRAND_X, GRAND_OUT = 24, 8 -- grandes pièces d'un thème : de chaque côté de l'entrée, devant la clôture
+local STAR_COUNT = 28
 local DECOR = "TierDecor"
 local ACCENT = Color3.fromRGB(255, 0, 255) -- remplacé par la couleur du terrain (VoxelModel)
 
@@ -24,6 +29,11 @@ type Tier = {
 	Gate: VoxelModel.VoxelData, -- posé au milieu de l'arche
 	GateFloat: number?, -- l'ornement de l'arche tourne et flotte, à cette hauteur au-dessus de la poutre
 	Side: VoxelModel.VoxelData?, -- au sol, à l'extérieur des trois côtés fermés
+	Floor: string?, -- couleur du sol (thèmes)
+	Stars: { string }?,
+	Float: VoxelModel.VoxelData?, -- flotte au-dessus des poteaux d'angle, à la hauteur FloatY
+	FloatY: number?,
+	Grand: VoxelModel.VoxelData?,
 }
 
 -- Couleurs d'origine : VoxelProps FencePost, CornerPost, PlotGate et MapConfig.Plot.
@@ -128,6 +138,18 @@ local TIERS: { [number]: Tier } = {
 	},
 }
 
+-- Aspect d'un thème à un palier : mêmes couleurs, ornements de plus en plus nombreux.
+local function themed(id: string, index: number): Tier
+	local theme = PenThemes[id]
+	return {
+		Colors = theme.Colors, Neon = theme.Neon, Corner = theme.Corner, Gate = theme.Gate, GateFloat = theme.GateFloat,
+		Floor = theme.Floor, Stars = theme.Stars, FloatY = theme.FloatY,
+		Side = if index >= 2 then theme.Side else nil,
+		Float = if index >= 3 then theme.Float else nil,
+		Grand = if index >= 4 then theme.Grand else nil,
+	}
+end
+
 -- Couleur et matière d'origine, notées avant le premier changement.
 local originals: { [BasePart]: { Color: Color3, Material: Enum.Material } } = {}
 
@@ -148,6 +170,30 @@ local function recolor(root: Instance?, tier: Tier?)
 	end
 end
 
+-- Ornement qui tourne et flotte (animé chez chaque client par HubAmbience).
+local function spin(model: Model)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:SetAttribute("SpinSpeed", MapConfig.Plot.GateSpinSpeed)
+	model:SetAttribute("BobHeight", MapConfig.Plot.GateBobHeight)
+	CollectionService:AddTag(model, MapConfig.HubAmbience.Tag)
+end
+
+-- Petits carreaux lumineux semés sur le sol, toujours aux mêmes places.
+local function sow(colors: { string }, floor: BasePart, decor: Instance)
+	local rng = Random.new(7)
+	local half = floor.Size.X / 2 - 3
+	for i = 1, STAR_COUNT do
+		local size = rng:NextNumber(0.5, 1.3)
+		PartUtil.makeDecor({
+			Name = "Star",
+			Size = Vector3.new(size, 0.1, size),
+			CFrame = floor.CFrame * CFrame.new(rng:NextNumber(-half, half), floor.Size.Y / 2 + 0.12, rng:NextNumber(-half, half)) * CFrame.Angles(0, math.pi / 4, 0),
+			Color = Color3.fromHex(colors[i % #colors + 1]),
+			Material = Enum.Material.Neon,
+		}, decor)
+	end
+end
+
 local function decorate(plot: Model, floor: BasePart, tier: Tier)
 	local cfg = MapConfig.Plot
 	local options = { CanCollide = false, Accent = cfg.Colors[plot:GetAttribute("PlotIndex") :: number] }
@@ -158,16 +204,16 @@ local function decorate(plot: Model, floor: BasePart, tier: Tier)
 	for _, x in { -corner, corner } do
 		for _, z in { -corner, corner } do
 			VoxelModel.build(tier.Corner, cfg.CornerPostScale, origin * CFrame.new(x, 0, z), decor, options)
+			if tier.Float then
+				spin(VoxelModel.build(tier.Float, 1, origin * CFrame.new(x, tier.FloatY or 0, z), decor, options))
+			end
 		end
 	end
 	local beamTop = 14 * cfg.GateScale
 	local gateFrame = origin * CFrame.new(0, beamTop + (tier.GateFloat or 0), -cfg.Size / 2 - cfg.SignArchDistance)
 	local gate = VoxelModel.build(tier.Gate, cfg.GateScale, gateFrame, decor, options)
 	if tier.GateFloat then
-		gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		gate:SetAttribute("SpinSpeed", cfg.GateSpinSpeed)
-		gate:SetAttribute("BobHeight", cfg.GateBobHeight)
-		CollectionService:AddTag(gate, MapConfig.HubAmbience.Tag)
+		spin(gate)
 	end
 	if tier.Side then
 		local out = cfg.Size / 2 + 3
@@ -177,6 +223,14 @@ local function decorate(plot: Model, floor: BasePart, tier: Tier)
 			end
 		end
 	end
+	if tier.Grand then
+		for _, x in { -GRAND_X, GRAND_X } do
+			VoxelModel.build(tier.Grand, 1, origin * CFrame.new(x, 0, -cfg.Size / 2 - GRAND_OUT), decor, options)
+		end
+	end
+	if tier.Stars then
+		sow(tier.Stars, floor, decor)
+	end
 	decor.Parent = plot
 end
 
@@ -184,22 +238,26 @@ function PenAppearance.tierOf(level: number): number
 	return math.clamp((level - 1) // LEVELS_PER_TIER + 1, 1, LAST_TIER)
 end
 
--- Sans effet si le terrain a déjà l'aspect de ce niveau.
-function PenAppearance.set(plot: Model, level: number)
+-- `theme` : enclos personnalisé équipé (identifiant de PenThemes) ; sans thème, l'aspect suit le niveau.
+-- Sans effet si le terrain a déjà cet aspect.
+function PenAppearance.set(plot: Model, level: number, theme: string?)
 	local index = PenAppearance.tierOf(level)
+	local id = if theme and PenThemes[theme] then theme else ""
+	local look = `{id}{index}`
 	local floor = plot:FindFirstChild("Floor")
-	if (plot:GetAttribute("PenTier") or 1) == index or not floor or not floor:IsA("BasePart") then
+	if (plot:GetAttribute("PenLook") or "1") == look or not floor or not floor:IsA("BasePart") then
 		return
 	end
-	plot:SetAttribute("PenTier", index)
+	plot:SetAttribute("PenLook", look)
 	local old = plot:FindFirstChild(DECOR)
 	if old then
 		old:Destroy()
 	end
-	local tier = TIERS[index]
+	local tier = if id ~= "" then themed(id, index) else TIERS[index]
 	for _, name in { "Fence", "Sign", "Checker" } do
 		recolor(plot:FindFirstChild(name), tier)
 	end
+	floor.Color = if tier and tier.Floor then Color3.fromHex(tier.Floor) else MapConfig.Plot.FloorColor
 	if tier then
 		decorate(plot, floor, tier)
 	end

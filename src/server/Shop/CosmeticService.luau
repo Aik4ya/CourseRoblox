@@ -12,6 +12,8 @@ local Cosmetics = require(ReplicatedStorage.Shared.Shop.Cosmetics)
 local Net = require(ReplicatedStorage.LihFolk.Net)
 local Bestiary = require(script.Parent.Parent.Creatures.Bestiary)
 local PlayerStore = require(script.Parent.Parent.Data.PlayerStore)
+local PenAppearance = require(script.Parent.Parent.Map.PenAppearance)
+local PlotService = require(script.Parent.Parent.Map.PlotService)
 
 local CosmeticService = {}
 
@@ -23,6 +25,14 @@ end)
 
 local function data(player: Player): Data?
 	return PlayerStore.slice(player, "Cosmetics") :: Data?
+end
+
+-- Habille le terrain du joueur avec l'enclos équipé (Sanctuary le refait quand l'enclos change de niveau).
+local function dress(player: Player)
+	local plot = PlotService.getPlot(player)
+	if plot then
+		PenAppearance.set(plot, (player:GetAttribute("PenLevel") :: number?) or 1, player:GetAttribute("CosPen") :: string?)
+	end
 end
 
 local function publish(player: Player, d: Data)
@@ -39,6 +49,7 @@ local function publish(player: Player, d: Data)
 		local item = if id then Cosmetics.Items[id] else nil
 		player:SetAttribute(Cosmetics.attribute(kind), if item and item.Kind == kind and d.Owned[id] then id else "")
 	end
+	dress(player)
 end
 
 -- Achat : jamais équipé automatiquement (choix du propriétaire). Ne rend pas la main entre le paiement et la livraison.
@@ -95,6 +106,7 @@ function CosmeticService.start()
 			if item then
 				for _, player in Players:GetPlayers() do
 					player:SetAttribute(Cosmetics.attribute(item.Kind), workspace:GetAttribute("TestCosmetic"))
+					dress(player)
 				end
 			end
 		end)

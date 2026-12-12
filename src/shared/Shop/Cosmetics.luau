@@ -26,6 +26,12 @@ Cosmetics.Items = {
 	TrailRuins = { Kind = "Trail", Name = "Mosaïque", Currency = "Coins", Price = 3_000_000, Zone = 9, Order = 9 },
 	TrailJungle = { Kind = "Trail", Name = "Pétales de jungle", Currency = "Coins", Price = 5_000_000, Zone = 10, Order = 10 },
 	TrailRainbow = { Kind = "Trail", Name = "Arc-en-ciel", Currency = "Gems", Price = 400, Zone = 1, Order = 11 },
+
+	-- Enclos personnalisés (IMP-210), thèmes dans PenThemes.
+	PenCandy = { Kind = "Pen", Name = "Bonbon", Currency = "Gems", Price = 300, Zone = 1, Order = 1 },
+	PenVolcano = { Kind = "Pen", Name = "Volcan", Currency = "Gems", Price = 400, Zone = 3, Order = 2 },
+	PenIce = { Kind = "Pen", Name = "Palais de glace", Currency = "Gems", Price = 600, Zone = 8, Order = 3 },
+	PenGalaxy = { Kind = "Pen", Name = "Galaxie", Currency = "Gems", Price = 800, Zone = 10, Order = 4 },
 } :: { [string]: Item }
 
 -- Attribut du joueur qui porte le modèle équipé d'une famille ("" : aucun).

@@ -167,7 +167,7 @@
   - [ ] Cosmétiques Premium, achetés en gemmes : traînées, enclos personnalisés, styles d'animation (choix du propriétaire du 2026-12-12).
     - [x] Socle (achat, sauvegarde, équipement) et quatre traînées (IMP-207).
     - [x] Traînées dans le dos, une par zone construite, en pièces (IMP-209).
-    - [ ] Enclos personnalisés.
+    - [x] Quatre enclos personnalisés : Bonbon, Volcan, Palais de glace, Galaxie (IMP-210).
     - [ ] Styles d'animation.
     - [ ] Onglet « Cosmétiques » de la boutique, avec aperçu 3D.
   - [ ] Cadeaux.
@@ -3448,3 +3448,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: move trails to the back and add one per zone for coins »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur le style et les prix
+
+#### IMP-210 — Quatre enclos personnalisés
+
+- Date : 2026-12-12
+- Description : thèmes Bonbon, Volcan, Palais de glace et Galaxie, achetés en gemmes, qui remplacent l'aspect de l'enclos ; ornements supplémentaires tous les 5 niveaux.
+- Fichiers créés : src/shared/Shop/PenThemes.luau, AUDITS/IMP-210.md
+- Fichiers modifiés : src/server/Map/PenAppearance.luau, src/server/Creatures/Sanctuary.luau, src/server/Shop/CosmeticService.luau, src/shared/Shop/Cosmetics.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle API
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add four custom pen themes »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur le style

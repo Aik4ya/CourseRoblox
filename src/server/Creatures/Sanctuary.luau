@@ -99,7 +99,7 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("EnduranceLevel", data.EnduranceLevel)
 	local plot = PlotService.getPlot(player)
 	if plot then
-		PenAppearance.set(plot, data.PenLevel)
+		PenAppearance.set(plot, data.PenLevel, player:GetAttribute("CosPen") :: string?)
 	end
 end
 
