@@ -27,7 +27,9 @@ Tu peux proposer des solutions alternatives, mais tu dois attendre sa validation
 
 ## Nom du jeu
 
-GREEDRUSH (nom de travail, susceptible d'évoluer).
+Carry Pets To Your Sanctuary (décision du propriétaire du 2026-12-12). GREEDRUSH reste le nom de travail du projet, dans le dépôt et les documents.
+
+À l'arrivée dans le jeu, un écran de chargement montre le hub en fond sous un voile, le nom du jeu et une barre, puis un bouton JOUER au centre quand tout est chargé (décision du propriétaire du 2026-12-12).
 
 ## Concept
 

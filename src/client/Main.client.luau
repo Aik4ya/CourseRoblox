@@ -29,10 +29,16 @@ Sfx.start()
 Music.start()
 BlockView.start()
 PenView.start()
+HubAmbience.start()
+SkyDrift.start()
+
+-- Le reste attend que le joueur ait appuyé sur JOUER (écran de chargement, IMP-228).
+local player = game:GetService("Players").LocalPlayer
+if player:GetAttribute("Playing") ~= true then
+	player:GetAttributeChangedSignal("Playing"):Wait()
+end
 SanctuaryMenu.start()
 HubHud.start()
 BestiaryMenu.startNews()
 EventBanner.start()
-HubAmbience.start()
-SkyDrift.start()
 TutorialController.start()

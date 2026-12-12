@@ -208,6 +208,7 @@
   - [x] Vitesse au hub selon les blocs portés, « 1 IN N » en nombre clé à l'ouverture (IMP-225).
   - [x] « 1 IN N » sans décimale, communes grises, peu communes vertes, carte plus petite (IMP-226).
   - [x] Pack test à 1 Robux (IMP-227).
+  - [x] Écran de chargement et nouveau nom du jeu (IMP-228).
   - [ ] Avant la sortie publique : retirer le Pack test de la vente.
 
 
@@ -3699,3 +3700,16 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add 1 Robux test pack for the beta »
 - Push GitHub : voir historique Git
 - Statut : Terminé, achat réel à faire par le propriétaire.
+
+#### IMP-228 — Écran de chargement
+
+- Date : 2026-12-12
+- Description : hub en fond sous un voile, nom « Carry Pets To Your Sanctuary », barre de chargement, puis bouton JOUER ; HUD et tutoriel démarrent au clic.
+- Fichiers créés : src/first/LoadingScreen.client.luau, AUDITS/IMP-228.md
+- Fichiers modifiés : default.project.json, src/client/Main.client.luau, CLAUDE.md, PROGRESSION.md
+- Bibliothèque utilisée : aucune (l'écran s'affiche avant que les bibliothèques n'arrivent)
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: add loading screen with new game name »
+- Push GitHub : voir historique Git
+- Statut : Terminé.
