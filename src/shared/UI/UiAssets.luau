@@ -4,7 +4,7 @@
 -- Licence : le pack n'en fournit aucune pour ces dossiers, à vérifier avant la sortie publique.
 
 return {
-	Coin = "rbxassetid://120498625029217",
+	Coin = "rbxassetid://78190095108772", -- la même qu'au hub (Toy.ICON.coins), IMP-224
 	Gem = "rbxassetid://136010721958243", -- FOLK Icon Pack : Gem_Purple_Bold (IMP-081)
 	Bag = "rbxassetid://85783861955192",
 	Settings = "rbxassetid://97535726083988",

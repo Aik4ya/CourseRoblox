@@ -204,6 +204,7 @@
     - [x] Partie 4 : cas particuliers, deux joueurs, téléphone et tablette simulés (IMP-221).
     - [ ] Test du tutoriel sur un vrai téléphone, avec le propriétaire.
   - [x] Correctifs : bonus et gemmes, Endurance au checkpoint, liste des joueurs (IMP-223).
+  - [x] Pièces en relief, icônes identiques au hub et en course (IMP-224).
 
 
 
@@ -3640,5 +3641,18 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Tests réalisés : voir l'audit
 - Résultat de l'audit : VALIDÉ AVEC RÉSERVES
 - Commit : « feat: redesign bonuses and gems, clearer endurance, player list stats »
+- Push GitHub : voir historique Git
+- Statut : Terminé.
+
+#### IMP-224 — Pièces en relief et icônes identiques au hub et en course
+
+- Date : 2026-12-12
+- Description : nouvelle pièce du parcours en blocs ; même icône de pièces et même icône de gemme dans tout le jeu.
+- Fichiers créés : AUDITS/IMP-224.md
+- Fichiers modifiés : src/shared/Run/CoinConfig.luau, src/client/Run/CoinManager.luau, src/shared/UI/UiAssets.luau, src/shared/UI/Toy.luau, PROGRESSION.md
+- Bibliothèque utilisée : aucune nouvelle
+- Tests réalisés : voir l'audit
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: redesign coins and use the same icons in hub and runs »
 - Push GitHub : voir historique Git
 - Statut : Terminé.

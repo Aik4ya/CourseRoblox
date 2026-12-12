@@ -99,37 +99,26 @@ local function part(model: Model, size: Vector3, color: Color3, material: Enum.M
 	return p
 end
 
--- Même dessin que l'icône de pièce du hub (IMP-072) : bord noir, disque orange, centre jaune et « $ » en
--- relief, lisible des deux côtés pendant la rotation.
+-- Pièce en blocs (IMP-224) : rond en escalier, tranche plus foncée qui dépasse, losange lumineux et reflet, visibles des deux
+-- côtés. Peu de blocs : il y en a des dizaines à l'écran.
 local function buildCoin(): (Model, { BasePart })
 	local model = Instance.new("Model")
 	model.Name = "Coin"
 	local d, t = CoinConfig.Diameter, CoinConfig.Thickness
 	local parts = {}
 	local defs: { { any } } = {}
-	local turn = CFrame.Angles(0, math.pi / 2, 0) -- axe du cylindre (X) vers Z : face vers le joueur
-	local function disc(diameter: number, thickness: number, color: Color3)
-		table.insert(defs, { Vector3.new(thickness, diameter, diameter), color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder, turn })
+	local function slab(w: number, h: number, depth: number, color: Color3, at: CFrame?, material: Enum.Material?)
+		table.insert(defs, { Vector3.new(w, h, depth), color, material or Enum.Material.SmoothPlastic, nil, at or CFrame.identity })
 	end
-	disc(d + 0.25, t * 0.4, CoinConfig.OutlineColor)
-	disc(d, t, CoinConfig.Color)
-	disc(d * 0.7, t + 0.08, CoinConfig.CenterColor)
-	-- « $ » : trois barres et l'axe vertical traversent la pièce ; les montants sont propres à chaque face,
-	-- sinon le symbole serait inversé d'un côté.
-	local s, h, w, depth = d * 0.13, d * 0.17, d * 0.085, t + 0.2
-	local symbol = {
-		{ Vector3.new(s * 2 + w, w, depth), CFrame.new(0, h, 0) },
-		{ Vector3.new(s * 2 + w, w, depth), CFrame.new() },
-		{ Vector3.new(s * 2 + w, w, depth), CFrame.new(0, -h, 0) },
-		{ Vector3.new(w, h * 2 + w * 3, depth - 0.02), CFrame.new() },
-	}
-	for _, face in { 1, -1 } do
-		table.insert(symbol, { Vector3.new(w, h, depth / 2), CFrame.new(-face * s, h / 2, face * depth / 4) })
-		table.insert(symbol, { Vector3.new(w, h, depth / 2), CFrame.new(face * s, -h / 2, face * depth / 4) })
+	for layer, color in { CoinConfig.RimColor, CoinConfig.Color } do
+		local size = if layer == 1 then d + 0.3 else d - 0.1
+		local depth = if layer == 1 then t * 0.7 else t
+		slab(size, size * 0.46, depth, color)
+		slab(size * 0.46, size, depth, color)
+		slab(size * 0.78, size * 0.78, depth - 0.01, color)
 	end
-	for _, g in symbol do
-		table.insert(defs, { g[1], CoinConfig.SymbolColor, Enum.Material.SmoothPlastic, nil, g[2] })
-	end
+	slab(d * 0.4, d * 0.4, t + 0.14, CoinConfig.CenterColor, CFrame.Angles(0, 0, math.pi / 4), Enum.Material.Neon)
+	slab(d * 0.09, d * 0.3, t + 0.1, CoinConfig.ShineColor, CFrame.new(-d * 0.29, d * 0.14, 0))
 	local first = #RELS == 0
 	for _, def in defs do
 		table.insert(parts, part(model, def[1], def[2], def[3], def[4]))
