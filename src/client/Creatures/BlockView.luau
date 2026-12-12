@@ -3,7 +3,7 @@
 -- Chacun voit les blocs de tous ; seul leur propriétaire les ouvre : cinq coups ; une chaîne saute à chaque coup (IMP-189), puis le cadenas
 -- s'illumine, le bloc s'ouvre en pétales et la créature se montre (BlockCard) avant de bondir dans l'enclos (PenView, par takeOff). C'est le serveur qui ouvre : action « Open » de Sanctuary.
 -- Sons et effets (IMP-186) : poussière et coup à chaque frappe, charge, éclat à la couleur de la rareté, carte. Épiques et
--- légendaires : même déroulé, plus long et plus fort. Légendaires : en plus, le spectacle de LegendFx (IMP-187).
+-- légendaires : même déroulé, plus long et plus fort. Effets de chaque rareté : RarityFx (IMP-208, remplace LegendFx de l'IMP-187).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,9 +15,9 @@ local BlockCard = require(script.Parent.BlockCard)
 local BlockModel = require(script.Parent.BlockModel)
 local CreatureAnimator = require(script.Parent.CreatureAnimator)
 local CreatureModel = require(script.Parent.CreatureModel)
-local LegendFx = require(script.Parent.LegendFx)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local Net = require(ReplicatedStorage.LihFolk.Net)
+local RarityFx = require(script.Parent.RarityFx)
 local Sfx = require(script.Parent.Parent.Sfx)
 
 local BlockView = {}
@@ -89,14 +89,13 @@ local function open(area: Area, block: Block)
 	local rarity = CreatureConfig.Species[c.Species].Rarity
 	local grand = rarity == "Epic" or rarity == "Legendary" or rarity == "Celestial" or rarity == "Secret"
 	local legend = grand and rarity ~= "Epic" -- Céleste et Secrète ont toute la mise en scène des légendaires
-	local glow = CreatureConfig.Rarities[rarity].Color
 	local charge = if legend then CHARGE_LEGEND elseif grand then CHARGE_GRAND else CHARGE_TIME
 	local lift = if legend then LIFT_LEGEND else CHARGE_LIFT
 	Sfx.play(if grand then "ChargeGrand" else "Charge")
 	if legend then
 		Sfx.play("Charge", 0.75, 0.45) -- grondement plus grave sous la montée
-		LegendFx.charge(block.Model, glow, BlockModel.Height, container, charge)
 	end
+	RarityFx.charge(block.Model, rarity, BlockModel.Height, container, charge)
 	local began = os.clock()
 	while os.clock() - began < charge do
 		local u = (os.clock() - began) / charge
@@ -105,11 +104,10 @@ local function open(area: Area, block: Block)
 		block.Model:PivotTo(at * CFrame.new(0, lift * u, 0) * CFrame.Angles(0, spin, math.sin(os.clock() * 45) * 0.1 * u))
 		RunService.Heartbeat:Wait()
 	end
-	BlockModel.flash(c, at.Position + Vector3.yAxis * BlockModel.Height / 2, container, grand) -- au sol : l'onde part du pied du bloc
+	RarityFx.burst(rarity, at.Position + Vector3.yAxis * (lift + BlockModel.Height / 2), at.Position.Y, container) -- les ondes partent du pied du bloc
 	Sfx.play(if grand then "ShatterGrand" else "Shatter")
 	Sfx.play("LockBreak", 1, 0.5)
 	if legend then
-		LegendFx.burst(glow, at.Position + Vector3.yAxis * (lift + BlockModel.Height / 2), at.Position.Y, container)
 		Sfx.play("Boom", 1, 0.8)
 	end
 	block.Model:PivotTo(at) -- les pétales s'ouvrent au sol
@@ -127,9 +125,7 @@ local function open(area: Area, block: Block)
 	local hold = if grand then HOLD_GRAND else HOLD
 	leave.At, leave.Model = os.clock() + hold, model
 	BlockCard.show(c, hold)
-	if legend then
-		LegendFx.aura(glow, place, height, hold, container)
-	end
+	RarityFx.aura(rarity, place, height, hold, container)
 	Sfx.play("Poof")
 	Sfx.play("Sparkle", 1, 0.4)
 	task.delay(0.25, Sfx.play, if grand then "RevealGrand" else "Reveal", 1, 0.5)

@@ -3420,3 +3420,17 @@ Note pour l'étape 5 (gardien), validée par le propriétaire le 2026-12-06 :
 - Commit : « feat: add gem cosmetics and four run trails »
 - Push GitHub : voir historique Git
 - Statut : Terminé, en attente de l'avis du propriétaire sur le style
+
+#### IMP-208 — Effets d'ouverture des blocs scellés par rareté (kit PDS)
+
+- Date : 2026-12-12
+- Description : à la demande du propriétaire, les effets d'ouverture des blocs scellés sont refaits avec les textures du kit « PDS' Particles & Models Kit », pour toutes les raretés. Chaque rareté monte d'un cran pendant la charge, à l'éclat et pendant la présentation de la créature : étincelles aspirées et étoiles dès la commune ; traits, lumière et lueur à partir de rare ; spirale, anneau à pointes et rayons à partir d'épique. Légendaire, Céleste et Secrète ont en plus une colonne de lumière, des confettis, un flash et leur symbole (couronne, soleil, lune) ; la Céleste a des plumes, la Secrète un vortex. Sur téléphone, les quantités de particules sont réduites (×0,6) et il n'y a qu'une seule lumière. Gameplay, sons, durées et carte inchangés.
+- Fichiers créés : src/client/Creatures/RarityFx.luau, AUDITS/IMP-208.md
+- Fichiers modifiés : src/client/Creatures/BlockView.luau, src/client/Creatures/BlockModel.luau (BlockModel.flash retiré), PROGRESSION.md
+- Fichiers supprimés : src/client/Creatures/LegendFx.luau
+- Bibliothèque utilisée : textures du kit PDS, outils du projet (PartUtil, Toy, VfxPresets), aucune nouvelle API
+- Tests réalisés : voir l'audit (rendu visuel non vérifié : la fenêtre Studio ne rendait pas l'image)
+- Résultat de l'audit : VALIDÉ AVEC RÉSERVES
+- Commit : « feat: per-rarity sealed block opening effects with PDS textures »
+- Push GitHub : voir historique Git
+- Statut : Terminé, en attente de l'avis du propriétaire sur le rendu

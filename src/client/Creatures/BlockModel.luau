@@ -207,29 +207,6 @@ function BlockModel.dust(species: string, at: Vector3, parent: Instance)
 	emit(at, parent, SMOKE, BlockModel.color(species):Lerp(Color3.new(1, 1, 1), 0.35), 10, 9, 1.6, 0.7)
 end
 
--- Éclat de l'ouverture, à la couleur de la rareté : flash, onde de choc au sol, étincelles. `grand` : épiques et légendaires.
-function BlockModel.flash(c: CreatureConfig.Carried, at: Vector3, parent: Instance, grand: boolean)
-	local color = CreatureConfig.Rarities[CreatureConfig.Species[c.Species].Rarity].Color
-	local scale = if grand then 1.8 else 1
-	local ball = put(parent :: any, "Fx", Vector3.one * 2, CFrame.new(at), color, true)
-	ball.Shape = Enum.PartType.Ball
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color, 16 * scale, 4
-	light.Parent = ball
-	TweenService:Create(ball, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * 9 * scale, Transparency = 1 }):Play()
-	TweenService:Create(light, TweenInfo.new(0.6 * scale), { Brightness = 0 }):Play()
-	task.delay(0.6 * scale + 0.1, ball.Destroy, ball)
-	for i = 1, if grand then 2 else 1 do
-		task.delay((i - 1) * 0.15, function()
-			local ring = put(parent :: any, "Fx", Vector3.new(0.3, 2, 2), CFrame.new(at.X, at.Y - BlockModel.Height / 2 + 0.2, at.Z) * CFrame.Angles(0, 0, math.pi / 2), color, true)
-			ring.Shape = Enum.PartType.Cylinder
-			ring.Transparency = 0.2
-			TweenService:Create(ring, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, 22, 22) * scale, Transparency = 1 }):Play()
-			task.delay(0.6, ring.Destroy, ring)
-		end)
-	end
-	emit(at, parent, SPARKS, color, if grand then 60 else 28, 26 * scale, 1.4, 1.1)
-end
 local function throw(p: BasePart)
 	p.Anchored = false
 	p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-22, 22), rng:NextNumber(18, 42), rng:NextNumber(-22, 22))
